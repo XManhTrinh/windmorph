@@ -16,6 +16,10 @@ const RichMessageFieldMentions = lazyExample(
   'rich-message-field/rich-message-field-mentions',
   'RichMessageFieldMentions',
 );
+const RichMessageFieldSuggestions = lazyExample(
+  'rich-message-field/rich-message-field-suggestions',
+  'RichMessageFieldSuggestions',
+);
 const RichMessageFieldPost = lazyExample(
   'rich-message-field/rich-message-field-post',
   'RichMessageFieldPost',
@@ -31,20 +35,23 @@ const FormattedTextOwnLinks = lazyExample(
 
 /** Rich message field page body: purpose, examples, behaviour, accessibility and tokens. */
 export async function RichMessageFieldBody(): Promise<ComponentDoc> {
-  const [comment, post, dialog, mentions, ownLinks] = await Promise.all([
+  const [comment, post, dialog, mentions, suggestions, ownLinks] = await Promise.all([
     readExampleSource('rich-message-field/rich-message-field-comment.tsx'),
     readExampleSource('rich-message-field/rich-message-field-post.tsx'),
     readExampleSource('rich-message-field/rich-message-field-dialog.tsx'),
     readExampleSource('rich-message-field/rich-message-field-mentions.tsx'),
+    readExampleSource('rich-message-field/rich-message-field-suggestions.tsx'),
     readExampleSource('rich-message-field/formatted-text-own-links.tsx'),
   ]);
-  const [commentHtml, postHtml, dialogHtml, mentionsHtml, ownLinksHtml] = await Promise.all([
-    highlightSource(comment),
-    highlightSource(post),
-    highlightSource(dialog),
-    highlightSource(mentions),
-    highlightSource(ownLinks),
-  ]);
+  const [commentHtml, postHtml, dialogHtml, mentionsHtml, suggestionsHtml, ownLinksHtml] =
+    await Promise.all([
+      highlightSource(comment),
+      highlightSource(post),
+      highlightSource(dialog),
+      highlightSource(mentions),
+      highlightSource(suggestions),
+      highlightSource(ownLinks),
+    ]);
 
   return {
     overview: (
@@ -84,6 +91,14 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
             fileName="rich-message-field-mentions.tsx"
           >
             <RichMessageFieldMentions />
+          </ExampleViewer>
+          <ExampleViewer
+            title="Tags and emoji beside mentions: # suggests tags, : suggests emoji"
+            code={suggestions}
+            html={suggestionsHtml}
+            fileName="rich-message-field-suggestions.tsx"
+          >
+            <RichMessageFieldSuggestions />
           </ExampleViewer>
           <ExampleViewer
             title="FormattedText: the app’s own links as ordinary links, by their safe path"
@@ -233,40 +248,75 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
     api: (
       <>
         <section className="flex flex-col gap-3">
-          <h2 id="mentions" className="text-headline-small text-on-surface">
-            Mentions
+          <h2 id="suggestions" className="text-headline-small text-on-surface">
+            Mentions, tags and emoji
           </h2>
           <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
             <li>
-              <InlineCode>mentions.search(query)</InlineCode> returns the people to suggest, in
-              order: the app decides who (friends first, say) and how names match. It runs after a
-              short pause in typing; one that takes a while shows a loading row, and one that fails
-              shows nothing. <InlineCode>maxItems</InlineCode> (8) caps the list.
+              The field suggests as you type, as <InlineCode>MessageField</InlineCode> does, with
+              the same props: <InlineCode>mentions</InlineCode> (<InlineCode>@</InlineCode> and a
+              name), <InlineCode>tags</InlineCode> (<InlineCode>#</InlineCode> and a word) and{' '}
+              <InlineCode>emojiSuggestions</InlineCode> (<InlineCode>:</InlineCode> and two letters,
+              a source built once by <InlineCode>createEmojiSuggestions()</InlineCode> from{' '}
+              <InlineCode>@windmorph/react-pro/emoji-picker</InlineCode>). The trigger rules, keys
+              and list are the same in both fields; see Message field&apos;s Suggestions while
+              typing.
             </li>
             <li>
-              The list sits over the field, below it or above when there&apos;s no room, drawn as
+              <InlineCode>{'mentions.search(query, { signal })'}</InlineCode> and{' '}
+              <InlineCode>{'tags.search(query, { signal })'}</InlineCode> return what to suggest,
+              best first: the app decides who and which tags, and how they match. They run after a
+              short pause in typing; <InlineCode>signal</InlineCode> is aborted once a newer query
+              has replaced the search or the list has closed, and an older answer is ignored, so the
+              loading row follows the latest search only. One that takes a while shows that loading
+              row, and one that fails shows nothing. <InlineCode>maxItems</InlineCode> caps the list
+              (8).
+            </li>
+            <li>
+              The list opens above the field first, and below where there&apos;s no room, drawn as
               the core&apos;s menu: its container, elevation 2, state layers and the pressed ripple.
-              Arrows move (the arrowed person shows keyboard focus), Enter or Tab picks, Escape
-              closes, and pressing a person picks them; focus stays in the text throughout. The
-              &quot;N people&quot; status is in the page before its first count, so screen readers
-              announce it.
+              Arrows move (the active suggestion shows keyboard focus), Enter or Tab puts it in,
+              Escape dismisses the list while it shows, and pressing a suggestion picks it; focus
+              stays in the text throughout. The &quot;N people&quot;, &quot;N tags&quot; or &quot;N
+              emoji&quot; status is in the page before its first count, so screen readers announce
+              it.
             </li>
             <li>
               A picked person is one <InlineCode>@Name</InlineCode> token (Backspace takes it out
               whole), stored as <InlineCode>{'<@id|Name>'}</InlineCode>: the id finds the person
-              later, and the name written stays for anyone who can&apos;t see them.{' '}
-              <InlineCode>mentionMarker(id, name)</InlineCode> writes one.
+              later, and the name written stays for anyone who can&apos;t see them. A picked tag is
+              one <InlineCode>#tag</InlineCode> token, stored as{' '}
+              <InlineCode>{'<#id|tag>'}</InlineCode>; a tag typed and not picked stays text. An
+              emoji goes in as text. <InlineCode>mentionMarker(id, name)</InlineCode> and{' '}
+              <InlineCode>tagMarker(id, tag)</InlineCode> write a token; an id&apos;s spaces,{' '}
+              <InlineCode>|</InlineCode>, <InlineCode>{'<'}</InlineCode> and{' '}
+              <InlineCode>{'>'}</InlineCode> are percent-encoded (and a <InlineCode>%</InlineCode>{' '}
+              that would read as an escape), so any non-empty id reads back as written.
             </li>
             <li>
               <InlineCode>FormattedText</InlineCode> shows a mention as{' '}
-              <InlineCode>@Name</InlineCode> in the mention colour, or as{' '}
-              <InlineCode>renderMention</InlineCode> draws it: usually a link with the{' '}
-              <InlineCode>wm-mention</InlineCode> class to the person under their current name, or
-              the name as plain text.
+              <InlineCode>@Name</InlineCode> in the mention colour and a tag as{' '}
+              <InlineCode>#tag</InlineCode> in the tag colour (the mention&apos;s, by default), or
+              as <InlineCode>renderMention</InlineCode> and <InlineCode>renderTag</InlineCode> draw
+              them: usually a link with the <InlineCode>wm-mention</InlineCode> or{' '}
+              <InlineCode>wm-tag</InlineCode> class to the person or the tag&apos;s page, or the
+              name as plain text.
             </li>
             <li>
-              <InlineCode>markersToPlainText(text)</InlineCode> gives the words without the markers,
-              for a page&apos;s title and description, a link preview or a notification.
+              <InlineCode>{'markersToPlainText(text, { mention, tag })'}</InlineCode> gives the
+              words without the markers, for a page&apos;s title and description, a link preview or
+              a notification: mentions read <InlineCode>@Name</InlineCode> and tags{' '}
+              <InlineCode>#tag</InlineCode>, or as <InlineCode>mention</InlineCode> and{' '}
+              <InlineCode>tag</InlineCode> write them (a person&apos;s current name, say).
+            </li>
+            <li>
+              The list&apos;s words are the <InlineCode>MessageField</InlineCode>{' '}
+              <InlineCode>labels</InlineCode> keys (<InlineCode>mentionSuggestions</InlineCode>,{' '}
+              <InlineCode>tagSuggestions</InlineCode>, <InlineCode>emojiSuggestions</InlineCode> and
+              their <InlineCode>Loading</InlineCode> and <InlineCode>Results</InlineCode> words),
+              which a <InlineCode>LabelsProvider</InlineCode> sets under its{' '}
+              <InlineCode>MessageField</InlineCode> key, or its{' '}
+              <InlineCode>RichMessageField</InlineCode> key for this field alone.
             </li>
             <li>
               The suggestion list&apos;s rows follow density as the core menu&apos;s do (44px at 0,
@@ -285,8 +335,10 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
             the container&apos;s (<InlineCode>--wm-message-field-grown-corner</InlineCode>), as the
             dialog example does. The formatted text, while writing and in{' '}
             <InlineCode>FormattedText</InlineCode>, takes these, on the text or any ancestor: bold
-            and mentions use the emphasized body weight, inline code keeps the text&apos;s size and
-            code blocks are <InlineCode>body-medium</InlineCode>.{' '}
+            and mentions use the emphasized body weight (tags take the mention&apos;s colour and
+            weight unless <InlineCode>--wm-rich-text-tag-color</InlineCode> or{' '}
+            <InlineCode>--wm-rich-text-tag-weight</InlineCode> says otherwise), inline code keeps
+            the text&apos;s size and code blocks are <InlineCode>body-medium</InlineCode>.{' '}
             <InlineCode>classNames</InlineCode> reaches the field&apos;s parts and, through{' '}
             <InlineCode>formattingToolbar</InlineCode>, the toolbar&apos;s{' '}
             <InlineCode>root</InlineCode>, <InlineCode>button</InlineCode> and{' '}
@@ -295,20 +347,21 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
           </p>
           <TokenTable set={richTextTokenSet} caption="Rich text tokens" />
           <p className="text-body-large text-on-surface-variant">
-            The mention list carries the core menu&apos;s tokens, and its{' '}
-            <InlineCode>container</InlineCode>, <InlineCode>corner</InlineCode> and{' '}
+            The suggestion list (for people, tags and emoji) carries the core menu&apos;s tokens,
+            and its <InlineCode>container</InlineCode>, <InlineCode>corner</InlineCode> and{' '}
             <InlineCode>label-color</InlineCode> default to the{' '}
             <InlineCode>--md-comp-menus-*</InlineCode> ones, so an app&apos;s menu theme reaches it
             too. Its own tokens are these. It renders in a popover outside the field, so set them on{' '}
-            <InlineCode>:root</InlineCode> or a theme wrapper, or for one field in{' '}
-            <InlineCode>mentions.classNames.list</InlineCode> (for example{' '}
-            <InlineCode>[--wm-mention-list-corner:8px]</InlineCode>).{' '}
-            <InlineCode>mentions.classNames</InlineCode> also reaches its{' '}
-            <InlineCode>item</InlineCode>, <InlineCode>avatar</InlineCode>,{' '}
-            <InlineCode>label</InlineCode> and <InlineCode>description</InlineCode>, with Tailwind
-            classes that win over the defaults.
+            <InlineCode>:root</InlineCode> or a theme wrapper, or for one field in the{' '}
+            <InlineCode>classNames.list</InlineCode> of <InlineCode>mentions</InlineCode>,{' '}
+            <InlineCode>tags</InlineCode> or the emoji source (for example{' '}
+            <InlineCode>[--wm-mention-list-corner:8px]</InlineCode>). Each{' '}
+            <InlineCode>classNames</InlineCode> also reaches its <InlineCode>item</InlineCode>,{' '}
+            <InlineCode>avatar</InlineCode>, <InlineCode>icon</InlineCode>,{' '}
+            <InlineCode>label</InlineCode>, <InlineCode>description</InlineCode> and{' '}
+            <InlineCode>loading</InlineCode>, with Tailwind classes that win over the defaults.
           </p>
-          <TokenTable set={mentionListTokenSet} caption="Mention list tokens" />
+          <TokenTable set={mentionListTokenSet} caption="Suggestion list tokens" />
           <details className="text-body-large text-on-surface-variant">
             <summary className="cursor-pointer text-on-surface">
               The field&apos;s own tokens

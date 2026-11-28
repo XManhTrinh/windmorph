@@ -90,6 +90,7 @@ export const emojiPicker: ComponentAccessibility = {
   ],
   motion: [
     'Under reduced motion a chosen category scrolls into place at once instead of smoothly, and the popover and sheet keep only their fades.',
+    "Docked below the field, the panel takes the keyboard's place with no slide, and with no keyboard up it rises from the field's edge without overshooting (the effects easing), so its height never bounces; docked above, it opens as the field's own rows do. Under reduced motion, both change their height at once and only fade.",
     'An `animatedSrc` custom emoji plays only while hovered or focused and in the preview, and never under reduced motion, so the grid stays still (WCAG 2.2.2).',
   ],
   consumer: [
@@ -97,6 +98,7 @@ export const emojiPicker: ComponentAccessibility = {
     'Translate the picker’s words with `labels`, or once for the app with a `LabelsProvider` under `EmojiPicker`, and load the emoji data in the same language, so names, search and words agree.',
     'Give each custom emoji a `label` that says what it shows: it is the cell’s name, the preview’s text and what search matches.',
     'Where you show a custom emoji’s text (`:id:`), draw its image with the `label` as its text alternative.',
-    'An app with accounts passes a `storageKey` per account (or a controlled `recent`), since everyone using the browser shares the default key.',
+    'An app with accounts passes a `storageKey` per account (or a controlled `recent`), since everyone using the browser shares the default key; give `createEmojiSuggestions` the same one, so suggestions and the picker share Recently used.',
+    "With `emojiSuggestions` on a message field, the suggestion list's roles, keys and announcements are the field's (see Message field); translate its `emojiSuggestions`, `emojiLoading` and `emojiResults` words there, in the data's language.",
   ],
 };

@@ -1,5 +1,6 @@
 import type { ComponentDoc } from './doc';
 import { messageFieldTokenSet } from '@windmorph/react-pro';
+import { mentionListTokenSet } from '@windmorph/react-pro/rich-text';
 import { ExampleViewer } from '../../components/example-viewer';
 import { TokenTable } from '../../components/token-table';
 import { readExampleSource } from '../../lib/example-source';
@@ -14,6 +15,10 @@ const MessageFieldComment = lazyExample(
 );
 const MessageFieldDocked = lazyExample('message-field/message-field-docked', 'MessageFieldDocked');
 const MessageFieldLimit = lazyExample('message-field/message-field-limit', 'MessageFieldLimit');
+const MessageFieldSuggestions = lazyExample(
+  'message-field/message-field-suggestions',
+  'MessageFieldSuggestions',
+);
 const MessageFieldTriggerExample = lazyExample(
   'message-field/message-field-trigger',
   'MessageFieldTriggerExample',
@@ -25,18 +30,20 @@ const MessageFieldVariants = lazyExample(
 
 /** Message field page body: purpose, examples, behaviour, motion, accessibility and tokens. */
 export async function MessageFieldBody(): Promise<ComponentDoc> {
-  const [comment, chat, trigger, variants, docked, limit] = await Promise.all([
+  const [comment, chat, suggestions, trigger, variants, docked, limit] = await Promise.all([
     readExampleSource('message-field/message-field-comment.tsx'),
     readExampleSource('message-field/message-field-chat.tsx'),
+    readExampleSource('message-field/message-field-suggestions.tsx'),
     readExampleSource('message-field/message-field-trigger.tsx'),
     readExampleSource('message-field/message-field-variants.tsx'),
     readExampleSource('message-field/message-field-docked.tsx'),
     readExampleSource('message-field/message-field-limit.tsx'),
   ]);
-  const [commentHtml, chatHtml, triggerHtml, variantsHtml, dockedHtml, limitHtml] =
+  const [commentHtml, chatHtml, suggestionsHtml, triggerHtml, variantsHtml, dockedHtml, limitHtml] =
     await Promise.all([
       highlightSource(comment),
       highlightSource(chat),
+      highlightSource(suggestions),
       highlightSource(trigger),
       highlightSource(variants),
       highlightSource(docked),
@@ -65,6 +72,14 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
             fileName="message-field-chat.tsx"
           >
             <MessageFieldChat />
+          </ExampleViewer>
+          <ExampleViewer
+            title="Suggestions while typing: @ for people, # for tags, : for emoji"
+            code={suggestions}
+            html={suggestionsHtml}
+            fileName="message-field-suggestions.tsx"
+          >
+            <MessageFieldSuggestions />
           </ExampleViewer>
           <ExampleViewer
             title="The trigger, opening the post composer"
@@ -258,6 +273,80 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
         </section>
 
         <section className="flex flex-col gap-3">
+          <h2 id="suggestions" className="text-headline-small text-on-surface">
+            Suggestions while typing
+          </h2>
+          <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
+            <li>
+              <InlineCode>mentions</InlineCode>, <InlineCode>tags</InlineCode> and{' '}
+              <InlineCode>emojiSuggestions</InlineCode> suggest as you type:{' '}
+              <InlineCode>@</InlineCode> and a name suggest people, <InlineCode>#</InlineCode> and a
+              word suggest tags, and <InlineCode>:</InlineCode> and two letters (
+              <InlineCode>:sm</InlineCode>) suggest emoji. Without them, each is just a character.
+              Choosing one puts <InlineCode>@Name </InlineCode>, <InlineCode>#tag </InlineCode> or
+              the emoji in place of what was typed, through the browser&apos;s own insert, so undo
+              takes it out again; a tag typed and not chosen stays as typed. (
+              <InlineCode>RichMessageField</InlineCode> puts people and tags in as tokens.)
+            </li>
+            <li>
+              <InlineCode>{'mentions.search(query, { signal })'}</InlineCode> and{' '}
+              <InlineCode>{'tags.search(query, { signal })'}</InlineCode> return the people or tags
+              to suggest, best first: the app decides who and in what order. They run after a short
+              pause in typing and may be async; <InlineCode>signal</InlineCode> is aborted once a
+              newer query has replaced the search or the list has closed, so pass it on to{' '}
+              <InlineCode>fetch</InlineCode>, and an answer that comes anyway is ignored. A search
+              that takes a while shows a loading row, and one that fails shows nothing.{' '}
+              <InlineCode>maxItems</InlineCode> caps the list (8), and{' '}
+              <InlineCode>classNames</InlineCode> reaches its parts.
+            </li>
+            <li>
+              <InlineCode>emojiSuggestions</InlineCode> is a source built by{' '}
+              <InlineCode>createEmojiSuggestions()</InlineCode> from{' '}
+              <InlineCode>@windmorph/react-pro/emoji-picker</InlineCode>: build it once, at module
+              level or in a <InlineCode>useMemo</InlineCode>. A field without it never loads the
+              emoji data; with it, the data loads from your own bundle on the first{' '}
+              <InlineCode>:</InlineCode>. Its options (<InlineCode>minChars</InlineCode>,{' '}
+              <InlineCode>replaceOnColon</InlineCode>, <InlineCode>maxItems</InlineCode>,{' '}
+              <InlineCode>emoticons</InlineCode>, custom emoji and the picker&apos;s Recently used)
+              are on the Emoji picker page.
+            </li>
+            <li>
+              <InlineCode>@</InlineCode> and <InlineCode>:</InlineCode> start a suggestion only at
+              the start of the text, after a space or after opening punctuation (
+              <InlineCode>(</InlineCode>, <InlineCode>&quot;</InlineCode>), and{' '}
+              <InlineCode>#</InlineCode> only at the start or after a space, with a character after
+              it. So <InlineCode>10:30</InlineCode>, a link&apos;s <InlineCode>https://</InlineCode>{' '}
+              and <InlineCode>name@example.com</InlineCode> never open a list. A name may hold
+              single spaces (<InlineCode>@Alex Ki</InlineCode>), and the trigger nearest the caret
+              wins (<InlineCode>@Alex #de</InlineCode> suggests tags).
+            </li>
+            <li>
+              A list opens only as the text changes, never as the caret moves back into a word. It
+              opens above the field first, where a composer at the foot of a conversation has room,
+              and below where there isn&apos;t. It moves with the field, so a scroll of the page
+              doesn&apos;t close it, and pressing a suggestion keeps focus in the text.
+            </li>
+            <li>
+              Focus stays in the text: Arrow Up and Arrow Down move through the list (wrapping),
+              Enter or Tab puts the active suggestion in, and Escape dismisses the list until its
+              query changes. Escape is the list&apos;s only while a list or its loading row shows;
+              otherwise it goes on to the field&apos;s <InlineCode>onEscape</InlineCode>.
+            </li>
+            <li>
+              The list&apos;s words are <InlineCode>labels</InlineCode> keys:{' '}
+              <InlineCode>mentionSuggestions</InlineCode>, <InlineCode>mentionLoading</InlineCode>,{' '}
+              <InlineCode>mentionResults</InlineCode>, <InlineCode>tagSuggestions</InlineCode>,{' '}
+              <InlineCode>tagLoading</InlineCode>, <InlineCode>tagResults</InlineCode>,{' '}
+              <InlineCode>emojiSuggestions</InlineCode>, <InlineCode>emojiLoading</InlineCode> and{' '}
+              <InlineCode>emojiResults</InlineCode>, or once for the app under the{' '}
+              <InlineCode>MessageField</InlineCode> key of a <InlineCode>LabelsProvider</InlineCode>
+              . If the list&apos;s code can&apos;t load (offline, say), the field shows no list and
+              keeps working.
+            </li>
+          </ul>
+        </section>
+
+        <section className="flex flex-col gap-3">
           <h2 id="motion" className="text-headline-small text-on-surface">
             Motion
           </h2>
@@ -361,6 +450,24 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
             </li>
           </ul>
           <TokenTable set={messageFieldTokenSet} caption="Message field tokens" />
+          <p className="text-body-large text-on-surface-variant">
+            The suggestion list carries the core menu&apos;s tokens, and its{' '}
+            <InlineCode>container</InlineCode>, <InlineCode>corner</InlineCode> and{' '}
+            <InlineCode>label-color</InlineCode> default to the{' '}
+            <InlineCode>--md-comp-menus-*</InlineCode> ones, so an app&apos;s menu theme reaches it
+            too; its rows follow density as the core menu&apos;s do. Its own tokens are these (
+            <InlineCode>mentionListTokenSet</InlineCode> from{' '}
+            <InlineCode>@windmorph/react-pro/rich-text</InlineCode>). It renders in a popover
+            outside the field, so set them on <InlineCode>:root</InlineCode> or a theme wrapper, or
+            for one field in the <InlineCode>classNames.list</InlineCode> of{' '}
+            <InlineCode>mentions</InlineCode>, <InlineCode>tags</InlineCode> or the emoji source
+            (for example <InlineCode>[--wm-mention-list-corner:8px]</InlineCode>). Each{' '}
+            <InlineCode>classNames</InlineCode> also reaches <InlineCode>item</InlineCode>,{' '}
+            <InlineCode>avatar</InlineCode>, <InlineCode>icon</InlineCode>,{' '}
+            <InlineCode>label</InlineCode>, <InlineCode>description</InlineCode> and{' '}
+            <InlineCode>loading</InlineCode>.
+          </p>
+          <TokenTable set={mentionListTokenSet} caption="Suggestion list tokens" />
         </section>
       </>
     ),

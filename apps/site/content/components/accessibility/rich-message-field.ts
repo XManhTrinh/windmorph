@@ -31,7 +31,7 @@ export const richMessageField: ComponentAccessibility = {
     {
       keys: ['Escape'],
       action:
-        'Closes the mention list when it is open (typing on in the same @ shows it again); otherwise calls `onEscape` when given.',
+        'Dismisses the suggestion list while it (or its loading row) shows (typing on in the same `@`, `#` or `:` shows it again); otherwise calls `onEscape` when given.',
       where: 'In the text',
     },
     {
@@ -42,13 +42,14 @@ export const richMessageField: ComponentAccessibility = {
     {
       keys: ['Arrow Up', 'Arrow Down'],
       action:
-        'Moves the active person up or down the list, wrapping, and shows it with the focus layer and an inset focus ring.',
-      where: 'With the mention list open',
+        'Moves the active suggestion up or down the list, wrapping, and shows it with the focus layer and an inset focus ring.',
+      where: 'With a suggestion list open',
     },
     {
       keys: ['Enter', 'Tab'],
-      action: 'Puts the active person in as a mention.',
-      where: 'With the mention list open',
+      action:
+        'Puts the active suggestion in: a person as a mention token, a tag as a tag token, an emoji as text. With Shift, Ctrl or ⌘ they stay the field’s: Shift + Enter still starts a new line and Ctrl + Enter still sends.',
+      where: 'With a suggestion list open',
     },
     {
       keys: ['Arrow Left', 'Arrow Right'],
@@ -73,36 +74,37 @@ export const richMessageField: ComponentAccessibility = {
     'Arrow keys in the toolbars follow the laid-out direction, so they are mirrored in right-to-left text, including a `dir="rtl"` region of a left-to-right app.',
   ],
   screenReader: {
-    role: 'The editor is a `textbox` with `aria-multiline`. The tools and the formatting buttons are two `toolbar`s of icon buttons; the formatting buttons and the Aa tool are toggle buttons. A `separator` divides the formatting groups. The mention list is a `listbox` of `option`s. Link asks in a `dialog` (pressing outside it cancels).',
-    name: 'The editor is named by `label`, `aria-label` or `aria-labelledby` (required), and described by the supporting text, error and counter as {@link MessageField} is. The formatting toolbar and the Aa tool are named `labels.formatting` ("Formatting"), each format by its label ("Bold", "Bulleted list"), and the mention list `labels.mentionSuggestions` ("People to mention").',
+    role: 'The editor is a `textbox` with `aria-multiline`. The tools and the formatting buttons are two `toolbar`s of icon buttons; the formatting buttons and the Aa tool are toggle buttons. A `separator` divides the formatting groups. A suggestion list (people, tags or emoji) is a `listbox` of `option`s. Link asks in a `dialog` (pressing outside it cancels).',
+    name: 'The editor is named by `label`, `aria-label` or `aria-labelledby` (required), and described by the supporting text, error and counter as {@link MessageField} is. The formatting toolbar and the Aa tool are named `labels.formatting` ("Formatting"), each format by its label ("Bold", "Bulleted list"), and the suggestion lists `labels.mentionSuggestions` ("People to mention"), `labels.tagSuggestions` ("Tags") and `labels.emojiSuggestions` ("Emoji suggestions"); an emoji option by its name and the shortcode shown.',
     states:
-      'The formatting buttons are pressed where their format is on (`aria-pressed`). The editor has `aria-invalid`, `aria-required`, `aria-disabled` and `aria-readonly` as they apply. With `mentions` it has `aria-autocomplete="list"`; while the list is open it points at it (`aria-controls`) and at the active person (`aria-activedescendant`), who is `aria-selected`.',
+      'The formatting buttons are pressed where their format is on (`aria-pressed`). The editor has `aria-invalid`, `aria-required`, `aria-disabled` and `aria-readonly` as they apply. With `mentions`, `tags` or `emojiSuggestions` it has `aria-autocomplete="list"`; while a list shows it points at it (`aria-controls`) and at the active suggestion (`aria-activedescendant`), which is `aria-selected`. The field sets these three itself, so its props leave them out.',
     notes: [
-      'A polite status says how many people the list shows (`labels.mentionResults`). It goes into the page before its first count, so the first count is announced too. A slow search shows a loading indicator named `labels.mentionLoading` ("Finding people").',
+      'A polite status says how many suggestions the list shows (`labels.mentionResults`, `labels.tagResults`, `labels.emojiResults`). It goes into the page before its first count, so the first count is announced too. A slow search, or the emoji data loading, shows a loading indicator named `labels.mentionLoading` ("Finding people"), `labels.tagLoading` ("Finding tags") or `labels.emojiLoading` ("Loading emoji").',
+      'In `FormattedText`, a mention reads `@Name` and a tag `#tag`, or as `renderMention` and `renderTag` draw them. In a suggestion list, each label and second line is isolated (`<bdi>`), so `#design` keeps its order in right-to-left text.',
       "In `FormattedText`, a code block takes keyboard focus (with M3's focus indicator) so a long line can be scrolled, unless it sits inside something pressable.",
-      "Avatars in the mention list are decorative (`aria-hidden`), and the limit announcements, error and Send are the {@link MessageField}'s.",
+      "Avatars, tag icons and emoji in a suggestion list are decorative (`aria-hidden`), and the limit announcements, error and Send are the {@link MessageField}'s.",
     ],
   },
   focus: [
-    "Focus stays in the text while the mention list is open: the list is pointed at, not focused, and pressing a person picks them without taking focus. The formatting buttons and the Aa tool don't take focus on a press either, so the selection stays.",
+    "Focus stays in the text while a suggestion list is open: the list is pointed at, not focused, and pressing a suggestion picks it without taking focus. The formatting buttons and the Aa tool don't take focus on a press either, so the selection stays.",
     'The tools and the formatting toolbar are one Tab stop each. The link dialog focuses its address field, and closing it puts focus back in the text. When the formatting toolbar sits below the text (compact windows, or `formattingPlacement="bottom"`), it follows the text in Tab order too.',
-    "Keyboard focus in the text draws M3's focus indicator around the whole field. In the mention list, the person reached with the arrow keys shows the focus layer and an inset focus ring; the first suggestion and the one under the pointer show the hover layer. In forced-colours mode the active person is outlined in `Highlight`.",
+    "Keyboard focus in the text draws M3's focus indicator around the whole field. In a suggestion list, the suggestion reached with the arrow keys shows the focus layer and an inset focus ring; the first suggestion and the one under the pointer show the hover layer. In forced-colours mode the active suggestion is outlined in `Highlight`.",
     "Putting the caret back in the text (a press on the field or a tool, a format, the link dialog closing, `insertText`) never lets the editor scroll the page. The app's own `focus()` brings a field that is wholly off screen into view with a nearest, smooth scroll.",
   ],
   touchTarget: [
     'The formatting buttons, the Aa tool and the other field buttons are icon buttons with 48 × 48px touch targets. They stay at density 0 in a dense theme, and on its own (`formatting="none"` with a `FormattingToolbar` elsewhere) the toolbar spaces its 40px buttons 8px apart, so the targets never overlap.',
-    'Each person in the mention list is a full-width row.',
+    'Each suggestion is a full-width row, 44px tall at density 0.',
   ],
   motion: [
     "Growing and shrinking by a line slide on the field's spring, as in {@link MessageField}; getting shorter eases without overshoot. Under reduced motion the height changes at once.",
     "Under reduced motion `autoFocus` and the app's `focus()` bring the field into view at once instead of gliding. Nothing moves or scales, but the fades stay on their effects timing: the field's rows, Send, its icon, the loading indicator and the link dialog still fade, as in {@link MessageField}.",
-    "The mention list's pressed ripple appears at full size without growing.",
+    'A suggestion list opens and closes as the core menu does, so under reduced motion it loses its movement, and its pressed ripple appears at full size without growing.',
   ],
   consumer: [
     'Name the field for what is being written ("Write a comment"), not only with a placeholder.',
-    'Translate every word through `labels`, including each format, the link dialog and the mention strings.',
-    "With `mentions`, give each person a `label` that names them; it is the option's text and the inserted mention.",
+    "Translate every word through `labels`, including each format, the link dialog and the suggestion lists' names, loading words and counts.",
+    "With `mentions` or `tags`, give each person or tag a `label` that names it; it is the option's text and the inserted token.",
     'The field announces nothing when it refuses a pasted or dropped file off `accept`: handle `onFilePick` (or `onFileReject`) and say why in words a screen reader hears too, such as a snackbar, once for the whole paste or drop.',
-    'In forced-colours mode inline code, code blocks and quotes keep a `CanvasText` border, and the mention list keeps a border.',
+    'In forced-colours mode inline code, code blocks and quotes keep a `CanvasText` border, and the suggestion list keeps a border.',
   ],
 };
