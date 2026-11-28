@@ -2,6 +2,13 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.16 — 2026-11-28
+
+### Added
+
+- `useKeyboardInset` reads the on-screen keyboard from the VirtualKeyboard API where the page lays the keyboard over its content (`navigator.virtualKeyboard.overlaysContent`), where the visual viewport doesn't shrink: the inset runs from the keyboard's top edge to the window's bottom, so a floating or split keyboard partway up the screen is counted where it is, and it follows the keyboard's `geometrychange` event and the visual viewport's resizes, so turning `overlaysContent` on or off with the keyboard open reads it again. Elsewhere it reads the visual viewport as before. A bottom sheet now stays above the keyboard on such pages too. ([#135](https://github.com/XManhTrinh/windmorph/pull/135))
+- `OptionPopover` takes a `placement` (`bottom`, `bottom-start`, `bottom-end`, `top`, `top-start`, `top-end`; default `bottom-start`, as before), so a field near the bottom of the window can open its list above itself, flipping below when there's no room. Its reveal grows from the edge next to the trigger, and `start` / `end` follow the trigger's laid-out direction. The type is exported as `OptionPopoverPlacement`. ([#135](https://github.com/XManhTrinh/windmorph/pull/135))
+
 ## 0.2.15 — 2026-11-28
 
 ### Fixed
