@@ -233,6 +233,26 @@ const PEOPLE: MentionSuggestion[] = [
 const searchPeople = (query: string) =>
   PEOPLE.filter((person) => person.label.toLowerCase().includes(query.toLowerCase()));
 
+/** The tags the message fields' `#` suggests. */
+const TAGS = [
+  { id: 'design', label: 'design' },
+  { id: 'desserts', label: 'desserts' },
+  { id: 'dinner', label: 'dinner' },
+];
+const searchTags = (query: string) =>
+  TAGS.filter((tag) => tag.label.startsWith(query.toLowerCase()));
+
+/** The suggestion switches' snippets, shared by both message fields. */
+const SUGGESTION_SLOTS = {
+  mentions:
+    "{\n    search: (query) =>\n      [\n        { id: 'sam', label: 'Sam Lee' },\n        { id: 'priya', label: 'Priya Shah' },\n      ].filter((person) => person.label.toLowerCase().includes(query.toLowerCase())),\n  }",
+  tags: "{\n    search: (query) =>\n      [\n        { id: 'design', label: 'design' },\n        { id: 'desserts', label: 'desserts' },\n      ].filter((tag) => tag.label.startsWith(query.toLowerCase())),\n  }",
+};
+
+/** Why the emoji suggestions have no switch, in both message fields. */
+const EMOJI_SUGGESTIONS_NOT_CONTROLLED =
+  'A source built once with `createEmojiSuggestions` from `@windmorph/react-pro/emoji-picker`, which loads the emoji data on the first `:`; this page’s examples and the Emoji picker page show it.';
+
 /** Shows what the picker returned, so the options have something to show. */
 function FileTriggerPreview(props: Record<string, unknown>) {
   const [chosen, setChosen] = useState<string[]>([]);
@@ -387,6 +407,8 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
           key: mountKey(props, ['autoFocus', 'defaultOpen', 'expandOnFocus']),
           'aria-label': 'Write a comment',
           ...messageFieldSlots(props, update),
+          mentions: props.mentions ? { search: searchPeople } : undefined,
+          tags: props.tags ? { search: searchTags } : undefined,
           toolbar: props.toolbar ? (
             <div className="flex gap-1">
               <IconButton variant="standard" icon={<FormatBoldIcon />} aria-label="Bold" />
@@ -395,10 +417,17 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
           ) : undefined,
         }),
       ),
-    defaultProps: { ...MESSAGE_FIELD_DEFAULTS, toolbar: false, maxRows: 6 },
-    surfacedProps: messageFieldControls(['toolbar']),
+    defaultProps: {
+      ...MESSAGE_FIELD_DEFAULTS,
+      toolbar: false,
+      mentions: false,
+      tags: false,
+      maxRows: 6,
+    },
+    surfacedProps: messageFieldControls(['toolbar', 'mentions', 'tags']),
     notControlled: {
       ...MESSAGE_FIELD_NOT_CONTROLLED,
+      emojiSuggestions: EMOJI_SUGGESTIONS_NOT_CONTROLLED,
       name: 'Form wiring: the name the text submits under, with nothing to see in the preview.',
       form: 'Form wiring: the id of a `<form>` elsewhere on the page, with nothing to see.',
       enterKeyHint:
@@ -409,15 +438,23 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       autoCorrect: "The phone keyboard's autocorrect, which a desktop preview can't show.",
     },
     initialState: {
-      placeholder: 'Write a comment…',
+      placeholder: 'Write a comment… (try @ or #)',
       errorMessage: "Couldn't send. Try again.",
       maxLength: 200,
+      mentions: true,
+      tags: true,
       clearOnSubmit: true,
     },
-    controlKinds: { ...MESSAGE_FIELD_KINDS, toolbar: 'boolean' },
+    controlKinds: {
+      ...MESSAGE_FIELD_KINDS,
+      toolbar: 'boolean',
+      mentions: 'boolean',
+      tags: 'boolean',
+    },
     numberRanges: MESSAGE_FIELD_RANGES,
     toggledSlots: {
       ...MESSAGE_FIELD_SLOTS,
+      ...SUGGESTION_SLOTS,
       toolbar:
         '(\n    <div className="flex gap-1">\n      <IconButton variant="standard" icon={<FormatBoldIcon />} aria-label="Bold" />\n      <IconButton variant="standard" icon={<FormatItalicIcon />} aria-label="Italic" />\n    </div>\n  )',
     },
@@ -485,6 +522,7 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
           ...messageFieldSlots(props, update),
           formattingIcon: props.formattingIcon ? <InkPenIcon /> : undefined,
           mentions: props.mentions ? { search: searchPeople } : undefined,
+          tags: props.tags ? { search: searchTags } : undefined,
         }),
       ),
     defaultProps: {
@@ -493,6 +531,7 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       formattingPlacement: 'auto',
       formattingIcon: false,
       mentions: false,
+      tags: false,
       maxRows: 10,
     },
     surfacedProps: messageFieldControls([
@@ -500,25 +539,32 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       'formattingPlacement',
       'formattingIcon',
       'mentions',
+      'tags',
     ]),
     notControlled: {
       ...MESSAGE_FIELD_NOT_CONTROLLED,
+      emojiSuggestions: EMOJI_SUGGESTIONS_NOT_CONTROLLED,
       formattingToolbar:
         "The toolbar's button groups and icons, a nested object of lists; the defaults are the ones to show.",
     },
     initialState: {
-      placeholder: 'Write a comment…',
+      placeholder: 'Write a comment… (try @ or #)',
       errorMessage: "Couldn't send. Try again.",
       mentions: true,
+      tags: true,
       clearOnSubmit: true,
     },
-    controlKinds: { ...MESSAGE_FIELD_KINDS, formattingIcon: 'boolean', mentions: 'boolean' },
+    controlKinds: {
+      ...MESSAGE_FIELD_KINDS,
+      formattingIcon: 'boolean',
+      mentions: 'boolean',
+      tags: 'boolean',
+    },
     numberRanges: MESSAGE_FIELD_RANGES,
     toggledSlots: {
       ...MESSAGE_FIELD_SLOTS,
       formattingIcon: '<InkPenIcon />',
-      mentions:
-        "{\n    search: (query) =>\n      [\n        { id: 'sam', label: 'Sam Lee' },\n        { id: 'priya', label: 'Priya Shah' },\n      ].filter((person) => person.label.toLowerCase().includes(query.toLowerCase())),\n  }",
+      ...SUGGESTION_SLOTS,
     },
     codeImports: [
       IMPORT_ICON_BUTTON,
