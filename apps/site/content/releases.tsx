@@ -34,6 +34,54 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.16',
+    date: '2026-11-28',
+    summary: (
+      <>
+        Option lists that can open above their field, and the on-screen keyboard read where it
+        floats. In Windmorph Pro, people, tags and emoji suggested as you type.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Components',
+        items: [
+          <>
+            <InlineCode>OptionPopover</InlineCode> takes a <InlineCode>placement</InlineCode>, so a
+            field near the bottom of the window can open its list above itself, flipping below where
+            there&apos;s no room.
+          </>,
+        ],
+      },
+      {
+        title: 'Primitives',
+        items: [
+          <>
+            <InlineCode>useKeyboardInset</InlineCode> reads a keyboard laid over the page through
+            the VirtualKeyboard API, counting a floating keyboard from its top edge.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            <InlineCode>MessageField</InlineCode> and <InlineCode>RichMessageField</InlineCode>{' '}
+            suggest people after <InlineCode>@</InlineCode>, tags after <InlineCode>#</InlineCode>{' '}
+            and emoji after <InlineCode>:</InlineCode>, in a list above the field;{' '}
+            <InlineCode>createEmojiSuggestions</InlineCode> builds the emoji source.
+          </>,
+          <>
+            The docked emoji panel never moves the field: it takes the keyboard&apos;s place at its
+            height, rises without a bounce, waits for the keyboard coming back and turns back
+            smoothly when interrupted. Docked above a field on a computer, it takes the field&apos;s
+            colour and corner.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.15',
     date: '2026-11-28',
     summary: (
