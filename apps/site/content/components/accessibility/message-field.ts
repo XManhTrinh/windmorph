@@ -33,7 +33,7 @@ export const messageField: ComponentAccessibility = {
     {
       keys: ['Enter', 'Tab'],
       action:
-        'Puts the active suggestion in (`@Name `, `#tag ` or the emoji) in place of what was typed, instead of sending or leaving the field.',
+        'Puts the active suggestion in (`@Name `, `#tag ` or the emoji) in place of what was typed, instead of sending or leaving the field. With Shift, Ctrl or ⌘ they stay the field’s: Shift + Enter still starts a new line and Ctrl + Enter still sends.',
       where: 'With a suggestion list open',
     },
     {

@@ -48,7 +48,7 @@ export const richMessageField: ComponentAccessibility = {
     {
       keys: ['Enter', 'Tab'],
       action:
-        'Puts the active suggestion in: a person as a mention token, a tag as a tag token, an emoji as text.',
+        'Puts the active suggestion in: a person as a mention token, a tag as a tag token, an emoji as text. With Shift, Ctrl or ⌘ they stay the field’s: Shift + Enter still starts a new line and Ctrl + Enter still sends.',
       where: 'With a suggestion list open',
     },
     {

@@ -289,9 +289,9 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               <InlineCode>{'<#id|tag>'}</InlineCode>; a tag typed and not picked stays text. An
               emoji goes in as text. <InlineCode>mentionMarker(id, name)</InlineCode> and{' '}
               <InlineCode>tagMarker(id, tag)</InlineCode> write a token; an id&apos;s spaces,{' '}
-              <InlineCode>|</InlineCode>, <InlineCode>{'<'}</InlineCode>,{' '}
-              <InlineCode>{'>'}</InlineCode> and <InlineCode>%</InlineCode> are percent-encoded, so
-              any id reads back as written.
+              <InlineCode>|</InlineCode>, <InlineCode>{'<'}</InlineCode> and{' '}
+              <InlineCode>{'>'}</InlineCode> are percent-encoded (and a <InlineCode>%</InlineCode>{' '}
+              that would read as an escape), so any non-empty id reads back as written.
             </li>
             <li>
               <InlineCode>FormattedText</InlineCode> shows a mention as{' '}
