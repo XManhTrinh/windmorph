@@ -751,7 +751,8 @@ export interface MenuPopoverPlacing {
 export function useMenuLocale(trigger: MenuTriggerContextValue): {
   direction: 'ltr' | 'rtl';
 } {
-  return { direction: useLaidOutDirection(trigger.triggerRef) };
+  // The sheet stays mounted between opens, so each open reads the direction again.
+  return { direction: useLaidOutDirection(trigger.triggerRef, trigger.state.isOpen) };
 }
 
 /**

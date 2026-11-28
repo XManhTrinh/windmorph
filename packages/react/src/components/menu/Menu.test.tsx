@@ -1167,6 +1167,36 @@ describe('Menu', () => {
     await waitFor(() => expect(subtitles).toHaveFocus());
   });
 
+  it('reads the direction again each time its kept sheet opens', async () => {
+    // The sheet stays mounted after its first open: a region switched to right to left
+    // between opens gives the next open right-to-left keys.
+    const { rerender } = render(
+      <div dir="ltr">
+        <PlayerSettings presentation="sheet" />
+      </div>,
+    );
+    await openMenu('Settings');
+    await screen.findByRole('dialog', { name: 'Settings' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+      timeout: 1500,
+    });
+    rerender(
+      <div dir="rtl">
+        <PlayerSettings presentation="sheet" />
+      </div>,
+    );
+    await openMenu('Settings');
+    const sheet = await screen.findByRole('dialog', { name: 'Settings' });
+    const subtitles = within(sheet).getByRole('menuitem', { name: /^Subtitles/ });
+    subtitles.focus();
+    // → is back in right to left: it opens nothing; ← opens the page.
+    await userEvent.keyboard('{ArrowRight}');
+    expect(within(sheet).queryByRole('menu', { name: /^Subtitles/ })).not.toBeInTheDocument();
+    await userEvent.keyboard('{ArrowLeft}');
+    await within(sheet).findByRole('menu', { name: /^Subtitles/ });
+  });
+
   it('keeps the page’s locale with the region’s direction in a sheet, in right to left', async () => {
     // A Serbian (Latin) page with a right-to-left region: the sheet's pages take the region's
     // direction for their keys (← opens a page, → goes back) and keep the page's language.
