@@ -355,6 +355,12 @@ export const COMPONENT_META: ComponentMeta[] = [
       'MessageFieldTrigger',
       'MessageFieldSend',
     ],
+    types: [
+      'MentionSuggestionsOptions',
+      'TagSuggestionsOptions',
+      'MentionSuggestion',
+      'TagSuggestion',
+    ],
     playground: 'full',
     pro: true,
     specs: {
@@ -477,7 +483,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'createEmojiSuggestions',
       'defaultShortcodesLoader',
     ],
-    types: ['CustomEmoji', 'EmojiSelection', 'EmojiData'],
+    types: ['CustomEmoji', 'EmojiSelection', 'EmojiData', 'EmojiSuggestionsOptions'],
   },
   {
     slug: 'select',
