@@ -6,7 +6,6 @@ import {
   useEffect,
   useId,
   useRef,
-  useSyncExternalStore,
   type CSSProperties,
   type FocusEvent,
   type HTMLAttributes,
@@ -38,6 +37,7 @@ import {
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { toAriaPlacement } from '../../utils/placement';
+import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { tabbables } from '../../utils/focus';
 import { richTooltipStyles, tooltipStyles } from './tooltip-styles';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
@@ -70,8 +70,6 @@ const offsetFor = (offset: number, caret: boolean) => offset + (caret ? 8 : 0);
 /** Tooltips move off the screen edge in 8px steps (the spec), so keep 8px from it. */
 const CONTAINER_PADDING = 8;
 
-const subscribeToNothing = () => () => {};
-
 /**
  * React Aria resolves `start` / `end` from its locale, not the DOM; read the anchor's laid-out
  * direction and turn them into physical sides.
@@ -80,12 +78,7 @@ function usePhysicalPlacement(
   placement: TooltipPlacement,
   triggerRef: RefObject<HTMLElement | null>,
 ): Placement {
-  const direction = useSyncExternalStore(
-    subscribeToNothing,
-    () => (triggerRef.current ? getComputedStyle(triggerRef.current).direction : 'ltr'),
-    () => 'ltr',
-  );
-  return toAriaPlacement(placement, direction === 'rtl');
+  return toAriaPlacement(placement, useLaidOutDirection(triggerRef) === 'rtl');
 }
 
 /**

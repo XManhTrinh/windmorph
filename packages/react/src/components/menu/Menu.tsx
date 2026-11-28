@@ -11,7 +11,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentType,
   type CSSProperties,
   type ElementType,
@@ -62,6 +61,7 @@ import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePresence } from '../../primitives/use-presence';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { toAriaPlacement } from '../../utils/placement';
+import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { assertCollectionChildren } from '../../utils/assert-collection-children';
 import { cn } from '../../utils/cn';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
@@ -701,8 +701,6 @@ interface MenuPageContextValue {
 
 const MenuPageContext = createContext<MenuPageContextValue | null>(null);
 
-const subscribeToNothing = () => () => {};
-
 /**
  * Keys that move focus in a menu (React Aria's) and whose default the browser would also take:
  * scrolling the nearest element around the menu that scrolls, such as a pane holding its
@@ -753,14 +751,7 @@ export interface MenuPopoverPlacing {
 export function useMenuLocale(trigger: MenuTriggerContextValue): {
   direction: 'ltr' | 'rtl';
 } {
-  // The DOM is the source of truth for direction; read it like an external store.
-  const direction = useSyncExternalStore(
-    subscribeToNothing,
-    () =>
-      trigger.triggerRef.current ? getComputedStyle(trigger.triggerRef.current).direction : 'ltr',
-    () => 'ltr',
-  );
-  return { direction: direction === 'rtl' ? 'rtl' : 'ltr' };
+  return { direction: useLaidOutDirection(trigger.triggerRef) };
 }
 
 /**

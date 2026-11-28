@@ -227,8 +227,13 @@ describe('TopAppBar', () => {
     Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
     await scrollWindow(40);
     expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-40px');
+    // jsdom decides `:focus-visible` from the events around the moment it's first asked, where
+    // a browser decides as focus moves: ask while the Tab moves it.
+    const onFocusIn = (event: FocusEvent) => (event.target as Element).matches(':focus-visible');
+    bar.addEventListener('focusin', onFocusIn);
     // Focusing the partly hidden bar shows it.
     await userEvent.tab();
+    bar.removeEventListener('focusin', onFocusIn);
     await nextFrame();
     expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('0px');
     await scrollWindow(400);

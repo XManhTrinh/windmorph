@@ -5,7 +5,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type JSX,
   type ReactElement,
   type ReactNode,
@@ -37,6 +36,7 @@ import { usePresence } from '../../primitives/use-presence';
 import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import { toAriaPlacement } from '../../utils/placement';
+import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
 import { LazyLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { menuStyles, persistentScrollbar } from '../menu/menu-styles';
@@ -373,8 +373,6 @@ function OptionItem<T>({
 export type OptionPopoverPlacement =
   'bottom' | 'bottom-start' | 'bottom-end' | 'top' | 'top-start' | 'top-end';
 
-const subscribeToNothing = () => () => {};
-
 /**
  * The list's popover: anchored to the field, at least as wide as it (Compose's
  * `exposedDropdownSize`), on its `placement` side, or the other side when there's no room
@@ -466,11 +464,7 @@ function PopoverBody({
 }) {
   // React Aria resolves `start` / `end` from its locale, not the DOM: read the field's
   // laid-out direction and pass physical sides, as Menu and Tooltip do.
-  const direction = useSyncExternalStore(
-    subscribeToNothing,
-    () => (triggerRef.current ? getComputedStyle(triggerRef.current).direction : 'ltr'),
-    () => 'ltr',
-  );
+  const direction = useLaidOutDirection(triggerRef);
   const { popoverProps, underlayProps, placement } = usePopover(
     {
       triggerRef,
