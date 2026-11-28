@@ -84,6 +84,11 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['message-field/message-field-limit'],
       },
       {
+        name: 'Suggestions while typing: people, tags and emoji (`mentions`, `tags`, `emojiSuggestions`)',
+        kind: 'configuration',
+        examples: ['message-field/message-field-suggestions'],
+      },
+      {
         name: 'Comments and chat',
         kind: 'use case',
         examples: ['message-field/message-field-comment', 'message-field/message-field-chat'],
@@ -133,6 +138,11 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         kind: 'configuration',
         examples: ['emoji-picker/emoji-picker-german'],
       },
+      {
+        name: 'Emoji suggested after a colon in a message field (`createEmojiSuggestions`)',
+        kind: 'use case',
+        examples: ['emoji-picker/emoji-picker-suggestions'],
+      },
     ],
     extensions: [
       {
@@ -161,6 +171,11 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         name: 'Mentions',
         kind: 'configuration',
         examples: ['rich-message-field/rich-message-field-mentions'],
+      },
+      {
+        name: 'Tags and emoji suggested while typing (`tags`, `emojiSuggestions`)',
+        kind: 'configuration',
+        examples: ['rich-message-field/rich-message-field-suggestions'],
       },
       {
         name: 'Showing what it wrote (`FormattedText`)',

@@ -43,6 +43,11 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
       name: 'EmojiPickerMessageField',
     },
     {
+      title: 'Suggested while typing, after a colon',
+      file: 'emoji-picker/emoji-picker-suggestions',
+      name: 'EmojiPickerSuggestions',
+    },
+    {
       title: 'A one-off pick, closed on select',
       file: 'emoji-picker/emoji-picker-status',
       name: 'EmojiPickerStatus',
@@ -174,6 +179,119 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
             the data load on the button&apos;s first hover, focus or press, so a closed trigger
             costs little.
           </p>
+        </section>
+        <section className={SECTION}>
+          <h2 id="docked-motion" className={HEADING}>
+            Docked: height and motion
+          </h2>
+          <ul className={LIST}>
+            <li>
+              Below the field, the panel never moves the field. With the on-screen keyboard up, it
+              takes the keyboard&apos;s place at the keyboard&apos;s height, read as it swaps in,
+              with no slide. With no keyboard up, it rises from the field&apos;s edge on the default
+              spatial spring&apos;s duration with the effects easing, which never overshoots, so the
+              height never bounces; closing is the reverse. Going back to typing, it holds its
+              height until the keyboard has settled over it, and if no keyboard comes it slides down
+              as on any other close. A motion interrupted part-way (the button pressed again
+              mid-rise) turns back smoothly from where it is.
+            </li>
+            <li>
+              The keyboard&apos;s height is remembered for the page&apos;s session, never stored.
+              Before any keyboard has been measured the panel is 40% of the window, at most{' '}
+              <InlineCode>20rem</InlineCode>; <InlineCode>defaultKeyboardHeight</InlineCode> gives
+              it a height in px instead (one the app kept), and{' '}
+              <InlineCode>onKeyboardHeightChange(height)</InlineCode> is called each time a new one
+              is measured, so the app can keep it for the next visit. A{' '}
+              <InlineCode>--wm-emoji-picker-docked-height</InlineCode> you set wins over both.
+            </li>
+            <li>
+              Above the field (from the medium window size), the panel is part of the field: the
+              field&apos;s container colour, grown corner and outline, 8px above it, its search box
+              a tone off the panel. It opens and closes as the field&apos;s own rows do, its height
+              on the field&apos;s spring with a fade, and the field stays exactly where it was. On a
+              field with another container colour, set{' '}
+              <InlineCode>--wm-emoji-picker-docked-above-search-container-color</InlineCode> a step
+              from it.
+            </li>
+            <li>
+              The <InlineCode>docked-*</InlineCode> tokens time the panel below the field (
+              <InlineCode>docked-duration</InlineCode>, <InlineCode>docked-easing</InlineCode>,{' '}
+              <InlineCode>docked-fade-duration</InlineCode>,{' '}
+              <InlineCode>docked-fade-easing</InlineCode>); the{' '}
+              <InlineCode>docked-above-*</InlineCode> tokens draw the panel above it (
+              <InlineCode>docked-above-container-color</InlineCode>,{' '}
+              <InlineCode>docked-above-container-shape</InlineCode>,{' '}
+              <InlineCode>docked-above-search-container-color</InlineCode>,{' '}
+              <InlineCode>docked-above-outline-color</InlineCode>,{' '}
+              <InlineCode>docked-above-gap</InlineCode>). Your own{' '}
+              <InlineCode>container-color</InlineCode> and{' '}
+              <InlineCode>search-container-color</InlineCode> win over the field&apos;s colours, and
+              the <InlineCode>docked-above-*</InlineCode> ones over both.
+            </li>
+            <li>
+              Under reduced motion the height changes at once in both places and only the fades run.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="suggestions" className={HEADING}>
+            Suggestions while typing
+          </h2>
+          <p className={TEXT}>
+            <InlineCode>createEmojiSuggestions(options)</InlineCode> builds the source a{' '}
+            <InlineCode>MessageField</InlineCode> or <InlineCode>RichMessageField</InlineCode> takes
+            as <InlineCode>emojiSuggestions</InlineCode>: <InlineCode>:</InlineCode> and two letters
+            (<InlineCode>:sm</InlineCode>) list matching emoji, and Enter, Tab or a press puts one
+            in place of what was typed. The fields hold the trigger rules, keys and list (see
+            Message field&apos;s Suggestions while typing); this entry holds the data, so a field
+            without it never loads any. Build it once, at module level or in a{' '}
+            <InlineCode>useMemo</InlineCode>, not on every render.
+          </p>
+          <ul className={LIST}>
+            <li>
+              <InlineCode>loadData</InlineCode> and <InlineCode>locale</InlineCode> load the data as
+              the picker&apos;s do, on the first <InlineCode>:</InlineCode> typed, from your own
+              bundle. A load that fails is given back for a few seconds, then the next{' '}
+              <InlineCode>:</InlineCode> tries again.
+            </li>
+            <li>
+              <InlineCode>loadShortcodes</InlineCode>: the shortcodes the list shows and matches (
+              <InlineCode>:smile:</InlineCode>), by hexcode. Emojibase&apos;s own English ones by
+              default with the default data (<InlineCode>defaultShortcodesLoader</InlineCode>), none
+              with your own <InlineCode>loadData</InlineCode>; pass any of{' '}
+              <InlineCode>emojibase-data</InlineCode>&apos;s presets, your own, or{' '}
+              <InlineCode>null</InlineCode> for none (names and keywords still match).
+            </li>
+            <li>
+              <InlineCode>custom</InlineCode> and <InlineCode>customText</InlineCode>: your own
+              emoji, matched by id and name, as in the picker.
+            </li>
+            <li>
+              <InlineCode>minChars</InlineCode> (2) characters after <InlineCode>:</InlineCode> open
+              the list, and <InlineCode>maxItems</InlineCode> (10) caps it. With{' '}
+              <InlineCode>replaceOnColon</InlineCode> (on), a <InlineCode>:</InlineCode> typed right
+              after an exact shortcode (<InlineCode>:smile:</InlineCode>) turns it into the emoji.
+              With <InlineCode>emoticons</InlineCode> (off), an emoticon followed by a space becomes
+              its emoji (<InlineCode>:)</InlineCode> 🙂, <InlineCode>;)</InlineCode> 😉,{' '}
+              <InlineCode>{'<3'}</InlineCode> ❤️). In a <InlineCode>MessageField</InlineCode>, undo
+              gives back what was typed.
+            </li>
+            <li>
+              The list ranks an exact shortcode first, the recently used ones that match next
+              (newest first), then shortcodes and names that start with what&apos;s typed, then a
+              word of the name or a keyword. <InlineCode>storageKey</InlineCode> (
+              <InlineCode>&quot;wm-emoji-picker&quot;</InlineCode>) is the picker&apos;s: pass the same one as
+              your <InlineCode>EmojiPickerTrigger</InlineCode>, so the suggestions rank its Recently
+              used first, take its skin tone and add their picks to it.
+            </li>
+            <li>
+              <InlineCode>classNames</InlineCode> reaches the list&apos;s parts, and the list&apos;s
+              tokens are the Message field page&apos;s suggestion list tokens; its words are the
+              field&apos;s <InlineCode>emojiSuggestions</InlineCode>,{' '}
+              <InlineCode>emojiLoading</InlineCode> and <InlineCode>emojiResults</InlineCode>{' '}
+              <InlineCode>labels</InlineCode>.
+            </li>
+          </ul>
         </section>
         <section className={SECTION}>
           <h2 id="data-and-languages" className={HEADING}>
