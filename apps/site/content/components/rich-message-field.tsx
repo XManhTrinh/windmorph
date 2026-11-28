@@ -263,11 +263,11 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               typing.
             </li>
             <li>
-              <InlineCode>mentions.search(query, {signal})</InlineCode> and{' '}
-              <InlineCode>tags.search(query, {signal})</InlineCode> return what to suggest, best
-              first: the app decides who and which tags, and how they match. They run after a short
-              pause in typing; <InlineCode>signal</InlineCode> is aborted once a newer query has
-              replaced the search or the list has closed, and an older answer is ignored, so the
+              <InlineCode>{'mentions.search(query, { signal })'}</InlineCode> and{' '}
+              <InlineCode>{'tags.search(query, { signal })'}</InlineCode> return what to suggest,
+              best first: the app decides who and which tags, and how they match. They run after a
+              short pause in typing; <InlineCode>signal</InlineCode> is aborted once a newer query
+              has replaced the search or the list has closed, and an older answer is ignored, so the
               loading row follows the latest search only. One that takes a while shows that loading
               row, and one that fails shows nothing. <InlineCode>maxItems</InlineCode> caps the list
               (8).
@@ -303,9 +303,9 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               name as plain text.
             </li>
             <li>
-              <InlineCode>markersToPlainText(text, {(mention, tag)})</InlineCode> gives the words
-              without the markers, for a page&apos;s title and description, a link preview or a
-              notification: mentions read <InlineCode>@Name</InlineCode> and tags{' '}
+              <InlineCode>{'markersToPlainText(text, { mention, tag })'}</InlineCode> gives the
+              words without the markers, for a page&apos;s title and description, a link preview or
+              a notification: mentions read <InlineCode>@Name</InlineCode> and tags{' '}
               <InlineCode>#tag</InlineCode>, or as <InlineCode>mention</InlineCode> and{' '}
               <InlineCode>tag</InlineCode> write them (a person&apos;s current name, say).
             </li>

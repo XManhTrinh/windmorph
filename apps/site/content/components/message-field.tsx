@@ -289,9 +289,9 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
               <InlineCode>RichMessageField</InlineCode> puts people and tags in as tokens.)
             </li>
             <li>
-              <InlineCode>mentions.search(query, {signal})</InlineCode> and{' '}
-              <InlineCode>tags.search(query, {signal})</InlineCode> return the people or tags to
-              suggest, best first: the app decides who and in what order. They run after a short
+              <InlineCode>{'mentions.search(query, { signal })'}</InlineCode> and{' '}
+              <InlineCode>{'tags.search(query, { signal })'}</InlineCode> return the people or tags
+              to suggest, best first: the app decides who and in what order. They run after a short
               pause in typing and may be async; <InlineCode>signal</InlineCode> is aborted once a
               newer query has replaced the search or the list has closed, so pass it on to{' '}
               <InlineCode>fetch</InlineCode>, and an answer that comes anyway is ignored. A search
