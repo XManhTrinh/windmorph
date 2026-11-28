@@ -323,6 +323,7 @@ export {
   SelectItem,
   SelectSection,
   type OptionItemProps,
+  type OptionPopoverPlacement,
   type OptionSectionProps,
 } from './components/select/option-list';
 export {
