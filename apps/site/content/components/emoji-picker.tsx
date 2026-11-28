@@ -280,9 +280,9 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
               The list ranks an exact shortcode first, the recently used ones that match next
               (newest first), then shortcodes and names that start with what&apos;s typed, then a
               word of the name or a keyword. <InlineCode>storageKey</InlineCode> (
-              <InlineCode>&quot;wm-emoji-picker&quot;</InlineCode>) is the picker&apos;s: pass the same one as
-              your <InlineCode>EmojiPickerTrigger</InlineCode>, so the suggestions rank its Recently
-              used first, take its skin tone and add their picks to it.
+              <InlineCode>&quot;wm-emoji-picker&quot;</InlineCode>) is the picker&apos;s: pass the
+              same one as your <InlineCode>EmojiPickerTrigger</InlineCode>, so the suggestions rank
+              its Recently used first, take its skin tone and add their picks to it.
             </li>
             <li>
               <InlineCode>classNames</InlineCode> reaches the list&apos;s parts, and the list&apos;s
