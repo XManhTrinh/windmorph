@@ -149,8 +149,10 @@ export async function SelectBody(): Promise<ComponentDoc> {
           <p className="text-body-large text-on-surface-variant">
             <InlineCode>OptionPopover</InlineCode> is the popover the options open in, exported for
             building a field of your own on top: it anchors to a trigger, is at least as wide as it,
-            flips above it when there&apos;s no room, and opens and closes with the menu&apos;s
-            motion. Pass it React Stately&apos;s overlay state and the trigger&apos;s ref;{' '}
+            opens below it (or above, with <InlineCode>placement=&quot;top&quot;</InlineCode>, for a
+            field near the bottom of the window), flips to the other side when there&apos;s no room,
+            and opens and closes with the menu&apos;s motion, growing from the edge next to the
+            trigger. Pass it React Stately&apos;s overlay state and the trigger&apos;s ref;{' '}
             <InlineCode>nonModal</InlineCode> keeps an input beside it usable, as{' '}
             <InlineCode>Autocomplete</InlineCode> does.
           </p>

@@ -35,6 +35,8 @@ import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
 import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
+import { toAriaPlacement } from '../../utils/placement';
+import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
 import { LazyLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { menuStyles, persistentScrollbar } from '../menu/menu-styles';
@@ -364,9 +366,19 @@ function OptionItem<T>({
 }
 
 /**
+ * Where an `OptionPopover` opens against its field: a side, then optionally the edge it lines
+ * up with (`start` / `end` follow the field's laid-out direction, so they mirror right to
+ * left).
+ */
+export type OptionPopoverPlacement =
+  'bottom' | 'bottom-start' | 'bottom-end' | 'top' | 'top-start' | 'top-end';
+
+/**
  * The list's popover: anchored to the field, at least as wide as it (Compose's
- * `exposedDropdownSize`), above it when there's no room below, with the menu's open and
- * close motion: revealed from the field's edge as it fades in (M3 motion avoids scale). `nonModal` keeps an `Autocomplete`'s input usable while it's open.
+ * `exposedDropdownSize`), on its `placement` side, or the other side when there's no room
+ * there, with the menu's open and close motion: revealed from the field's edge as it fades in
+ * (M3 motion avoids scale), growing down below the field and up above it. `nonModal` keeps an
+ * `Autocomplete`'s input usable while it's open.
  */
 export function OptionPopover({
   state,
@@ -375,6 +387,7 @@ export function OptionPopover({
   nonModal = false,
   onPressOutside,
   minWidth = 0,
+  placement = 'bottom-start',
   density,
   children,
 }: {
@@ -391,6 +404,14 @@ export function OptionPopover({
   nonModal?: boolean;
   /** The least width, when the field is narrower (a searchable menu needs room to type). */
   minWidth?: number;
+  /**
+   * The side of the field it opens on, then optionally the edge it lines up with: `top` for a
+   * field near the bottom of the window (a composer's suggestions), whose list should rise
+   * above it. Either way it flips to the other side when there's no room for it, and reveals
+   * from the edge next to the field. `start` and `end` follow the field's laid-out direction.
+   * @default "bottom-start"
+   */
+  placement?: OptionPopoverPlacement;
   /** A press outside the menu and the field closes it (modal menus only). */
   onPressOutside?: (() => void) | undefined;
   /** The field's own density, which its menu takes; left out, the theme's. */
@@ -410,6 +431,7 @@ export function OptionPopover({
         exitProps={exitProps}
         onPressOutside={onPressOutside}
         minWidth={minWidth}
+        placement={placement}
       >
         {children}
       </PopoverBody>
@@ -426,6 +448,7 @@ function PopoverBody({
   exitProps,
   onPressOutside,
   minWidth,
+  placement: requested,
   children,
 }: {
   state: OverlayTriggerState;
@@ -433,13 +456,24 @@ function PopoverBody({
   popoverRef: RefObject<HTMLDivElement | null>;
   isNonModal: boolean;
   minWidth: number;
+  placement: OptionPopoverPlacement;
   isExiting: boolean;
   exitProps: ReturnType<typeof usePresence>['exitProps'];
   onPressOutside: (() => void) | undefined;
   children: ReactNode;
 }) {
+  // React Aria resolves `start` / `end` from its locale, not the DOM: read the field's
+  // laid-out direction and pass physical sides, as Menu and Tooltip do.
+  const direction = useLaidOutDirection(triggerRef);
   const { popoverProps, underlayProps, placement } = usePopover(
-    { triggerRef, popoverRef, placement: 'bottom start', offset: 4, isNonModal },
+    {
+      triggerRef,
+      popoverRef,
+      placement: toAriaPlacement(requested, direction === 'rtl'),
+      shouldFlip: true,
+      offset: 4,
+      isNonModal,
+    },
     state,
   );
   const revealRef = useRef<HTMLDivElement>(null);

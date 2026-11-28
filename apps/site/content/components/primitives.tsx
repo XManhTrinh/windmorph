@@ -352,9 +352,10 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>useKeyboardInset</InlineCode> (how far the on-screen keyboard covers the
-              bottom of the window, in px, followed as it opens and closes; 0 with no keyboard or a
-              zoomed page), for a panel that sits above the keyboard or takes its place, as the
-              bottom sheet does.
+              bottom of the window, in px, followed as it opens and closes, from the visual viewport
+              or, where the page lays the keyboard over its content with the VirtualKeyboard API,
+              the keyboard&apos;s own size; 0 with no keyboard or a zoomed page), for a panel that
+              sits above the keyboard or takes its place, as the bottom sheet does.
             </li>
             <li>
               <InlineCode>usePageHeight</InlineCode> (measures the page shown in a surface whose

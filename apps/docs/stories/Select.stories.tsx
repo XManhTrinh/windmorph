@@ -1,14 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
+  Button,
   DENSITIES,
+  menuStyles,
+  OptionPopover,
   Select,
   SelectItem,
   SelectSection,
   type Density as DensityLevel,
+  type OptionPopoverPlacement as PopoverPlacement,
   type SelectKey,
   type TextFieldVariant,
 } from '@windmorph/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SearchIcon, StarIcon } from './icons';
 import {
   LAYOUT_OVERRIDES,
@@ -365,6 +369,76 @@ export const LayoutOverride: StoryObj<{
       <Select data-testid="target" label="Sort by" className={LAYOUT_OVERRIDES[override]}>
         {sortOptions}
       </Select>
+    </div>
+  ),
+};
+
+/** A button with an `OptionPopover` of its own, open on its `placement` side. */
+function PlacedPopover({
+  label,
+  placement,
+  minWidth,
+  testId,
+}: {
+  label: string;
+  placement: PopoverPlacement;
+  minWidth?: number;
+  testId: string;
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const state = {
+    isOpen,
+    setOpen,
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    toggle: () => setOpen((open) => !open),
+    // Where a context menu opened; a popover anchored to its trigger has none.
+    point: null,
+    setPoint: () => {},
+  };
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const surface = menuStyles({ variant: 'standard', groupPosition: 'only' });
+  return (
+    <div data-testid={testId}>
+      <Button ref={triggerRef} variant="outlined" onPress={state.toggle}>
+        {label}
+      </Button>
+      <OptionPopover
+        state={state}
+        triggerRef={triggerRef}
+        popoverRef={popoverRef}
+        placement={placement}
+        onPressOutside={state.close}
+        {...(minWidth !== undefined && { minWidth })}
+      >
+        <div
+          data-tokens="md-comp-menus"
+          data-variant="standard"
+          className={surface.group({ class: 'p-4 text-body-medium text-on-surface' })}
+        >
+          <p>Suggestions for {label.toLowerCase()}</p>
+          <p>Alex, Sam and Priya</p>
+        </div>
+      </OptionPopover>
+    </div>
+  );
+}
+
+/**
+ * `OptionPopover`'s `placement`: `top` opens above its trigger when there's room (the
+ * trigger at the bottom) and flips below when there isn't (the one at the top). The wide one
+ * lines up with its trigger's start edge (`top-start`), mirrored right to left. Each reveals
+ * from the edge next to its trigger.
+ */
+export const OptionPopoverPlacement: Story = {
+  render: () => (
+    <div className="flex h-[calc(100dvh-32px)] flex-col justify-between bg-surface">
+      <PlacedPopover label="No room above" placement="top" testId="flips" />
+      <div className="flex justify-center">
+        <PlacedPopover label="Wide" placement="top-start" minWidth={320} testId="wide" />
+      </div>
+      <PlacedPopover label="Room above" placement="top" testId="above" />
     </div>
   ),
 };
