@@ -205,6 +205,14 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
               <InlineCode>--wm-emoji-picker-docked-height</InlineCode> you set wins over both.
             </li>
             <li>
+              Below the field on a phone, the panel takes the keyboard&apos;s place on the screen:
+              it reaches the window&apos;s sides and foot whatever the field&apos;s own inset
+              (stopping at a container that clips or scrolls), with the field&apos;s container
+              colour, its grown corner on top and its outline, 8px under the field, and its search
+              box a tone off it. With a mouse on a computer, a panel docked below keeps the
+              field&apos;s width.
+            </li>
+            <li>
               Above the field (from the medium window size), the panel is part of the field: the
               field&apos;s container colour, grown corner and outline, 8px above it, its search box
               a tone off the panel. It opens and closes as the field&apos;s own rows do, its height
@@ -218,7 +226,13 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
               <InlineCode>docked-duration</InlineCode>, <InlineCode>docked-easing</InlineCode>,{' '}
               <InlineCode>docked-fade-duration</InlineCode>,{' '}
               <InlineCode>docked-fade-easing</InlineCode>); the{' '}
-              <InlineCode>docked-above-*</InlineCode> tokens draw the panel above it (
+              <InlineCode>docked-below-*</InlineCode> tokens draw it (
+              <InlineCode>docked-below-container-color</InlineCode>,{' '}
+              <InlineCode>docked-below-container-shape</InlineCode>,{' '}
+              <InlineCode>docked-below-search-container-color</InlineCode>,{' '}
+              <InlineCode>docked-below-outline-color</InlineCode>,{' '}
+              <InlineCode>docked-below-gap</InlineCode>) and the{' '}
+              <InlineCode>docked-above-*</InlineCode> tokens the panel above it (
               <InlineCode>docked-above-container-color</InlineCode>,{' '}
               <InlineCode>docked-above-container-shape</InlineCode>,{' '}
               <InlineCode>docked-above-search-container-color</InlineCode>,{' '}
@@ -226,7 +240,8 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
               <InlineCode>docked-above-gap</InlineCode>). Your own{' '}
               <InlineCode>container-color</InlineCode> and{' '}
               <InlineCode>search-container-color</InlineCode> win over the field&apos;s colours, and
-              the <InlineCode>docked-above-*</InlineCode> ones over both.
+              the <InlineCode>docked-below-*</InlineCode> and{' '}
+              <InlineCode>docked-above-*</InlineCode> ones over both.
             </li>
             <li>
               Under reduced motion the height changes at once in both places and only the fades run.
