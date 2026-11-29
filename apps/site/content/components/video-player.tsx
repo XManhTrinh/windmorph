@@ -211,6 +211,15 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               picture. On a narrow player, Autoplay and Rotate move from the bar into it.
             </li>
             <li>
+              The bar never runs past the player. Under the width its controls need it folds them
+              into Settings, least important first (Rotate, Autoplay, Theater mode,
+              Picture-in-picture, your own <InlineCode>controls</InlineCode>, Next, Captions, Mute,
+              then the time), keeping Play, Settings and Full screen to the last, so every control
+              stays reachable down to 160px. A folded control is a row with the same state, words
+              and keys; a Settings button shows whenever something is folded, with only the folded
+              rows when you gave no <InlineCode>settings</InlineCode>.
+            </li>
+            <li>
               <InlineCode>inView</InlineCode>, for a feed: <InlineCode>pause</InlineCode> pauses it
               when less than 60% is in view or <InlineCode>covered</InlineCode>;{' '}
               <InlineCode>play</InlineCode> also starts it, muted, while in view (never under
