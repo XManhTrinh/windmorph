@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type TransitionEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type TransitionEvent } from 'react';
 
 /**
  * Upper bound for an exit transition, in case `transitionend` never fires. Presence normally
@@ -48,7 +48,12 @@ export function usePresence(
   const isExiting = animated && isPresent && !isOpen;
   const waiting = useRef<object | undefined>(undefined);
 
-  useEffect(() => {
+  // A layout effect, so opening again stops the wait in the same commit: showing the element
+  // cancels the exit's running transitions as the style is next worked out, and their
+  // `finished` settles in a microtask, before the passive effects of an update that isn't
+  // discrete (a pointer moving back over a slider) would run; the wait would then end the
+  // presence of an element that is open (2026-11-30).
+  useLayoutEffect(() => {
     if (!isExiting) return;
     const timer = setTimeout(() => setPresent(false), EXIT_FALLBACK_MS);
     return () => {
