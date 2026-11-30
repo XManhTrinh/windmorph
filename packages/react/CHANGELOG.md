@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.17 — 2026-11-30
+
+### Fixed
+
+- `usePresence` keeps an element that opens again while its exit is still finishing. Showing it cancels the exit's running transitions, and their end could arrive before the hook noticed the reopening, so the element went away while open (a media bar's time bubble, hovered again just after it began to fade, never came back). ([#142](https://github.com/XManhTrinh/windmorph/pull/142))
+
 ## 0.2.16 — 2026-11-28
 
 ### Added
