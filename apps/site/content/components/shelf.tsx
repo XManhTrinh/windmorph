@@ -65,8 +65,8 @@ export async function ShelfBody(): Promise<ComponentDoc> {
               shelf or focus is in it. Each moves 85% of the row (<InlineCode>pageShare</InlineCode>
               , or the <InlineCode>--wm-shelf-page-share</InlineCode> token) to the card start
               nearest that distance, the one the row&apos;s snap would pick, so no card is passed
-              over or left cut at the edge, in Safari too; under reduced motion it jumps. The one
-              at an end is dimmed and <InlineCode>aria-disabled</InlineCode>, kept so focus on it
+              over or left cut at the edge, in Safari too; under reduced motion it jumps. The one at
+              an end is dimmed and <InlineCode>aria-disabled</InlineCode>, kept so focus on it
               isn&apos;t lost. On touch, and when every card fits, there are none.
             </li>
             <li>
