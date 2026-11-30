@@ -1,6 +1,6 @@
 # Plan: reordering the core `List` (step 2)
 
-Status: **proposed 2026-11-30, waiting for approval.** Step 2 of `list-reorder.md`: the core `List` puts its rows in order on the `useReorder` engine that step 1 built and released (0.2.11). The decisions marked ✅ follow the spec, Compose and the engine; those marked ❓ are open, each with its recommendation.
+Status: **approved 2026-11-30, with the recommendation on each open decision; not built yet.** Step 2 of `list-reorder.md`: the core `List` puts its rows in order on the `useReorder` engine that step 1 built and released (0.2.11). Decisions 5, 7 and 9 were open and are settled as recommended.
 
 ## Goal
 
@@ -20,11 +20,11 @@ An app passes `onReorder` to a `List`, and its rows can be put in order three wa
 | 2 | ✅ The engine | `useReorder` from `/primitives` (step 1), as Pro's `ReorderList` uses it: its own pointer drag past 4px, cancels, walls, edge scroll, FLIP slides |
 | 3 | ✅ The form | A reorderable list is a **grid list** (React Aria's `useGridList`), the form the core already uses for rows with controls: one Tab stop, ↑ / ↓ between rows, ← / → into the row's controls, the handle among them. Selection (`selectionMode`), `onAction` and links work in it as they do now. A list box can't hold the handle (options can't contain controls), so `selectionMode` alone becomes a grid list with selection, as a multi-action list is today |
 | 4 | ✅ Not with | `childItems` (a tree) and radio lists: an error that names the alternative, as sections in those lists do |
-| 5 | ❓ Sections | **Recommended: not in this step** (the same error). Within-section reorder needs one engine per section and a rule for moving across them; it can follow on its own |
+| 5 | ✅ Sections | **Not in this step** (the same error). Within-section reorder needs one engine per section and a rule for moving across them; it can follow on its own |
 | 6 | ✅ The handle | The core's `IconButton` (standard), 48px target, in a cell of its own; a still press opens the move menu, a pointer moved past 4px drags (as Pro's handle: `onPointerDown` from the engine on the same element) |
-| 7 | ❓ Where the handle sits | **Recommended: `trailing`**, after the item's trailing content, with `reorderHandle="leading"` to put it first. A trailing handle keeps the leading avatar, icon or image where M3 puts it |
+| 7 | ✅ Where the handle sits | **`trailing`**, after the item's trailing content, with `reorderHandle="leading"` to put it first. A trailing handle keeps the leading avatar, icon or image where M3 puts it |
 | 8 | ✅ The keyboard | Enter or Space on the handle opens the move menu; ↑ / ↓ stay the grid's (row to row), so the arrows never do two things. Escape cancels a pointer drag. Each action keeps focus on the moved row's handle |
-| 9 | ❓ The dragged look | **Recommended: `ListTokens`' dragged state**, the List's own token set and the spec's state: elevation level 4, large corners, the 16% dragged state layer, the dragged content colours; where it will land shows as the gap the rows slide apart to, with no fill. The alternative is `ReorderListTokens`' `tertiary-container` and drop zone, as Pro's `ReorderList` |
+| 9 | ✅ The dragged look | **`ListTokens`' dragged state**, the List's own token set and the spec's state: elevation level 4, large corners, the 16% dragged state layer, the dragged content colours; where it will land shows as the gap the rows slide apart to, with no fill. The alternative is `ReorderListTokens`' `tertiary-container` and drop zone, as Pro's `ReorderList` |
 | 10 | ✅ Rows that can't move | A disabled item (`disabledKeys`) is a wall: its handle is disabled and no row passes it (`isMovable`) |
 | 11 | ✅ Segmented lists | The dragged row takes large corners while it moves; the first and last rows' outer corners and the gaps follow the new order on the drop |
 | 12 | ✅ Words | `labels` and the `List` key of `LabelsProvider`, as Pro's `ReorderList`: `handle(name)` "Reorder {name}", `handleTip` "Drag to reorder", `moveUp`, `moveDown`, `moveToTop`, `moveToBottom`, `moved(name, position, count)`, `cancelled(name)`. The name is the item's `textValue`, else its headline's text |
