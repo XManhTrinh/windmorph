@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
-import type { TransitionEvent } from 'react';
+import { useLayoutEffect, type TransitionEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { LEGACY_DURATIONS, SPRINGS, springSettleDuration } from '../tokens/motion';
 import { EXIT_FALLBACK_MS, usePresence } from './use-presence';
@@ -99,6 +101,65 @@ describe('usePresence', () => {
       label.finish();
       await settle();
       expect(result.current.isPresent).toBe(false);
+    });
+
+    it('stays when opening again is what ends them, before passive effects run', async () => {
+      // As a browser does: showing the element again cancels its running exit transitions as
+      // the style is next worked out (a layout effect reading a size, or the next frame), so
+      // their `finished` settles in a microtask, ahead of the passive effects of an update that
+      // isn't discrete (a pointer moving back over a slider's bar).
+      /** A running transition's `finished`, which a cancel rejects. */
+      const running = () => {
+        let cancel!: () => void;
+        const promise = new Promise<void>((_, reject) => {
+          cancel = () => reject(new DOMException('cancelled', 'AbortError'));
+        });
+        // Nobody waits for the reveal of an opening with no exit before it.
+        promise.catch(() => undefined);
+        return { promise, cancel };
+      };
+      let reveal = running();
+      const element = document.createElement('div');
+      element.getAnimations = () =>
+        [
+          { transitionProperty: 'clip-path', playState: 'running', finished: reveal.promise },
+        ] as unknown as Animation[];
+      let latest!: ReturnType<typeof usePresence>;
+      function Harness({ open }: { open: boolean }) {
+        latest = usePresence(open);
+        useLayoutEffect(() => {
+          if (open) reveal.cancel();
+        }, [open]);
+        return null;
+      }
+      const container = document.createElement('div');
+      const root = createRoot(container);
+      const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      const actEnvironment = environment.IS_REACT_ACT_ENVIRONMENT;
+      environment.IS_REACT_ACT_ENVIRONMENT = false;
+      const frame = () => new Promise((resolve) => setTimeout(resolve, 20));
+      try {
+        flushSync(() => root.render(<Harness open={false} />));
+        // Mounted shut, it opens, then shuts and its fade ends with the reveal still running.
+        flushSync(() => root.render(<Harness open />));
+        // A fresh reveal for this exit: the opening above cancelled the first.
+        reveal = running();
+        flushSync(() => root.render(<Harness open={false} />));
+        await frame();
+        expect(latest.isExiting).toBe(true);
+        latest.exitProps.onTransitionEnd({
+          target: element,
+          currentTarget: element,
+          propertyName: 'opacity',
+        } as unknown as TransitionEvent<HTMLElement>);
+        // Opened again by an update of the default priority, as a pointer move's.
+        root.render(<Harness open />);
+        await frame();
+        expect(latest).toMatchObject({ isPresent: true, isExiting: false });
+      } finally {
+        root.unmount();
+        environment.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+      }
     });
 
     it('stays when it opens again before they have', async () => {
