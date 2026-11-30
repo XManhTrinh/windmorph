@@ -83,12 +83,13 @@ const blue = createTheme({
   palettes: { neutral: 'tonal-spot', neutralVariant: 'tonal-spot' },
 });
 
-// A brand's own tertiary colour, from a hex.
-const lotus = createTheme({
-  name: 'lotus',
-  seed: '#D63A7A',
+// A brand's two colours: this site's theme takes the logo's blue as the seed and its
+// teal as the tertiary palette, on the same calm surfaces.
+const windmorph = createTheme({
+  name: 'windmorph',
+  seed: '#1F5AAB',
   variant: 'vibrant',
-  palettes: { tertiary: '#00A07A' },
+  palettes: { tertiary: '#2CDECE', neutral: 'tonal-spot', neutralVariant: 'tonal-spot' },
 });
 
 // The CLI takes the same option:
@@ -426,6 +427,12 @@ export default async function ThemingPage() {
           surfaces too, which can be strong in dark mode, so take the neutral palettes from{' '}
           <InlineCode>tonal-spot</InlineCode>. A hex neutral keeps its own chroma, so pick a greyish
           one; a variant source is the easy way to calm surfaces.
+        </p>
+        <p className="text-body-large text-on-surface-variant">
+          A brand&apos;s second colour goes in a palette too. This site&apos;s own theme is built
+          that way: the Windmorph logo&apos;s blue is the seed, its teal is the{' '}
+          <InlineCode>tertiary</InlineCode> palette, and the neutrals come from{' '}
+          <InlineCode>tonal-spot</InlineCode>.
         </p>
         {/* A live demo: the Markdown version of the page leaves it out. */}
         <div className="contents" data-markdown="skip">

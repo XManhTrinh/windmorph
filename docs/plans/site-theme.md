@@ -1,6 +1,6 @@
 # Plan: a Windmorph theme for the docs site
 
-Status: **step 1 built (2026-10-11)**: the theme came first as an extra option in the display settings. `apps/site/lib/site-themes.ts` adds `windmorph` to the theme menu, ahead of the six built-ins; `windmorph` is the site's default (2026-10-11, decision 3), for the docs site only: the library's built-in themes and default are unchanged. The navy alternative (`windmorph-navy`) was tried and dropped (2026-10-11). The guide example (6) and the contrast test still wait for approval.
+Status: **step 1 built (2026-10-11)**: the theme came first as an extra option in the display settings. `apps/site/lib/site-themes.ts` adds `windmorph` to the theme menu, ahead of the six built-ins; `windmorph` is the site's default (2026-10-11, decision 3), for the docs site only: the library's built-in themes and default are unchanged. The navy alternative (`windmorph-navy`) was tried and dropped (2026-10-11). **Step 2 built (2026-11-30, approved the same day):** the theming guide's "Mixing palettes" shows this theme as its two-colour example (decision 6), and `apps/site/lib/site-themes.test.ts` checks its pairs in both modes at every contrast level: text on its role at 4.5:1, filled parts and the outline on the surface at 3:1, and the approved values.
 
 ## Goal
 
