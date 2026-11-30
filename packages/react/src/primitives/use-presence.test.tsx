@@ -108,7 +108,17 @@ describe('usePresence', () => {
       // the style is next worked out (a layout effect reading a size, or the next frame), so
       // their `finished` settles in a microtask, ahead of the passive effects of an update that
       // isn't discrete (a pointer moving back over a slider's bar).
-      let reveal = Promise.withResolvers<void>();
+      /** A running transition's `finished`, which a cancel rejects. */
+      const running = () => {
+        let cancel!: () => void;
+        const promise = new Promise<void>((_, reject) => {
+          cancel = () => reject(new DOMException('cancelled', 'AbortError'));
+        });
+        // Nobody waits for the reveal of an opening with no exit before it.
+        promise.catch(() => undefined);
+        return { promise, cancel };
+      };
+      let reveal = running();
       const element = document.createElement('div');
       element.getAnimations = () =>
         [
@@ -118,12 +128,10 @@ describe('usePresence', () => {
       function Harness({ open }: { open: boolean }) {
         latest = usePresence(open);
         useLayoutEffect(() => {
-          if (open) reveal.reject(new DOMException('cancelled', 'AbortError'));
+          if (open) reveal.cancel();
         }, [open]);
         return null;
       }
-      // Rejections nobody waits for (the reveal of an opening with no exit) are expected.
-      reveal.promise.catch(() => undefined);
       const container = document.createElement('div');
       const root = createRoot(container);
       const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
@@ -135,7 +143,7 @@ describe('usePresence', () => {
         // Mounted shut, it opens, then shuts and its fade ends with the reveal still running.
         flushSync(() => root.render(<Harness open />));
         // A fresh reveal for this exit: the opening above cancelled the first.
-        reveal = Promise.withResolvers<void>();
+        reveal = running();
         flushSync(() => root.render(<Harness open={false} />));
         await frame();
         expect(latest.isExiting).toBe(true);
