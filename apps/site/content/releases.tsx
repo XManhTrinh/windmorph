@@ -34,6 +34,49 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.17',
+    date: '2026-11-30',
+    summary: (
+      <>
+        A fix for anything that fades out and is asked back mid-fade. In Windmorph Pro, the emoji
+        panel docked below a field in the keyboard&apos;s place, a video bar that folds into
+        Settings when it&apos;s narrow, and shelves that page cleanly in Safari.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            <InlineCode>usePresence</InlineCode> keeps an element that opens again while its exit is
+            still finishing. A media bar&apos;s time bubble, hovered again just after it began to
+            fade, never came back.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            The emoji panel docked below a field takes the keyboard&apos;s place: the full width,
+            down to the window&apos;s foot, in the field&apos;s colours.
+          </>,
+          <>
+            <InlineCode>VideoPlayer</InlineCode>&apos;s bar folds what doesn&apos;t fit into
+            Settings, least important first, so every control stays reachable down to 160px.
+          </>,
+          <>
+            An emoji query after <InlineCode>:</InlineCode> takes letters and marks of any script.
+          </>,
+          <>
+            <InlineCode>Shelf</InlineCode>&apos;s Previous and Next land on a card&apos;s start in
+            Safari too, where the row had stopped mid-card.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.16',
     date: '2026-11-28',
     summary: (
