@@ -34,6 +34,41 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.18',
+    date: '2026-12-01',
+    summary: (
+      <>
+        Lists whose items a person puts in order, by dragging a handle or from its menu. In
+        Windmorph Pro, a message field&apos;s formatting row that holds still when pressed.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Components',
+        items: [
+          <>
+            <InlineCode>List</InlineCode> takes <InlineCode>onReorder</InlineCode>: each item gets a
+            handle that drags it with a mouse, a finger or a pen (the item follows, the others slide
+            aside) and, pressed, opens Move up, Move down, Move to top and Move to bottom, the way
+            with the keyboard. The dragged item takes M3&apos;s dragged look, every move is said,
+            and <InlineCode>useListItemReorder</InlineCode> gives an item&apos;s own menu the same
+            moves.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            The formatting row of <InlineCode>MessageField</InlineCode> and{' '}
+            <InlineCode>RichMessageField</InlineCode> scrolls sideways only: pressing one of its
+            buttons sometimes moved every icon up by 4px.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.17',
     date: '2026-11-30',
     summary: (
