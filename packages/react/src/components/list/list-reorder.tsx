@@ -111,7 +111,7 @@ export function ListReorderHandleSlot(props: ListReorderHandleProps) {
       aria-hidden="true"
       data-slot="handle-placeholder"
       className={cn(
-        'inline-flex size-[32px] shrink-0 items-center justify-center text-on-surface-variant [&>svg]:size-[20px]',
+        'inline-flex size-[32px] shrink-0 items-center justify-center text-on-surface-variant [&>svg]:size-[20px] [&>:only-child:has(>svg)]:size-[20px]',
         props.className,
       )}
     >

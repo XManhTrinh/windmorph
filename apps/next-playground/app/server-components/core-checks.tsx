@@ -609,6 +609,7 @@ export const coreChecks = {
       </Core.List>
     ),
   },
+  useListItemReorder: hook,
   ListItemVideo: {
     kind: 'component',
     render: () => (
