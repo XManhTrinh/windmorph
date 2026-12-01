@@ -1,6 +1,6 @@
 # Plan: reordering the core `List` (step 2)
 
-Status: **approved 2026-11-30, with the recommendation on each open decision; not built yet.** Step 2 of `list-reorder.md`: the core `List` puts its rows in order on the `useReorder` engine that step 1 built and released (0.2.11). Decisions 5, 7 and 9 were open and are settled as recommended.
+Status: **approved 2026-11-30, with the recommendation on each open decision; built 2026-11-30** (see "As built"). Step 2 of `list-reorder.md`: the core `List` puts its rows in order on the `useReorder` engine that step 1 built and released (0.2.11). Decisions 5, 7 and 9 were open and are settled as recommended.
 
 ## Goal
 
@@ -69,3 +69,12 @@ Added to `list-tokens.ts` (`--md-comp-list-list-item-*`): `dragged-container-ele
 - Unit: the handle and the menu on every form decision 3 allows and the error for decision 4; each action, its focus and announcement; a wall; a cancel; `onReorder` once per move with the right keys; no handles without `onReorder`; labels through the provider; axe on every state.
 - Playwright: a drag frame by frame (the row follows, the others slide, the drop settles); a drag near the window's edge scrolls; segmented corners after a drop; right to left; reduced motion; forced colours; the layout-safety matrix; screenshots of a lifted row in every theme and mode.
 - Docs: the List page's reorder section (example, playground switch, keyboard table, What's new), a changeset (`Added:`), the architecture's "Not in v1" line replaced.
+
+## As built (2026-11-30)
+
+- **No new tokens.** A dragged item is a state, which the list keeps in classes as it keeps hover, press and the shapes: level 4, large corners, the 16% dragged state layer, and `surface` behind a standard item (`ItemContainerColor`) so the rows below don't show through it. `ListTokens`' dragged content colours are the resting ones, so the existing tokens already paint them. The handle keeps the icon button's own tokens.
+- **No `handleTip`.** The handle is an icon button, whose built-in tooltip shows its name ("Reorder Overture"), as M3 asks of icon buttons on the web.
+- **The handle is extra small** (`xs`: a 32px container, its 20px icon, the 48px target), so a one-line item keeps its 56px.
+- **Focus after a menu move** comes back to the moved row as the menu closes, not to its handle: React Aria refocuses the grid's focused row as focus re-enters the grid. The row is the grid list's tab stop, and → reaches the handle again. After a drop, focus is on the handle.
+- **Loaded on demand:** the handle (with `IconButton`) and its menu load only in a list with `onReorder`, with the handle's icon in its place until then, on the server too. `List` carries the engine, the words and the announcer: its budget goes from 35050 to 45300 B.
+- **A list of one item has no handle;** a disabled item's handle is disabled.

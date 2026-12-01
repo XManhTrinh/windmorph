@@ -944,7 +944,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Containment & overlays',
     railGroup: 'containment',
     summary:
-      'Rows with headline, overline, supporting text and leading or trailing content (icons, avatars, images, video thumbnails); items can be links, switches, checkboxes or radio buttons.',
+      'Rows with headline, overline, supporting text and leading or trailing content (icons, avatars, images, video thumbnails); items can be links, switches, checkboxes or radio buttons, and put in order by drag or a menu.',
     propsComponents: [
       'List',
       'ListItem',
@@ -953,6 +953,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'ListItemVideo',
       'ListItemAvatar',
     ],
+    hooks: ['useListItemReorder'],
     keywords: [
       'settings',
       'image list',
@@ -972,6 +973,10 @@ export const COMPONENT_META: ComponentMeta[] = [
       'avatar',
       'toggle row',
       'segmented',
+      'reorder',
+      'drag to reorder',
+      'drag handle',
+      'sortable list',
     ],
     playground: 'full',
     specs: {
