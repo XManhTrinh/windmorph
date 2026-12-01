@@ -70,6 +70,14 @@ const LAZY_IMPORTS: { component: string; lazy: string }[] = [
   { component: 'components/menu/Menu.js', lazy: 'components/sheet/BottomSheet.js' },
   { component: 'components/select/Select.js', lazy: 'components/sheet/BottomSheet.js' },
   { component: 'components/button-group/ButtonGroup.js', lazy: 'components/menu/Menu.js' },
+  // A list loads its reorder handle (an icon button) and the handle's menu only once it can be
+  // reordered, so every other list keeps its size.
+  ...[
+    'components/icon-button/IconButton.js',
+    'components/menu/Menu.js',
+    'components/list/list-reorder-handle.js',
+  ].map((lazy) => ({ component: 'components/list/List.js', lazy })),
+  { component: 'components/list/list-reorder-handle.js', lazy: 'components/menu/Menu.js' },
   // A menu loads its sheet, its pages in place and its `portalContainer` code only when it uses
   // them, so a menu whose submenus open beside it, in `body`, doesn't carry them.
   ...[

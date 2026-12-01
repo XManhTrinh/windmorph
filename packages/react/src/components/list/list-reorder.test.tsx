@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import type { Key } from 'react-aria';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
@@ -40,6 +41,8 @@ function Team({ start = ['alex', 'sam', 'priya'], onReorder, trailing, ...props 
 }
 
 const handle = (name: string) => screen.getByRole('button', { name: `Reorder ${name}` });
+/** Waits for the handles, whose module loads as a reorderable list mounts. */
+const loaded = () => screen.findAllByRole('button', { name: /^Reorder / });
 const rowNames = () => screen.getAllByRole('row').map((row) => row.textContent);
 /** What the shared live region holds once its delay has passed. */
 const announced = () => document.querySelector('[data-windmorph-announcer]')?.textContent ?? '';
@@ -58,8 +61,9 @@ describe('List with onReorder', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('is a grid list whose items each have a handle that opens a menu, named after the item', () => {
+  it('is a grid list whose items each have a handle that opens a menu, named after the item', async () => {
     render(<Team />);
+    await loaded();
     expect(screen.getByRole('grid', { name: 'Team' })).toHaveAttribute('data-reorderable');
     for (const name of ['Alex', 'Sam', 'Priya']) {
       expect(handle(name)).toHaveAttribute('aria-haspopup');
@@ -67,18 +71,26 @@ describe('List with onReorder', () => {
     }
   });
 
-  it('puts the handle at the end by default, or first with reorderHandle="leading"', () => {
+  it('puts the handle at the end by default, or first with reorderHandle="leading"', async () => {
     const { unmount } = render(<Team />);
+    await loaded();
     expect(handle('Alex').closest('[data-slot]:not([data-slot="handle"])')).toHaveAttribute(
       'data-slot',
       'trailing',
     );
     unmount();
     render(<Team reorderHandle="leading" />);
+    await loaded();
     expect(handle('Alex').closest('[data-slot]:not([data-slot="handle"])')).toHaveAttribute(
       'data-slot',
       'leading',
     );
+  });
+
+  it('renders each handle’s icon in its place on the server, before the handle loads', () => {
+    const html = renderToString(<Team />);
+    expect(html.match(/data-slot="handle-placeholder"/g)).toHaveLength(3);
+    expect(html).not.toContain('<button');
   });
 
   it('has no handle with one item: there is nothing to order', () => {
@@ -91,6 +103,7 @@ describe('List with onReorder', () => {
     const user = userEvent.setup();
     const onReorder = vi.fn();
     render(<Team onReorder={onReorder} />);
+    await loaded();
     await user.click(handle('Alex'));
     const menu = await screen.findByRole('menu', { name: 'Reorder Alex' });
     // At the top: up and to the top lead nowhere.
@@ -117,6 +130,7 @@ describe('List with onReorder', () => {
   it('opens the menu with Enter, and moves to the bottom', async () => {
     const user = userEvent.setup();
     render(<Team />);
+    await loaded();
     handle('Alex').focus();
     await user.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');
@@ -127,6 +141,7 @@ describe('List with onReorder', () => {
   it('keeps ↑ and ↓ on a handle for moving between rows, not opening its menu', async () => {
     const user = userEvent.setup();
     render(<Team />);
+    await loaded();
     handle('Sam').focus();
     await user.keyboard('{ArrowDown}');
     expect(screen.queryByRole('menu')).toBeNull();
@@ -136,6 +151,7 @@ describe('List with onReorder', () => {
   it('keeps a disabled item in place: its handle is disabled and no item passes it', async () => {
     const user = userEvent.setup();
     render(<Team disabledKeys={['sam']} />);
+    await loaded();
     expect(handle('Sam')).toBeDisabled();
     await user.click(handle('Alex'));
     const menu = await screen.findByRole('menu');
@@ -157,6 +173,7 @@ describe('List with onReorder', () => {
       );
     }
     render(<Team onReorder={onReorder} trailing={(key) => <Down name={NAMES[key]!} />} />);
+    await loaded();
     expect(screen.getByRole('button', { name: 'Lower Priya' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Lower Alex' }));
     expect(onReorder).toHaveBeenCalledWith(['sam', 'alex', 'priya'], expect.anything());
@@ -173,9 +190,10 @@ describe('List with onReorder', () => {
     expect(() => render(<Stray />)).toThrow(/inside a reorderable List item/);
   });
 
-  it('drags an item by its handle past 4px, the others sliding aside, and drops it', () => {
+  it('drags an item by its handle past 4px, the others sliding aside, and drops it', async () => {
     const onReorder = vi.fn();
     render(<Team onReorder={onReorder} />);
+    await loaded();
     const rows = screen.getAllByRole('row');
     rows.forEach((row, index) => {
       vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 56, 320, 56));
@@ -208,6 +226,7 @@ describe('List with onReorder', () => {
   it('puts a dragged item back on Escape, calls nothing and says so', async () => {
     const onReorder = vi.fn();
     render(<Team onReorder={onReorder} />);
+    await loaded();
     const rows = screen.getAllByRole('row');
     rows.forEach((row, index) => {
       vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 56, 320, 56));
@@ -234,7 +253,7 @@ describe('List with onReorder', () => {
         <Team labels={{ moveUp: 'Raise' }} />
       </LabelsProvider>,
     );
-    await user.click(screen.getByRole('button', { name: 'Move Sam' }));
+    await user.click(await screen.findByRole('button', { name: 'Move Sam' }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: 'Raise' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Lower' })).toBeInTheDocument();
@@ -244,6 +263,7 @@ describe('List with onReorder', () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
     render(<Team selectionMode="multiple" onSelectionChange={onSelectionChange} />);
+    await loaded();
     expect(screen.queryByRole('listbox')).toBeNull();
     await user.click(screen.getByText('Sam'));
     expect([...(onSelectionChange.mock.calls[0]![0] as Set<Key>)]).toEqual(['sam']);
@@ -255,6 +275,7 @@ describe('List with onReorder', () => {
   it('styles the handle and its menu through classNames', async () => {
     const user = userEvent.setup();
     render(<Team classNames={{ handle: 'my-handle', reorderMenu: 'my-menu' }} />);
+    await loaded();
     expect(handle('Alex')).toHaveClass('my-handle');
     await user.click(handle('Alex'));
     const menu = await screen.findByRole('menu');
@@ -295,6 +316,7 @@ describe('List with onReorder', () => {
   it('has no axe violations, menu open or shut', async () => {
     const user = userEvent.setup();
     const { container } = render(<Team variant="segmented" />);
+    await loaded();
     expect(await axeViolations(container)).toEqual([]);
     await user.click(handle('Sam'));
     await screen.findByRole('menu');

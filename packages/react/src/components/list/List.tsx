@@ -90,7 +90,7 @@ import { ListMediaContext } from './ListMedia';
 import {
   ListItemReorderScope,
   ListReorderContext,
-  ListReorderHandle,
+  ListReorderHandleSlot,
   useListReorder,
   type ListLabels,
   type ListReorderHandle as ListReorderHandlePlacement,
@@ -1398,7 +1398,7 @@ function GridListRow({
   // A list of one item has nothing to order: no handle. A disabled item's is disabled.
   const handle =
     reorder && !reorder.single ? (
-      <ListReorderHandle
+      <ListReorderHandleSlot
         nodeKey={node.key}
         name={node.textValue}
         disabled={isDisabled}

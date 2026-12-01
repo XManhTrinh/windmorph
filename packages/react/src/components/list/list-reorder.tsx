@@ -8,15 +8,13 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentType,
   type ReactElement,
   type ReactNode,
   type RefObject,
 } from 'react';
 import type { Key } from 'react-aria';
 import { useLabels } from '../labels/use-labels';
-import { IconButton } from '../icon-button/IconButton';
-import { lazyMenu } from '../menu/lazy-menu';
-import { MenuTrigger } from '../menu/menu-trigger';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import {
   useReorder,
@@ -25,7 +23,9 @@ import {
   type ReorderWhere,
 } from '../../primitives/use-reorder';
 import { announcePolite, prepareAnnouncer } from '../../utils/announce';
-import type { ListReorderMenuProps } from './list-reorder-menu';
+import { cn } from '../../utils/cn';
+import { onDemand } from '../../utils/load-on-demand';
+import { useLoaded } from '../../utils/use-loaded';
 
 /** Words a reorderable {@link List} says. A `LabelsProvider` sets them for the whole app. */
 export interface ListLabels {
@@ -71,33 +71,59 @@ export interface ListReorderOptions {
   menuClassName: string | undefined;
 }
 
-/** Material Symbols `drag_indicator`, `arrow_upward`, `arrow_downward`, `vertical_align_top` and `_bottom` (Apache-2.0). */
-const glyph = (d: string) =>
-  function Glyph() {
-    return (
-      <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" focusable="false">
-        <path d={d} />
-      </svg>
-    );
-  };
-const DragIndicatorIcon = glyph(
-  'M360-160q-33 0-56.5-23.5T280-240q0-33 23.5-56.5T360-320q33 0 56.5 23.5T440-240q0 33-23.5 56.5T360-160Zm240 0q-33 0-56.5-23.5T520-240q0-33 23.5-56.5T600-320q33 0 56.5 23.5T680-240q0 33-23.5 56.5T600-160ZM360-400q-33 0-56.5-23.5T280-480q0-33 23.5-56.5T360-560q33 0 56.5 23.5T440-480q0 33-23.5 56.5T360-400Zm240 0q-33 0-56.5-23.5T520-480q0-33 23.5-56.5T600-560q33 0 56.5 23.5T680-480q0 33-23.5 56.5T600-400ZM360-640q-33 0-56.5-23.5T280-720q0-33 23.5-56.5T360-800q33 0 56.5 23.5T440-720q0 33-23.5 56.5T360-640Zm240 0q-33 0-56.5-23.5T520-720q0-33 23.5-56.5T600-800q33 0 56.5 23.5T680-720q0 33-23.5 56.5T600-640Z',
-);
-const UpIcon = glyph('M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z');
-const DownIcon = glyph('M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z');
-const TopIcon = glyph(
-  'M160-760v-80h640v80H160Zm280 640v-408L336-424l-56-56 200-200 200 200-56 56-104-104v408h-80Z',
-);
-const BottomIcon = glyph(
-  'M160-120v-80h640v80H160Zm320-160L280-480l56-56 104 104v-408h80v408l104-104 56 56-200 200Z',
-);
+/** Material Symbols `drag_indicator` (Apache-2.0): the handle's icon. */
+export function DragIndicatorIcon() {
+  return (
+    <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M360-160q-33 0-56.5-23.5T280-240q0-33 23.5-56.5T360-320q33 0 56.5 23.5T440-240q0 33-23.5 56.5T360-160Zm240 0q-33 0-56.5-23.5T520-240q0-33 23.5-56.5T600-320q33 0 56.5 23.5T680-240q0 33-23.5 56.5T600-160ZM360-400q-33 0-56.5-23.5T280-480q0-33 23.5-56.5T360-560q33 0 56.5 23.5T440-480q0 33-23.5 56.5T360-400Zm240 0q-33 0-56.5-23.5T520-480q0-33 23.5-56.5T600-560q33 0 56.5 23.5T680-480q0 33-23.5 56.5T600-400ZM360-640q-33 0-56.5-23.5T280-720q0-33 23.5-56.5T360-800q33 0 56.5 23.5T440-720q0 33-23.5 56.5T360-640Zm240 0q-33 0-56.5-23.5T520-720q0-33 23.5-56.5T600-800q33 0 56.5 23.5T680-720q0 33-23.5 56.5T600-640Z" />
+    </svg>
+  );
+}
 
-const moveMenu = lazyMenu<ListReorderMenuProps>(() =>
-  import('./list-reorder-menu').then((module) => module.ListReorderMenu),
+/** Props of a row's handle. */
+export interface ListReorderHandleProps {
+  nodeKey: Key;
+  name: string;
+  disabled: boolean;
+  className: string;
+}
+
+/**
+ * The handle's module (with `IconButton` and the menu trigger), loaded only by a list that can
+ * be reordered, so every other list keeps its size.
+ */
+const handlePart = onDemand<ListReorderHandleProps>(() =>
+  import('./list-reorder-handle').then((module) => module.ListReorderHandle),
 );
+const ignoreLoadError = () => undefined;
+
+/**
+ * A row's handle once its module is in; until then (the server's HTML, the first render) its
+ * icon in the handle's place, so nothing shifts as it arrives. Nothing can be dragged before
+ * the script runs anyway.
+ */
+export function ListReorderHandleSlot(props: ListReorderHandleProps) {
+  const reorder = useContext(ListReorderContext);
+  const Handle = reorder?.Handle;
+  if (Handle) return <Handle {...props} />;
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="handle-placeholder"
+      className={cn(
+        'inline-flex size-[32px] shrink-0 items-center justify-center text-on-surface-variant [&>svg]:size-[20px]',
+        props.className,
+      )}
+    >
+      {reorder?.icon ?? <DragIndicatorIcon />}
+    </span>
+  );
+}
 
 /** What a reorderable list's rows read. */
 interface ListReorderValue {
+  /** The handle, once its module is in. */
+  Handle: ComponentType<ListReorderHandleProps> | undefined;
   engine: ReorderResult<Key>;
   labels: ListLabels;
   handle: ListReorderHandle;
@@ -174,6 +200,8 @@ export function useListReorder({
   listRef: RefObject<HTMLElement | null>;
 }): ListReorderValue | null {
   const enabled = options != null;
+  // Loads the handle (and `IconButton`) as the list mounts; a failed load is tried again.
+  const Handle = useLoaded(handlePart, enabled, ignoreLoadError);
   const labels = useLabels('List', DEFAULT_LABELS, options?.labels);
   const numbers = usePageNumberFormatter();
   // Where focus goes after the next change of order: the moved row's handle, or nowhere.
@@ -249,6 +277,7 @@ export function useListReorder({
 
   if (!options) return null;
   return {
+    Handle,
     engine,
     labels,
     handle: options.handle,
@@ -258,86 +287,4 @@ export function useListReorder({
     moveBy,
     single,
   };
-}
-
-/**
- * A row's handle: the core's icon button, from which a drag starts, and which opens the move
- * menu on a press that didn't become a drag (a mouse opens a menu as it goes down, before a
- * drag could start, so the menu opens as the button comes up instead). Out of the grid's row
- * navigation: ↑ and ↓ on it still move between rows, and ← / → reach it.
- */
-export function ListReorderHandle({
-  nodeKey,
-  name,
-  disabled,
-  className,
-}: {
-  nodeKey: Key;
-  name: string;
-  disabled: boolean;
-  className: string;
-}) {
-  const reorder = useContext(ListReorderContext);
-  const [open, setOpen] = useState(false);
-  // The press under way: the menu opens only on one that didn't become a drag.
-  const press = useRef({ down: false, dragged: false });
-  const dragged = reorder?.engine.dragged === nodeKey;
-  useLayoutEffect(() => {
-    if (dragged) press.current.dragged = true;
-  }, [dragged]);
-  if (!reorder) return null;
-  const { engine, labels } = reorder;
-  const pointer = engine.handleProps(nodeKey);
-  const label = labels.handle(name);
-  const items: ListReorderMenuProps['items'] = [
-    { key: 'up', label: labels.moveUp, icon: <UpIcon /> },
-    { key: 'down', label: labels.moveDown, icon: <DownIcon /> },
-    { key: 'top', label: labels.moveToTop, icon: <TopIcon /> },
-    { key: 'bottom', label: labels.moveToBottom, icon: <BottomIcon /> },
-  ];
-  return (
-    <MenuTrigger
-      open={open}
-      onOpenChange={(next) => {
-        // A pointer opens it as it comes up, and only if it didn't drag.
-        if (next && (press.current.down || press.current.dragged)) return;
-        setOpen(next);
-      }}
-    >
-      <IconButton
-        variant="standard"
-        size="xs"
-        icon={reorder.icon ?? <DragIndicatorIcon />}
-        aria-label={label}
-        disabled={disabled}
-        data-slot="handle"
-        data-dragged={dragged || undefined}
-        className={className}
-        style={pointer.style}
-        onPointerDown={(event) => {
-          press.current = { down: true, dragged: false };
-          pointer.onPointerDown(event);
-        }}
-        onPointerUp={(event) => {
-          const { dragged: moved } = press.current;
-          press.current.down = false;
-          // A touch opens it through the trigger's own press, as the finger lifts.
-          if (!moved && event.pointerType !== 'touch') setOpen(true);
-        }}
-        onKeyDown={() => {
-          // A key press after a drag opens the menu as any other.
-          press.current = { down: false, dragged: false };
-        }}
-      />
-      <moveMenu.Component
-        aria-label={label}
-        items={items}
-        disabledKeys={items
-          .filter(({ key }) => !engine.canMove(nodeKey, key))
-          .map(({ key }) => key)}
-        onAction={(where) => reorder.moveBy(nodeKey, where, true)}
-        className={reorder.menuClassName}
-      />
-    </MenuTrigger>
-  );
 }
