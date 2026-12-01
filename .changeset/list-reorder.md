@@ -1,5 +1,0 @@
----
-'@windmorph/react': patch
----
-
-Added: `List` puts its items in order with `onReorder(keys, move)`. Each item gets a handle that drags it with a mouse, a finger or a pen (it follows the pointer, the items it passes slide aside, Escape puts it back) and, pressed, opens a menu: Move up, Move down, Move to top, Move to bottom, the way with the keyboard and without a drag. The dragged item takes M3's dragged look (level 4, large corners, the dragged state layer). Every move is said politely, focus stays with the moved item, and a disabled item keeps its place. `reorderHandle` puts the handle at the end (default) or first, `dragHandleIcon` replaces its icon, `labels` (or a `LabelsProvider`'s `List` key) sets its words, and `classNames.handle` and `classNames.reorderMenu` style it. `useListItemReorder()` gives an item's own menu the same moves. A reorderable list is a grid list; it can't hold sections or nested items, or be a radio list. The handle and its menu load only in a list that reorders.
