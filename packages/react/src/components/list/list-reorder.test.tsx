@@ -99,7 +99,7 @@ describe('List with onReorder', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('moves an item from its handle’s menu, once, keeps focus on it and says so', async () => {
+  it('moves an item from its handle’s menu, once, keeps focus in its row and says so', async () => {
     const user = userEvent.setup();
     const onReorder = vi.fn();
     render(<Team onReorder={onReorder} />);
@@ -123,7 +123,10 @@ describe('List with onReorder', () => {
       to: 1,
     });
     expect(rowNames()).toEqual(['Sam', 'Alex', 'Priya']);
-    await vi.waitFor(() => expect(handle('Alex')).toHaveFocus());
+    // Focus comes back with the menu closing, inside the moved row, never on the page.
+    await vi.waitFor(() =>
+      expect(screen.getAllByRole('row')[1]!.contains(document.activeElement)).toBe(true),
+    );
     await vi.waitFor(() => expect(announced()).toContain('Alex moved to position 2 of 3'));
   });
 

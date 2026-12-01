@@ -95,7 +95,8 @@ export function ListReorderHandle({ nodeKey, name, disabled, className }: ListRe
         disabledKeys={items
           .filter(({ key }) => !engine.canMove(nodeKey, key))
           .map(({ key }) => key)}
-        onAction={(where) => reorder.moveBy(nodeKey, where, true)}
+        // Focus goes back with the menu closing: to the moved row, the grid list's tab stop.
+        onAction={(where) => reorder.moveBy(nodeKey, where, false)}
         className={reorder.menuClassName}
       />
     </MenuTrigger>
