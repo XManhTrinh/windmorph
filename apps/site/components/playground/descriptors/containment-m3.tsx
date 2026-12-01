@@ -707,6 +707,10 @@ export const CONTAINMENT_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = 
       defaultExpandedKeys:
         'An Iterable of keys of items with `childItems`, the uncontrolled `expandedKeys`.',
       name: "A radio list's form field name, with no visible effect.",
+      reorderHandle:
+        "Where the handle of a list with `onReorder` sits; reordering needs the app's own order, so the Putting items in order example shows it.",
+      dragHandleIcon:
+        "Replaces the reorder handle's icon, with `onReorder`; see the Putting items in order example.",
     },
     importMembers: ['ListItem'],
     codeSlots: {

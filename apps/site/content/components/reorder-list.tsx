@@ -41,8 +41,9 @@ export async function ReorderListBody(): Promise<ComponentDoc> {
           <p className={TEXT}>
             M3 defines a list item&apos;s dragged look, which this list takes; the drag itself runs
             on the core&apos;s <InlineCode>useReorder</InlineCode> engine (in{' '}
-            <InlineCode>@windmorph/react/primitives</InlineCode>). Use the core{' '}
-            <InlineCode>List</InlineCode> for rows that are picked rather than ordered, and a{' '}
+            <InlineCode>@windmorph/react/primitives</InlineCode>). The core{' '}
+            <InlineCode>List</InlineCode> reorders its own list items too, with{' '}
+            <InlineCode>onReorder</InlineCode>; use this one for rows of your own content, and a{' '}
             <InlineCode>MediaUploadGrid</InlineCode> to order photos being uploaded. Moving a row to
             another list stays a menu item of your own.
           </p>

@@ -131,6 +131,57 @@ export const Selection: Story = {
   },
 };
 
+const TRACKS = [
+  { key: 'overture', title: 'Overture', artist: 'Zoë Müller' },
+  { key: 'harbour', title: 'Harbour lights', artist: 'Sam Rivera' },
+  { key: 'night', title: 'Night market', artist: 'Priya Shah' },
+  { key: 'river', title: 'River walk', artist: 'Alex Kim' },
+  { key: 'finale', title: 'Finale', artist: 'Đurđa Đurđević' },
+];
+
+/**
+ * Items a person puts in order: drag a handle (the item follows, the others slide aside), or
+ * press it for Move up, Move down, to the top and to the bottom. Finale is disabled: it keeps
+ * its place and no item passes it.
+ */
+export const Reorder: StoryObj<Args & { reorderHandle: 'leading' | 'trailing' }> = {
+  args: { reorderHandle: 'trailing' },
+  argTypes: {
+    reorderHandle: { control: 'inline-radio', options: ['leading', 'trailing'] },
+  },
+  render: function ReorderStory({ variant, reorderHandle }) {
+    const [order, setOrder] = useState(TRACKS.map((track) => track.key));
+    const byKey = new Map(TRACKS.map((track) => [track.key, track]));
+    return (
+      <div
+        className="w-[360px] rounded-corner-extra-large bg-surface-container p-3"
+        data-testid="reorder"
+      >
+        <List
+          aria-label="Playlist"
+          variant={variant}
+          reorderHandle={reorderHandle}
+          disabledKeys={['finale']}
+          onReorder={(keys) => setOrder(keys as string[])}
+        >
+          {order.map((key) => {
+            const track = byKey.get(key)!;
+            return (
+              <ListItem
+                key={key}
+                leading={<ListItemAvatar>{track.title[0]}</ListItemAvatar>}
+                supportingText={track.artist}
+              >
+                {track.title}
+              </ListItem>
+            );
+          })}
+        </List>
+      </div>
+    );
+  },
+};
+
 /** Items with nested items expand and collapse; → / ← too. */
 export const Expandable: Story = {
   render: function ExpandableStory({ variant }) {

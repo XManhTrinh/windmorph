@@ -538,6 +538,12 @@ export {
   type ListProps,
 } from './components/list/List';
 export {
+  useListItemReorder,
+  type ListItemReorderActions,
+  type ListLabels,
+  type ListReorderHandle,
+} from './components/list/list-reorder';
+export {
   ListItemAvatar,
   ListItemImage,
   type ListItemAvatarProps,

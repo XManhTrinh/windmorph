@@ -8,6 +8,8 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { checker, ENTRIES, exportedComponents, program } from '../test/exported-components';
 import {
+  List,
+  ListItem,
   ListItemVideo,
   Autocomplete,
   AutocompleteItem,
@@ -201,6 +203,15 @@ const CASES: Record<string, Case> = {
   FilterChip: { element: <FilterChip onRemove={() => {}}>Vegan</FilterChip> },
   IconButton: { element: <IconButton icon={icon} aria-label="Save" pending /> },
   InputChip: { element: <InputChip onRemove={() => {}}>Sam</InputChip> },
+  // A reorderable list's handles, which load on demand, are named in its words.
+  List: {
+    element: (
+      <List aria-label="Team" onReorder={() => {}}>
+        <ListItem key="alex">Alex</ListItem>
+        <ListItem key="sam">Sam</ListItem>
+      </List>
+    ),
+  },
   ListItemVideo: { element: <ListItemVideo src="/a.jpg" alt="" duration={252} /> },
   Menu: {
     element: (

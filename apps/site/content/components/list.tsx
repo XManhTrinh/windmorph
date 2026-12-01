@@ -17,6 +17,7 @@ const ListToggles = lazyExample('list/list-toggles', 'ListToggles');
 const ListSections = lazyExample('list/list-sections', 'ListSections');
 const ListSelection = lazyExample('list/list-selection', 'ListSelection');
 const ListDensityExample = lazyExample('list/list-density', 'ListDensity');
+const ListReorder = lazyExample('list/list-reorder', 'ListReorder');
 
 /**
  * List page body: static, media, dividers and line limits, link, interactive, switch and
@@ -59,6 +60,8 @@ export async function ListBody(): Promise<ComponentDoc> {
   const sections = await readExampleSource('list/list-sections.tsx');
   const sectionsHtml = await highlightSource(sections);
 
+  const reorder = await readExampleSource('list/list-reorder.tsx');
+  const reorderHtml = await highlightSource(reorder);
   const densitySource = await readExampleSource('list/list-density.tsx');
   const densityHtml = await highlightSource(densitySource);
   return {
@@ -140,6 +143,14 @@ export async function ListBody(): Promise<ComponentDoc> {
             <ListExpandable />
           </ExampleViewer>
           <ExampleViewer
+            title="Putting items in order"
+            code={reorder}
+            html={reorderHtml}
+            fileName="list-reorder.tsx"
+          >
+            <ListReorder />
+          </ExampleViewer>
+          <ExampleViewer
             title="Density"
             code={densitySource}
             html={densityHtml}
@@ -208,6 +219,45 @@ export async function ListBody(): Promise<ComponentDoc> {
               <InlineCode>&quot;inset&quot;</InlineCode> (16dp from each side) draws M3&apos;s
               dividers between items of a standard list. Segmented items are already apart, so they
               don&apos;t take dividers.
+            </li>
+          </ul>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 id="putting-items-in-order" className="text-headline-small text-on-surface">
+            Putting items in order
+          </h2>
+          <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
+            <li>
+              <InlineCode>onReorder</InlineCode> gives each item a handle. Dragged with a mouse, a
+              finger or a pen, the item follows the pointer and the items it passes slide out of its
+              way; it lands where it&apos;s dropped, and Escape puts it back. Pressed, the handle
+              opens a menu: Move up, Move down, Move to top, Move to bottom, the way with the
+              keyboard and without a drag.
+            </li>
+            <li>
+              <InlineCode>onReorder(keys, move)</InlineCode> is called once a move lands, with every
+              key in the new order. The order is yours: render the items in it, and save it.
+            </li>
+            <li>
+              The handle sits at the end of each item (<InlineCode>reorderHandle</InlineCode>:{' '}
+              <InlineCode>&quot;leading&quot;</InlineCode> puts it first);{' '}
+              <InlineCode>dragHandleIcon</InlineCode> replaces its icon. A disabled item keeps its
+              place and no item passes it, and a list of one item has no handle.
+            </li>
+            <li>
+              For an item&apos;s own menu (Move up and Move down beside its other actions), call{' '}
+              <InlineCode>useListItemReorder()</InlineCode> inside its content for{' '}
+              <InlineCode>move</InlineCode> and <InlineCode>canMove</InlineCode>.
+            </li>
+            <li>
+              A reorderable list is a grid list, selection included; it can&apos;t hold sections or
+              nested items, or be a radio list. For rows of your own content rather than list items,
+              Windmorph Pro has the{' '}
+              <a href="/components/reorder-list" className="text-primary underline">
+                Reorder list
+              </a>
+              , on the same engine.
             </li>
           </ul>
         </section>
@@ -294,13 +344,10 @@ export async function ListBody(): Promise<ComponentDoc> {
             <li>
               Deviation: standard items are transparent rather than Compose&apos;s{' '}
               <InlineCode>surface</InlineCode>, so a list takes the colour of its sheet, card or
-              pane. Not yet supported: drag-to-reorder (and its dragged state) and swipe-to-reveal
-              (Android only in M3). For a list whose rows a person puts in order, Windmorph Pro has
-              the{' '}
-              <a href="/components/reorder-list" className="text-primary underline">
-                Reorder list
-              </a>
-              , on the core&apos;s <InlineCode>useReorder</InlineCode> engine.
+              pane. A dragged item is opaque: level 4, large (16px) corners, the 16% dragged state
+              layer, and <InlineCode>surface</InlineCode> behind a standard item (
+              <InlineCode>ItemContainerColor</InlineCode>), as Compose&apos;s dragged list item. Not
+              supported: swipe-to-reveal (Android only in M3).
             </li>
           </ul>
         </section>
