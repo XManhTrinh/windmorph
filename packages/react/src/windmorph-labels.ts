@@ -7,6 +7,7 @@ import type { DateFieldLabels } from './components/date-picker/DateField';
 import type { DatePickerLabels } from './components/date-picker/DatePicker';
 import type { PickerDialogLabels } from './components/date-picker/PickerDialog';
 import type { DialogHeaderLabels } from './components/dialog/Dialog';
+import type { ListLabels } from './components/list/list-reorder';
 import type { ListItemVideoLabels } from './components/list/ListItemVideo';
 import type { MenuLabels } from './components/menu/Menu';
 import type { PullToRefreshLabels } from './components/pull-to-refresh/PullToRefresh';
@@ -67,6 +68,8 @@ export interface WindmorphLabels {
   DatePicker?: Partial<DatePickerLabels>;
   /** `DialogHeader`'s words. @default each word's English default */
   DialogHeader?: Partial<DialogHeaderLabels>;
+  /** A reorderable `List`'s words. @default each word's English default */
+  List?: Partial<ListLabels>;
   /** `ListItemVideo`'s words. @default each word's English default */
   ListItemVideo?: Partial<ListItemVideoLabels>;
   /** `Menu`'s words. @default each word's English default */

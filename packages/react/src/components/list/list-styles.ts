@@ -65,10 +65,10 @@ export const listStyles = tv({
     item: [
       'group/list-item flex ps-[16px] pe-[16px] pt-[calc(10px+var(--md-sys-density,0)*2px)] pb-[calc(10px+var(--md-sys-density,0)*2px)] text-start outline-none',
       'bg-[var(--_md-comp-list-container-color)] data-selected:bg-[var(--_md-comp-list-list-item-selected-container-color)]',
-      '[--m3-transition-property:border-radius,background-color,color]',
-      '[--m3-transition-duration:var(--md-sys-motion-spring-spatial-fast-duration),var(--md-sys-motion-spring-effects-default-duration),var(--md-sys-motion-spring-effects-default-duration)]',
-      '[--m3-transition-easing:var(--md-sys-motion-spring-spatial-fast-easing),var(--md-sys-motion-spring-effects-default-easing),var(--md-sys-motion-spring-effects-default-easing)]',
-      '[--m3-transition-delay:0s,0s,0s]',
+      '[--m3-transition-property:border-radius,background-color,color,box-shadow]',
+      '[--m3-transition-duration:var(--md-sys-motion-spring-spatial-fast-duration),var(--md-sys-motion-spring-effects-default-duration),var(--md-sys-motion-spring-effects-default-duration),var(--md-sys-motion-spring-effects-fast-duration)]',
+      '[--m3-transition-easing:var(--md-sys-motion-spring-spatial-fast-easing),var(--md-sys-motion-spring-effects-default-easing),var(--md-sys-motion-spring-effects-default-easing),var(--md-sys-motion-spring-effects-fast-easing)]',
+      '[--m3-transition-delay:0s,0s,0s,0s]',
     ],
     // The item's content grid (the grid cell of an interactive item).
     cell: 'grid w-full grid-cols-[auto_minmax(0,1fr)_auto]',
@@ -98,6 +98,10 @@ export const listStyles = tv({
       'group-data-selected/list-item:text-[color:var(--_md-comp-list-list-item-selected-trailing-icon-color)]',
       'group-data-disabled/list-item:text-on-surface/38',
     ],
+    // A reorderable list's handle: the core's extra-small standard icon button (a 32px
+    // container, 20px icon and 48px target, in its own tokens), so a one-line item keeps its
+    // 56px. It shows the grab cursor, grabbing while dragged.
+    handle: 'shrink-0 cursor-grab data-dragged:cursor-grabbing data-disabled:cursor-default',
     // The check a selected item shows besides its colour (M3: two cues for selection).
     selectionIndicator: [
       'inline-flex size-[20px] shrink-0 items-center justify-center opacity-0 [&>svg]:size-full [&>:only-child:has(>svg)]:size-full',
@@ -148,8 +152,9 @@ export const listStyles = tv({
   variants: {
     variant: {
       // Item colours are tokens: a standard item is see-through, so it takes its
-      // container's colour (a sheet, a card); a segmented item is `surface`.
-      standard: {},
+      // container's colour (a sheet, a card); a segmented item is `surface`. A dragged standard
+      // item is opaque (`surface`, Compose's `ItemContainerColor`) unless it's selected.
+      standard: { item: 'data-dragged:not-data-selected:bg-surface' },
       segmented: {
         // A tree's 2px gaps are inside each row's reveal (above every row but the first), so
         // a closing row takes its gap with it: a gap left between rows of no height would
@@ -169,6 +174,12 @@ export const listStyles = tv({
           'data-[shape=rest]:rounded-corner-extra-small',
           'data-[shape=hovered]:rounded-corner-medium',
           'data-[shape=active]:rounded-corner-large',
+          // Dragged (a reorderable list, `ListTokens`' dragged item): level 4 over the rows it
+          // passes, large corners (`data-shape`), the 16% dragged state layer, and the item's
+          // own colours. A see-through standard item takes `surface` (`ItemContainerColor`),
+          // so the rows below don't show through it; forced colours draw its edge.
+          'data-dragged:shadow-elevation-4',
+          'forced-colors:data-dragged:outline-1 forced-colors:data-dragged:outline-solid forced-colors:data-dragged:outline-[CanvasText]',
         ],
       },
       false: {},

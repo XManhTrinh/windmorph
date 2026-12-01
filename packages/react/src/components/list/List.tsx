@@ -84,8 +84,18 @@ import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { routedHref } from '../../utils/routed-href';
 import { warnOnce } from '../../utils/warn-once';
+import type { ReorderMove } from '../../primitives/use-reorder';
 import { listStyles, type ListDividers, type ListVariant } from './list-styles';
 import { ListMediaContext } from './ListMedia';
+import {
+  ListItemReorderScope,
+  ListReorderContext,
+  ListReorderHandle,
+  useListReorder,
+  type ListLabels,
+  type ListReorderHandle as ListReorderHandlePlacement,
+  type ListReorderOptions,
+} from './list-reorder';
 
 /** Props of a {@link ListItem}; the React `key` identifies it for `onAction` and selection. */
 export interface ListItemProps {
@@ -376,6 +386,10 @@ export interface ListClassNames {
   expandButton?: string;
   /** Every `ListItemImage` and `ListItemVideo` in the list (to round them, say). */
   media?: string;
+  /** Each row's handle in a list with `onReorder` (an icon button). */
+  handle?: string;
+  /** The move menu a handle opens, its panel. */
+  reorderMenu?: string;
 }
 
 type Naming =
@@ -465,6 +479,26 @@ interface ListOwnProps extends RootDOMProps {
    * two in a three-line item. Left out, no limit.
    */
   supportingTextLines?: LineLimit;
+  /**
+   * Lets a person put the items in order (M3's dragged list item): each item gets a handle that
+   * drags it with a mouse, a finger or a pen (it follows the pointer and the items it passes slide
+   * aside) and, pressed, opens a menu (Move up, Move down, to the top, to the bottom), the way with
+   * the keyboard and without a drag. Called once a move lands, with every item's key in the new
+   * order; the order stays the app's, so render the items in it. Every move is said politely,
+   * focus stays with the moved item, and a disabled item keeps its place and lets none pass. The
+   * list is then a grid list (↑ / ↓ between items, ← / → to the handle); not with `childItems`,
+   * sections or a radio list.
+   */
+  onReorder?: (keys: Key[], move: ReorderMove<Key>) => void;
+  /** Where each item's handle sits, with `onReorder`. @default "trailing" */
+  reorderHandle?: ListReorderHandlePlacement;
+  /** Replaces the handle's `drag_indicator` icon, with `onReorder`. */
+  dragHandleIcon?: ReactElement;
+  /**
+   * Words a reorderable list says (the handle's name, its menu, what is said after a move), with
+   * English defaults. A `LabelsProvider` sets them for the whole app.
+   */
+  labels?: Partial<ListLabels>;
   /** Ref to the root element: a `<ul>`, or a `<div>` grid or listbox when interactive. */
   ref?: Ref<HTMLElement>;
   /** Classes for the root element, merged with `classNames.root`; consumer classes win. */
@@ -533,12 +567,23 @@ const RADIO_ITEM_ERROR =
 
 const CONTROL_ERROR =
   "[@windmorph/react] List: switch and checkbox items (control) can't be in a list with " +
-  'onAction, links, selectionMode or childItems. Put them in their own list, or put a ' +
-  "Switch in an item's trailing content.";
+  'onAction, links, selectionMode, childItems or onReorder. Put them in their own list, or ' +
+  "put a Switch in an item's trailing content.";
 
 const EXPANDABLE_SECTIONS_ERROR =
   "[@windmorph/react] List: a list with childItems can't hold ListSections; nest the " +
   'groups as expandable items instead.';
+
+const REORDER_RADIO_ERROR =
+  "[@windmorph/react] List: a radio list (value, defaultValue or onChange) can't be " +
+  'reordered; give the reorderable list selectionMode="single" instead.';
+
+const REORDER_TREE_ERROR =
+  "[@windmorph/react] List: a list with childItems can't be reordered; reorder a flat list.";
+
+const REORDER_SECTIONS_ERROR =
+  "[@windmorph/react] List: a reorderable list can't hold ListSections yet; reorder each " +
+  'group as a list of its own.';
 
 /**
  * Picks the list's kind from its own props and its top-level entries' props; it never looks
@@ -553,14 +598,16 @@ function ListBody(props: ListProps) {
     props.defaultValue !== undefined ||
     props.onChange !== undefined
   ) {
+    if (props.onReorder) throw new Error(REORDER_RADIO_ERROR);
     return <RadioList {...props} entries={entries} />;
   }
   const selectable = props.selectionMode != null && props.selectionMode !== 'none';
   // A section has no `childItems`, so only a top-level item can make the list expandable;
   // an item inside a section that has them refuses to render (EXPANDABLE_SECTIONS_ERROR).
   const expandable = entries.some((entry) => listItems(entry.props.childItems).length > 0);
-  // Links alone don't make a grid list: they render as real anchors in a plain list.
-  const interactive = props.onAction != null || selectable || expandable;
+  // Links alone don't make a grid list: they render as real anchors in a plain list. A
+  // reorderable list is a grid list, whose rows hold their handles.
+  const interactive = props.onAction != null || selectable || expandable || props.onReorder != null;
   if (!interactive) return <StaticList {...props} entries={entries} />;
   return <InteractiveList {...props} expandable={expandable} />;
 }
@@ -638,6 +685,7 @@ function ItemContent({
   headline,
   sideClassName,
   end,
+  start,
   textHidden,
 }: {
   item: ListItemProps;
@@ -648,6 +696,8 @@ function ItemContent({
   controlPlacement?: ControlPlacement;
   /** What the list adds after the trailing content: the selection check, the chevron. */
   end?: ReactNode;
+  /** What the list puts before the leading content: a leading reorder handle. */
+  start?: ReactNode;
   /** Wraps the headline (a link item's anchor). */
   headline?: (children: ReactNode) => ReactNode;
   /** Classes for the leading and trailing content (a link item raises its controls). */
@@ -662,12 +712,13 @@ function ItemContent({
   const trailing = controlPlacement === 'end' ? control : end;
   return (
     <>
-      {(item.leading != null || leading != null) && (
+      {(item.leading != null || leading != null || start != null) && (
         <span
           ref={(cell) => hideDecorativeIcons(cell)}
           data-slot="leading"
           className={styles.leading({ class: cn(sideClassName, classNames?.leading) })}
         >
+          {start}
           {leading}
           {item.leading}
         </span>
@@ -1034,6 +1085,10 @@ function CollectionList({
   style,
   ref,
   directionRef,
+  onReorder,
+  reorderHandle = 'trailing',
+  dragHandleIcon,
+  labels,
   ...rest
 }: ListProps & { expandable: boolean; directionRef: (element: HTMLElement | null) => void }) {
   const { root: data, rest: ariaProps } = splitRootProps(rest);
@@ -1041,12 +1096,18 @@ function CollectionList({
   const scan = useCollectionScan(rest.children);
   if (scan.items.some((item) => item.control != null)) throw new Error(CONTROL_ERROR);
   if (expandable && scan.sectioned) throw new Error(EXPANDABLE_SECTIONS_ERROR);
+  if (onReorder && expandable) throw new Error(REORDER_TREE_ERROR);
+  if (onReorder && scan.sectioned) throw new Error(REORDER_SECTIONS_ERROR);
   const selectable = rest.selectionMode != null && rest.selectionMode !== 'none';
   // A selection list is a list box (M3: "Container: List box · List item: Option"); a list
-  // whose items also act or link keeps the grid list's separate actions.
+  // whose items also act, link or move keeps the grid list's separate actions (an option
+  // can't hold the reorder handle).
   const kind: InteractiveKind = expandable
     ? 'tree'
-    : selectable && rest.onAction == null && !scan.items.some((item) => item.href != null)
+    : selectable &&
+        rest.onAction == null &&
+        onReorder == null &&
+        !scan.items.some((item) => item.href != null)
       ? 'listbox'
       : 'grid';
   const disabledKeys = new Set<Key>(rest.disabledKeys ?? []);
@@ -1074,7 +1135,23 @@ function CollectionList({
   };
   if (kind === 'tree') return <TreeList {...root} />;
   if (kind === 'listbox') return <ListBoxList {...root} />;
-  return <GridList {...root} />;
+  return (
+    <GridList
+      {...root}
+      reorder={
+        onReorder
+          ? {
+              onReorder,
+              handle: reorderHandle,
+              icon: dragHandleIcon,
+              labels,
+              handleClassName: classNames?.handle,
+              menuClassName: classNames?.reorderMenu,
+            }
+          : undefined
+      }
+    />
+  );
 }
 
 interface CollectionRootProps {
@@ -1119,13 +1196,27 @@ function GridList({
   className,
   variant,
   classNames,
-}: CollectionRootProps) {
+  reorder,
+}: CollectionRootProps & { reorder?: ListReorderOptions | undefined }) {
   const rootRef = useObjectRef(listRef as Ref<HTMLDivElement>);
   const state = useListState(options);
   const keyboardDelegate = usePageListDelegate(state, rootRef);
   const { gridProps } = useGridList({ ...options, keyboardDelegate }, state, rootRef);
   // Arrow keys reveal a row at the nearest position, never centring the page on the list.
   useNearestReveal(rootRef);
+  const { collection, disabledKeys } = state;
+  // The rows' keys in order (a reorderable list holds no sections).
+  const keys = useMemo(
+    () => [...collection].filter((node) => node.type === 'item').map((node) => node.key),
+    [collection],
+  );
+  const reorderValue = useListReorder({
+    options: reorder,
+    keys,
+    nameOf: (key) => collection.getItem(key)?.textValue ?? '',
+    isDisabled: (key) => disabledKeys.has(key),
+    listRef: rootRef,
+  });
   return (
     <div
       {...mergeProps(data, gridProps)}
@@ -1135,32 +1226,35 @@ function GridList({
       }}
       style={style}
       className={className}
+      data-reorderable={reorder ? true : undefined}
     >
-      {groupNodes(state.collection).map((group) => {
-        const rows = group.items.map((node, index) => (
-          <GridListRow
-            key={node.key}
-            node={node}
-            state={state}
-            variant={variant}
-            classNames={classNames}
-            position={position(index, group.items.length)}
-          />
-        ));
-        return group.section ? (
-          <GridListSection
-            key={group.section.key}
-            node={group.section}
-            state={state}
-            variant={variant}
-            classNames={classNames}
-          >
-            {rows}
-          </GridListSection>
-        ) : (
-          rows
-        );
-      })}
+      <ListReorderContext value={reorderValue}>
+        {groupNodes(state.collection).map((group) => {
+          const rows = group.items.map((node, index) => (
+            <GridListRow
+              key={node.key}
+              node={node}
+              state={state}
+              variant={variant}
+              classNames={classNames}
+              position={position(index, group.items.length)}
+            />
+          ));
+          return group.section ? (
+            <GridListSection
+              key={group.section.key}
+              node={group.section}
+              state={state}
+              variant={variant}
+              classNames={classNames}
+            >
+              {rows}
+            </GridListSection>
+          ) : (
+            rows
+          );
+        })}
+      </ListReorderContext>
     </div>
   );
 }
@@ -1211,15 +1305,24 @@ function GridListSection({
   );
 }
 
-/** Compose's shape precedence: pressed, then selected or focused (16px), then hovered (12px). */
+/**
+ * Compose's shape precedence: pressed, then selected or focused (16px), then hovered (12px). A
+ * dragged item is large too (`ItemDraggedContainerExpressiveShape`).
+ */
 function shapeOf(state: {
   isPressed: boolean;
   isSelected: boolean;
   isFocusVisible: boolean;
   isHovered: boolean;
   isDisabled: boolean;
+  isDragged?: boolean;
 }) {
-  if ((state.isPressed && !state.isDisabled) || state.isSelected || state.isFocusVisible) {
+  if (
+    (state.isPressed && !state.isDisabled) ||
+    state.isSelected ||
+    state.isFocusVisible ||
+    state.isDragged
+  ) {
     return 'active';
   }
   return state.isHovered && !state.isDisabled ? 'hovered' : 'rest';
@@ -1269,9 +1372,22 @@ function GridListRow({
   const isDisabled = state.disabledKeys.has(node.key);
   const rowProps = isDisabled ? focusOnly(ownRowProps) : ownRowProps;
   const { hoverProps, isHovered } = useHover({ isDisabled });
-  const { interactionProps, dataAttributes } = useM3Interaction({ isDisabled, isPressed }, ref);
+  const reorder = useContext(ListReorderContext);
+  const drag = reorder?.engine.itemProps(node.key);
+  const isDragged = drag?.['data-dragged'] === true;
+  const { interactionProps, dataAttributes } = useM3Interaction(
+    { isDisabled, isPressed, isDragged },
+    ref,
+  );
   const isFocusVisible = dataAttributes['data-focus-visible'] != null;
-  const shape = shapeOf({ isPressed, isSelected, isFocusVisible, isHovered, isDisabled });
+  const shape = shapeOf({
+    isPressed,
+    isSelected,
+    isFocusVisible,
+    isHovered,
+    isDisabled,
+    isDragged,
+  });
   const options = useContext(ListOptionsContext);
   const styles = itemStyles(item, variant, true, options);
   const check = useSelectionCheck(
@@ -1279,12 +1395,24 @@ function GridListRow({
     state.selectionManager.selectionMode !== 'none',
     classNames?.selectionIndicator,
   );
+  // A list of one item has nothing to order: no handle. A disabled item's is disabled.
+  const handle =
+    reorder && !reorder.single ? (
+      <ListReorderHandle
+        nodeKey={node.key}
+        name={node.textValue}
+        disabled={isDisabled}
+        className={styles.handle({ class: reorder.handleClassName })}
+      />
+    ) : null;
   return (
     <div
       {...mergeProps(rowProps, hoverProps, interactionProps)}
       {...dataAttributes}
       aria-disabled={isDisabled || undefined}
       ref={ref}
+      data-reorder-key={drag?.['data-reorder-key']}
+      style={drag?.style}
       data-selected={isSelected || undefined}
       data-shape={shape}
       data-position={itemPosition}
@@ -1292,13 +1420,25 @@ function GridListRow({
       className={styles.item({ class: cn(classNames?.item, item.className) })}
     >
       <div {...gridCellProps} className={styles.cell()}>
-        <ItemContent
-          item={item}
-          styles={styles}
-          classNames={classNames}
-          ids={{ supporting: descriptionProps.id }}
-          end={check}
-        />
+        <ListItemReorderScope nodeKey={node.key}>
+          <ItemContent
+            item={item}
+            styles={styles}
+            classNames={classNames}
+            ids={{ supporting: descriptionProps.id }}
+            {...(reorder?.handle === 'leading' ? { start: handle } : {})}
+            end={
+              reorder?.handle === 'trailing' && handle ? (
+                <>
+                  {check}
+                  {handle}
+                </>
+              ) : (
+                check
+              )
+            }
+          />
+        </ListItemReorderScope>
       </div>
     </div>
   );
