@@ -37,6 +37,11 @@ jobs:
     env:
       CI: 'true'
       NEXT_OTHER_VERSION: 'true'
+      # For every pnpm command: each checks the install against its settings first. A canary is hours
+      # old, which the release age would refuse, and an older Next.js brings older packages with
+      # build scripts, which stay unrun. Nothing here holds a secret or is published.
+      PNPM_CONFIG_MINIMUM_RELEASE_AGE: '0'
+      PNPM_CONFIG_STRICT_DEP_BUILDS: 'false'
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,15 +56,14 @@ jobs:
         with:
           node-version: 26
 
-      # Both resolve Next.js themselves. A canary is hours old, which the release age would refuse;
-      # nothing here holds a secret or is published.
+      # Both resolve Next.js themselves.
       - name: Install this Next.js
         env:
           NEXT_VERSION: ${{ matrix.next }}
         run: |
           npm --prefix packages/react pkg set "devDependencies.next=$NEXT_VERSION"
           npm --prefix apps/next-playground pkg set "dependencies.next=$NEXT_VERSION"
-          pnpm install --no-frozen-lockfile --config.minimum-release-age=0 --config.strict-dep-builds=false
+          pnpm install --no-frozen-lockfile
 
       - name: Build the library
         run: pnpm --filter @windmorph/react build
