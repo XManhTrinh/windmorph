@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  Activity,
   createRef,
   lazy,
   StrictMode,
@@ -486,6 +487,30 @@ describe("a link's own props", () => {
     );
   });
 
+  it('leaves focus where it is when a carousel that had it is shown again', () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <LinkProvider component={AppLink}>
+        <Activity mode={mode}>
+          <Carousel aria-label="Pages" itemHref={() => '/trips'}>
+            <div>Trips</div>
+          </Carousel>
+        </Activity>
+        <input aria-label="Search" />
+      </LinkProvider>
+    );
+    const { rerender } = render(page('visible'));
+    act(() => screen.getByRole('link', { name: 'Trips' }).focus());
+    rerender(page('hidden'));
+    act(() => screen.getByRole('textbox').focus());
+    rerender(page('visible'));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    // Nor does a page that was left without focus take it.
+    act(() => screen.getByRole('textbox').blur());
+    rerender(page('hidden'));
+    rerender(page('visible'));
+    expect(document.body).toHaveFocus();
+  });
+
   it('keeps focus on a carousel item whose link becomes disabled, and back', () => {
     const page = (disabledIndexes: number[]) => (
       <LinkProvider component={AppLink}>
@@ -746,6 +771,27 @@ describe('a menu link pressed with Space', () => {
     fireEvent(item, new KeyboardEvent('keydown', { bubbles: true, cancelable: true }));
     fireEvent.click(item);
     expect(go).toHaveBeenCalledOnce();
+  });
+
+  it('answers a click that comes without a key or a pointer after it', () => {
+    render(
+      <LinkProvider component={AppLink}>
+        <MenuTrigger open>
+          <Button>Open</Button>
+          <Menu aria-label="Pages">
+            <MenuItem key="trips" href="/trips">
+              Trips
+            </MenuItem>
+          </Menu>
+        </MenuTrigger>
+      </LinkProvider>,
+    );
+    const item = screen.getByRole('menuitem', { name: 'Trips' });
+    fireEvent.keyDown(item, { key: ' ' });
+    fireEvent.keyUp(item, { key: ' ' });
+    expect(go).toHaveBeenCalledOnce();
+    fireEvent.click(item);
+    expect(go).toHaveBeenCalledTimes(2);
   });
 
   function renderMenu() {

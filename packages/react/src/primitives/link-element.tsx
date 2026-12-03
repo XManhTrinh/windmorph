@@ -247,7 +247,9 @@ export interface LinkElementProps extends ComponentPropsWithRef<'a'> {
 
 /**
  * Draws a component's link: the app's element from `render`, the router's link for `href`, or an
- * `<a>`. The element's handlers run as well as the component's, its classes and styles come last,
+ * `<a>` with the address as given. Where `link.routed` is false, spread the props of React Aria's
+ * `useLink({ href })` on it, as the library's components do, for an address with the app's base path
+ * that its `RouterProvider` opens. The element's handlers run as well as the component's, its classes and styles come last,
  * and every other prop of it is left alone. For building a component with a link of its own.
  */
 export function LinkElement({

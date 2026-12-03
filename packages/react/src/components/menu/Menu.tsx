@@ -1646,6 +1646,7 @@ function useOnePressPerSpace() {
     },
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       if (space.current === 'pressed') {
+        space.current = 'up';
         event.preventDefault();
         event.stopPropagation();
         return;

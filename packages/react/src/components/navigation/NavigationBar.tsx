@@ -205,7 +205,7 @@ function useStackWhenCrowded(navRef: RefObject<HTMLElement | null>, inline: bool
 
 export type NavigationBarItemProps = NavItemProps;
 
-/** A destination in a {@link NavigationBar}: a link (`href`) or a button. */
+/** A destination in a {@link NavigationBar}: a link (`href` or `render`) or a button. */
 export function NavigationBarItem({ className, ...props }: NavigationBarItemProps) {
   const bar = useContext(BarContext);
   if (!bar) throw new Error('NavigationBarItem must be rendered inside a NavigationBar');
