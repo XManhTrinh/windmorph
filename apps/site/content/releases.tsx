@@ -116,6 +116,9 @@ export const RELEASES: Release[] = [
             <InlineCode>download</InlineCode>.
           </>,
           <>
+            A disabled link in a <InlineCode>List</InlineCode> is still a link for a screen reader.
+          </>,
+          <>
             Buttons keep the <InlineCode>tabIndex</InlineCode> they are given, so one that a
             list&apos;s arrow keys reach can stay out of the Tab order.
           </>,
