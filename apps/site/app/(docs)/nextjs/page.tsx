@@ -62,15 +62,15 @@ const LINKS_SNIPPET = `import { Button, Card } from '@windmorph/react';
 import Link from 'next/link';
 
 // The main way: the button is Next's link, with every option it has.
-<Button render={<Link href="/trips" prefetch={false} replace />}>Trips</Button>
+<Button render={<Link href="/trips" prefetch={false} replace />}>Trips</Button>;
 
 // The short form: drawn by next/link with its defaults.
-<Button href="/trips">Trips</Button>
+<Button href="/trips">Trips</Button>;
 
 // Content that isn't pressable itself goes inside the link.
 <Link href="/trips/kyoto">
   <Card>Kyoto</Card>
-</Link>`;
+</Link>;`;
 
 const APP_LINK_SNIPPET = `// app/app-link.tsx
 'use client';

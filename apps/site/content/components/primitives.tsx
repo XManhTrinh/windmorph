@@ -260,7 +260,8 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               <InlineCode>useLinkElement</InlineCode> and <InlineCode>LinkElement</InlineCode> — a
               link for a component of your own that takes <InlineCode>href</InlineCode> and{' '}
               <InlineCode>render</InlineCode> as the library&apos;s do: the hook resolves the two,
-              and the element draws the app&apos;s router link with your component&apos;s
+              and the element draws the app&apos;s router link, or an{' '}
+              <InlineCode>{'<a>'}</InlineCode> where there is none, with your component&apos;s
               attributes, handlers and content. <InlineCode>isLinkProps</InlineCode> says whether
               props make a link, and <InlineCode>linkRel</InlineCode> gives a link to a new tab its{' '}
               <InlineCode>rel</InlineCode>.

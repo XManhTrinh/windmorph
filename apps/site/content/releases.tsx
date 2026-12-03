@@ -89,6 +89,13 @@ export const RELEASES: Release[] = [
             look at the link&apos;s address instead.
           </>,
           <>
+            In Windmorph Pro, a type that extends{' '}
+            <InlineCode>NavigationRailGroupItemProps</InlineCode> is written with{' '}
+            <InlineCode>&amp;</InlineCode>, and a chart&apos;s plot is made lower with{' '}
+            <InlineCode>minHeight</InlineCode>, no longer with a smaller{' '}
+            <InlineCode>min-h-*</InlineCode> in <InlineCode>classNames.body</InlineCode>.
+          </>,
+          <>
             To turn prefetching off, pass a <InlineCode>link</InlineCode> that sets{' '}
             <InlineCode>{'prefetch={false}'}</InlineCode>.
           </>,
@@ -129,7 +136,13 @@ export const RELEASES: Release[] = [
           </>,
           <>
             A chart legend&apos;s colour keys can be seen on selected chips at medium and high
-            contrast.
+            contrast, and a chart in a wrapper with no height of its own draws all of its gridlines.
+          </>,
+          <>
+            <InlineCode>ReactionPicker</InlineCode> takes <InlineCode>tabIndex</InlineCode>;{' '}
+            <InlineCode>VideoPlayer</InlineCode>&apos;s big Play and the menu on a touch
+            screen&apos;s <InlineCode>Calendar</InlineCode> events are no longer Tab stops of their
+            own, and a disabled <InlineCode>NavigationRailGroupItem</InlineCode> has no address.
           </>,
         ],
       },
