@@ -284,6 +284,88 @@ describe('links under a guard', () => {
     expect(document.querySelector('a')).toBeNull();
   });
 
+  // An app's wrapper that takes only the props it knows, and no ref.
+  const Wrapper = ({
+    href,
+    children,
+    className,
+    onClick,
+    onNavigate,
+  }: Pick<ComponentProps<typeof NextLink>, 'children' | 'className' | 'onClick' | 'onNavigate'> & {
+    href: string;
+  }) => (
+    <NextLink href={href} className={className} onClick={onClick} onNavigate={onNavigate}>
+      {children}
+    </NextLink>
+  );
+
+  it('follows a link whose wrapper drops the ref', () => {
+    let proceed: (() => void) | undefined;
+    render(
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <Button render={<Wrapper href="/trips" />}>Trips</Button>
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    act(() => proceed?.());
+    expect(linkPush).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("goes to the address of a closed menu's link whose wrapper drops the ref", async () => {
+    let proceed: (() => void) | undefined;
+    render(
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <MenuTrigger>
+          <Button>More</Button>
+          <Menu aria-label="More">
+            <MenuItem key="trips" render={<Wrapper href="/trips" />}>
+              Trips
+            </MenuItem>
+          </Menu>
+        </MenuTrigger>
+      </NextRouterProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(await screen.findByText('Trips'));
+    await vi.waitFor(() => expect(screen.queryByText('Trips')).not.toBeInTheDocument());
+    act(() => proceed?.());
+    expect(push).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/trips`);
+  });
+
+  it('goes to the address of a link disabled meanwhile, running its handlers once', () => {
+    let proceed: (() => void) | undefined;
+    const onClick = vi.fn();
+    const page = (disabled: boolean) => (
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <Button href="/trips" disabled={disabled} onClick={onClick}>
+          Trips
+        </Button>
+      </NextRouterProvider>
+    );
+    const { rerender } = render(page(false));
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    rerender(page(true));
+    act(() => proceed?.());
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/trips`);
+  });
+
   it("goes to the link's address once the link and what held it have gone", () => {
     let proceed: (() => void) | undefined;
     const page = (shown: boolean) => (

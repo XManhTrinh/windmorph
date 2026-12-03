@@ -12,7 +12,6 @@ import {
 } from 'react';
 import {
   mergeProps,
-  mergeRefs,
   useButton,
   useLink,
   useObjectRef,
@@ -26,7 +25,7 @@ import { routedHref } from '../utils/routed-href';
 import { isLinkProps } from '../utils/link-props';
 import { LinkElement, useLinkElement } from './link-element';
 import { ToggleGroupStateContext } from './ToggleGroupStateContext';
-import { TriggerContext, type TriggerContextValue } from './TriggerContext';
+import { TriggerContext, useMergedRef } from './TriggerContext';
 import { useM3Interaction } from './use-m3-interaction';
 
 export { ToggleGroupStateContext };
@@ -315,7 +314,7 @@ function LinkBase({
     splitProps(props);
   const domRest = withoutClickWhilePending(dom, pending);
   const domRef = useObjectRef(ref);
-  const link = useLinkElement({ render, href, disabled });
+  const link = useLinkElement({ render, href, disabled, download: dom.download });
   const { linkProps, isPressed } = useLink(
     // While blocked, the press hook prevents a click's navigation. The app's own link navigates by
     // itself: given the `href` too, React Aria would as well.
@@ -421,15 +420,11 @@ function GroupItemBase({
   );
 }
 
-function withTrigger(
-  props: ButtonBaseProps,
-  { ref: triggerRef, ...trigger }: TriggerContextValue,
-): ButtonBaseProps {
-  const merged = mergeProps(trigger, props) as ButtonBaseProps;
-  return {
-    ...merged,
-    ref: mergeRefs(props.ref as Ref<HTMLElement>, triggerRef as Ref<HTMLElement>),
-  } as ButtonBaseProps;
+/** An enclosing overlay trigger adds its press handler (chained), ARIA attributes and ref. */
+function useTriggeredProps({ ref: ownRef, ...props }: ButtonBaseProps): ButtonBaseProps {
+  const { ref: triggerRef, ...trigger } = useContext(TriggerContext) ?? {};
+  const ref = useMergedRef(ownRef as Ref<HTMLElement> | undefined, triggerRef);
+  return { ...(mergeProps(trigger, props) as ButtonBaseProps), ref } as ButtonBaseProps;
 }
 
 /**
@@ -441,9 +436,7 @@ function withTrigger(
  */
 export function ButtonBase(ownProps: ButtonBaseProps & ButtonBasePendingProps) {
   const groupState = useContext(ToggleGroupStateContext);
-  const trigger = useContext(TriggerContext);
-  // An enclosing overlay trigger adds its press handler (chained), ARIA attributes and ref.
-  const merged = trigger ? withTrigger(ownProps, trigger) : ownProps;
+  const merged = useTriggeredProps(ownProps);
   if (isLinkProps(merged)) {
     return <LinkBase {...(merged as ButtonBaseLinkProps | ButtonBaseRenderProps)} />;
   }

@@ -85,6 +85,8 @@ export interface LinkElementOptions {
   href?: string | undefined;
   /** A disabled link keeps the role and goes nowhere. @default false */
   disabled?: boolean;
+  /** The link's `download`: with `href` it is the browser's to save, so no router draws it. */
+  download?: unknown;
 }
 
 /** A component's link, as {@link LinkElement} draws it. */
@@ -109,12 +111,21 @@ export function useLinkElement({
   render,
   href,
   disabled = false,
+  download,
 }: LinkElementOptions): ResolvedLink {
   const { component } = useContext(LinkContext);
+  // A router's link would ask for the file as soon as the link is on the screen (prefetching).
+  const saves = download != null && download !== false;
   const element = resolveRender(render);
   if (element && href != null) {
     throw new Error(
       '[@windmorph/react] Give a link as `render` or `href`, not both: the element in `render` has the address.',
+    );
+  }
+  if (process.env.NODE_ENV !== 'production' && element?.props.children != null) {
+    warnOnce(
+      'link-element-children',
+      '[@windmorph/react] The element in `render` has content of its own, which isn\'t drawn. Put it in the component: `<Button render={<Link href="/trips" />}>Trips</Button>`.',
     );
   }
   return {
@@ -122,7 +133,7 @@ export function useLinkElement({
     component,
     href,
     disabled,
-    routed: !disabled && (element !== undefined || (component !== null && href != null)),
+    routed: !disabled && (element !== undefined || (component !== null && href != null && !saves)),
     own: element?.props ?? NO_PROPS,
   };
 }
@@ -178,10 +189,16 @@ type Replay = (link: ResolvedLink, onMiss: () => void) => void;
  */
 function createLinkPress() {
   let anchor: HTMLAnchorElement | null = null;
+  let followable = true;
   let pass: 'none' | 'open' | 'used' = 'none';
   return {
-    attach: (element: HTMLAnchorElement | null) => {
+    attach: (element: HTMLAnchorElement | null, routed: boolean) => {
       anchor = element;
+      followable = routed;
+    },
+    /** A wrapper that doesn't pass the ref on still shows its element when it is pressed. */
+    pressed: (element: HTMLAnchorElement) => {
+      anchor ??= element;
     },
     /** Whether `again` is pressing the link now. */
     isAgain: () => pass !== 'none',
@@ -192,6 +209,11 @@ function createLinkPress() {
     },
     address: () => anchor?.href ?? '',
     again: (link: ResolvedLink, replay: Replay | null, onMiss: () => void) => {
+      // Disabled since it was pressed: a click would only run the app's handlers again.
+      if (!followable) {
+        onMiss();
+        return;
+      }
       if (!anchor?.isConnected) {
         if (replay) replay(link, onMiss);
         else onMiss();
@@ -253,19 +275,19 @@ export function LinkElement({
   // link start watching the element again on every render.
   const attach = useCallback(
     (node: HTMLAnchorElement | null) => {
-      press.attach(node);
+      press.attach(node, routed);
       const detach = setRef(ref, node);
       const detachOwn = setRef(ownRef as Ref<HTMLAnchorElement> | undefined, node);
       if (process.env.NODE_ENV !== 'production' && node && rendersApp) {
         warnUnlessLink(node);
       }
       return () => {
-        press.attach(null);
+        press.attach(null, true);
         detach();
         detachOwn();
       };
     },
-    [press, ref, ownRef, rendersApp],
+    [press, ref, ownRef, routed, rendersApp],
   );
 
   if (!routed) {
@@ -300,7 +322,12 @@ export function LinkElement({
         if (!press.isAgain()) onClickCapture(event);
       },
     }),
+    // React Aria always gives a place in the Tab order (0), where the app's own link may have
+    // another. In a menu the arrow keys move between the items, so the menu's stands.
+    ...(ownRest.tabIndex !== undefined &&
+      props.role !== 'menuitem' && { tabIndex: ownRest.tabIndex }),
     onClick: (event: ReactMouseEvent<HTMLAnchorElement>) => {
+      press.pressed(event.currentTarget);
       // Pressed again by `press`: the app's handlers have run, and nothing around it hears of it.
       if (press.isAgain()) {
         event.stopPropagation();

@@ -149,7 +149,7 @@ export interface MenuItemProps {
    */
   href?: string;
   /**
-   * The app's own link instead of `href`, with its router's options, such as
+   * The app's own link instead of `href` (one of the two), with its router's options, such as
    * `<Link href="/trips" prefetch={false} />` from `next/link`. It gets the item's look and content.
    */
   render?: ReactElement;
@@ -1686,6 +1686,7 @@ function MenuItemView({
     render: props.render,
     href: props.href === RENDERED_LINK && hasLinkRender(props.render) ? undefined : props.href,
     disabled: !isLink,
+    download: props.download,
   });
   const {
     menuItemProps: ariaItemProps,

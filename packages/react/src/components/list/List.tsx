@@ -120,7 +120,7 @@ export interface ListItemProps {
    */
   href?: string;
   /**
-   * The app's own link instead of `href`, with its router's options, such as
+   * The app's own link instead of `href` (one of the two), with its router's options, such as
    * `<Link href="/trips" prefetch={false} />` from `next/link`. Only in a list without `onAction`,
    * `selectionMode`, `childItems` or `onReorder`, whose rows can't be links.
    */
@@ -2403,7 +2403,12 @@ function LinkItem({
   const itemRef = useRef<HTMLLIElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const { ids, naming } = useItemIds(item);
-  const link = useLinkElement({ render: item.render, href: item.href, disabled: isDisabled });
+  const link = useLinkElement({
+    render: item.render,
+    href: item.href,
+    disabled: isDisabled,
+    download: item.download,
+  });
   const { linkProps, isPressed } = useLink(
     {
       href: isDisabled || link.routed ? undefined : item.href,

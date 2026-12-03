@@ -107,9 +107,12 @@ function ReplayedLink({ link, onMiss, onDone }: LinkReplayProps) {
     onDone();
   }, [held, onMiss, onDone]);
   return (
-    <LinkContext value={value}>
-      <LinkElement link={link} />
-    </LinkContext>
+    // Without the host: a copy that can't be pressed asks for no copy of its own.
+    <LinkReplayContext value={null}>
+      <LinkContext value={value}>
+        <LinkElement link={link} />
+      </LinkContext>
+    </LinkReplayContext>
   );
 }
 

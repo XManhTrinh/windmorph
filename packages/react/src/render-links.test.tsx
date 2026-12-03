@@ -35,6 +35,8 @@ import {
   NavigationRailItem,
   SplitButton,
   ToolbarFab,
+  Tooltip,
+  TooltipTrigger,
 } from './index';
 
 /**
@@ -229,7 +231,6 @@ describe("links drawn by the app's own link", () => {
     const same: Record<string, string> = {
       ButtonBase: 'Button',
       FilterChip: 'AssistChip',
-      InputChip: 'AssistChip',
       SuggestionChip: 'AssistChip',
     };
     const missing = exportedComponents()
@@ -297,6 +298,7 @@ describe("links drawn by the app's own link", () => {
       await userEvent.keyboard('{ >}');
       await userEvent.keyboard('{/ }');
       expect(go).toHaveBeenCalledOnce();
+      expect(onAction).toHaveBeenCalledOnce();
       expect(item).not.toHaveAttribute('aria-checked', 'true');
       await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
       unmount();
@@ -387,6 +389,78 @@ describe("a link's own props", () => {
     expect(own).toHaveBeenCalledOnce();
   });
 
+  it("doesn't give a link with a tooltip a new ref when it is hovered, pressed or drawn again", async () => {
+    const own = vi.fn();
+    const page = (label: string) => (
+      <>
+        <IconButton
+          render={<RouterLink to="/trips" ref={own} />}
+          icon={<Icon />}
+          aria-label={label}
+        />
+        <TooltipTrigger>
+          <MenuTrigger>
+            <IconButton
+              render={<RouterLink to="/cities" ref={own} />}
+              icon={<Icon />}
+              tooltip={false}
+              aria-label="Cities"
+            />
+            <Menu aria-label="Cities">
+              <MenuItem key="1">One</MenuItem>
+            </Menu>
+          </MenuTrigger>
+          <Tooltip>Cities</Tooltip>
+        </TooltipTrigger>
+      </>
+    );
+    const { rerender } = render(page('Trips'));
+    rerender(page('All trips'));
+    const link = screen.getByRole('link', { name: 'All trips' });
+    await userEvent.hover(link);
+    await userEvent.click(link);
+    expect(own).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['Button', (link: ReactElement) => <Button render={link}>Trips</Button>],
+    [
+      'ListItem',
+      (link: ReactElement) => (
+        <List aria-label="Pages">
+          <ListItem key="trips" render={link}>
+            Trips
+          </ListItem>
+        </List>
+      ),
+    ],
+    [
+      'Carousel',
+      (link: ReactElement) => (
+        <Carousel aria-label="Pages" itemRender={() => link}>
+          <div>Trips</div>
+        </Carousel>
+      ),
+    ],
+  ])('keeps the place in the Tab order the element has, on a %s', (_, ui) => {
+    renderApp(ui(<RouterLink to="/trips" tabIndex={-1} />));
+    expect(screen.getByRole('link', { name: 'Trips' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('leaves the Tab order of a menu to the menu', async () => {
+    renderApp(
+      <MenuTrigger defaultOpen>
+        <Button>Open</Button>
+        <Menu aria-label="Places">
+          <MenuItem key="trips" render={<RouterLink to="/trips" tabIndex={5} />}>
+            Trips
+          </MenuItem>
+        </Menu>
+      </MenuTrigger>,
+    );
+    expect(await screen.findByRole('menuitem')).not.toHaveAttribute('tabindex', '5');
+  });
+
   it("adds a new tab's rel for a target on the element", () => {
     renderApp(
       <MenuTrigger defaultOpen>
@@ -426,6 +500,56 @@ describe("a link's own props", () => {
     expect(go).not.toHaveBeenCalled();
     expect(onClick).not.toHaveBeenCalled();
   });
+});
+
+describe('a download', () => {
+  it.each(['Button', 'ListItem', 'MenuItem'])(
+    'by href is the browser’s own link on a %s, never the router’s, which may ask for the file',
+    async (name) => {
+      const drawn = vi.fn();
+      const Watched = (props: ComponentProps<'a'>) => {
+        drawn();
+        return <AppLink {...props} />;
+      };
+      const ui: Record<string, ReactElement> = {
+        Button: (
+          <Button href="/report.csv" download="trips.csv">
+            Trips
+          </Button>
+        ),
+        ListItem: (
+          <List aria-label="Files">
+            <ListItem key="csv" href="/report.csv" download="trips.csv">
+              Trips
+            </ListItem>
+          </List>
+        ),
+        MenuItem: (
+          <MenuTrigger defaultOpen>
+            <Button>Open</Button>
+            <Menu aria-label="Files">
+              <MenuItem key="csv" href="/report.csv" download="trips.csv">
+                Trips
+              </MenuItem>
+            </Menu>
+          </MenuTrigger>
+        ),
+      };
+      render(
+        <RouterProvider navigate={reactAriaGo} useHref={(href) => `/base${href}`}>
+          <LinkProvider component={Watched}>{ui[name]}</LinkProvider>
+        </RouterProvider>,
+      );
+      const link = await screen.findByRole(name === 'MenuItem' ? 'menuitem' : 'link', {
+        name: 'Trips',
+      });
+      expect(link).toHaveAttribute('href', '/base/report.csv');
+      expect(link).toHaveAttribute('download', 'trips.csv');
+      await userEvent.click(link);
+      expect(drawn).not.toHaveBeenCalled();
+      expect(reactAriaGo).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('what render takes', () => {
@@ -490,6 +614,13 @@ describe('what render takes', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<Button render={<span />}>Trips</Button>);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('must draw an <a>'));
+    warn.mockRestore();
+  });
+
+  it('warns about content in the element, which isn’t drawn', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<IconButton render={<a href="/trips">Trips</a>} icon={<Icon />} aria-label="Trips" />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('has content of its own'));
     warn.mockRestore();
   });
 

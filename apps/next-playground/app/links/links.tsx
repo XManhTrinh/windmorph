@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   Carousel,
+  IconButton,
   List,
   ListItem,
   Menu,
@@ -41,6 +42,12 @@ export function Links() {
         card-object
       </Card>
       <Card href={slow('card-href')}>card-href</Card>
+      <IconButton href={slow('icon-href')} icon={<Icon />} aria-label="icon-href" />
+      <IconButton
+        render={<Link href={slow('icon-render')} />}
+        icon={<Icon />}
+        aria-label="icon-render"
+      />
       <NavigationBar aria-label="Main">
         <NavigationBarItem href={slow('bar-href')} icon={<Icon />}>
           bar-href
@@ -81,6 +88,9 @@ export function Links() {
       <Button href={slow('tab')} target="_blank">
         new-tab
       </Button>
+      <Button href={slow('file')} download>
+        download
+      </Button>
     </div>
   );
 }
@@ -97,29 +107,21 @@ export function LinkMenus() {
 }
 
 function LinkMenu({ selectionMode = 'none' }: Pick<MenuProps, 'selectionMode'>) {
-  const [actions, setActions] = useState(0);
   return (
-    <>
-      <MenuTrigger>
-        <Button>{`Menu ${selectionMode}`}</Button>
-        <Menu
-          aria-label={selectionMode}
-          selectionMode={selectionMode}
-          onAction={() => setActions((count) => count + 1)}
+    <MenuTrigger>
+      <Button>{`Menu ${selectionMode}`}</Button>
+      <Menu aria-label={selectionMode} selectionMode={selectionMode}>
+        <MenuItem key="href" href={slow(`menu-href-${selectionMode}`)}>
+          href
+        </MenuItem>
+        <MenuItem
+          key="render"
+          render={<Link href={slow(`menu-render-${selectionMode}`)} scroll={false} />}
         >
-          <MenuItem key="href" href={slow(`menu-href-${selectionMode}`)}>
-            href
-          </MenuItem>
-          <MenuItem
-            key="render"
-            render={<Link href={slow(`menu-render-${selectionMode}`)} scroll={false} />}
-          >
-            render
-          </MenuItem>
-        </Menu>
-      </MenuTrigger>
-      <output data-testid={`actions-${selectionMode}`}>{actions}</output>
-    </>
+          render
+        </MenuItem>
+      </Menu>
+    </MenuTrigger>
   );
 }
 

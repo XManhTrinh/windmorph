@@ -13,6 +13,8 @@ const LINKS = [
   'button-render',
   'card-href',
   'card-object',
+  'icon-href',
+  'icon-render',
   'bar-href',
   'bar-render',
   'list-href',
@@ -124,9 +126,28 @@ test.describe('links in the App Router', () => {
     await expect(link(page, 'disabled')).not.toHaveAttribute('href');
     await link(page, 'disabled').click({ force: true });
     await page.getByRole('link', { name: 'pending' }).click({ force: true });
-    await page.waitForTimeout(500);
+    await page.waitForLoadState('networkidle');
     expect(new URL(page.url()).pathname).toBe('/links');
     expect(disabled).toEqual({ prefetches: 0, navigations: 0, documents: 0 });
+  });
+
+  test('a download is never fetched ahead', async ({ page }) => {
+    const file = watchRequests(page, 'file');
+    await page.goto('/links');
+    const download = link(page, 'download');
+    await expect(download).toHaveAttribute('download');
+    await download.scrollIntoViewIfNeeded();
+    await download.hover();
+    await page.waitForLoadState('networkidle');
+    expect(file).toEqual({ prefetches: 0, navigations: 0, documents: 0 });
+  });
+
+  test('a link to a new tab opens one', async ({ page, context }) => {
+    await page.goto('/links');
+    const opened = context.waitForEvent('page');
+    await link(page, 'new-tab').click();
+    expect((await opened).url()).toContain('/slow/tab');
+    expect(new URL(page.url()).pathname).toBe('/links');
   });
 
   for (const selection of ['none', 'single', 'multiple']) {
@@ -216,6 +237,12 @@ test('links work in the Pages Router', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Pages Router' })).toBeVisible();
     expect(await page.evaluate(() => 'kept' in window)).toBe(true);
   }
+  // A row that can't be a link opens its address through the router.
+  await page.goto('/pages-links');
+  await page.evaluate(() => Object.assign(window, { kept: true }));
+  await page.getByRole('row', { name: 'row' }).click();
+  await expect(page.getByRole('heading', { name: 'Pages Router' })).toBeVisible();
+  expect(await page.evaluate(() => 'kept' in window)).toBe(true);
   expect(errors).toEqual([]);
 });
 

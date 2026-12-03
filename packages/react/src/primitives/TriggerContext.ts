@@ -1,7 +1,7 @@
 'use client';
 
-import { createContext, useContext, type DOMAttributes, type Ref } from 'react';
-import { mergeProps, type PressEvent } from 'react-aria';
+import { createContext, useContext, useMemo, type DOMAttributes, type Ref } from 'react';
+import { mergeProps, mergeRefs, type PressEvent } from 'react-aria';
 
 /** Props an overlay trigger (dialog, menu) gives the button that opens it. */
 export interface TriggerContextValue extends DOMAttributes<HTMLElement> {
@@ -35,5 +35,20 @@ export const TriggerContext = createContext<TriggerContextValue | null>(null);
  */
 export function useTriggerProps(own: TriggerContextValue): TriggerContextValue {
   const outer = useContext(TriggerContext);
-  return outer ? (mergeProps(outer, own) as TriggerContextValue) : own;
+  const ref = useMergedRef(own.ref, outer?.ref);
+  return outer ? { ...(mergeProps(outer, own) as TriggerContextValue), ref } : own;
+}
+
+/**
+ * Two refs as one that stays the same while they do: a new one each time would have a router's
+ * link stop and start watching its element, and drop what it was prefetching; @internal
+ */
+export function useMergedRef<Element>(
+  first: Ref<Element> | undefined,
+  second: Ref<Element> | undefined,
+): Ref<Element> | undefined {
+  return useMemo(
+    () => (first && second ? mergeRefs(first, second) : (first ?? second)),
+    [first, second],
+  );
 }
