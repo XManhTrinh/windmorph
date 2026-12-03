@@ -119,8 +119,9 @@ export async function BarChartBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>minHeight</InlineCode> (240px at the default text size, growing with
-              larger text) is the least height of the plot plus its place labels; the legend sits
-              above them, and the chart grows to the height its container gives it. Inside a{' '}
+              larger text) is the least height of the plot plus its place labels, and how to make it
+              lower (a class on <InlineCode>classNames.body</InlineCode> isn&apos;t); the legend
+              sits above them, and the chart grows to the height its container gives it. Inside a{' '}
               <InlineCode>ChartFrame</InlineCode>, a chart with no{' '}
               <InlineCode>minHeight</InlineCode> of its own fills the frame&apos;s, its legend
               included, and the plot takes the rest, at least half of it.

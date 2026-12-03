@@ -112,7 +112,11 @@ export const CHARTS_CARTESIAN_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       minHeight: 'appearance',
     },
     numberRanges: { minHeight: { min: 120, max: 480, step: 8 } },
-    notControlled: NOT_CONTROLLED,
+    notControlled: {
+      ...NOT_CONTROLLED,
+      references:
+        'Values drawn across the plot, each with its name; the "Towards a budget" example shows two.',
+    },
     codeSlots: { 'aria-label': '"Sign-ups"', places: WEEKS_CODE, series: SIGN_UPS_CODE },
   },
   'bar-chart': {

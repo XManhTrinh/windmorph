@@ -36,6 +36,7 @@ export const lineChart: ComponentAccessibility = {
     states:
       'Its `aria-valuetext` is the place’s `name`, then each series on show with its value ("Week of 1 June: This year 1,180, Last year 980"), from `labels.describePlace`. A place with no value says "No value" (`labels.noValue`). Each legend chip is pressed while its series shows.',
     notes: [
+      'The slider is described by the references’ names and values, and a `ChartFrame`’s table has a column for each; their lines are hidden from assistive technology.',
       'The axes, the lines and the readout are hidden from assistive technology (`aria-hidden`); the value text says the same, and a `ChartFrame`’s table view holds every value.',
       'A hidden series leaves the value text. It needs no live region: the value is read as the slider moves.',
       'Being a native range input, it can be stepped by a phone’s screen reader, which sends no key events (a swipe up or down).',
@@ -56,7 +57,7 @@ export const lineChart: ComponentAccessibility = {
   ],
   motion: [
     'Lines rise or draw on once, as the chart first comes into view, and move to new numbers on the spatial spring. Under reduced motion they take their new shape at once and the draw-on is instant; a series hiding or showing still fades, and a new series’ line fades in where it lands once the chart is on screen.',
-    'In forced colours each line is `CanvasText` with its own dash pattern (slot 1 solid, a quiet series a dash and two dots), the legend and readout keys carry the same dashes, the wash is left out, and the points and the hairline are `CanvasText`.',
+    'In forced colours each line is `CanvasText` with its own dash pattern (slot 1 solid, a quiet series a dash and two dots, a dotted one dots), the legend and readout keys carry the same dashes, the wash is left out, and the points and the hairline are `CanvasText`.',
   ],
   consumer: [
     'Name every chart: put it in a `ChartFrame`, whose title names it, or give it `aria-label` or `aria-labelledby`.',
@@ -65,6 +66,7 @@ export const lineChart: ComponentAccessibility = {
     'Show every value another way too: a `ChartFrame` gives the table view, since the readout enhances and is hidden from assistive technology.',
     'Refer to series by name, never by colour alone. Keep `texture` on (it is, for two or more series) unless every series is told apart some other way, such as a label of your own beside each line.',
     'Mark a line drawn only to compare with (the previous period) `quiet`: it steps back in colour and always keeps its dash and two dots, so it is told apart without colour; its label still has to say what it is ("Last year").',
+    'Name a reference for what it is ("Budget", not "Limit 2"), and say in a `dotted` series’ label that it is a projection ("At this pace").',
     'A chart that updates by itself needs a way to pause it (WCAG 2.2.2), as the live example has.',
     'Translate `labels` (`describePlace`, `noValue`, `legend`, `lastSeries`, `place`), or set them once for the app with a `LabelsProvider` under `Chart`.',
     'For a theme of your own, add its chart palette with `withChartColors`, so the slots are made for it as the built-in themes’ are.',

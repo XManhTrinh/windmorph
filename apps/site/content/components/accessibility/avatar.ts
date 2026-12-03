@@ -5,13 +5,13 @@ export const avatar: ComponentAccessibility = {
     {
       keys: ['Tab'],
       action:
-        'Moves focus to an avatar with `href` or `onPress`, and on to the next element. A static avatar is skipped.',
+        'Moves focus to an avatar with `href`, `render` or `onPress`, and on to the next element. A static avatar is skipped.',
     },
-    { keys: ['Enter'], action: 'Follows the link.', where: 'With `href`' },
+    { keys: ['Enter'], action: 'Follows the link.', where: 'With `href` or `render`' },
     { keys: ['Enter', 'Space'], action: 'Presses the button.', where: 'With `onPress`' },
   ],
   screenReader: {
-    role: 'A static avatar is an image (`role="img"`), or hidden (`aria-hidden`) when `decorative`. With `href` it is a `link`; with `onPress`, a `button`. `AvatarGroup` is a `group`.',
+    role: 'A static avatar is an image (`role="img"`), or hidden (`aria-hidden`) when `decorative`. With `href` or `render` it is a `link`; with `onPress`, a `button`. `AvatarGroup` is a `group`.',
     name: '`alt`, followed by the presence word, the `badgeLabel` and the `statusRingLabel` ("Sam, online, verified, new story"), and for a link with `target="_blank"`, "opens in a new tab" (`labels.newTab`). A group is named once by its `aria-label` (or `aria-labelledby`).',
     states:
       'None beyond the name: presence, the badge and the status ring are read as part of it, not as separate states.',
@@ -23,7 +23,7 @@ export const avatar: ComponentAccessibility = {
     ],
   },
   focus: [
-    'Only an avatar with `href` or `onPress` can take focus, in the Tab order where it sits in the page.',
+    'Only an avatar with `href`, `render` or `onPress` can take focus, in the Tab order where it sits in the page.',
     "Keyboard focus shows M3's focus indicator: a 3px `secondary` outline 2px outside the avatar, round for M3 Expressive shapes, plus a focus state layer, painted over the photo too. Pointer presses show no ring.",
     'On an avatar with a status ring the indicator moves out past the ring. In an `AvatarGroup`, the avatar that holds keyboard focus is drawn above the others, so no neighbour, ring or badge covers its indicator.',
   ],

@@ -3,7 +3,7 @@ import type { ComponentAccessibility } from './types';
 export const link: ComponentAccessibility = {
   keyboard: [
     { keys: ['Tab'], action: 'Moves focus to the link, and on to the next element.' },
-    { keys: ['Enter'], action: 'Follows the link.', where: 'With `href`' },
+    { keys: ['Enter'], action: 'Follows the link.', where: 'With `href` or `render`' },
     {
       keys: ['Enter', 'Space'],
       action: "Presses it: it is a button with the link's look.",
@@ -11,7 +11,7 @@ export const link: ComponentAccessibility = {
     },
   ],
   screenReader: {
-    role: '`link` (an `a`), or `button` with `onPress` and no `href`.',
+    role: '`link` (an `a`), or `button` with `onPress` and neither `href` nor `render`.',
     name: 'Its text (`children`), or `aria-label` for non-text content such as a logo.',
     states:
       'None. An `external` link, or one with `target="_blank"`, adds "opens in a new tab" after its text (`labels.newTab`).',
@@ -33,7 +33,7 @@ export const link: ComponentAccessibility = {
   consumer: [
     'Links in text are underlined (`inline`, WCAG 1.4.1); `standalone` links underline on hover, focus and press. `plain` links never underline, so keep them for non-text content such as a logo or a photo tile, and name them with `aria-label`.',
     'Write link text that says where it goes out of context; avoid "click here".',
-    'Use `href` to go somewhere and `onPress` to do something, so the element and its keys match. Translate "opens in a new tab" with `labels.newTab`.',
+    'Use `href` or `render` to go somewhere and `onPress` to do something, so the element and its keys match. Translate "opens in a new tab" with `labels.newTab`.',
     'In forced-colours mode links use the system link colour (`LinkText`) and are always underlined.',
   ],
 };

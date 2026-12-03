@@ -80,7 +80,9 @@ export async function LinkBody(): Promise<ComponentDoc> {
             own. It is <strong className="text-on-surface">not an M3 component</strong>: M3 leaves
             text links to the platform, so it comes from{' '}
             <InlineCode>@windmorph/react-pro</InlineCode>, built from M3&apos;s colour roles, type
-            scale and focus indicator, and routed like every library link.
+            scale and focus indicator, and drawn by your framework&apos;s own link, like every
+            library link: <InlineCode>href</InlineCode> for the short form, or the link itself in{' '}
+            <InlineCode>render</InlineCode> with all of its options.
           </p>
           <p className="text-body-large text-on-surface-variant">
             For a section&apos;s or a dialog&apos;s action (&quot;See all&quot;, &quot;Edit

@@ -197,10 +197,12 @@ export async function AvatarBody(): Promise<ComponentDoc> {
             a slot they don&apos;t fit, <InlineCode>size</InlineCode> takes any number of px (
             <InlineCode>size={'{48}'}</InlineCode>), whose corners, initials and rings follow the
             nearest named size; <InlineCode>--wm-avatar-size</InlineCode> sets the box from a theme
-            or a class too. With <InlineCode>href</InlineCode> it is a link and with{' '}
-            <InlineCode>onPress</InlineCode> a button, with the core&apos;s state layer (hover,
-            focus and the pressed ripple) painted over the photo too. A link avatar takes{' '}
-            <InlineCode>target</InlineCode>, <InlineCode>rel</InlineCode> and{' '}
+            or a class too. With <InlineCode>href</InlineCode>, or your router&apos;s own link in{' '}
+            <InlineCode>render</InlineCode> (on an <InlineCode>AvatarGroup</InlineCode>&apos;s “+N”,{' '}
+            <InlineCode>overflowHref</InlineCode> or <InlineCode>overflowRender</InlineCode>), it is
+            a link and with <InlineCode>onPress</InlineCode> a button, with the core&apos;s state
+            layer (hover, focus and the pressed ripple) painted over the photo too. A link avatar
+            takes <InlineCode>target</InlineCode>, <InlineCode>rel</InlineCode> and{' '}
             <InlineCode>download</InlineCode>, as an <InlineCode>&lt;a&gt;</InlineCode> does: with{' '}
             <InlineCode>target=&quot;_blank&quot;</InlineCode> its <InlineCode>rel</InlineCode>{' '}
             always holds <InlineCode>noopener noreferrer</InlineCode> and its name says it opens in

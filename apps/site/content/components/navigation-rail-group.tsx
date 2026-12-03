@@ -60,8 +60,9 @@ export async function NavigationRailGroupBody(): Promise<ComponentDoc> {
           </h2>
           <ul className={LIST}>
             <li>
-              Collapsed, a group is a real link to <InlineCode>href</InlineCode> or its first item,
-              so a press, a middle click, a new tab and no script all work.
+              Collapsed, a group is a real link to <InlineCode>href</InlineCode> (or your
+              router&apos;s link in <InlineCode>render</InlineCode>), or to its first item that
+              isn&apos;t disabled, so a press, a middle click, a new tab and no script all work.
             </li>
             <li>
               A mouse or pen rests for <InlineCode>openDelay</InlineCode> to open the column, and
@@ -85,8 +86,13 @@ export async function NavigationRailGroupBody(): Promise<ComponentDoc> {
               serves every window size.
             </li>
             <li>
-              Links go through React Aria&apos;s <InlineCode>RouterProvider</InlineCode>, so no
-              framework is imported.
+              Links are your framework&apos;s own. <InlineCode>href</InlineCode> is drawn by{' '}
+              <InlineCode>next/link</InlineCode> inside <InlineCode>NextRouterProvider</InlineCode>{' '}
+              and by your link inside a <InlineCode>LinkProvider</InlineCode>, and{' '}
+              <InlineCode>render</InlineCode> takes the link itself, with its options, on the group
+              and its items. Give such an item its route in <InlineCode>path</InlineCode>, which{' '}
+              <InlineCode>currentPath</InlineCode> is matched with. The links of a column that
+              isn&apos;t showing don&apos;t prefetch.
             </li>
           </ul>
         </section>

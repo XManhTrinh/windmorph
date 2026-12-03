@@ -42,7 +42,7 @@ export const calendar: ComponentAccessibility = {
   ],
   touchTarget: [
     'A long press starts a drag, so a swipe always scrolls.',
-    'On touch, each event has a menu with the same moves, at a 48px target.',
+    'On touch, each event has a menu with the same moves, at a 48px target. It isn’t a Tab stop: M and R do the same from the keyboard.',
   ],
   motion: [
     'Nothing in the calendar moves under reduced motion; an event only fades as it settles.',

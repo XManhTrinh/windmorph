@@ -130,7 +130,8 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
             <strong className="text-on-surface">not an M3 component</strong>, so it comes from{' '}
             <InlineCode>@windmorph/react-pro</InlineCode>.{' '}
             <InlineCode>MessageFieldTrigger</InlineCode> is the same look as one button
-            (&quot;What&apos;s on your mind?&quot;) that opens a bigger composer.
+            (&quot;What&apos;s on your mind?&quot;) that opens a bigger composer, or a link to one
+            with <InlineCode>href</InlineCode> or <InlineCode>render</InlineCode>.
           </p>
           <p className="text-body-large text-on-surface-variant">
             Use a <InlineCode>TextField</InlineCode> for form input that is submitted with the rest

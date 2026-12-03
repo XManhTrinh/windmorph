@@ -472,6 +472,9 @@ export const ACTIONS_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       value: REACTION_IDS,
       defaultOption: REACTION_IDS,
     },
+    notControlled: {
+      tabIndex: 'Takes the button out of the Tab order, in a list whose arrow keys reach it.',
+    },
     codeSlots: { options: REACTIONS_CODE },
   },
   'reaction-summary': {

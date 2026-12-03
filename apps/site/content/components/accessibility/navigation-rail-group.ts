@@ -18,7 +18,7 @@ export const navigationRailGroup: ComponentAccessibility = {
     role: 'Destinations are links in the rail’s `nav`; the column is a `group`. In an expanded rail, a group is an accordion.',
     name: 'The destination’s `label`; the column takes `aria-label`, or the label.',
     states:
-      'A destination has `aria-expanded` and `aria-controls`. The current link has `aria-current="page"`, and a closed column is `inert`.',
+      'A destination has `aria-expanded` and `aria-controls`. The current link has `aria-current="page"`, and a closed column is `inert`. A disabled item stays a link, without an address, and is `aria-disabled`.',
     notes: [
       'A group that holds the current page shows as current without claiming to be the page.',
     ],
@@ -36,8 +36,8 @@ export const navigationRailGroup: ComponentAccessibility = {
     'In forced colours the column keeps a `CanvasText` edge and the current link keeps `Highlight`.',
   ],
   consumer: [
-    'Pass `currentPath`, or `current` on an item, so the right link is marked.',
+    'Pass `currentPath`, or `current` on an item, so the right link is marked; an item with `render` needs its `path` for the first.',
     'With `pinned`, leave room for the column in your layout.',
-    'Wrap your app in React Aria’s `RouterProvider` for client-side navigation.',
+    'For client-side navigation use `NextRouterProvider`, a `LinkProvider` with your router’s link, or `render`.',
   ],
 };

@@ -21,6 +21,8 @@ const SLOTS = [
   'point',
   'hairline',
   'gridline',
+  'reference',
+  'referenceLabel',
   'valueAxis',
   'placeAxis',
   'tick',
@@ -39,6 +41,11 @@ export async function LineChartBody(): Promise<ComponentDoc> {
       title: 'Sign-ups against last year',
       file: 'line-chart/line-chart-compare',
       name: 'LineChartCompare',
+    },
+    {
+      title: 'Towards a budget',
+      file: 'line-chart/line-chart-budget',
+      name: 'LineChartBudget',
     },
     {
       title: 'Below nought, with a gap',
@@ -122,6 +129,18 @@ export async function LineChartBody(): Promise<ComponentDoc> {
               quiet <InlineCode>subject</InlineCode>.
             </li>
             <li>
+              <InlineCode>dotted</InlineCode> on a series draws its line in dots, for what
+              hasn&apos;t happened yet. Pin it to the <InlineCode>slot</InlineCode> of the line it
+              carries on, so it has that line&apos;s colour; it still counts as one of the eight
+              drawn. One a chart: without colour, two look the same, and development builds warn.
+            </li>
+            <li>
+              <InlineCode>references</InlineCode> are values drawn across the plot, each with its
+              name on it: a budget, an allowance, a target. The side labels always reach them. Two
+              at one value are one line with both names; where lines are too close together for a
+              name, or the plot is under 10rem tall, the readout and the table have it.
+            </li>
+            <li>
               The side labels run from nought, or from the least value below it, to a round number
               in about four steps: in full under 10,000 and compact above, with the decimals the
               step needs. Under 224px of plot plus place labels every other one shows. The bottom
@@ -136,8 +155,9 @@ export async function LineChartBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>minHeight</InlineCode> (240px at the default text size, growing with
-              larger text) is the least height of the plot plus its place labels; the legend sits
-              above them, and the chart grows to the height its container gives it. Inside a{' '}
+              larger text) is the least height of the plot plus its place labels, and how to make it
+              lower (a class on <InlineCode>classNames.body</InlineCode> isn&apos;t); the legend
+              sits above them, and the chart grows to the height its container gives it. Inside a{' '}
               <InlineCode>ChartFrame</InlineCode>, a chart with no{' '}
               <InlineCode>minHeight</InlineCode> of its own fills the frame&apos;s, its legend
               included, and the plot takes the rest, at least half of it.
@@ -152,8 +172,8 @@ export async function LineChartBody(): Promise<ComponentDoc> {
             <li>
               The pointer and a finger find the nearest place, not a mark: a hairline stands there,
               a point sits on each line, and the readout lists every series on show at that place,
-              the value first and strong, then whose it is with its key. The readout keeps to the
-              side of the place with more room.
+              the value first and strong, then whose it is with its key, and the references. The
+              readout keeps to the side of the place with more room.
             </li>
             <li>
               A finger scrubs sideways while the page still scrolls up and down. A tap reads its
@@ -264,8 +284,9 @@ export async function LineChartBody(): Promise<ComponentDoc> {
               <InlineCode>{"color: 'var(--wm-chart-quiet)'"}</InlineCode>.{' '}
               <InlineCode>ChartTooltip</InlineCode> takes the same <InlineCode>slot</InlineCode> and{' '}
               <InlineCode>quiet</InlineCode> on its rows and the same{' '}
-              <InlineCode>texture</InlineCode>; it is drawn as the core&apos;s rich tooltip and is
-              hidden from assistive technology, so what it shows must be said another way too.
+              <InlineCode>texture</InlineCode> (both take <InlineCode>dotted</InlineCode> for a
+              dotted line&apos;s key); it is drawn as the core&apos;s rich tooltip and is hidden
+              from assistive technology, so what it shows must be said another way too.
             </li>
             <li>
               <InlineCode>chartColor(slot)</InlineCode> gives a slot&apos;s colour as the charts
@@ -279,7 +300,8 @@ export async function LineChartBody(): Promise<ComponentDoc> {
               With two or more series, each line has a dash pattern of its own (slot 1 stays solid),
               and its keys to match, for anyone who doesn&apos;t tell the colours apart;{' '}
               <InlineCode>texture={'{false}'}</InlineCode> turns them off. Forced colours always
-              draw them. Printed, the colours stay.
+              draw them. A <InlineCode>dotted</InlineCode> series is dotted either way. Printed, the
+              colours stay.
             </li>
           </ul>
         </section>

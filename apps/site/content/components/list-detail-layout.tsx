@@ -101,8 +101,9 @@ export async function ListDetailLayoutBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <strong className="text-on-surface">URL-driven:</strong> in an app, make the list
-              items links (<InlineCode>href</InlineCode>) and pass <InlineCode>active</InlineCode>{' '}
-              from the route: <InlineCode>&quot;list&quot;</InlineCode> on the list&apos;s route,{' '}
+              items links (<InlineCode>href</InlineCode> or <InlineCode>render</InlineCode>) and
+              pass <InlineCode>active</InlineCode> from the route:{' '}
+              <InlineCode>&quot;list&quot;</InlineCode> on the list&apos;s route,{' '}
               <InlineCode>&quot;detail&quot;</InlineCode> on an item&apos;s. The panes switch with
               CSS, so a server-rendered page never jumps. Render it in a shared route layout so it
               stays mounted between items.
@@ -110,7 +111,11 @@ export async function ListDetailLayoutBody(): Promise<ComponentDoc> {
             <li>
               With one pane, they switch with M3&apos;s shared axis transition both ways: the
               outgoing pane fades and slides out before it hides, and the incoming one fades and
-              slides in. Focus moves to the new pane without scrolling the page.
+              slides in. Focus moves to the new pane without scrolling the page. Going back, the
+              item that was open stays in the fading pane; where <InlineCode>detail</InlineCode> is
+              a framework&apos;s route outlet (a Next.js layout&apos;s{' '}
+              <InlineCode>children</InlineCode>), which can only draw the new route, the pane goes
+              at once and the list still slides in.
             </li>
             <li>
               <strong className="text-on-surface">The page keeps its heading:</strong> with one
