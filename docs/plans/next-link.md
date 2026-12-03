@@ -27,7 +27,8 @@ The calls used now, `useRouter().push`, are public and stable. The risk is in co
 
 | # | Decision | Value |
 |---|---|---|
-| 1 | Who draws the link | The core gets one internal link element, read from a context: a plain `<a>` by default, `next/link` inside `NextRouterProvider`. The core's main entry never imports Next |
+| 1 | Who draws the link | The core gets one internal link element, read from a context: a plain `<a>` by default, `next/link` inside `NextRouterProvider`. The core's main entry never imports Next, and `@windmorph/react/next` has no link of its own: `next` is a peer dependency, so it is the app's installed `next/link`. An app with its own wrapper round it passes that instead (`<NextRouterProvider link={AppLink}>`) |
+| 1a | Links the library doesn't style | An app uses `next/link` directly for them (a card, a picture, a plain link). The docs say so first; `href` on a component is for what needs the library's look and press behaviour, since a `Button` inside a `Link` would be a control inside a link |
 | 2 | Where | Every place that draws an `<a>`: `ButtonBase`, `List`, `Menu` and `Carousel` here; the rail group and the data table's row links in Pro, through a public primitive |
 | 3 | Who navigates | `next/link` does, so `replace`, `scroll`, `transitionTypes` and `useLinkStatus` are Next's own. React Aria keeps press, focus and keyboard |
 | 4 | Options | One prop, `linkOptions`, on every component with `href`. The core's type is an empty interface; `@windmorph/react/next` fills it from `next/link`'s own props (without `href`, `children` and the DOM's), so a prop Next adds is typed and passed on with no change here |
