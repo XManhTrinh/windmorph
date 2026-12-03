@@ -60,7 +60,7 @@ import { useLabels } from '../labels/use-labels';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
 import { LinkReplayHost, takenClick } from '../../primitives/link-replay';
-import { hasLinkRender, isLinkProps, linkRel } from '../../utils/link-props';
+import { hasLinkRender, isLinkProps, linkRel, ownLabel } from '../../utils/link-props';
 import { Overlay } from '../../primitives/Overlay';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePresence } from '../../primitives/use-presence';
@@ -1698,7 +1698,7 @@ function MenuItemView({
     {
       ...triggerProps,
       key: node.key,
-      'aria-label': props['aria-label'],
+      'aria-label': props['aria-label'] ?? ownLabel(link),
       selectionManager,
       // Disabled items stay focusable (the menu's `disabledBehavior`) but do nothing.
       isDisabled,

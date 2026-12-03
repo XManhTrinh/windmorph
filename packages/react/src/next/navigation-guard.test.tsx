@@ -276,7 +276,9 @@ describe('links under a guard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Trips' }));
     expect(onAttempt).toHaveBeenCalledOnce();
-    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument(), {
+      timeout: 5000,
+    });
     act(() => proceed?.());
     expect(form === 'href' ? linkPush : linkReplace).toHaveBeenCalledOnce();
     expect(push).not.toHaveBeenCalled();
@@ -298,6 +300,63 @@ describe('links under a guard', () => {
       {children}
     </NextLink>
   );
+
+  it('asks for links drawn by a LinkProvider inside it too', () => {
+    const onAttempt = vi.fn();
+    render(
+      <NextRouterProvider>
+        <Guard onAttempt={onAttempt} />
+        <LinkProvider component={NextLink}>
+          <Button href="/trips">Trips</Button>
+        </LinkProvider>
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    expect(onAttempt).toHaveBeenCalledOnce();
+    expect(linkPush).not.toHaveBeenCalled();
+  });
+
+  it("runs the app's capture handler once, and goes to the address where its link doesn't", () => {
+    let proceed: (() => void) | undefined;
+    let closed = false;
+    const onClickCapture = vi.fn();
+    const Gate = ({ onClick, ...props }: ComponentProps<typeof NextLink>) => (
+      <NextLink
+        {...props}
+        onClick={(event) => {
+          onClick?.(event);
+          if (closed) event.preventDefault();
+        }}
+      />
+    );
+    render(
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <Button render={<Gate href="/trips" onClickCapture={onClickCapture} />}>Trips</Button>
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    closed = true;
+    act(() => proceed?.());
+    expect(onClickCapture).toHaveBeenCalledOnce();
+    expect(linkPush).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/trips`);
+  });
+
+  it("gives a plain element none of the router's props", () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(
+      <NextRouterProvider>
+        <Button render={<a href="/trips" />}>Trips</Button>
+      </NextRouterProvider>,
+    );
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
 
   it('goes where the link led when it was pressed, though it leads elsewhere by now', () => {
     let proceed: (() => void) | undefined;

@@ -543,6 +543,29 @@ describe("a link's own props", () => {
     expect(screen.getByRole('menuitem')).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it.each([false, true])('names an item as its element is named, disabled: %s', (disabled) => {
+    const link = <RouterLink to="/trips" aria-label="All trips" />;
+    renderApp(
+      <>
+        <List aria-label="Pages">
+          <ListItem key="trips" render={link} disabled={disabled}>
+            Trips
+          </ListItem>
+        </List>
+        <MenuTrigger open>
+          <Button>Open</Button>
+          <Menu aria-label="Pages" disabledKeys={disabled ? ['trips'] : []}>
+            <MenuItem key="trips" render={link}>
+              Trips
+            </MenuItem>
+          </Menu>
+        </MenuTrigger>
+      </>,
+    );
+    expect(screen.getByRole('menuitem', { name: 'All trips' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All trips', hidden: true })).toBeInTheDocument();
+  });
+
   it('gives a disabled link its name but no address, and none of the router’s props', () => {
     renderApp(
       <Card disabled render={<RouterLink to="/trips" replace aria-label="All trips" />}>

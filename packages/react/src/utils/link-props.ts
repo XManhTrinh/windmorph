@@ -8,6 +8,11 @@ export function isLinkProps(props: { href?: unknown; render?: unknown }): boolea
   return props.href != null || hasLinkRender(props.render);
 }
 
+/** The name the app's element in `render` has, for a component that names its links itself. */
+export function ownLabel(link: { own: Readonly<Record<string, unknown>> }): string | undefined {
+  return link.own['aria-label'] as string | undefined;
+}
+
 /** A link's `rel`: as given on the component or the app's element, else safe for a new tab. */
 export function linkRel(
   link: { own: Readonly<Record<string, unknown>> },

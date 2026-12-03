@@ -14,11 +14,11 @@ function repeatedCharacter(search: string): string | null {
  * the focused item before 3.54 and after it since, so this one looks by itself. A single character (or the same
  * one repeated, as WAI-ARIA's typeahead cycles) now searches from the item after the focused
  * one (or after `currentKey`, a closed `Select`'s chosen option, when nothing has focus),
- * wrapping to the top. A longer search is React Aria's, so typing on refines the match.
+ * wrapping to the top. A longer search starts at that item, so typing on refines the match.
  */
 export class TypeaheadKeyboardDelegate<T> extends ListKeyboardDelegate<T> {
   private readonly currentKey: Key | null;
-  private readonly find: (character: string, from: Key | null) => Key | null;
+  private readonly find: (text: string, from: Key | null) => Key | null;
 
   constructor(
     options: ConstructorParameters<typeof ListKeyboardDelegate<T>>[0],
@@ -27,10 +27,10 @@ export class TypeaheadKeyboardDelegate<T> extends ListKeyboardDelegate<T> {
     super(options);
     this.currentKey = currentKey;
     const { collection, collator } = options;
-    this.find = (character, from) => {
+    this.find = (text, from) => {
       for (let key = from; key !== null; key = this.getNextKey(key)) {
-        const text = collection.getItem(key)?.textValue.slice(0, character.length);
-        if (text && collator?.compare(text, character) === 0) return key;
+        const start = collection.getItem(key)?.textValue.slice(0, text.length);
+        if (start && collator?.compare(start, text) === 0) return key;
       }
       return null;
     };
@@ -38,8 +38,12 @@ export class TypeaheadKeyboardDelegate<T> extends ListKeyboardDelegate<T> {
 
   override getKeyForSearch(search: string, fromKey?: Key | null): Key | null {
     const character = repeatedCharacter(search);
-    if (character === null) return super.getKeyForSearch(search, fromKey ?? undefined);
     const start = fromKey ?? this.currentKey;
+    if (character === null) {
+      return (
+        (start == null ? null : this.find(search, start)) ?? this.find(search, this.getFirstKey())
+      );
+    }
     return (
       (start == null ? null : this.find(character, this.getNextKey(start))) ??
       this.find(character, this.getFirstKey())

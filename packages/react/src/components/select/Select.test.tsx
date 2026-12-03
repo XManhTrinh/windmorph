@@ -178,6 +178,23 @@ describe('Select', () => {
     expect(option(/Price, high to low/)).toHaveFocus();
   });
 
+  it('stays on the chosen option while the letters typed still match it', async () => {
+    render(
+      <Select label="Sort by" defaultValue="francisco">
+        <SelectItem key="diego">San Diego</SelectItem>
+        <SelectItem key="francisco">San Francisco</SelectItem>
+        <SelectItem key="jose">San Jose</SelectItem>
+      </Select>,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('s');
+    expect(sortField()).toHaveTextContent('San Jose');
+    await userEvent.keyboard('an');
+    expect(sortField()).toHaveTextContent('San Jose');
+    await userEvent.keyboard(' d');
+    expect(sortField()).toHaveTextContent('San Diego');
+  });
+
   it('keeps the label resting with a placeholder, which shows once it floats on focus', async () => {
     render(<Sort placeholder="Choose an order" />);
     const field = sortField().closest('[data-field-state]');

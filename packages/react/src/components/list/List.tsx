@@ -67,7 +67,7 @@ import {
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { preventHiddenInputScroll } from '../../primitives/hidden-input-focus';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
-import { hasLinkRender, isLinkProps, linkRel } from '../../utils/link-props';
+import { hasLinkRender, isLinkProps, linkRel, ownLabel } from '../../utils/link-props';
 import { TouchTarget } from '../../primitives/TouchTarget';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { TYPEAHEAD_COLLATION, usePageCollator } from '../../primitives/use-page-collator';
@@ -2058,7 +2058,7 @@ function useCollectionScan(children: ReactNode) {
 }
 
 /** Ids that name an item that is a control (its headline) and describe it (the rest). */
-function useItemIds(item: ListItemProps) {
+function useItemIds(item: ListItemProps, label: string | undefined = item['aria-label']) {
   const id = useId();
   const ids: ItemIds = {
     headline: `${id}-headline`,
@@ -2066,10 +2066,7 @@ function useItemIds(item: ListItemProps) {
     ...(item.supportingText != null && { supporting: `${id}-supporting` }),
   };
   const described = [ids.overline, ids.supporting].filter(Boolean).join(' ');
-  const naming =
-    item['aria-label'] != null
-      ? { 'aria-label': item['aria-label'] }
-      : { 'aria-labelledby': ids.headline };
+  const naming = label != null ? { 'aria-label': label } : { 'aria-labelledby': ids.headline };
   return { ids, naming: { ...naming, ...(described && { 'aria-describedby': described }) } };
 }
 
@@ -2402,13 +2399,13 @@ function LinkItem({
 }) {
   const itemRef = useRef<HTMLLIElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
-  const { ids, naming } = useItemIds(item);
   const link = useLinkElement({
     render: item.render,
     href: item.href,
     disabled: isDisabled,
     download: item.download,
   });
+  const { ids, naming } = useItemIds(item, item['aria-label'] ?? ownLabel(link));
   const { linkProps, isPressed } = useLink(
     {
       href: isDisabled || link.routed ? undefined : item.href,
@@ -2458,6 +2455,8 @@ function LinkItem({
               link={link}
               {...mergeProps(linkProps, focusProps)}
               {...naming}
+              // As ButtonBase's disabled link: an `<a>` without an address loses the role.
+              {...(isDisabled && { role: 'link' })}
               ref={linkRef}
               // The router's address (a `RouterProvider`'s `useHref`), not the raw `href`, so a
               // new tab or a copied link keeps the app's base path (2026-11-16).
