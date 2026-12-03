@@ -13,7 +13,7 @@ export default function LongPage() {
           key={index}
           render={
             <Link
-              href={`/links/slow?from=long-${index}`}
+              href={`/links/slow/long-${index}`}
               className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-corner-extra-large border border-outline-variant p-4 text-center text-title-medium"
             />
           }

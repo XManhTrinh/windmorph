@@ -19,8 +19,11 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 
 const Icon = () => <svg viewBox="0 0 24 24" />;
 
-/** The address of a slow page, different for each link so none is served from another's cache. */
-export const slow = (from: string) => `/links/slow?from=${from}`;
+/**
+ * The address of a slow page, a path of its own for each link, so none is served from another's
+ * cache: Next 15 shares what it fetched ahead between addresses that differ only in their query.
+ */
+export const slow = (from: string) => `/links/slow/${from}`;
 
 function Status() {
   const { pending } = useLinkStatus();
@@ -34,7 +37,7 @@ export function Links() {
       <Link href={slow('plain')}>plain</Link>
       <Button href={slow('button-href')}>button-href</Button>
       <Button render={<Link href={slow('button-render')} />}>button-render</Button>
-      <Card render={<Link href={{ pathname: '/links/slow', query: { from: 'card-object' } }} />}>
+      <Card render={<Link href={{ pathname: slow('card-object'), query: { view: 'map' } }} />}>
         card-object
       </Card>
       <Card href={slow('card-href')}>card-href</Card>

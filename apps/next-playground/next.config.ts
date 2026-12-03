@@ -11,6 +11,9 @@ const config: NextConfig = {
     trailingSlash: true,
     i18n: { locales: ['en', 'fr'], defaultLocale: 'en' },
   }),
+  // A run on another Next.js (`next-versions.yml`) checks what the pages do: the types of this app
+  // follow the version it is written with.
+  typescript: { ignoreBuildErrors: process.env.NEXT_OTHER_VERSION === 'true' },
   // `next dev` doesn't write its AGENTS.md notes file into this app.
   agentRules: false,
 };

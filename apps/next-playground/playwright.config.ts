@@ -17,10 +17,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },
     },
     {
-      // The server-components suite again under `next dev`: development resolves client
+      // What a Server Component gives, again under `next dev`: development resolves client
       // references lazily and reports hydration mismatches in full.
       name: 'next-dev',
-      testMatch: 'server-components.spec.ts',
+      testMatch: ['server-components.spec.ts', 'long-links.spec.ts'],
       // The dev server compiles the page on its first request.
       timeout: 120_000,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${DEV_PORT}` },

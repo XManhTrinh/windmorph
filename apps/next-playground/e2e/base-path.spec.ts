@@ -20,19 +20,19 @@ test('the App Router writes an address as a plain next/link does', async ({ page
   const problems = collectProblems(page);
   await page.goto('/docs/links/');
   const plain = (await address(page, 'plain'))!;
-  expect(plain).toBe('/docs/links/slow/?from=plain');
+  expect(plain).toBe('/docs/links/slow/plain/');
   for (const name of ['button-href', 'button-render', 'card-href', 'list-href', 'list-render']) {
     expect(await address(page, name)).toBe(plain.replace('plain', name));
   }
   await page.getByRole('link', { name: 'button-href', exact: true }).click();
   await expect(page.getByTestId('arrived')).toHaveText('button-href');
-  expect(page.url()).toContain('/docs/links/slow/?from=button-href');
+  expect(page.url()).toContain('/docs/links/slow/button-href/');
   expect(problems).toEqual([]);
 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const server = await context.newPage();
   await server.goto(new URL('/docs/links/', page.url()).href);
-  expect(await address(server, 'button-href')).toBe('/docs/links/slow/?from=button-href');
+  expect(await address(server, 'button-href')).toBe('/docs/links/slow/button-href/');
   await context.close();
 });
 
@@ -44,7 +44,7 @@ test("a guard's proceed() adds the base path once, with the menu gone too", asyn
   await expect(page.getByRole('menu')).toHaveCount(0);
   await page.getByRole('button', { name: 'Leave anyway' }).click();
   await expect(page.getByTestId('arrived')).toHaveText('menu-href-none');
-  expect(new URL(page.url()).pathname).toBe('/docs/links/slow/');
+  expect(new URL(page.url()).pathname).toBe('/docs/links/slow/menu-href-none/');
 });
 
 for (const locale of ['', '/fr']) {

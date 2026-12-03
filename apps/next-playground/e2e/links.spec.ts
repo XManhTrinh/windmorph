@@ -26,7 +26,7 @@ const link = (page: Page, name: string) => page.getByRole('link', { name, exact:
 function watchRequests(page: Page, from: string) {
   const seen = { prefetches: 0, navigations: 0, documents: 0 };
   page.on('request', (request) => {
-    if (!request.url().includes(`from=${from}`)) return;
+    if (!new URL(request.url()).pathname.endsWith(`/slow/${from}`)) return;
     if (request.isNavigationRequest()) seen.documents += 1;
     else if (request.headers()['next-router-prefetch']) seen.prefetches += 1;
     else seen.navigations += 1;
@@ -82,7 +82,7 @@ test.describe('links in the App Router', () => {
       await page.goto('/links');
       const opened = context.waitForEvent('page');
       await link(page, name).click({ modifiers: ['ControlOrMeta'] });
-      expect((await opened).url()).toContain(`from=${name}`);
+      expect((await opened).url()).toContain(`/slow/${name}`);
       expect(new URL(page.url()).pathname).toBe('/links');
     });
   }
@@ -105,9 +105,15 @@ test.describe('links in the App Router', () => {
   test('useLinkStatus works inside a library link', async ({ page }) => {
     await page.goto('/links');
     await expect(page.getByTestId('status')).toHaveText('idle');
+    // Pending ends as soon as the loading state arrives, too soon to ask the page for it.
+    await page.getByTestId('status').evaluate((status) => {
+      new MutationObserver(() => {
+        if (status.textContent === 'pending') Object.assign(window, { wasPending: true });
+      }).observe(status, { characterData: true, childList: true, subtree: true });
+    });
     await page.getByRole('link', { name: 'with' }).click();
-    await expect(page.getByTestId('status')).toHaveText('pending');
     await expect(page.getByTestId('arrived')).toHaveText('status');
+    expect(await page.evaluate(() => 'wasPending' in window)).toBe(true);
   });
 
   test('a disabled link has no address, and neither it nor a pending one is followed', async ({
@@ -147,15 +153,6 @@ test.describe('links in the App Router', () => {
       }
     }
   }
-
-  test('links from a Server Component work on a long page', async ({ page }) => {
-    const errors = collectErrors(page);
-    await page.goto('/links/long');
-    await expect(page.getByRole('link')).toHaveCount(24);
-    await link(page, 'long-23').click();
-    await expect(page.getByTestId('arrived')).toHaveText('long-23');
-    expect(errors).toEqual([]);
-  });
 });
 
 test.describe('links under a guard', () => {
@@ -220,4 +217,34 @@ test('links work in the Pages Router', async ({ page }) => {
     expect(await page.evaluate(() => 'kept' in window)).toBe(true);
   }
   expect(errors).toEqual([]);
+});
+
+test.describe("an app's own link with a locale", () => {
+  test('a button and a menu link open the same address', async ({ page }) => {
+    await page.goto('/links/locale');
+    await expect(link(page, 'button')).toHaveAttribute('href', '/links/slow/fr-trips');
+    for (const name of ['button', 'item']) {
+      await page.goto('/links/locale');
+      await page.evaluate(() => Object.assign(window, { kept: true }));
+      if (name === 'item') await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByText(name, { exact: true }).click();
+      await expect(page.getByTestId('arrived')).toHaveText('fr-trips');
+      expect(await page.evaluate(() => 'kept' in window)).toBe(true);
+    }
+  });
+
+  test("a closed menu's link keeps the locale and the link's options", async ({ page }) => {
+    await page.goto('/links/locale');
+    await page.getByLabel('Changed').check();
+    await page.evaluate(() => Object.assign(window, { kept: true }));
+    const entries = await page.evaluate(() => history.length);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name: 'item' }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Leave anyway' }).click();
+    await expect(page.getByTestId('arrived')).toHaveText('fr-trips');
+    expect(await page.evaluate(() => 'kept' in window)).toBe(true);
+    // The wrapper's `replace`.
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+  });
 });
