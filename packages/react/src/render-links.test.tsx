@@ -563,7 +563,8 @@ describe("a link's own props", () => {
       </>,
     );
     expect(screen.getByRole('menuitem', { name: 'All trips' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'All trips', hidden: true })).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: 'All trips', hidden: true });
+    expect(row).not.toHaveAttribute('aria-labelledby');
   });
 
   it('gives a disabled link its name but no address, and none of the router’s props', () => {

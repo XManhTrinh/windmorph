@@ -10,11 +10,12 @@ function repeatedCharacter(search: string): string | null {
 
 /**
  * A list keyboard delegate whose typeahead follows the M3 menu keyboard table: "Letters —
- * Focus moves to the next menu item starting with letter". React Aria's search starts at
- * the focused item before 3.54 and after it since, so this one looks by itself. A single character (or the same
- * one repeated, as WAI-ARIA's typeahead cycles) now searches from the item after the focused
- * one (or after `currentKey`, a closed `Select`'s chosen option, when nothing has focus),
- * wrapping to the top. A longer search starts at that item, so typing on refines the match.
+ * Focus moves to the next menu item starting with letter". React Aria's search starts at the
+ * focused item before 3.54 and after it since, so this one looks by itself. A single character
+ * (or the same one repeated, as WAI-ARIA's typeahead cycles) searches from the item after the
+ * focused one (or after `currentKey`, a closed `Select`'s chosen option, when nothing has
+ * focus), wrapping to the top. A longer search is React Aria's, which refines the match, except
+ * on a closed `Select`, where it starts at the chosen option.
  */
 export class TypeaheadKeyboardDelegate<T> extends ListKeyboardDelegate<T> {
   private readonly currentKey: Key | null;
@@ -38,6 +39,7 @@ export class TypeaheadKeyboardDelegate<T> extends ListKeyboardDelegate<T> {
 
   override getKeyForSearch(search: string, fromKey?: Key | null): Key | null {
     const character = repeatedCharacter(search);
+    if (character === null && fromKey != null) return super.getKeyForSearch(search, fromKey);
     const start = fromKey ?? this.currentKey;
     if (character === null) {
       return (
