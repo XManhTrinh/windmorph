@@ -201,7 +201,7 @@ export const ChoicesBesideActions: Story = {
 /**
  * Items with `href` are real links with the item's look and keys: following one closes the
  * menu, a modified click or the browser's link menu opens it in a new tab, and `download`
- * saves the file. Inside a `RouterProvider`, a plain click goes through the app's router.
+ * saves the file. A plain click goes through the app's own link (`render`, or `LinkProvider`).
  */
 export const Links: Story = {
   args: { variant: 'standard', layout: 'divider', presentation: 'popover' },

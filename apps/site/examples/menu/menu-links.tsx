@@ -5,8 +5,8 @@ import { Button, Menu, MenuItem, MenuTrigger } from '@windmorph/react';
 /**
  * Items with `href` are real links with the look and keys of any item: a press, Enter or
  * Space follows one and closes the menu, and a modified click or the browser's link menu
- * opens it in a new tab or copies its address. `download` saves the file instead. Inside a
- * `RouterProvider` (`NextRouterProvider` in Next.js), a plain click goes through the router.
+ * opens it in a new tab or copies its address. `download` saves the file instead. In Next.js
+ * `href` is drawn by `next/link`, and `render` takes the link itself, with its options.
  */
 export function MenuLinks() {
   return (

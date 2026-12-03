@@ -34,6 +34,108 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.19',
+    summary: (
+      <>
+        Links are your framework&apos;s own: in Next.js, <InlineCode>next/link</InlineCode> with
+        everything it does. With Windmorph Pro, update both packages together (Pro 0.2.26 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Links',
+        items: [
+          <>
+            <InlineCode>render</InlineCode> takes your router&apos;s link, with all of its options,
+            on every component that takes <InlineCode>href</InlineCode>:{' '}
+            <InlineCode>{'<Button render={<Link href="/trips" replace />}>'}</InlineCode>.{' '}
+            <InlineCode>Carousel</InlineCode> has <InlineCode>itemRender</InlineCode>.
+          </>,
+          <>
+            In Next.js, <InlineCode>href</InlineCode> is drawn by <InlineCode>next/link</InlineCode>
+            , so pages are fetched ahead and a page&apos;s loading state shows at once. A file (
+            <InlineCode>download</InlineCode>) never is.
+          </>,
+          <>
+            <InlineCode>LinkProvider</InlineCode> does the same for React Router, TanStack Router
+            and others, and the primitives have <InlineCode>LinkElement</InlineCode> and{' '}
+            <InlineCode>useLinkElement</InlineCode> for components of your own.
+          </>,
+          <>
+            <InlineCode>useGuardedNavigate</InlineCode> takes <InlineCode>replace</InlineCode> and
+            the router&apos;s own options.
+          </>,
+        ],
+      },
+      {
+        title: 'Before you update',
+        items: [
+          <>Next.js 15.3 or later is needed.</>,
+          <>
+            An address that does something when it is asked for, such as signing out, must be a
+            button: Next.js may now ask for it as soon as it is on the screen.
+          </>,
+          <>
+            In the Pages Router, pass <InlineCode>{'link={Link}'}</InlineCode> to{' '}
+            <InlineCode>NextRouterProvider</InlineCode>.
+          </>,
+          <>
+            A <InlineCode>RouterProvider</InlineCode> of your own inside{' '}
+            <InlineCode>NextRouterProvider</InlineCode>, to add a locale for example, stays, and
+            your own link component goes in <InlineCode>link</InlineCode> too.
+          </>,
+          <>
+            A test that expects a link to call a mocked <InlineCode>router.push</InlineCode> should
+            look at the link&apos;s address instead.
+          </>,
+          <>
+            To turn prefetching off, pass a <InlineCode>link</InlineCode> that sets{' '}
+            <InlineCode>{'prefetch={false}'}</InlineCode>.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            Buttons keep the <InlineCode>tabIndex</InlineCode> they are given, so one that a
+            list&apos;s arrow keys reach can stay out of the Tab order.
+          </>,
+          <>
+            Space on a <InlineCode>MenuItem</InlineCode> link opens it once, not twice, and a link
+            closes its menu also where several items can be chosen.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            <InlineCode>render</InlineCode> on <InlineCode>Link</InlineCode>,{' '}
+            <InlineCode>Avatar</InlineCode>, <InlineCode>CommentRow</InlineCode>,{' '}
+            <InlineCode>MessageFieldTrigger</InlineCode>, <InlineCode>SidePanelRailItem</InlineCode>{' '}
+            and <InlineCode>NavigationRailGroup</InlineCode>, and{' '}
+            <InlineCode>overflowRender</InlineCode> on <InlineCode>AvatarGroup</InlineCode>. Links
+            people typed never prefetch.
+          </>,
+          <>
+            <InlineCode>LineChart</InlineCode> takes <InlineCode>references</InlineCode>, values
+            drawn across the plot with their names (a budget, a target), and a series can be{' '}
+            <InlineCode>dotted</InlineCode>, for a projection.
+          </>,
+          <>
+            <InlineCode>ListDetailLayout</InlineCode> no longer makes the page scroll sideways while
+            its panes slide, or shows another page over the list on the way back.
+          </>,
+          <>
+            A chart legend&apos;s colour keys can be seen on selected chips at medium and high
+            contrast.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.18',
     date: '2026-12-01',
     summary: (

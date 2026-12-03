@@ -197,7 +197,12 @@ export default async function NextjsPage() {
         <CodeBlock code={APP_LINK_SNIPPET} html={appLinkHtml} lang="tsx" title="app-link.tsx" />
         <p className="text-body-large text-on-surface-variant">
           An address that changes something, such as signing out, should be a button that sends a
-          request, never a link: Next.js may ask for it as soon as it is on the screen.
+          request, never a link: Next.js may ask for it as soon as it is on the screen. An{' '}
+          <InlineCode>href</InlineCode> with <InlineCode>download</InlineCode> is a plain link, so a
+          file is asked for only when someone wants it. Give any other address that isn&apos;t a
+          page, such as a route handler&apos;s, as{' '}
+          <InlineCode>{'render={<a href="/api/report" />}'}</InlineCode> or with{' '}
+          <InlineCode>{'prefetch={false}'}</InlineCode>.
         </p>
         <h3 id="where-links-differ" className="text-title-large text-on-surface">
           Where links differ from next/link
@@ -209,6 +214,12 @@ export default async function NextjsPage() {
             <InlineCode>href</InlineCode>, open it through the router and don&apos;t prefetch;{' '}
             <InlineCode>render</InlineCode> throws there. The same goes for the rows of Windmorph
             Pro&apos;s data table and tree.
+          </li>
+          <li>
+            A plain <InlineCode>{'<a>'}</InlineCode> in <InlineCode>render</InlineCode> is the
+            browser&apos;s to follow: it loads the whole page, and{' '}
+            <InlineCode>useNavigationGuard</InlineCode> can ask only with the browser&apos;s own
+            question, as when the tab is closed.
           </li>
           <li>
             A disabled link is an <InlineCode>&lt;a&gt;</InlineCode> without an address, so it
@@ -234,7 +245,9 @@ export default async function NextjsPage() {
           <li>
             <InlineCode>legacyBehavior</InlineCode> and <InlineCode>passHref</InlineCode>, which
             Next.js has deprecated, don&apos;t work in <InlineCode>render</InlineCode>. Your own
-            link component must pass on the props and the ref it is given.
+            link component must pass on the props and the ref it is given. Where it draws a plain{' '}
+            <InlineCode>{'<a>'}</InlineCode> instead, for another site say, take{' '}
+            <InlineCode>onNavigate</InlineCode> out, or React warns about it.
           </li>
         </ul>
       </section>

@@ -47,7 +47,7 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
     extensions: [
       {
         item: 'Links',
-        note: '`href` renders an `<a>` that routes through React Aria’s `RouterProvider`, so a link can look like a button.',
+        note: '`render` takes your router’s own link, and `href` is the short form, so a link can look like a button.',
       },
       {
         item: '`pending`',
@@ -146,7 +146,7 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
     extensions: [
       {
         item: 'Links',
-        note: '`href` renders an `<a>` that routes through React Aria’s `RouterProvider`.',
+        note: '`render` takes your router’s own link, and `href` is the short form.',
       },
       {
         item: '`iconTransition="rotate"`',

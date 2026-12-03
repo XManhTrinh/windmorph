@@ -66,10 +66,16 @@ import { Link, useHref, useNavigate } from 'react-router';
 
 const RouterLink = ({ href, ...props }) => <Link to={href} {...props} />;
 
+// Full URLs, mail and phone addresses stay as they are; the router's would put them under the page.
+function useAddress(href) {
+  const inApp = useHref(href);
+  return /^([a-z][a-z\\d+.-]*:|\\/\\/)/i.test(href) ? href : inApp;
+}
+
 function Providers({ children }) {
   const navigate = useNavigate();
   return (
-    <RouterProvider navigate={navigate} useHref={useHref}>
+    <RouterProvider navigate={navigate} useHref={useAddress}>
       <LinkProvider component={RouterLink}>{children}</LinkProvider>
     </RouterProvider>
   );
@@ -243,14 +249,17 @@ export default async function GettingStartedPage() {
           states. <InlineCode>href</InlineCode> is the short form, drawn by the link you give{' '}
           <InlineCode>LinkProvider</InlineCode>. That component is given{' '}
           <InlineCode>href</InlineCode>, so a router whose link takes <InlineCode>to</InlineCode>{' '}
-          needs a small adapter, as below; TanStack Router&apos;s is the same.
+          needs a small adapter, as below. Where the router&apos;s <InlineCode>to</InlineCode> is a
+          path alone (TanStack Router&apos;s), the adapter also takes the query and the fragment out
+          of the address and passes them as <InlineCode>search</InlineCode> and{' '}
+          <InlineCode>hash</InlineCode>.
         </p>
         <p className="text-body-large text-on-surface-variant">
           Keep React Aria&apos;s <InlineCode>RouterProvider</InlineCode> for what can&apos;t be a
           link element, such as the rows of a <InlineCode>List</InlineCode> with a selection: they
           open their <InlineCode>href</InlineCode> through <InlineCode>navigate</InlineCode>. Its{' '}
           <InlineCode>useHref</InlineCode> writes their address when the app has a base path, and
-          should leave fragments and full URLs as they are (a router&apos;s own does). Without{' '}
+          should leave full URLs as they are, which a router&apos;s own may not. Without{' '}
           <InlineCode>LinkProvider</InlineCode>, every <InlineCode>href</InlineCode> goes through{' '}
           <InlineCode>RouterProvider</InlineCode>, and with neither, links are plain ones.
         </p>
