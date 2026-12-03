@@ -58,12 +58,8 @@ import {
 import { TYPEAHEAD_COLLATION, usePageCollator } from '../../primitives/use-page-collator';
 import { useLabels } from '../labels/use-labels';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
-import {
-  LinkElement,
-  LinkReplayHost,
-  takenClick,
-  useLinkElement,
-} from '../../primitives/link-element';
+import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { LinkReplayHost, takenClick } from '../../primitives/link-replay';
 import { hasLinkRender, isLinkProps, linkRel } from '../../utils/link-props';
 import { Overlay } from '../../primitives/Overlay';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';

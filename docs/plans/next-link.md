@@ -150,7 +150,7 @@ Each step ends with its tests passing:
 - A wrapper that adds a locale, with a button, an interactive row and formatted text on one page: the same addresses.
 - The rail group: a group that isn't showing sends no prefetch, with reduced motion too; its first open has frames between closed and full width, and a pinned column keeps its scroll after another group showed.
 - `target="_blank"` on `render`'s element: the words, the icon and `rel`.
-- Axe, and the `router-links` tests unchanged. The `navigation-guard` tests that expect a link to call a mocked `router.push` are rewritten for rows and code, and their link cases move to the playground, where `next/link` runs. The main entry still never imports Next, and bundle sizes stay in tolerance.
+- Axe, and the `router-links` tests unchanged. The `navigation-guard` tests that expect a link to call a mocked `router.push` are rewritten for rows and code, and their link cases move to the playground, where `next/link` runs. The main entry still never imports Next. Bundle sizes: the link element is one shared module of about 3 kB gzipped before minifying (the menu's part, for a link that has gone, is in a module of its own), so each component with a link measures that much more and the budgets were raised for it (2026-12-03).
 
 ## Docs and release
 
