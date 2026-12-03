@@ -1,6 +1,6 @@
 # Plan: library links are `next/link`
 
-Status: **draft, waiting for approval** (2026-12-03). Nothing is built. A throwaway trial ran on this design and was removed (see "What the trial showed").
+Status: **approved 2026-12-03, being built** on `feat/next-link`. Before the build, a throwaway trial ran on this design and was removed (see "What the trial showed").
 
 ## Goal
 
@@ -155,16 +155,16 @@ Each step ends with its tests passing:
 ## Docs and release
 
 - The Next.js guide (the three forms above, prefetching and its cost on long lists, what stays different, a link to an address that changes something, such as signing out, being a button instead), a plain React guide, the props tables and `docs/architecture.md`.
-- **0.3.0, core and Pro together,** since behaviour and the oldest Next change. Pro's peer range (`^0.2.17`) doesn't take 0.3.0, so its release is ready before the core's goes out.
+- **0.2.x, core and Pro together** (2026-12-03): the next patch of each. Pro's peer range moves to that core version, so its release is ready before the core's goes out. Since an app gets this with an ordinary update, the changeset says plainly, first, that links now prefetch.
 - The changeset opens with a checklist for updating: links now prefetch, and how to turn it off; before updating, look for an `href` to an address that does something on `GET` (signing out, an export), since Next may now ask for it when it is on the screen; a nested `RouterProvider` (keep it, and add `link`); tests that mock `useRouter` and expect a link to call `push`; Next 15.0 to 15.2 no longer supported.
 - The docs site's `IntentLink` goes into `render` where a component is used, its rail's items above all.
 
-## Questions
+## Decided on approval (2026-12-03)
 
-1. **`render` with Next's link as the main way, and `href` as the short form?** Recommended: yes. It replaces the earlier `linkOptions` prop, which would have had to follow Next's types.
-2. **Prefetch on by default for `href`?** Recommended: yes, as `next/link`. It sends more small requests to the app's server.
-3. **Next 15.3 as the oldest, with no upper limit?** Recommended: yes. Apps on 15.0 to 15.2 would have to update Next.
-4. **Release as 0.3.0 for both packages?** Recommended: yes. A patch would switch on prefetching for apps that didn't ask for an update.
+1. `render` with the framework's link is the main way, and `href` the short form.
+2. Links prefetch by default, as `next/link` does.
+3. The oldest Next is 15.3, with no upper limit. The repo itself moves to the latest Next in the same work.
+4. The release is 0.2.x.
 
 ## Audit
 
