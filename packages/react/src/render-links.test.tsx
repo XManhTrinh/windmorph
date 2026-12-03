@@ -529,3 +529,62 @@ describe('without a link component', () => {
     expect(go).not.toHaveBeenCalled();
   });
 });
+
+describe('a menu link pressed with Space', () => {
+  it('is followed once where the second press comes as a key with no name, as in Safari', async () => {
+    renderMenu();
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const item = screen.getByRole('menuitem', { name: 'Trips' });
+    fireEvent.keyDown(item, { key: ' ' });
+    expect(go).toHaveBeenCalledOnce();
+    // Safari clicks the link by itself after this one, which jsdom doesn't.
+    fireEvent(item, new KeyboardEvent('keydown', { bubbles: true, cancelable: true }));
+    fireEvent.click(item);
+    expect(go).toHaveBeenCalledOnce();
+  });
+
+  function renderMenu() {
+    render(
+      <LinkProvider component={AppLink}>
+        <MenuTrigger>
+          <Button>Open</Button>
+          <Menu aria-label="Pages">
+            <MenuItem key="trips" href="/trips">
+              Trips
+            </MenuItem>
+          </Menu>
+        </MenuTrigger>
+      </LinkProvider>,
+    );
+  }
+});
+
+describe('an app with its own RouterProvider inside the links', () => {
+  it('opens a row with it, at the address the links show', async () => {
+    const localise = (href: string) => `/fr${href}`;
+    const navigate = vi.fn();
+    render(
+      <LinkProvider
+        component={({ href = '', ...props }) => <RouterLink to={localise(href)} {...props} />}
+      >
+        <RouterProvider navigate={navigate} useHref={(href) => `/base${localise(href)}`}>
+          <Button href="/trips">Button</Button>
+          <List aria-label="Pages" onAction={() => {}}>
+            <ListItem key="row" href="/trips">
+              Row
+            </ListItem>
+          </List>
+        </RouterProvider>
+      </LinkProvider>,
+    );
+    const button = screen.getByRole('link', { name: 'Button' });
+    expect(button).toHaveAttribute('href', '/base/fr/trips');
+    await userEvent.click(button);
+    expect(go).toHaveBeenCalledExactlyOnceWith('/fr/trips', false);
+    expect(navigate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText('Row'));
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(navigate.mock.calls[0]![0]).toBe('/trips');
+    expect(go).toHaveBeenCalledOnce();
+  });
+});

@@ -1637,7 +1637,9 @@ function useOnePressPerSpace() {
   const space = useRef<'up' | 'down' | 'pressed'>('up');
   return (onClick: MouseEventHandler<HTMLElement> | undefined) => ({
     onKeyDownCapture: (event: ReactKeyboardEvent<HTMLElement>) => {
-      if (!event.repeat) space.current = event.key === ' ' ? 'down' : 'up';
+      // In Safari React Aria opens the link with a key press of its own, which names no key.
+      if (event.repeat || event.key === 'Unidentified') return;
+      space.current = event.key === ' ' ? 'down' : 'up';
     },
     onPointerDownCapture: () => {
       space.current = 'up';
