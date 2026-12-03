@@ -7,8 +7,8 @@ export const button: ComponentAccessibility = {
     {
       keys: ['Enter'],
       action:
-        'Follows a link button (`href`). Space scrolls the page, as it does on any link, rather than following it.',
-      where: 'With `href`',
+        'Follows a link button (`href` or `render`). Space scrolls the page, as it does on any link, rather than following it.',
+      where: 'With `href` or `render`',
     },
   ],
   screenReader: {
@@ -38,7 +38,7 @@ export const button: ComponentAccessibility = {
   consumer: [
     'Give every button a visible text label. For an icon-only action use `IconButton`, which requires an `aria-label`.',
     'For a toggle, keep the label true in both states (Star / Starred), or keep one label and let `aria-pressed` carry the state.',
-    'Use `href` for navigation and `onPress` for actions, so the element and its keys match what it does.',
+    'Use `href` or `render` for navigation and `onPress` for actions, so the element and its keys match what it does.',
     "Set `pending` only while the action runs, and don't also set `disabled`, which drops focus to the page. Announce the result yourself (a snackbar, an error message, the next page).",
   ],
 };

@@ -6,8 +6,8 @@ export const iconButton: ComponentAccessibility = {
     { keys: ['Enter', 'Space'], action: 'Activates the button, or switches a toggle on or off.' },
     {
       keys: ['Enter'],
-      action: 'Follows a link icon button (`href`).',
-      where: 'With `href`',
+      action: 'Follows a link icon button (`href` or `render`).',
+      where: 'With `href` or `render`',
     },
     { keys: ['Escape'], action: 'Hides the label tooltip while it shows.' },
   ],

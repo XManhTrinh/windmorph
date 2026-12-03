@@ -6,8 +6,8 @@ export const fab: ComponentAccessibility = {
     { keys: ['Enter', 'Space'], action: "Runs the FAB's action." },
     {
       keys: ['Enter'],
-      action: 'Follows a link FAB (`href`).',
-      where: 'With `href`',
+      action: 'Follows a link FAB (`href` or `render`).',
+      where: 'With `href` or `render`',
     },
     { keys: ['Escape'], action: 'Hides the label tooltip while it shows.' },
   ],

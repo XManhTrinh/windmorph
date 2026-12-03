@@ -10,7 +10,7 @@ export const primitives: ComponentAccessibility = {
     },
     {
       keys: ['Enter'],
-      action: 'Follows a `ButtonBase` link (`href`).',
+      action: 'Follows a `ButtonBase` link (`href` or `render`).',
       where: '`ButtonBase`',
     },
     {

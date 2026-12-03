@@ -14,7 +14,7 @@ export const card: ComponentAccessibility = {
     },
     {
       keys: ['Enter'],
-      action: 'Follows a link card (`href`). Space scrolls the page, as on any link.',
+      action: 'Follows a link card (`href` or `render`). Space scrolls the page, as on any link.',
       where: 'Link card',
     },
   ],
@@ -37,7 +37,7 @@ export const card: ComponentAccessibility = {
   consumer: [
     "Put a pressable or link card's headline first and keep its text short: the card is announced by all of it. Don't name it by its headline alone with `aria-labelledby` or `aria-label`, which leaves its other visible text out of the name (WCAG 2.5.3). When a card holds more than a short name should, make it a static card with its own link or button.",
     "Don't put buttons, links or fields inside a pressable or link card: interactive content can't nest. In development the card warns when it finds any. Use a static card with its own actions instead.",
-    'Use `href` for a card that navigates and `onPress` for one that runs an action.',
+    'Use `href` or `render` for a card that navigates and `onPress` for one that runs an action.',
     'Give images in a card an `alt` text, or `alt=""` when the headline already says what they show.',
   ],
 };
