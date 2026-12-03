@@ -256,6 +256,14 @@ function pendingAttributes(pending: boolean, dom: { tabIndex?: number }) {
     : {};
 }
 
+/**
+ * The place a consumer gives an element in the Tab order: React Aria always sets its own (0), so
+ * `tabIndex={-1}` for a button a list's arrow keys reach was dropped. A disabled one has none.
+ */
+function ownTabIndex(dom: { tabIndex?: number | undefined }, disabled: boolean) {
+  return dom.tabIndex === undefined ? {} : { tabIndex: disabled ? undefined : dom.tabIndex };
+}
+
 const renderChildren = (children: ButtonBaseCommonProps['children'], isSelected: boolean) =>
   typeof children === 'function' ? children({ isSelected }) : children;
 
@@ -265,7 +273,7 @@ function ActionBase(
   const { ref, as: elementType = 'button', ...rest } = props;
   const type =
     elementType === 'button' ? ((rest as ButtonBaseActionProps).type ?? 'button') : undefined;
-  const { pending, blocked, isDragged, element, children, press, dom } = splitProps(rest);
+  const { disabled, pending, blocked, isDragged, element, children, press, dom } = splitProps(rest);
   const domRest = withoutClickWhilePending(dom, pending);
   const domRef = useObjectRef(ref as Ref<HTMLElement>);
   const { buttonProps, isPressed } = useButton(
@@ -280,6 +288,7 @@ function ActionBase(
   const elementProps = {
     ...mergeProps(domRest, buttonProps, interactionProps),
     ...dataAttributes,
+    ...ownTabIndex(domRest, disabled),
     ...pendingAttributes(pending, domRest),
     // Enter in a form's field would submit it again through a pending submit button.
     ...(pending && type === 'submit' ? { type: 'button' as const } : {}),
@@ -321,6 +330,7 @@ function LinkBase({
     <LinkElement
       {...mergeProps(domRest, linkProps, interactionProps)}
       {...dataAttributes}
+      {...ownTabIndex(domRest, disabled)}
       {...pendingAttributes(pending, domRest)}
       {...element}
       // A pending link stays a link (role and tab stop); only a disabled one drops `href`, and
@@ -366,6 +376,7 @@ function ToggleBase({
     <button
       {...mergeProps(dom, buttonProps, interactionProps)}
       {...dataAttributes}
+      {...ownTabIndex(dom, disabled)}
       {...element}
       ref={domRef}
     >
@@ -399,6 +410,7 @@ function GroupItemBase({
     <button
       {...mergeProps(dom, buttonProps, interactionProps)}
       {...dataAttributes}
+      {...ownTabIndex(dom, disabled || state.isDisabled)}
       {...element}
       type={type}
       value={value}
