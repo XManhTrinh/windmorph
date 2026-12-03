@@ -2,8 +2,8 @@
 
 import { NavigationRail, useNavigationRail } from '@windmorph/react';
 import { NavigationRailGroup, NavigationRailGroupItem } from '@windmorph/react-pro';
-import { usePathname, useRouter } from 'next/navigation';
-import { useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { DOCS_SECTIONS } from '../../app/(docs)/sections';
 import {
   COMPONENT_META_MAP,
@@ -126,7 +126,7 @@ function DestinationGroup({
       icon={destination.icon}
       label={destination.railLabel}
       aria-label={destination.fullName}
-      href={destination.href}
+      render={<IntentLink href={destination.href} />}
       currentPath={pathname}
       pinned
       style={currentDestination(pathname) === null ? COLUMN_TOKENS : FLAT_COLUMN_TOKENS}
@@ -135,7 +135,8 @@ function DestinationGroup({
       {destination.links.map((link) => (
         <NavigationRailGroupItem
           key={link.href}
-          href={link.href}
+          render={<IntentLink href={link.href} />}
+          path={link.href}
           {...((link.expressive || link.pro) && {
             trailing: <PageChips expressive={link.expressive} pro={link.pro} />,
           })}
@@ -214,20 +215,9 @@ export function DocsRail({
   onOpenChange: (open: boolean) => void;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const prefetched = useRef(new Set<string>());
-
-  // Prefetching every link in the rail would download dozens of pages nobody opens, so a page
-  // is fetched once a pointer or focus reaches its link, before the click.
-  const prefetch = (event: { target: EventTarget }) => {
-    const href = (event.target as Element).closest?.('a[href^="/"]')?.getAttribute('href');
-    if (!href || prefetched.current.has(href)) return;
-    prefetched.current.add(href);
-    router.prefetch(href);
-  };
 
   return (
-    <div className="fixed top-0 start-0 z-30 h-dvh" onPointerOver={prefetch} onFocus={prefetch}>
+    <div className="fixed top-0 start-0 z-30 h-dvh">
       <NavigationRail
         aria-label="Components and settings"
         modal

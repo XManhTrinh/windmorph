@@ -23,7 +23,7 @@ export const listDetailLayout: ComponentAccessibility = {
     none: 'The layout has no controls of its own; the list items and the back control keep their own targets.',
   },
   motion: [
-    'Below 840px of the layout’s own width, the panes switch with the shared axis transition both ways: the outgoing pane fades and slides out before it hides, and the incoming one fades in and slides 30px, the detail from the end edge, the list from the start edge. A page load never animates.',
+    'Below 840px of the layout’s own width, the panes switch with the shared axis transition both ways: the outgoing pane fades and slides out before it hides, and the incoming one fades in and slides 30px, the detail from the end edge, the list from the start edge. Where the detail is a framework’s route outlet, it goes at once on the way back. A page load never animates.',
     'Under reduced motion the slides are instant and the panes only fade. In right-to-left layouts the list sits on the right and the slide mirrors.',
   ],
   consumer: [

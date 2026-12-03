@@ -39,7 +39,7 @@ export const videoPlayer: ComponentAccessibility = {
     ],
   },
   focus: [
-    "The picture's own button is out of the tab order: the bar's Play is the one keyboards reach.",
+    "The picture's own button and the big Play in the middle are out of the tab order: the bar's Play is the one keyboards reach.",
     'Hidden controls stay in the tab order; keyboard focus arriving shows them, and they stay while focus is among them.',
     "When Play in the middle, Replay, Try again or the resumed note goes while it holds focus, focus moves first to the bar's Play, without scrolling.",
     'Every control shows the two-tone on-media focus ring (light inside a dark edge, 3:1 over any picture) on keyboard focus only.',

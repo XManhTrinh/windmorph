@@ -228,7 +228,8 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               written, a full <InlineCode>https://</InlineCode> address), with no new-tab mark or
               words and <InlineCode>internalLinkRel</InlineCode> (none by default) in place of{' '}
               <InlineCode>ugc nofollow</InlineCode>. <InlineCode>renderLink(link)</InlineCode>{' '}
-              renders a link yourself, for instance with your router&apos;s link component; return{' '}
+              renders a link yourself, for instance with your router&apos;s link component (the
+              others never prefetch, since a stranger wrote their addresses); return{' '}
               <InlineCode>undefined</InlineCode> to keep the default for that link. For a router
               that takes a path, render the link there and give it{' '}
               <InlineCode>link.path</InlineCode>: the path with one leading slash, then the search

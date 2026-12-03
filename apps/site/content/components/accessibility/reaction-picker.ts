@@ -55,7 +55,7 @@ export const reactionPicker: ComponentAccessibility = {
     ],
   },
   focus: [
-    'The button is one Tab stop. A keyboard open moves focus into the row, and closing it with Escape or a keyboard pick puts focus back on the button at once, without scrolling the page.',
+    'The button is one Tab stop (none with `tabIndex={-1}`, for a list whose arrow keys reach it). A keyboard open moves focus into the row, and closing it with Escape or a keyboard pick puts focus back on the button at once, without scrolling the page.',
     "Focus isn't trapped: the row is a non-modal popover, and a press anywhere else closes it. Picking with a pointer leaves focus where it was.",
     "Keyboard focus shows M3's focus indicator on the button and on each option: a 3px `secondary` outline 2px outside.",
   ],

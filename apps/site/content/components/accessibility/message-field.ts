@@ -53,7 +53,7 @@ export const messageField: ComponentAccessibility = {
     },
     {
       keys: ['Enter', 'Space'],
-      action: 'Presses `MessageFieldTrigger`, or follows it with `href` (Enter only).',
+      action: 'Presses `MessageFieldTrigger`, or follows it with `href` or `render` (Enter only).',
       where: 'On `MessageFieldTrigger`',
     },
   ],
@@ -63,7 +63,7 @@ export const messageField: ComponentAccessibility = {
     'The tools are mirrored in right-to-left text, and so are the slots and the counter. Arrow keys in the toolbars follow the laid-out direction, including a `dir="rtl"` region of a left-to-right app.',
   ],
   screenReader: {
-    role: 'The text is a `textarea`. The tools are a `toolbar` of buttons; Send, the banner close and the slot buttons are icon buttons. `MessageFieldTrigger` is a `button`, or a `link` with `href`. A suggestion list is a `listbox` of `option`s, in a popover outside the field.',
+    role: 'The text is a `textarea`. The tools are a `toolbar` of buttons; Send, the banner close and the slot buttons are icon buttons. `MessageFieldTrigger` is a `button`, or a `link` with `href` or `render`. A suggestion list is a `listbox` of `option`s, in a popover outside the field.',
     name: 'The text is named by the visible `label`, `aria-label` or `aria-labelledby`; the types require one, so the placeholder is never the only name. The tools toolbar is named `labels.tools` ("Tools"), Send `labels.send` ("Send", also its tooltip) and the banner close `labels.closeBanner` ("Close"). `MessageFieldTrigger` is named by its prompt, or its `aria-label`. The suggestion lists are named `labels.mentionSuggestions` ("People to mention"), `labels.tagSuggestions` ("Tags") and `labels.emojiSuggestions` ("Emoji suggestions"); each option by its label, and an emoji by its name and the shortcode shown.',
     states:
       'The text has `aria-invalid` (also while over `maxLength`) and `aria-required`, and `aria-describedby` links `supportingText` and `errorMessage`. Send is disabled while there is nothing to send. While sending it stays focusable with `aria-disabled`, its name gains `labels.sending` ("Send, Sending"), and the field announces `labels.sending` politely when a send starts (the core IconButton\'s pending state; its loading indicator is hidden from assistive tech and shows after 200ms). With `mentions`, `tags` or `emojiSuggestions` the text has `aria-autocomplete="list"`; while a list shows it points at it (`aria-controls`) and at the active suggestion (`aria-activedescendant`), which is `aria-selected`.',

@@ -66,8 +66,9 @@ export async function CommentRowBody(): Promise<ComponentDoc> {
           <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
             <li>
               The bubble is static, a button (<InlineCode>onPress</InlineCode>, e.g. opening the
-              conversation) or a link (<InlineCode>href</InlineCode>), with the state layer and
-              focus ring when pressable.
+              conversation) or a link (<InlineCode>href</InlineCode>, or your router&apos;s own link
+              in <InlineCode>render</InlineCode>), with the state layer and focus ring when
+              pressable.
             </li>
             <li>
               <InlineCode>{'variant="outlined"'}</InlineCode> draws a dashed bubble, for a removed

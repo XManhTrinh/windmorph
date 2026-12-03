@@ -14,15 +14,15 @@ export const commentRow: ComponentAccessibility = {
     },
     {
       keys: ['Enter'],
-      action: 'Follows a bubble with `href`.',
-      where: 'With `href`',
+      action: 'Follows a bubble that is a link.',
+      where: 'With `href` or `render`',
     },
   ],
   keyboardNotes: [
     'The actions in the actions row are your own components and keep their own keys.',
   ],
   screenReader: {
-    role: 'The root is a `div`, an `article` or an `li` (`as`). A pressable bubble is a `button` with `onPress`, or a `link` with `href`; otherwise it is plain content.',
+    role: 'The root is a `div`, an `article` or an `li` (`as`). A pressable bubble is a `button` with `onPress`, or a `link` with `href` or `render`; otherwise it is plain content.',
     name: 'An `article` takes its name from `aria-label` ("Comment by Ada"). A pressable bubble is named by its content: the name line and the words.',
     states: 'Busy (`aria-busy`) while `pending`.',
     notes: [

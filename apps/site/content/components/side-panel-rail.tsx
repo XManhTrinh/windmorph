@@ -50,9 +50,9 @@ export async function SidePanelRailBody(): Promise<ComponentDoc> {
           </h2>
           <ul className={LIST}>
             <li>
-              An item with <InlineCode>href</InlineCode> is a link; with{' '}
-              <InlineCode>onPress</InlineCode> it&apos;s a button, which can open a standard
-              SideSheet.
+              An item with <InlineCode>href</InlineCode>, or your router&apos;s own link in{' '}
+              <InlineCode>render</InlineCode>, is a link; with <InlineCode>onPress</InlineCode>{' '}
+              it&apos;s a button, which can open a standard SideSheet.
             </li>
             <li>
               Hidden, the strip closes to a 16px gutter and the page gets the room back. The toggle

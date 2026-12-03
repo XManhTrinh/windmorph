@@ -78,7 +78,8 @@ export async function SkipLinkBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Several in a row (content, search) show one at a time, in the same place. Without
-              JavaScript it is a plain <InlineCode>#target</InlineCode> link.
+              JavaScript it is a plain <InlineCode>#target</InlineCode> link. It never goes through
+              your router&apos;s link.
             </li>
           </ul>
         </section>

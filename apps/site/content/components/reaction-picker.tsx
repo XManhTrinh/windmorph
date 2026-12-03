@@ -144,6 +144,10 @@ export async function ReactionPickerBody(): Promise<ComponentDoc> {
               <InlineCode>null</InlineCode>; <InlineCode>open</InlineCode> /{' '}
               <InlineCode>onOpenChange</InlineCode> control the row.
             </li>
+            <li>
+              <InlineCode>{'tabIndex={-1}'}</InlineCode> leaves the button out of the Tab order, for
+              a list whose arrow keys reach its rows&apos; buttons.
+            </li>
           </ul>
         </section>
       </>
