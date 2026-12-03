@@ -9,11 +9,9 @@ name: Next.js versions
 on:
   pull_request:
     paths:
-      - 'packages/react/src/next/**'
-      - 'packages/react/src/next.ts'
-      - 'packages/react/src/primitives/link-*'
-      - 'packages/react/src/utils/link-*'
+      - 'packages/react/src/**'
       - 'packages/react/package.json'
+      - 'pnpm-lock.yaml'
       - 'apps/next-playground/**'
       - '.github/workflows/next-versions.yml'
   schedule:
