@@ -35,6 +35,7 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
 export const RELEASES: Release[] = [
   {
     version: '0.2.19',
+    date: '2026-12-03',
     summary: (
       <>
         Links are your framework&apos;s own: in Next.js, <InlineCode>next/link</InlineCode> with
