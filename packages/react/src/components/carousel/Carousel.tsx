@@ -14,6 +14,7 @@ import {
   type HTMLAttributeAnchorTarget,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactElement,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -23,6 +24,8 @@ import {
   useM3Interaction,
   type M3InteractionDataAttributes,
 } from '../../primitives/use-m3-interaction';
+import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { isLinkProps, linkRel } from '../../utils/link-props';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
@@ -151,7 +154,8 @@ interface CarouselOwnProps extends RootDOMProps {
   onAction?: (index: number) => void;
   /**
    * Makes an item a link to the address it returns (`undefined` for one that isn't): a real
-   * link, so a `RouterProvider` routes it, and a modifier or the context menu opens it in a new
+   * link, drawn by `next/link` inside `NextRouterProvider` and by the app's link inside a
+   * `LinkProvider` (elsewhere a `RouterProvider` routes it), and a modifier or the context menu opens it in a new
    * tab, as any link. The item's press area is the link, and the link is the item's tab stop:
    * Enter follows it, and `onAction` isn't called for it. The item's content names the link,
    * so an image needs a non-empty `alt` (or words beside it); a link item must not hold buttons
@@ -159,6 +163,12 @@ interface CarouselOwnProps extends RootDOMProps {
    * address.
    */
   itemHref?: (index: number) => string | undefined;
+  /**
+   * As `itemHref`, with the app's own link and its router's options: returns the link element for
+   * an item, such as `<Link href={trip.path} prefetch={false} />` from `next/link`, or `undefined`.
+   * An item takes one of the two.
+   */
+  itemRender?: (index: number) => ReactElement | undefined;
   /** Where an item's link opens (`_blank` for a new tab), with `itemHref`. */
   itemTarget?: HTMLAttributeAnchorTarget;
   /**
@@ -271,6 +281,7 @@ export function Carousel({
   snap = 'none',
   onAction,
   itemHref,
+  itemRender,
   itemTarget,
   itemRel,
   onFocalChange,
@@ -727,6 +738,7 @@ export function Carousel({
             key={item.key ?? index}
             index={index}
             href={itemHref?.(index)}
+            render={itemRender?.(index)}
             target={itemTarget}
             rel={rel}
             endsDrag={endsDrag}
@@ -769,11 +781,7 @@ export function Carousel({
 }
 
 function CarouselItem(props: CarouselItemProps) {
-  return props.href === undefined ? (
-    <CarouselActionItem {...props} />
-  ) : (
-    <CarouselLinkItem {...props} />
-  );
+  return isLinkProps(props) ? <CarouselLinkItem {...props} /> : <CarouselActionItem {...props} />;
 }
 
 interface CarouselItemProps {
@@ -782,6 +790,7 @@ interface CarouselItemProps {
   roleDescription: string;
   disabled: boolean;
   href: string | undefined;
+  render: ReactElement | undefined;
   target: HTMLAttributeAnchorTarget | undefined;
   rel: string | undefined;
   /**
@@ -812,6 +821,7 @@ function CarouselLinkItem({
   roleDescription,
   disabled,
   href,
+  render,
   target,
   rel,
   endsDrag,
@@ -826,7 +836,15 @@ function CarouselLinkItem({
   children,
 }: CarouselItemProps) {
   const linkRef = useRef<HTMLAnchorElement | null>(null);
-  const { linkProps, isPressed } = useLink({ href, target, rel, isDisabled: disabled }, linkRef);
+  const link = useLinkElement({ render, href, disabled });
+  useLayoutEffect(() => {
+    focusRef(linkRef.current);
+    return () => focusRef(null);
+  });
+  const { linkProps, isPressed } = useLink(
+    { href: link.routed ? undefined : href, isDisabled: disabled },
+    linkRef,
+  );
   const { interactionProps, dataAttributes } = useM3Interaction(
     { isDisabled: disabled, isPressed },
     linkRef,
@@ -845,12 +863,10 @@ function CarouselLinkItem({
       style={style}
       className={styles.item({ interactive: true, class: classNames?.item })}
     >
-      <a
+      <LinkElement
+        link={link}
         {...mergeProps(linkProps, interactionProps)}
-        ref={(element) => {
-          linkRef.current = element;
-          focusRef(element);
-        }}
+        ref={linkRef}
         // As ButtonBase's disabled link: no address, so a middle click or "Open in new tab"
         // can't go there either, but still a link (an `a` without one loses the role), named
         // and, as a disabled plain item, a tab stop. Otherwise the router's address (a
@@ -859,7 +875,7 @@ function CarouselLinkItem({
         href={disabled ? undefined : routedHref(linkProps)}
         {...(disabled && { role: 'link', tabIndex: 0 })}
         target={target}
-        rel={rel}
+        rel={linkRel(link, { target, rel })}
         // A mouse drag that starts on the item scrolls the carousel, not the link's own drag
         // and drop, which took the pointer away (2026-11-16).
         draggable={false}
@@ -884,7 +900,7 @@ function CarouselLinkItem({
         >
           {children}
         </CarouselItemLayers>
-      </a>
+      </LinkElement>
     </div>
   );
 }

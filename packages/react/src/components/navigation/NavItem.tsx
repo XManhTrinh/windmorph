@@ -19,6 +19,7 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
 } from '../../primitives/ButtonBase';
 import { cn } from '../../utils/cn';
 import { BadgedBox, DEFAULT_BADGE_LABELS, type BadgeProps } from '../badge/Badge';
@@ -86,7 +87,11 @@ export interface NavItemOwnProps {
 type OmitItem<T> = Omit<T, keyof NavItemOwnProps | 'toggle'>;
 
 export type NavItemProps = NavItemOwnProps &
-  (OmitItem<ButtonBaseActionProps> | OmitItem<ButtonBaseLinkProps>);
+  (
+    | OmitItem<ButtonBaseActionProps>
+    | OmitItem<ButtonBaseLinkProps>
+    | OmitItem<ButtonBaseRenderProps>
+  );
 
 /**
  * Slides the current item's pill from the previous current item's, on the fast spatial
@@ -151,7 +156,7 @@ function badgeDescription(
   return null;
 }
 
-/** Shared navigation item: a link (`href`) or button with the M3 pill indicator. */
+/** Shared navigation item: a link (`href` or `render`) or button with the M3 pill indicator. */
 export function NavItem({
   layout,
   enterLabel,

@@ -18,6 +18,8 @@ import {
   type JSX,
   type KeyboardEvent as ReactKeyboardEvent,
   type Key,
+  type MouseEvent as ReactMouseEvent,
+  type MouseEventHandler,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -56,6 +58,13 @@ import {
 import { TYPEAHEAD_COLLATION, usePageCollator } from '../../primitives/use-page-collator';
 import { useLabels } from '../labels/use-labels';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
+import {
+  LinkElement,
+  LinkReplayHost,
+  takenClick,
+  useLinkElement,
+} from '../../primitives/link-element';
+import { hasLinkRender, isLinkProps, linkRel } from '../../utils/link-props';
 import { Overlay } from '../../primitives/Overlay';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePresence } from '../../primitives/use-presence';
@@ -137,10 +146,17 @@ export interface MenuItemProps {
   /**
    * Makes the item a link: a real `<a>` with the item's look, role and keys, so the browser's
    * link menu (open in a new tab, copy or save the link) and modified clicks work. A press,
-   * Enter or Space follows it, through a `RouterProvider` (such as `NextRouterProvider`) on a
-   * plain click, and closes the menu. A disabled item, or one that opens a submenu, isn't a link.
+   * Enter or Space follows it and closes the menu. It is drawn by `next/link` inside
+   * `NextRouterProvider` and by the app's link inside a `LinkProvider`; elsewhere a plain click
+   * goes through React Aria's `RouterProvider`. A disabled item, or one that opens a submenu, isn't
+   * a link.
    */
   href?: string;
+  /**
+   * The app's own link instead of `href`, with its router's options, such as
+   * `<Link href="/trips" prefetch={false} />` from `next/link`. It gets the item's look and content.
+   */
+  render?: ReactElement;
   /** A link item's target; `_blank` adds `rel="noopener noreferrer"` unless `rel` is given. */
   target?: string;
   /** A link item's `rel`, e.g. `"nofollow"`. */
@@ -154,7 +170,30 @@ export interface MenuItemProps {
 }
 
 /** An item in a `Menu` (a React Stately collection item: identify it with `key`). */
-export const MenuItem = Item as unknown as (props: MenuItemProps) => JSX.Element;
+export const MenuItem = MenuItemElement as unknown as (props: MenuItemProps) => JSX.Element;
+
+/**
+ * React Aria and React Stately know a link by its item's `href` (it is never checked, and closes the
+ * menu), which an item with `render` hasn't: its address is in the app's element. This stands in for
+ * it in the collection and never reaches the page.
+ */
+const RENDERED_LINK = '#';
+
+function MenuItemElement() {
+  return null;
+}
+MenuItemElement.getCollectionNode = function getCollectionNode(
+  props: MenuItemProps,
+  context: unknown,
+) {
+  const item = Item as unknown as {
+    getCollectionNode: (props: MenuItemProps, context: unknown) => Generator<unknown>;
+  };
+  return item.getCollectionNode(
+    hasLinkRender(props.render) && props.href == null ? { ...props, href: RENDERED_LINK } : props,
+    context,
+  );
+};
 
 export interface MenuGroupProps {
   /** Group label shown above its items. */
@@ -525,7 +564,15 @@ export const DEFAULT_LABELS: MenuLabels = { back: 'Back' };
  *   </Menu>
  * </MenuTrigger>
  */
-export function Menu({
+export function Menu(props: MenuProps) {
+  return (
+    <LinkReplayHost>
+      <MenuOverlay {...props} />
+    </LinkReplayHost>
+  );
+}
+
+function MenuOverlay({
   presentation = 'popover',
   instant = false,
   submenuPresentation = 'beside',
@@ -1586,6 +1633,31 @@ function SubmenuPopoverContent({
   );
 }
 
+/**
+ * On a link item React Aria answers Space twice: it clicks the item as the key goes down, and opens
+ * the link again as the key comes up. The second click is left out.
+ */
+function useOnePressPerSpace() {
+  const space = useRef<'up' | 'down' | 'pressed'>('up');
+  return (onClick: MouseEventHandler<HTMLElement> | undefined) => ({
+    onKeyDownCapture: (event: ReactKeyboardEvent<HTMLElement>) => {
+      if (!event.repeat) space.current = event.key === ' ' ? 'down' : 'up';
+    },
+    onPointerDownCapture: () => {
+      space.current = 'up';
+    },
+    onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      if (space.current === 'pressed') {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (space.current === 'down') space.current = 'pressed';
+      onClick?.(event);
+    },
+  });
+}
+
 function MenuItemView({
   node,
   state,
@@ -1611,6 +1683,12 @@ function MenuItemView({
   // closes the whole menu, and Space and toggles close nothing.
   const page = useContext(MenuPageContext);
   const goesBack = page?.afterSelect === 'back' && selectable && !multiple;
+  const isLink = isLinkProps(props) && !isDisabled && !props.submenu;
+  const link = useLinkElement({
+    render: props.render,
+    href: props.href === RENDERED_LINK && hasLinkRender(props.render) ? undefined : props.href,
+    disabled: !isLink,
+  });
   const {
     menuItemProps: ariaItemProps,
     keyboardShortcutProps,
@@ -1626,9 +1704,9 @@ function MenuItemView({
       isDisabled,
       isSelected: plainInSelectable ? false : undefined,
       // M3: multi-select menus stay open until they're dismissed, Enter included; a plain
-      // action closes the menu, as in any menu.
-      closeOnSelect: multiple ? false : plainInSelectable ? true : undefined,
-      onClose: goesBack ? page.back : undefined,
+      // action closes the menu, as in any menu, and so does a link: it leaves for another page.
+      closeOnSelect: isLink ? true : multiple ? false : plainInSelectable ? true : undefined,
+      onClose: goesBack && !isLink ? page.back : undefined,
     },
     state,
     ref,
@@ -1638,18 +1716,23 @@ function MenuItemView({
       ? { ...ariaItemProps, role: 'menuitem', 'aria-checked': undefined }
       : ariaItemProps;
   // A link item is a real `<a>`: `useMenuItem` gives it the link's attributes, routes a plain
-  // click and closes the menu. A disabled item, or one that opens a submenu, stays a plain
-  // element without them, so it can't be followed.
-  const link = props.href != null && !isDisabled && !props.submenu;
+  // click (unless the app's link does) and closes the menu. A disabled item, or one that opens a
+  // submenu, stays a plain element without them, so it can't be followed.
   // Widened, so the item's ref (an element of either kind) fits both.
-  const Root = (link ? 'a' : 'div') as ElementType;
-  const linkAttributes = link
-    ? { rel: props.rel ?? (props.target === '_blank' ? 'noopener noreferrer' : undefined) }
-    : NOT_A_LINK;
+  const Root = (isLink ? LinkElement : 'div') as ElementType;
+  const onePress = useOnePressPerSpace();
   const { interactionProps, dataAttributes } = useM3Interaction(
     { isPressed, isDisabled, isSelected },
     ref,
   );
+  const itemProps = mergeProps(menuItemProps, interactionProps);
+  const linkAttributes = isLink
+    ? {
+        ...onePress(link.routed ? takenClick(itemProps.onClick) : itemProps.onClick),
+        link,
+        rel: linkRel(link, props),
+      }
+    : NOT_A_LINK;
   const styles = menuStyles({
     variant,
     itemTop: top,
@@ -1671,7 +1754,7 @@ function MenuItemView({
 
   return (
     <Root
-      {...mergeProps(menuItemProps, interactionProps)}
+      {...itemProps}
       {...linkAttributes}
       {...dataAttributes}
       aria-labelledby={undefined}

@@ -66,6 +66,8 @@ import {
 } from 'react-stately';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { preventHiddenInputScroll } from '../../primitives/hidden-input-focus';
+import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { hasLinkRender, isLinkProps, linkRel } from '../../utils/link-props';
 import { TouchTarget } from '../../primitives/TouchTarget';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { TYPEAHEAD_COLLATION, usePageCollator } from '../../primitives/use-page-collator';
@@ -111,10 +113,18 @@ export interface ListItemProps {
   trailing?: ReactNode;
   /**
    * Makes the item a link. In a list without `onAction` or `selectionMode` the item is a
-   * real `<a>`: its own Tab stop, with the browser's link menu and modified clicks, routed
-   * through a `RouterProvider` (such as `NextRouterProvider`) on a plain click.
+   * real `<a>`: its own Tab stop, with the browser's link menu and modified clicks, drawn by
+   * `next/link` inside `NextRouterProvider` and by the app's link inside a `LinkProvider`
+   * (elsewhere a `RouterProvider` routes a plain click). In any other list the row isn't an `<a>`,
+   * and opens the address through the router.
    */
   href?: string;
+  /**
+   * The app's own link instead of `href`, with its router's options, such as
+   * `<Link href="/trips" prefetch={false} />` from `next/link`. Only in a list without `onAction`,
+   * `selectionMode`, `childItems` or `onReorder`, whose rows can't be links.
+   */
+  render?: ReactElement;
   /** Marks the link item for the page being shown: `aria-current="page"` and the selected colours. */
   current?: boolean;
   /** A link item's target; `_blank` adds `rel="noopener noreferrer"` unless `rel` is given. */
@@ -563,7 +573,11 @@ export function List({ density, ...props }: ListProps) {
 
 const RADIO_ITEM_ERROR =
   '[@windmorph/react] List: every item of a radio list (one with value, defaultValue or ' +
-  'onChange) needs a value, and none can have a control or an href.';
+  'onChange) needs a value, and none can have a control or be a link.';
+
+const RENDER_ERROR =
+  "[@windmorph/react] List: a row can't be the app's own link (render) in a list with onAction, " +
+  'selectionMode, childItems or onReorder. Give it an href, or put the link in its content.';
 
 const CONTROL_ERROR =
   "[@windmorph/react] List: switch and checkbox items (control) can't be in a list with " +
@@ -918,7 +932,7 @@ function StaticListItem({
   }
   const { variant, classNames } = list;
   const isDisabled = Boolean(entry.disabled || item.disabled);
-  if (item.href != null) {
+  if (isLinkProps(item)) {
     return (
       <LinkItem
         item={item}
@@ -1112,6 +1126,7 @@ function CollectionList({
       : 'grid';
   const disabledKeys = new Set<Key>(rest.disabledKeys ?? []);
   for (const [key, item] of scan.entries) {
+    if (hasLinkRender(item.render)) throw new Error(RENDER_ERROR);
     if (disabled || item.disabled) disabledKeys.add(key);
   }
   const options = {
@@ -2183,7 +2198,7 @@ function RadioListItem({
   radio: RadioListValue;
   position: string;
 }) {
-  if (item.value == null || item.control != null || item.href != null) {
+  if (item.value == null || item.control != null || isLinkProps(item)) {
     throw new Error(RADIO_ITEM_ERROR);
   }
   return (
@@ -2388,9 +2403,13 @@ function LinkItem({
   const itemRef = useRef<HTMLLIElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const { ids, naming } = useItemIds(item);
-  const href = isDisabled ? undefined : item.href;
+  const link = useLinkElement({ render: item.render, href: item.href, disabled: isDisabled });
   const { linkProps, isPressed } = useLink(
-    { href, target: item.target, isDisabled, elementType: 'a' },
+    {
+      href: isDisabled || link.routed ? undefined : item.href,
+      isDisabled,
+      elementType: 'a',
+    },
     linkRef,
   );
   const { focusProps, isFocusVisible } = useFocusRing();
@@ -2408,7 +2427,6 @@ function LinkItem({
         : 'rest';
   const options = useContext(ListOptionsContext);
   const styles = itemStyles(item, variant, true, options);
-  const rel = item.rel ?? (item.target === '_blank' ? 'noopener noreferrer' : undefined);
   return (
     <li
       {...interactionProps}
@@ -2431,7 +2449,8 @@ function LinkItem({
           ids={ids}
           sideClassName={styles.raised()}
           headline={(children) => (
-            <a
+            <LinkElement
+              link={link}
               {...mergeProps(linkProps, focusProps)}
               {...naming}
               ref={linkRef}
@@ -2439,14 +2458,14 @@ function LinkItem({
               // new tab or a copied link keeps the app's base path (2026-11-16).
               href={routedHref(linkProps)}
               target={item.target}
-              rel={rel}
+              rel={linkRel(link, item)}
               download={item.download}
               aria-current={current ? 'page' : undefined}
               data-list-link=""
               className={styles.link()}
             >
               {children}
-            </a>
+            </LinkElement>
           )}
         />
       </span>

@@ -5,6 +5,7 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
   type ButtonBaseProps,
   type ButtonBaseToggleProps,
 } from '../../primitives/ButtonBase';
@@ -135,6 +136,11 @@ export type IconButtonLinkProps = IconButtonOwnProps &
   IconButtonPendingProps &
   OmitOwn<ButtonBaseLinkProps> &
   AccessibleName;
+/** An icon button that is the app's own link, given in `render`. */
+export type IconButtonRenderProps = IconButtonOwnProps &
+  IconButtonPendingProps &
+  OmitOwn<ButtonBaseRenderProps> &
+  AccessibleName;
 export type IconButtonToggleProps = IconButtonOwnProps &
   OmitOwn<ButtonBaseToggleProps> &
   AccessibleName & {
@@ -154,7 +160,8 @@ export type IconButtonToggleProps = IconButtonOwnProps &
     iconTransition?: IconTransition;
   };
 
-export type IconButtonProps = IconButtonActionProps | IconButtonLinkProps | IconButtonToggleProps;
+export type IconButtonProps =
+  IconButtonActionProps | IconButtonLinkProps | IconButtonRenderProps | IconButtonToggleProps;
 
 /**
  * M3 Expressive icon button: filled (default), tonal, outlined and standard variants;

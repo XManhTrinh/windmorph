@@ -10,4 +10,5 @@ export {
   type NavigationAttempt,
   type NavigationGuardOptions,
 } from './next/navigation-guard';
+export type { NavigateOptions } from './next/navigate';
 export { themeAttributes, type ThemeState } from './theme/state';

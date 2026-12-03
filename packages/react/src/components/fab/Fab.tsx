@@ -5,6 +5,7 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
   type ButtonBaseProps,
 } from '../../primitives/ButtonBase';
 import { ToolbarContext } from '../../primitives/ToolbarContext';
@@ -116,7 +117,7 @@ type OmitFab<T> = Omit<T, keyof FabOwnProps | FabBaseKeys | 'aria-label' | 'aria
 
 export type FabProps = FabOwnProps &
   AccessibleName &
-  (OmitFab<ButtonBaseActionProps> | OmitFab<ButtonBaseLinkProps>);
+  (OmitFab<ButtonBaseActionProps> | OmitFab<ButtonBaseLinkProps> | OmitFab<ButtonBaseRenderProps>);
 
 /**
  * M3 Expressive floating action button: default (56px), medium (80px) and large (96px),
@@ -215,7 +216,11 @@ interface ExtendedFabOwnProps extends FabCommonProps {
 type OmitExtended<T> = Omit<T, keyof ExtendedFabOwnProps | FabBaseKeys>;
 
 export type ExtendedFabProps = ExtendedFabOwnProps &
-  (OmitExtended<ButtonBaseActionProps> | OmitExtended<ButtonBaseLinkProps>);
+  (
+    | OmitExtended<ButtonBaseActionProps>
+    | OmitExtended<ButtonBaseLinkProps>
+    | OmitExtended<ButtonBaseRenderProps>
+  );
 
 /**
  * M3 Expressive extended FAB: small (56px), medium (80px) and large (96px), with an icon

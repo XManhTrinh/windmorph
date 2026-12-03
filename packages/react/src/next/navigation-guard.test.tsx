@@ -1,14 +1,41 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { act, fireEvent, render as renderPage, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import NextLink from 'next/link.js';
+import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime.js';
+import { StrictMode, useState, type ComponentProps, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/Button';
+import { Card } from '../components/card/Card';
+import { List, ListItem } from '../components/list/List';
+import { Menu, MenuItem, MenuTrigger } from '../components/menu/Menu';
+import { LinkProvider } from '../primitives/link-element';
 import { NextRouterProvider } from './NextRouterProvider';
 import { useGuardedNavigate, useNavigationGuard, type NavigationAttempt } from './navigation-guard';
 
 const push = vi.fn();
-vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push }) }));
+const replace = vi.fn();
+vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push, replace }) }));
+// As in the App Router, where this hook finds no router. `next/link` itself is the real one: outside
+// a bundler it is the Pages Router's, which navigates with the router from the context below.
+vi.mock('next/compat/router.js', () => ({ useRouter: () => null }));
 
-afterEach(() => push.mockClear());
+/** What `next/link` navigates with, told apart from the router that code uses. */
+const linkPush = vi.fn();
+const linkReplace = vi.fn();
+const linkRouter = {
+  push: linkPush,
+  replace: linkReplace,
+  prefetch: () => Promise.resolve(),
+} as unknown as ComponentProps<typeof RouterContext>['value'];
+
+const render = (ui: ReactElement) =>
+  renderPage(ui, {
+    wrapper: ({ children }) => <RouterContext value={linkRouter}>{children}</RouterContext>,
+  });
+
+afterEach(() => {
+  for (const mock of [push, replace, linkPush, linkReplace]) mock.mockClear();
+});
 
 function Form({ dirty, onAttempt }: { dirty: boolean; onAttempt: NavigationAttempt }) {
   useNavigationGuard({ when: dirty, onAttempt });
@@ -31,7 +58,9 @@ describe('navigation guard', () => {
       </NextRouterProvider>,
     );
     leave();
-    expect(push).toHaveBeenCalledWith('/elsewhere');
+    expect(linkPush).toHaveBeenCalledOnce();
+    expect(linkPush.mock.calls[0]?.[0]).toBe('/elsewhere');
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('asks instead while a guard is active, and proceed() navigates', () => {
@@ -46,9 +75,10 @@ describe('navigation guard', () => {
     );
     leave();
     expect(onAttempt).toHaveBeenCalledOnce();
-    expect(push).not.toHaveBeenCalled();
+    expect(linkPush).not.toHaveBeenCalled();
     act(() => proceed?.());
-    expect(push).toHaveBeenCalledWith('/elsewhere');
+    expect(linkPush).toHaveBeenCalledOnce();
+    expect(onAttempt).toHaveBeenCalledOnce();
   });
 
   it('checks navigation in code too', () => {
@@ -77,7 +107,7 @@ describe('navigation guard', () => {
     );
     leave();
     expect(onAttempt).not.toHaveBeenCalled();
-    expect(push).toHaveBeenCalledWith('/elsewhere');
+    expect(linkPush).toHaveBeenCalledOnce();
     unmount();
   });
 
@@ -120,13 +150,220 @@ describe('navigation guard', () => {
   });
 });
 
+describe('links under a guard', () => {
+  function Guard({ onAttempt }: { onAttempt: NavigationAttempt }) {
+    useNavigationGuard({ when: true, onAttempt });
+    return null;
+  }
+
+  it("navigates with the link's own options after proceed(), running its handlers once", () => {
+    let proceed: (() => void) | undefined;
+    const onAttempt = vi.fn((next: () => void) => {
+      proceed = next;
+    });
+    const onPress = vi.fn();
+    const onClick = vi.fn();
+    const onNavigate = vi.fn();
+    const around = vi.fn();
+    render(
+      <NextRouterProvider>
+        <Guard onAttempt={onAttempt} />
+        <div onClick={around}>
+          <Card
+            onPress={onPress}
+            render={
+              <NextLink
+                href="/trips"
+                replace
+                scroll={false}
+                onClick={onClick}
+                onNavigate={onNavigate}
+              />
+            }
+          >
+            Trips
+          </Card>
+        </div>
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    expect(linkReplace).not.toHaveBeenCalled();
+    const heardAround = around.mock.calls.length;
+    act(() => proceed?.());
+    expect(around).toHaveBeenCalledTimes(heardAround);
+    expect(linkReplace).toHaveBeenCalledOnce();
+    expect(linkReplace.mock.calls[0]).toEqual(
+      expect.arrayContaining(['/trips', expect.objectContaining({ scroll: false })]),
+    );
+    for (const mock of [onPress, onClick, onNavigate, onAttempt]) {
+      expect(mock).toHaveBeenCalledOnce();
+    }
+  });
+
+  it('navigates once when proceed() is called straight away', () => {
+    render(
+      <NextRouterProvider>
+        <Guard onAttempt={(proceed) => proceed()} />
+        <Button href="/trips">Trips</Button>
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    expect(linkPush).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("isn't asked about a navigation the app stopped", () => {
+    const onAttempt = vi.fn();
+    render(
+      <NextRouterProvider>
+        <Guard onAttempt={onAttempt} />
+        <Button render={<NextLink href="/trips" onNavigate={(event) => event.preventDefault()} />}>
+          Trips
+        </Button>
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    expect(onAttempt).not.toHaveBeenCalled();
+    expect(linkPush).not.toHaveBeenCalled();
+  });
+
+  it('gets past a link that became pending while the guard was asking', () => {
+    let proceed: (() => void) | undefined;
+    const page = (pending: boolean) => (
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <Button href="/trips" pending={pending}>
+          Trips
+        </Button>
+      </NextRouterProvider>
+    );
+    const { rerender } = render(page(false));
+    fireEvent.click(screen.getByRole('link', { name: /Trips/ }));
+    rerender(page(true));
+    fireEvent.click(screen.getByRole('link', { name: /Trips/ }));
+    expect(linkPush).not.toHaveBeenCalled();
+    act(() => proceed?.());
+    expect(linkPush).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['href', { href: '/trips' }],
+    ['render', { render: <NextLink href="/trips" replace /> }],
+  ])("follows a closed menu's link given by %s", async (form, link) => {
+    let proceed: (() => void) | undefined;
+    const onAttempt = vi.fn((next: () => void) => {
+      proceed = next;
+    });
+    render(
+      <StrictMode>
+        <NextRouterProvider>
+          <Guard onAttempt={onAttempt} />
+          <MenuTrigger>
+            <Button>More</Button>
+            <Menu aria-label="More">
+              <MenuItem key="trips" {...link}>
+                Trips
+              </MenuItem>
+            </Menu>
+          </MenuTrigger>
+        </NextRouterProvider>
+      </StrictMode>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Trips' }));
+    expect(onAttempt).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    act(() => proceed?.());
+    expect(form === 'href' ? linkPush : linkReplace).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    // The copy it was pressed on is gone.
+    expect(document.querySelector('a')).toBeNull();
+  });
+
+  it("goes to the link's address once the link and what held it have gone", () => {
+    let proceed: (() => void) | undefined;
+    const page = (shown: boolean) => (
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        {shown && <Button href="/trips">Trips</Button>}
+      </NextRouterProvider>
+    );
+    const { rerender } = render(page(true));
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    rerender(page(false));
+    act(() => proceed?.());
+    expect(push).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/trips`);
+  });
+
+  it("asks about an interactive list's row, which the router opens", async () => {
+    const onAttempt = vi.fn((proceed: () => void) => proceed());
+    render(
+      <NextRouterProvider>
+        <Guard onAttempt={onAttempt} />
+        <List aria-label="Pages" onAction={() => {}}>
+          <ListItem key="trips" href="/trips">
+            Trips
+          </ListItem>
+        </List>
+      </NextRouterProvider>,
+    );
+    await userEvent.click(screen.getByRole('row', { name: 'Trips' }));
+    expect(onAttempt).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledExactlyOnceWith('/trips');
+  });
+
+  it("passes the router's options on from code", () => {
+    function Code() {
+      const navigate = useGuardedNavigate();
+      return (
+        <>
+          <Button onPress={() => navigate('/a', { scroll: false })}>Push</Button>
+          <Button onPress={() => navigate('/b', { replace: true, scroll: false })}>Replace</Button>
+        </>
+      );
+    }
+    render(
+      <NextRouterProvider>
+        <Code />
+      </NextRouterProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Push' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(push).toHaveBeenCalledExactlyOnceWith('/a', { scroll: false });
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/b', { scroll: false });
+  });
+
+  it("draws links with the app's own link given in link", () => {
+    const AppLink = ({ href, ...props }: ComponentProps<'a'>) => (
+      <NextLink {...props} href={`/fr${href}`} />
+    );
+    render(
+      <NextRouterProvider link={AppLink}>
+        <Button href="/trips">Trips</Button>
+      </NextRouterProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Trips' })).toHaveAttribute('href', '/fr/trips');
+  });
+});
+
+// For the links `next/link` doesn't draw; it writes both by itself.
 describe('NextRouterProvider basePath', () => {
   it("shows the base path in a link's address and leaves navigation to the router", () => {
     render(
       <NextRouterProvider basePath="/docs/">
-        <Button href="/guides/theming">Theming</Button>
-        <Button href="#main">Skip</Button>
-        <Button href="https://example.com/a">Elsewhere</Button>
+        <LinkProvider component={null}>
+          <Button href="/guides/theming">Theming</Button>
+          <Button href="#main">Skip</Button>
+          <Button href="https://example.com/a">Elsewhere</Button>
+        </LinkProvider>
       </NextRouterProvider>,
     );
     expect(screen.getByRole('link', { name: 'Theming' })).toHaveAttribute(
@@ -147,9 +384,11 @@ describe('NextRouterProvider basePath', () => {
   it("writes a path's end as Next's Link does", () => {
     const { rerender } = render(
       <NextRouterProvider basePath="/docs">
-        <Button href="/">Home</Button>
-        <Button href="/guides/?tab=code#top">Guides</Button>
-        <Button href="/report.pdf">Report</Button>
+        <LinkProvider component={null}>
+          <Button href="/">Home</Button>
+          <Button href="/guides/?tab=code#top">Guides</Button>
+          <Button href="/report.pdf">Report</Button>
+        </LinkProvider>
       </NextRouterProvider>,
     );
     const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
@@ -161,9 +400,11 @@ describe('NextRouterProvider basePath', () => {
     ]);
     rerender(
       <NextRouterProvider basePath="/docs" trailingSlash>
-        <Button href="/">Home</Button>
-        <Button href="/guides?tab=code#top">Guides</Button>
-        <Button href="/report.pdf">Report</Button>
+        <LinkProvider component={null}>
+          <Button href="/">Home</Button>
+          <Button href="/guides?tab=code#top">Guides</Button>
+          <Button href="/report.pdf">Report</Button>
+        </LinkProvider>
       </NextRouterProvider>,
     );
     // With it, every path on the site ends in one, before its query, but a file's name doesn't.
@@ -174,9 +415,11 @@ describe('NextRouterProvider basePath', () => {
     ]);
     rerender(
       <NextRouterProvider trailingSlash>
-        <Button href="/">Home</Button>
-        <Button href="/guides">Guides</Button>
-        <Button href="#main">Report</Button>
+        <LinkProvider component={null}>
+          <Button href="/">Home</Button>
+          <Button href="/guides">Guides</Button>
+          <Button href="#main">Report</Button>
+        </LinkProvider>
       </NextRouterProvider>,
     );
     expect([href('Home'), href('Guides'), href('Report')]).toEqual(['/', '/guides/', '#main']);

@@ -19,6 +19,7 @@ import {
   ToggleGroupStateContext,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
   type ButtonBaseToggleProps,
 } from '../../primitives/ButtonBase';
 import { ChipSetDisabledContext } from '../../primitives/ChipSetContext';
@@ -274,11 +275,15 @@ interface AssistChipOwnProps extends ChipCommonProps {
 type OmitChip<T> = Omit<T, keyof AssistChipOwnProps | 'toggle'>;
 
 export type AssistChipProps = AssistChipOwnProps &
-  (OmitChip<ButtonBaseActionProps> | OmitChip<ButtonBaseLinkProps>);
+  (
+    | OmitChip<ButtonBaseActionProps>
+    | OmitChip<ButtonBaseLinkProps>
+    | OmitChip<ButtonBaseRenderProps>
+  );
 
 /**
  * M3 assist chip: a smart or automated action that can span apps, such as opening a calendar
- * event. A button, or a link with `href`. Assist chips have no trailing icon.
+ * event. A button, or a link with `href` or `render`. Assist chips have no trailing icon.
  *
  * @example
  * <AssistChip leadingIcon={<EventIcon />} onPress={addToCalendar}>Add to calendar</AssistChip>

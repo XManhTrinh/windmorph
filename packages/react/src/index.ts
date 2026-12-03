@@ -22,6 +22,9 @@ export type { WindmorphLabels } from './windmorph-labels';
 export { LocaleProvider, type LocaleProviderProps } from './components/locale/LocaleProvider';
 export { useLocale, type LocaleContextValue } from './components/locale/use-locale';
 
+// Links
+export { LinkProvider, type LinkProviderProps } from './primitives/link-element';
+
 // Motion
 export { getM3Spring } from './motion/get-m3-spring';
 export { useM3Spring } from './motion/use-m3-spring';
@@ -62,6 +65,7 @@ export {
   type ButtonClassNames,
   type ButtonLinkProps,
   type ButtonProps,
+  type ButtonRenderProps,
   type ButtonToggleProps,
 } from './components/button/Button';
 export { type ButtonLabels } from './components/button/button-pending';
@@ -85,6 +89,7 @@ export {
   type IconButtonClassNames,
   type IconButtonLinkProps,
   type IconButtonProps,
+  type IconButtonRenderProps,
   type IconButtonToggleProps,
 } from './components/icon-button/IconButton';
 export {
@@ -297,6 +302,7 @@ export {
   type CardActionProps,
   type CardLinkProps,
   type CardProps,
+  type CardRenderProps,
   type CardStaticProps,
 } from './components/card/Card';
 export { cardStyles, type CardStyleProps, type CardVariant } from './components/card/card-styles';

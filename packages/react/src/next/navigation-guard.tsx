@@ -3,6 +3,7 @@
 // With its extension: Next has no `exports` map, so plain Node ESM resolves only the file.
 import { useRouter } from 'next/navigation.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
+import { navigateWith, type NavigateOptions } from './navigate';
 
 /** Runs instead of a navigation while a guard is active; `proceed()` navigates after all. */
 export type NavigationAttempt = (proceed: () => void) => void;
@@ -52,7 +53,7 @@ export interface NavigationGuardOptions {
 
 /**
  * Asks before leaving a page with unsaved changes. While `when` is true, library links
- * (`href` on a `Button`, `ListItem`, `Link`, `Tab`, …) inside `NextRouterProvider` call
+ * (`href` or `render` on a `Button`, `Card`, `MenuItem`, …) inside `NextRouterProvider` call
  * `onAttempt` instead of navigating, and reloading or closing the tab shows the browser's
  * own prompt. The browser's Back and Forward buttons can't be stopped in the App Router.
  * When several guards are active, the most recent one decides.
@@ -81,15 +82,16 @@ export function useNavigationGuard({ when, onAttempt }: NavigationGuardOptions):
 }
 
 /**
- * A `navigate(href)` for code that would call `router.push` itself (after a save, a
+ * A `navigate(href, options)` for code that would call `router.push` itself (after a save, a
  * redirect), which asks the active navigation guard first, as library links do.
+ * `options` are the router's own (`scroll`, …) and `replace`.
  */
-export function useGuardedNavigate(): (href: string) => void {
+export function useGuardedNavigate(): (href: string, options?: NavigateOptions) => void {
   const registry = useContext(GuardContext);
   const router = useRouter();
   return useCallback(
-    (href: string) => {
-      const go = () => router.push(href);
+    (href: string, options?: NavigateOptions) => {
+      const go = () => navigateWith(router, href, options);
       if (registry) registry.attempt(go);
       else go();
     },
