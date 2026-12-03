@@ -99,7 +99,7 @@ const NO_ROOT: Record<string, string> = {
   SheetTrigger: 'Pairs a trigger with its sheet; both take their own props.',
   TooltipTrigger: 'Pairs a trigger with its tooltip; both take their own props.',
   DomDirectionLocale: 'A render prop that hands its child a ref; it renders no element.',
-  NextRouterProvider: "Context only: wires links to Next's router.",
+  NextRouterProvider: 'Context only: has next/link draw the links of the components below it.',
   LabelsProvider: 'Context only: sets the words of the components below it.',
   LinkProvider: 'Context only: sets what draws the links of the components below it.',
   LocaleProvider: 'Context only: sets the locale of the components below it.',

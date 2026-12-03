@@ -423,6 +423,21 @@ describe('links under a guard', () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith('/b', { scroll: false });
   });
 
+  it('takes a link whose addresses are checked by type, as with typed routes', () => {
+    const TypedLink = ({
+      href,
+      ...props
+    }: Omit<ComponentProps<'a'>, 'href'> & { href: `/trips/${string}` }) => (
+      <NextLink {...props} href={href} />
+    );
+    render(
+      <NextRouterProvider link={TypedLink}>
+        <Button href="/trips/1">Trips</Button>
+      </NextRouterProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Trips' })).toHaveAttribute('href', '/trips/1');
+  });
+
   it("draws links with the app's own link given in link", () => {
     const AppLink = ({ href, ...props }: ComponentProps<'a'>) => (
       <NextLink {...props} href={`/fr${href}`} />

@@ -294,7 +294,8 @@ export function LinkElement({
     return (
       <a
         {...(element ? mergeProps(disabledProps(own), props) : props)}
-        href={href}
+        // The router's address where the component worked one out (React Aria's `useHref`).
+        href={href ?? (link.disabled ? undefined : link.href)}
         onClick={onClick}
         className={element ? cn(className, stringOrNothing(ownClassName)) : className}
         style={element ? { ...style, ...objectOrNothing(ownStyle) } : style}

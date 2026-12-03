@@ -38,6 +38,7 @@ import {
   Tooltip,
   TooltipTrigger,
 } from './index';
+import { ButtonBase, LinkElement, useLinkElement } from './primitives';
 
 /**
  * Every component that can be a link, in both forms: the app's own link in `render`, and `href`
@@ -628,6 +629,10 @@ describe('what render takes', () => {
     // Never drawn: the compiler is the test.
     const typed = () => (
       <>
+        {/* @ts-expect-error One of the two. */}
+        <ButtonBase href="/trips" render={<a href="/trips" />}>
+          Trips
+        </ButtonBase>
         <Card href="/trips">Trips</Card>
         <Card render={<a href="/trips" />}>Trips</Card>
         {/* @ts-expect-error One of the two. */}
@@ -641,6 +646,33 @@ describe('what render takes', () => {
       </>
     );
     expect(typed).toBeTypeOf('function');
+  });
+});
+
+describe('a component of the app’s own', () => {
+  function Tile({
+    download,
+    ...options
+  }: Parameters<typeof useLinkElement>[0] & { download?: string }) {
+    const link = useLinkElement({ ...options, download });
+    return (
+      <LinkElement link={link} download={download}>
+        Trips
+      </LinkElement>
+    );
+  }
+
+  it('has its address with a router link and without, also for a file, and none when disabled', () => {
+    const address = () => screen.getByText('Trips').getAttribute('href');
+    const { rerender } = render(<Tile href="/trips" />);
+    expect(address()).toBe('/trips');
+    rerender(<Tile href="/trips" disabled />);
+    expect(address()).toBeNull();
+    const routed = (ui: ReactElement) => <LinkProvider component={AppLink}>{ui}</LinkProvider>;
+    rerender(routed(<Tile href="/trips" />));
+    expect(address()).toBe('/base/trips');
+    rerender(routed(<Tile href="/trips.csv" download="trips.csv" />));
+    expect(address()).toBe('/trips.csv');
   });
 });
 

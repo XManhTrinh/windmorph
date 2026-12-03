@@ -2384,8 +2384,8 @@ function listItems(children: ReactNode): ReactElement<ListItemProps>[] {
  * item, so the item is the link (the browser's link menu and modified clicks included)
  * while buttons in its leading or trailing content stay separate controls, never nested in
  * the link. The link is named by the headline and described by the overline and supporting
- * text. React Aria's `useLink` routes a plain click through the `RouterProvider`; a disabled
- * item has no `href`.
+ * text. The app's own link opens it, or, where there is none, React Aria's `useLink` through the
+ * `RouterProvider`; a disabled item has no `href`.
  */
 function LinkItem({
   item,

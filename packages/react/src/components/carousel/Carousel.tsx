@@ -169,10 +169,11 @@ interface CarouselOwnProps extends RootDOMProps {
    * An item takes one of the two.
    */
   itemRender?: (index: number) => ReactElement | undefined;
-  /** Where an item's link opens (`_blank` for a new tab), with `itemHref`. */
+  /** Where an item's link opens (`_blank` for a new tab), with `itemHref` or `itemRender`. */
   itemTarget?: HTMLAttributeAnchorTarget;
   /**
-   * An item's link's relationship to the page (`nofollow`, `noopener`), with `itemHref`.
+   * An item's link's relationship to the page (`nofollow`, `noopener`), with `itemHref` or
+   * `itemRender`.
    * @default "noopener noreferrer" with `itemTarget="_blank"`, else none
    */
   itemRel?: string;
