@@ -2,6 +2,26 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.19 — 2026-12-03
+
+### Added
+
+- `useGuardedNavigate` takes `replace` and the router's own options. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+- `LinkProvider` sets the component that draws every `href`, for React Router, TanStack Router and others. `@windmorph/react/primitives` has `useLinkElement`, `LinkElement`, `isLinkProps` and `linkRel` for components of your own. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+- `render` takes your router's own link, with all of its options, on every component that takes `href` (`<Button render={<Link href="/trips" replace />}>`), and `Carousel` has `itemRender`. The items of interactive lists take only `href`. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+
+### Changed
+
+- In Next.js, library links are drawn by `next/link`, so they prefetch and show a page's loading state at once. Needs Next.js 15.3 or later, and with Windmorph Pro, 0.2.26 or later: update the two together. Before updating: an address that does something when it is asked for (signing out, an export) must be a button, since Next.js may now ask for it when it is on the screen; in the Pages Router pass `link={Link}` to `NextRouterProvider`; a `RouterProvider` of your own inside it stays, and your link goes in `link` too; a test that expects a link to call a mocked `router.push` should look at the link's address instead. A link that becomes disabled, or stops being it, is drawn afresh with its content: for a wait use `pending`. To turn prefetching off, pass a `link` that sets `prefetch={false}`. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+
+### Fixed
+
+- Buttons keep the `tabIndex` they are given. A `Button`, `IconButton`, `Fab` or pressable `Card` was always drawn with `tabindex="0"`, so one that a list's arrow keys reach (a row's More button, with its `MenuTrigger`) couldn't be left out of the Tab order. A link's element in `render` keeps its own too. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+- A `FabMenuItem` with `presentation="menu"` keeps its link's `target`, `rel` and `download`, as in the list. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+- A disabled link in a `List` is still a link for a screen reader. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+- Space on a `MenuItem` link opens it once, not twice, and a link closes its menu also where several items can be chosen. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+- With React Aria 3.54, which new installs get, typing a letter in a `Menu` or `Select` goes to the next item that starts with it again. ([#150](https://github.com/XManhTrinh/windmorph/pull/150))
+
 ## 0.2.18 — 2026-12-01
 
 ### Added
