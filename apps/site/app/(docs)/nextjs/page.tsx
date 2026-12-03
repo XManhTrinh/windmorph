@@ -11,6 +11,7 @@ import { LocaleProvider, ThemeProvider } from '@windmorph/react';
 import { NextRouterProvider, getThemeFromCookies, themeAttributes } from '@windmorph/react/next';
 import { Roboto_Flex } from 'next/font/google';
 import { cookies } from 'next/headers';
+import type { CSSProperties } from 'react';
 
 const robotoFlex = Roboto_Flex({
   subsets: ['latin'],
@@ -23,7 +24,7 @@ export default async function RootLayout({ children }) {
   const theme = getThemeFromCookies(await cookies());
   return (
     <html lang="en" {...themeAttributes(theme)} className={robotoFlex.variable}>
-      <body style={{ '--md-ref-typeface-plain': 'var(--md-ref-typeface-brand)' }}>
+      <body style={{ '--md-ref-typeface-plain': 'var(--md-ref-typeface-brand)' } as CSSProperties}>
         <NextRouterProvider>
           <ThemeProvider
             defaultTheme={theme.theme}
@@ -97,7 +98,7 @@ export function UnsavedChanges({ dirty }: { dirty: boolean }) {
       <DialogTitle>Discard your changes?</DialogTitle>
       <DialogActions>
         <Button variant="text" onPress={() => setLeaving(null)}>Keep editing</Button>
-        <Button variant="text" onPress={() => leaving?.()}>Discard</Button>
+        <Button variant="text" onPress={() => { setLeaving(null); leaving?.(); }}>Discard</Button>
       </DialogActions>
     </Dialog>
   );
@@ -223,7 +224,10 @@ export default async function NextjsPage() {
           </li>
           <li>
             A disabled link is an <InlineCode>&lt;a&gt;</InlineCode> without an address, so it
-            neither opens nor prefetches.
+            neither opens nor prefetches. It is another element than{' '}
+            <InlineCode>next/link</InlineCode>&apos;s, so what is inside starts afresh (a video, a
+            component&apos;s state): for a wait use <InlineCode>pending</InlineCode> where the
+            component has it, which keeps the element.
           </li>
           <li>
             In the Pages Router, pass <InlineCode>next/link</InlineCode> to the provider (

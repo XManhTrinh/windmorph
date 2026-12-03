@@ -36,7 +36,7 @@ export const fabMenu: ComponentAccessibility = {
     },
   ],
   screenReader: {
-    role: 'The toggle is a `button`; in the list each item is a `button` (a `link` with `href`). With `presentation="menu"` the button opens a `menu` of `menuitem`s.',
+    role: 'The toggle is a `button`; in the list each item is a `button` (a `link` with `href` or `render`). With `presentation="menu"` the button opens a `menu` of `menuitem`s.',
     name: 'The button takes `aria-label` or `aria-labelledby`, one of which is required; each item is named by its label. The menu presentation names the `menu` with the same label.',
     states:
       'In the list, the button reports `aria-expanded` and `aria-controls` (the list). With `presentation="menu"` it reports `aria-haspopup` and `aria-expanded`.',

@@ -12,7 +12,7 @@ export const button: ComponentAccessibility = {
     },
   ],
   screenReader: {
-    role: '`button`, or `link` when it has `href`.',
+    role: '`button`, or `link` when it has `href` or `render`.',
     name: 'Its visible label (`children`).',
     states:
       'Disabled, and pressed or not pressed for a toggle (`aria-pressed`). A link has no toggle form. While `pending` it is unavailable (`aria-disabled="true"`) but still focusable.',

@@ -14,8 +14,8 @@ export const chips: ComponentAccessibility = {
     },
     {
       keys: ['Enter'],
-      action: 'Follows an assist chip with `href`. Space scrolls the page, as on any link.',
-      where: 'Assist chip with `href`',
+      action: 'Follows an assist chip that is a link. Space scrolls the page, as on any link.',
+      where: 'Assist chip with `href` or `render`',
     },
     {
       keys: ['Backspace', 'Delete'],
@@ -57,7 +57,7 @@ export const chips: ComponentAccessibility = {
     'In a multiple-select set the arrow keys only move focus; Enter or Space selects. M3 lists the arrows as moving focus for every chip set; a single-select set follows the radio group pattern instead, because its chips are announced as radio buttons and that is what screen reader users expect of them (2026-10-15).',
   ],
   screenReader: {
-    role: '`AssistChip` and `SuggestionChip` are a `button` (an assist chip with `href` is a `link`). `FilterChip` is a toggle `button`, or a `radio` in a single-select `ChipSet`. `ChipSet` is a `group`, or a `radiogroup` with `selectionMode="single"`.',
+    role: '`AssistChip` and `SuggestionChip` are a `button` (an assist chip with `href` or `render` is a `link`). `FilterChip` is a toggle `button`, or a `radio` in a single-select `ChipSet`. `ChipSet` is a `group`, or a `radiogroup` with `selectionMode="single"`.',
     name: "The chip's label (`children`). The remove button is named from `labels.remove` plus the label (\"Remove Alex\"). A `ChipSet` takes `aria-label` or `aria-labelledby`, which its types require. A filter chip with `onRemove` keeps every `aria-*` attribute but `aria-hidden` on its toggle, which is still the chip's button. An input chip with `onPress` puts the attributes that name or describe a control (`aria-label`, `aria-describedby`, `aria-expanded`, `aria-controls`) on its action's button, unless its container has a `role` for them to name.",
     states:
       'A filter chip announces pressed (`aria-pressed`), or checked (`aria-checked`) in a single-select set. An input chip with `onPress` and `selected` announces pressed; a selected input chip without `onPress` is described as "Selected" (`labels.selected`), on its remove button or as hidden text. Disabled on every chip; a disabled `ChipSet` disables every chip in it and sets `aria-disabled` on the group.',

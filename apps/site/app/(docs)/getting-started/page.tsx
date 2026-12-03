@@ -60,6 +60,7 @@ const SearchIcon = (
 <Button leadingIcon={SearchIcon}>Search</Button>;`;
 
 const ROUTER_SNIPPET = `// React Router. Its link takes "to", so a small adapter gives it "href".
+// Install react-aria too, which the library already uses.
 import { LinkProvider } from '@windmorph/react';
 import { RouterProvider } from 'react-aria';
 import { Link, useHref, useNavigate } from 'react-router';

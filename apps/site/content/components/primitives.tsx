@@ -261,9 +261,12 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               link for a component of your own that takes <InlineCode>href</InlineCode> and{' '}
               <InlineCode>render</InlineCode> as the library&apos;s do: the hook resolves the two,
               and the element draws the app&apos;s router link, or an{' '}
-              <InlineCode>{'<a>'}</InlineCode> where there is none, with your component&apos;s
-              attributes, handlers and content. <InlineCode>isLinkProps</InlineCode> says whether
-              props make a link, and <InlineCode>linkRel</InlineCode> gives a link to a new tab its{' '}
+              <InlineCode>{'<a>'}</InlineCode> where there is none (where{' '}
+              <InlineCode>link.routed</InlineCode> is false, spread the props of React Aria&apos;s{' '}
+              <InlineCode>useLink</InlineCode> on it for an address with your base path), with your
+              component&apos;s attributes, handlers and content.{' '}
+              <InlineCode>isLinkProps</InlineCode> says whether props make a link, and{' '}
+              <InlineCode>linkRel</InlineCode> gives a link to a new tab its{' '}
               <InlineCode>rel</InlineCode>.
             </li>
             <li>

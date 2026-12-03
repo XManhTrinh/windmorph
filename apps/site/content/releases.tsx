@@ -105,6 +105,17 @@ export const RELEASES: Release[] = [
         title: 'Fixes',
         items: [
           <>
+            With React Aria 3.54, which new installs get, typing a letter in a{' '}
+            <InlineCode>Menu</InlineCode> or <InlineCode>Select</InlineCode> goes to the next item
+            that starts with it again.
+          </>,
+          <>
+            A <InlineCode>FabMenuItem</InlineCode> in a menu (
+            <InlineCode>presentation=&quot;menu&quot;</InlineCode>) keeps its link&apos;s{' '}
+            <InlineCode>target</InlineCode>, <InlineCode>rel</InlineCode> and{' '}
+            <InlineCode>download</InlineCode>.
+          </>,
+          <>
             Buttons keep the <InlineCode>tabIndex</InlineCode> they are given, so one that a
             list&apos;s arrow keys reach can stay out of the Tab order.
           </>,
@@ -123,7 +134,8 @@ export const RELEASES: Release[] = [
             <InlineCode>MessageFieldTrigger</InlineCode>, <InlineCode>SidePanelRailItem</InlineCode>{' '}
             and <InlineCode>NavigationRailGroup</InlineCode>, and{' '}
             <InlineCode>overflowRender</InlineCode> on <InlineCode>AvatarGroup</InlineCode>. Links
-            people typed never prefetch.
+            people typed don&apos;t prefetch, unless you draw them with a router&apos;s link in{' '}
+            <InlineCode>renderLink</InlineCode>.
           </>,
           <>
             <InlineCode>LineChart</InlineCode> takes <InlineCode>references</InlineCode>, values

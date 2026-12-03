@@ -114,9 +114,9 @@ export async function FabMenuBody(): Promise<ComponentDoc> {
             <InlineCode>presentation=&quot;menu&quot;</InlineCode> on large screens (the expanded
             window class, 840px and up), and keep the default <InlineCode>list</InlineCode> in
             compact and medium windows, choosing it per window size class. Items run{' '}
-            <InlineCode>onAction</InlineCode> (or follow <InlineCode>href</InlineCode>) in either
-            presentation. <InlineCode>visible</InlineCode> and <InlineCode>appear</InlineCode> work
-            as on <InlineCode>Fab</InlineCode>.
+            <InlineCode>onAction</InlineCode> (or follow their link) in either presentation.{' '}
+            <InlineCode>visible</InlineCode> and <InlineCode>appear</InlineCode> work as on{' '}
+            <InlineCode>Fab</InlineCode>.
           </p>
         </section>
       </>

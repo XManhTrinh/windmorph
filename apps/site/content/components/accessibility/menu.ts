@@ -82,7 +82,7 @@ export const menu: ComponentAccessibility = {
       'The trigger announces that it opens a menu (`aria-haspopup`) and whether it is open (`aria-expanded`); a context menu target announces neither. Items announce checked (`aria-checked`) in a selectable menu or a selectable `MenuGroup`, whose choices never change another group\'s, disabled (`aria-disabled`), and a submenu item announces its submenu (`aria-haspopup="menu"`, `aria-expanded`).',
     notes: [
       "An item's `badge` and `shortcut` (shown as a `<kbd>`) are read once, as its accessible description, after its name.",
-      "An item with `href` is a real `<a>` that keeps its menu item role, since a menu holds only menu items: Enter follows it as the browser follows a link, and the browser's link menu and modified clicks work on it.",
+      "An item with `href` or `render` is a real `<a>` that keeps its menu item role, since a menu holds only menu items: Enter follows it as the browser follows a link, and the browser's link menu and modified clicks work on it.",
       'Leading, trailing and selected icons, and the submenu arrow, are decorative and hidden from assistive tech (`aria-hidden`).',
       "Shown in place, each page is the submenu's own `menu`, named by its item. Above it, the back control is a `button` named by `labels.back` (\"Back\") with the item's label beside it as plain text: it's outside the page's `menu`, since a menu holds only its items, and isn't in the arrow order. Screen-reader users reach it by swiping or with the virtual cursor; keyboard users go back with Escape or the back arrow. Moving focus into a new page announces it, so there's no live announcement.",
       'While the menu is open the rest of the page is hidden from assistive tech.',
