@@ -4,6 +4,8 @@ import { highlightSource } from '../../../lib/highlight';
 import { guideMetadata } from '../../../lib/site-metadata';
 import { InstallCommand } from '../../../components/install-command';
 import { InlineCode } from '../../../components/inline-code';
+import { GuideApiReference } from '../guide-api';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/getting-started');
 
@@ -57,23 +59,35 @@ const SearchIcon = (
 
 <Button leadingIcon={SearchIcon}>Search</Button>;`;
 
-const ROUTER_SNIPPET = `// Non-Next apps: client-side links go through React Aria's RouterProvider.
+const ROUTER_SNIPPET = `// React Router. Its link takes "to", so a small adapter gives it "href".
+// Install react-aria too, which the library already uses.
+import { LinkProvider } from '@windmorph/react';
 import { RouterProvider } from 'react-aria';
-import { useNavigate, useHref } from 'react-router';
+import { Link, useHref, useNavigate } from 'react-router';
+
+const RouterLink = ({ href, ...props }) => <Link to={href} {...props} />;
+
+// Full URLs, mail and phone addresses stay as they are; the router's would put them under the page.
+function useAddress(href) {
+  const inApp = useHref(href);
+  return /^([a-z][a-z\\d+.-]*:|\\/\\/)/i.test(href) ? href : inApp;
+}
 
 function Providers({ children }) {
   const navigate = useNavigate();
   return (
-    <RouterProvider navigate={navigate} useHref={useHref}>
-      {children}
+    <RouterProvider navigate={navigate} useHref={useAddress}>
+      <LinkProvider component={RouterLink}>{children}</LinkProvider>
     </RouterProvider>
   );
 }
 
-// Then links are just an href on a component:
+// The link itself, with its own options:
+// <Button render={<Link to="/pricing" replace />}>Pricing</Button>
+// Or the short form:
 // <Button href="/pricing">Pricing</Button>`;
 
-const NEXT_ROUTER_SNIPPET = `// Next.js: one-line integration.
+const NEXT_ROUTER_SNIPPET = `// Next.js: links are next/link.
 import { NextRouterProvider } from '@windmorph/react/next';
 
 <NextRouterProvider>{children}</NextRouterProvider>;`;
@@ -178,9 +192,9 @@ export default async function GettingStartedPage() {
           date and time fields write dates, times and numbers that way. Without it they follow the
           browser&apos;s language, which may not be the page&apos;s. The words the components say
           are set separately, with a{' '}
-          <a className="text-primary underline" href="/api-conventions#words">
+          <IntentLink className="text-primary underline" href="/api-conventions#words">
             LabelsProvider
-          </a>
+          </IntentLink>
           .
         </p>
         <CodeBlock code={PROVIDER_SNIPPET} html={providerHtml} lang="tsx" title="App.tsx" />
@@ -231,27 +245,33 @@ export default async function GettingStartedPage() {
           Links &amp; routing
         </h2>
         <p className="text-body-large text-on-surface-variant">
-          Links are an <InlineCode>href</InlineCode> on buttons, menu items and tabs, routed
-          client-side through React Aria’s <InlineCode>RouterProvider</InlineCode>. For non-Next
-          apps, wrap the tree in <InlineCode>RouterProvider</InlineCode> from{' '}
-          <InlineCode>react-aria</InlineCode> with your router’s navigate helper, and its{' '}
-          <InlineCode>useHref</InlineCode> when the app has a base path: every link then shows the
-          router’s address, so opening it in a new tab or copying it reaches the right page. As in
-          React Aria’s own links, every <InlineCode>href</InlineCode> goes through it, a{' '}
-          <InlineCode>#fragment</InlineCode> included, so it should leave fragments and full URLs as
-          they are (a router’s own <InlineCode>useHref</InlineCode> does).
+          A component becomes a link in one of two ways. <InlineCode>render</InlineCode> takes your
+          router&apos;s own link, with all of its options, and the component adds its look and press
+          states. <InlineCode>href</InlineCode> is the short form, drawn by the link you give{' '}
+          <InlineCode>LinkProvider</InlineCode>. That component is given{' '}
+          <InlineCode>href</InlineCode>, so a router whose link takes <InlineCode>to</InlineCode>{' '}
+          needs a small adapter, as below. Where the router&apos;s <InlineCode>to</InlineCode> is a
+          path alone (TanStack Router&apos;s), the adapter also takes the query and the fragment out
+          of the address and passes them as <InlineCode>search</InlineCode> and{' '}
+          <InlineCode>hash</InlineCode>.
+        </p>
+        <p className="text-body-large text-on-surface-variant">
+          Keep React Aria&apos;s <InlineCode>RouterProvider</InlineCode> for what can&apos;t be a
+          link element, such as the rows of a <InlineCode>List</InlineCode> with a selection: they
+          open their <InlineCode>href</InlineCode> through <InlineCode>navigate</InlineCode>. Its{' '}
+          <InlineCode>useHref</InlineCode> writes their address when the app has a base path, and
+          should leave full URLs as they are, which a router&apos;s own may not. Without{' '}
+          <InlineCode>LinkProvider</InlineCode>, every <InlineCode>href</InlineCode> goes through{' '}
+          <InlineCode>RouterProvider</InlineCode>, and with neither, links are plain ones.
         </p>
         <CodeBlock code={ROUTER_SNIPPET} html={routerHtml} lang="tsx" title="providers.tsx" />
         <p className="text-body-large text-on-surface-variant">
-          On Next.js, use <InlineCode>NextRouterProvider</InlineCode> from{' '}
-          <InlineCode>@windmorph/react/next</InlineCode> — a one-liner that wires{' '}
-          <InlineCode>RouterProvider</InlineCode> to the Next router; give it your{' '}
-          <InlineCode>basePath</InlineCode> and <InlineCode>trailingSlash</InlineCode> when{' '}
-          <InlineCode>next.config</InlineCode> sets them, so links show the address Next’s own{' '}
-          <InlineCode>Link</InlineCode> does. See the{' '}
-          <a className="text-primary underline" href="/nextjs">
+          On Next.js, <InlineCode>NextRouterProvider</InlineCode> from{' '}
+          <InlineCode>@windmorph/react/next</InlineCode> does both: links are Next.js&apos;s own{' '}
+          <InlineCode>next/link</InlineCode>, so they prefetch. See the{' '}
+          <IntentLink className="text-primary underline" href="/nextjs">
             Next.js guide
-          </a>
+          </IntentLink>
           .
         </p>
         <CodeBlock code={NEXT_ROUTER_SNIPPET} html={nextRouterHtml} lang="tsx" title="layout.tsx" />
@@ -268,6 +288,8 @@ export default async function GettingStartedPage() {
         </p>
         <CodeBlock code={VITE_SNIPPET} html={viteHtml} lang="ts" title="vite.config.ts" />
       </section>
+
+      <GuideApiReference path="/getting-started" />
     </article>
   );
 }

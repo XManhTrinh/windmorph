@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { IntentLink } from '../components/intent-link';
 
 export const metadata: Metadata = {
   title: 'Page not found',
@@ -36,9 +37,9 @@ export default function NotFound() {
       <ul className="flex list-disc flex-col gap-2 ps-6 text-body-large text-on-surface">
         {DESTINATIONS.map(({ href, label }) => (
           <li key={href}>
-            <a href={href} className={LINK}>
+            <IntentLink href={href} className={LINK}>
               {label}
-            </a>
+            </IntentLink>
           </li>
         ))}
       </ul>

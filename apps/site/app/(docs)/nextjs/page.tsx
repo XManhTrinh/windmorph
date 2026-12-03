@@ -11,6 +11,7 @@ import { LocaleProvider, ThemeProvider } from '@windmorph/react';
 import { NextRouterProvider, getThemeFromCookies, themeAttributes } from '@windmorph/react/next';
 import { Roboto_Flex } from 'next/font/google';
 import { cookies } from 'next/headers';
+import type { CSSProperties } from 'react';
 
 const robotoFlex = Roboto_Flex({
   subsets: ['latin'],
@@ -23,7 +24,7 @@ export default async function RootLayout({ children }) {
   const theme = getThemeFromCookies(await cookies());
   return (
     <html lang="en" {...themeAttributes(theme)} className={robotoFlex.variable}>
-      <body style={{ '--md-ref-typeface-plain': 'var(--md-ref-typeface-brand)' }}>
+      <body style={{ '--md-ref-typeface-plain': 'var(--md-ref-typeface-brand)' } as CSSProperties}>
         <NextRouterProvider>
           <ThemeProvider
             defaultTheme={theme.theme}
@@ -58,6 +59,32 @@ export default function Document() {
   );
 }`;
 
+const LINKS_SNIPPET = `import { Button, Card } from '@windmorph/react';
+import Link from 'next/link';
+
+// The main way: the button is Next's link, with every option it has.
+<Button render={<Link href="/trips" prefetch={false} replace />}>Trips</Button>;
+
+// The short form: drawn by next/link with its defaults.
+<Button href="/trips">Trips</Button>;
+
+// Content that isn't pressable itself goes inside the link.
+<Link href="/trips/kyoto">
+  <Card>Kyoto</Card>
+</Link>;`;
+
+const APP_LINK_SNIPPET = `// app/app-link.tsx
+'use client';
+import Link from 'next/link';
+import type { ComponentProps } from 'react';
+
+export function AppLink(props: ComponentProps<typeof Link>) {
+  return <Link prefetch={false} {...props} />;
+}
+
+// app/layout.tsx
+// <NextRouterProvider link={AppLink}>{children}</NextRouterProvider>`;
+
 const GUARD_SNIPPET = `'use client';
 import { Button, Dialog, DialogActions, DialogTitle } from '@windmorph/react';
 import { useNavigationGuard } from '@windmorph/react/next';
@@ -71,7 +98,7 @@ export function UnsavedChanges({ dirty }: { dirty: boolean }) {
       <DialogTitle>Discard your changes?</DialogTitle>
       <DialogActions>
         <Button variant="text" onPress={() => setLeaving(null)}>Keep editing</Button>
-        <Button variant="text" onPress={() => leaving?.()}>Discard</Button>
+        <Button variant="text" onPress={() => { setLeaving(null); leaving?.(); }}>Discard</Button>
       </DialogActions>
     </Dialog>
   );
@@ -79,29 +106,36 @@ export function UnsavedChanges({ dirty }: { dirty: boolean }) {
 
 const APP_SNIPPET = `// pages/_app.tsx
 import { ThemeProvider } from '@windmorph/react';
+import { NextRouterProvider } from '@windmorph/react/next';
+import Link from 'next/link';
 
 export default function App({ Component, pageProps }) {
   return (
-    <ThemeProvider>
-      <Component {...pageProps} />
-    </ThemeProvider>
+    <NextRouterProvider link={Link}>
+      <ThemeProvider>
+        <Component {...pageProps} />
+      </ThemeProvider>
+    </NextRouterProvider>
   );
 }`;
 
 export default async function NextjsPage() {
-  const [appRouterHtml, documentHtml, appHtml, guardHtml] = await Promise.all([
-    highlightSource(APP_ROUTER_SNIPPET, 'tsx'),
-    highlightSource(DOCUMENT_SNIPPET, 'tsx'),
-    highlightSource(APP_SNIPPET, 'tsx'),
-    highlightSource(GUARD_SNIPPET, 'tsx'),
-  ]);
+  const [appRouterHtml, documentHtml, appHtml, guardHtml, linksHtml, appLinkHtml] =
+    await Promise.all([
+      highlightSource(APP_ROUTER_SNIPPET, 'tsx'),
+      highlightSource(DOCUMENT_SNIPPET, 'tsx'),
+      highlightSource(APP_SNIPPET, 'tsx'),
+      highlightSource(GUARD_SNIPPET, 'tsx'),
+      highlightSource(LINKS_SNIPPET, 'tsx'),
+      highlightSource(APP_LINK_SNIPPET, 'tsx'),
+    ]);
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-10">
       <header className="flex flex-col gap-3">
         <h1 className="text-headline-large text-on-surface">Next.js</h1>
         <p className="text-body-large text-on-surface-variant">
-          Works with Next.js 15 and 16, App Router (primary) and Pages Router, on Turbopack or
+          Works with Next.js 15.3 and later, App Router (primary) and Pages Router, on Turbopack or
           webpack. The library ships compiled ESM, so no <InlineCode>transpilePackages</InlineCode>{' '}
           is needed.
         </p>
@@ -119,12 +153,107 @@ export default async function NextjsPage() {
           <InlineCode>NextRouterProviderProps</InlineCode>),{' '}
           <InlineCode>useNavigationGuard</InlineCode> and{' '}
           <InlineCode>useGuardedNavigate</InlineCode> (with{' '}
-          <InlineCode>NavigationAttempt</InlineCode> and{' '}
-          <InlineCode>NavigationGuardOptions</InlineCode>), and re-exports{' '}
+          <InlineCode>NavigationAttempt</InlineCode>,{' '}
+          <InlineCode>NavigationGuardOptions</InlineCode> and{' '}
+          <InlineCode>NavigateOptions</InlineCode>), and re-exports{' '}
           <InlineCode>themeAttributes</InlineCode> and the <InlineCode>ThemeState</InlineCode> type.
           Note: <InlineCode>ThemeScript</InlineCode> is not here — it comes from{' '}
           <InlineCode>@windmorph/react</InlineCode>.
         </p>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 id="links" className="text-headline-small text-on-surface">
+          Links
+        </h2>
+        <p className="text-body-large text-on-surface-variant">
+          Links are Next.js&apos;s own <InlineCode>next/link</InlineCode>; the library adds the
+          look, the press states and the focus ring. Give a component the link itself in{' '}
+          <InlineCode>render</InlineCode>, with any option the installed Next.js has (
+          <InlineCode>prefetch</InlineCode>, <InlineCode>replace</InlineCode>,{' '}
+          <InlineCode>scroll</InlineCode>, <InlineCode>transitionTypes</InlineCode>,{' '}
+          <InlineCode>onNavigate</InlineCode>, an object <InlineCode>href</InlineCode>, typed
+          routes), and <InlineCode>useLinkStatus</InlineCode> works in its content.{' '}
+          <InlineCode>href</InlineCode> is the short form: inside{' '}
+          <InlineCode>NextRouterProvider</InlineCode>, <InlineCode>next/link</InlineCode> draws it
+          with its defaults. A component takes one of the two.
+        </p>
+        <CodeBlock code={LINKS_SNIPPET} html={linksHtml} lang="tsx" title="links.tsx" />
+        <p className="text-body-large text-on-surface-variant">
+          Don&apos;t put a <InlineCode>Button</InlineCode> or a pressable{' '}
+          <InlineCode>Card</InlineCode> inside a <InlineCode>Link</InlineCode>: HTML doesn&apos;t
+          allow a control inside a link. Use <InlineCode>render</InlineCode>.
+        </p>
+        <h3 id="prefetching" className="text-title-large text-on-surface">
+          Prefetching
+        </h3>
+        <p className="text-body-large text-on-surface-variant">
+          Links prefetch as <InlineCode>next/link</InlineCode> does: in production, when they scroll
+          into view. On a long list that is a request for every row, so give those links{' '}
+          <InlineCode>{'prefetch={false}'}</InlineCode> in <InlineCode>render</InlineCode>. To
+          change the default of every <InlineCode>href</InlineCode>, pass your own link to{' '}
+          <InlineCode>NextRouterProvider</InlineCode> as <InlineCode>link</InlineCode>: a Client
+          Component, also the place to add a locale.
+        </p>
+        <CodeBlock code={APP_LINK_SNIPPET} html={appLinkHtml} lang="tsx" title="app-link.tsx" />
+        <p className="text-body-large text-on-surface-variant">
+          An address that changes something, such as signing out, should be a button that sends a
+          request, never a link: Next.js may ask for it as soon as it is on the screen. An{' '}
+          <InlineCode>href</InlineCode> with <InlineCode>download</InlineCode> is a plain link, so a
+          file is asked for only when someone wants it. Give any other address that isn&apos;t a
+          page, such as a route handler&apos;s, as{' '}
+          <InlineCode>{'render={<a href="/api/report" />}'}</InlineCode> or with{' '}
+          <InlineCode>{'prefetch={false}'}</InlineCode>.
+        </p>
+        <h3 id="where-links-differ" className="text-title-large text-on-surface">
+          Where links differ from next/link
+        </h3>
+        <ul className="list-disc ps-6 text-body-large text-on-surface-variant">
+          <li>
+            The rows of a <InlineCode>List</InlineCode> with <InlineCode>onAction</InlineCode>, a
+            selection, reordering or nested items can&apos;t be links. They take{' '}
+            <InlineCode>href</InlineCode>, open it through the router and don&apos;t prefetch;{' '}
+            <InlineCode>render</InlineCode> throws there. The same goes for the rows of Windmorph
+            Pro&apos;s data table and tree.
+          </li>
+          <li>
+            A plain <InlineCode>{'<a>'}</InlineCode> in <InlineCode>render</InlineCode> is the
+            browser&apos;s to follow: it loads the whole page, and{' '}
+            <InlineCode>useNavigationGuard</InlineCode> can ask only with the browser&apos;s own
+            question, as when the tab is closed.
+          </li>
+          <li>
+            A disabled link is an <InlineCode>&lt;a&gt;</InlineCode> without an address, so it
+            neither opens nor prefetches. It is another element than{' '}
+            <InlineCode>next/link</InlineCode>&apos;s, so what is inside starts afresh (a video, a
+            component&apos;s state): for a wait use <InlineCode>pending</InlineCode> where the
+            component has it, which keeps the element.
+          </li>
+          <li>
+            In the Pages Router, pass <InlineCode>next/link</InlineCode> to the provider (
+            <InlineCode>{'link={Link}'}</InlineCode>, below). Without it{' '}
+            <InlineCode>href</InlineCode> opens through the router and doesn&apos;t prefetch.{' '}
+            <InlineCode>render</InlineCode> needs neither.
+          </li>
+          <li>
+            <InlineCode>basePath</InlineCode> and <InlineCode>trailingSlash</InlineCode> on{' '}
+            <InlineCode>NextRouterProvider</InlineCode> are for links{' '}
+            <InlineCode>next/link</InlineCode> doesn&apos;t draw (those rows, and React Aria links
+            of your own). Next.js writes both on its own links.
+          </li>
+          <li>
+            An app that nests its own React Aria <InlineCode>RouterProvider</InlineCode>, to add a
+            locale for example, keeps it for those rows and passes <InlineCode>link</InlineCode> for
+            the links.
+          </li>
+          <li>
+            <InlineCode>legacyBehavior</InlineCode> and <InlineCode>passHref</InlineCode>, which
+            Next.js has deprecated, don&apos;t work in <InlineCode>render</InlineCode>. Your own
+            link component must pass on the props and the ref it is given. Where it draws a plain{' '}
+            <InlineCode>{'<a>'}</InlineCode> instead, for another site say, take{' '}
+            <InlineCode>onNavigate</InlineCode> out, or React warns about it.
+          </li>
+        </ul>
       </section>
 
       <section className="flex flex-col gap-4">
@@ -231,11 +360,9 @@ export default async function NextjsPage() {
             <InlineCode>ListSection</InlineCode> elements from a Server Component.
           </li>
           <li>
-            Client links are one line: <InlineCode>NextRouterProvider</InlineCode> wraps React
-            Aria’s <InlineCode>RouterProvider</InlineCode> with the Next router’s{' '}
-            <InlineCode>push</InlineCode>. Give it <InlineCode>basePath</InlineCode> and{' '}
-            <InlineCode>trailingSlash</InlineCode> when <InlineCode>next.config</InlineCode> sets
-            them, so a link’s address is the one Next’s own <InlineCode>Link</InlineCode> writes.
+            A link in <InlineCode>render</InlineCode> can come from a Server Component, so a page
+            can give a <InlineCode>Button</InlineCode> its <InlineCode>next/link</InlineCode>{' '}
+            without becoming a Client Component.
           </li>
         </ul>
       </section>
@@ -247,14 +374,17 @@ export default async function NextjsPage() {
         <p className="text-body-large text-on-surface-variant">
           <InlineCode>useNavigationGuard</InlineCode> asks before a page with unsaved changes is
           left. While <InlineCode>when</InlineCode> is true, library links inside{' '}
-          <InlineCode>NextRouterProvider</InlineCode> call <InlineCode>onAttempt</InlineCode>{' '}
-          instead of navigating: show your own confirm dialog and call{' '}
-          <InlineCode>proceed()</InlineCode> if the person leaves. Reloading or closing the tab
-          shows the browser&apos;s own prompt. For navigation in code, use{' '}
-          <InlineCode>useGuardedNavigate()</InlineCode> instead of{' '}
-          <InlineCode>router.push</InlineCode>. Plain <InlineCode>next/link</InlineCode> elements
-          and the browser&apos;s Back and Forward buttons aren&apos;t covered: the App Router gives
-          no way to stop them.
+          <InlineCode>NextRouterProvider</InlineCode>, given by <InlineCode>href</InlineCode> or{' '}
+          <InlineCode>render</InlineCode>, call <InlineCode>onAttempt</InlineCode> instead of
+          navigating: show your own confirm dialog and call <InlineCode>proceed()</InlineCode> if
+          the person leaves. Reloading or closing the tab shows the browser&apos;s own prompt. For
+          navigation in code, use <InlineCode>useGuardedNavigate()</InlineCode> instead of{' '}
+          <InlineCode>router.push</InlineCode>; it takes the router&apos;s options and{' '}
+          <InlineCode>replace</InlineCode>. A <InlineCode>next/link</InlineCode> of your own outside
+          a library component isn&apos;t covered, nor are the browser&apos;s Back and Forward
+          buttons, which the App Router gives no way to stop. If the link has left the page by the
+          time the person chooses to leave (it was in a dialog that closed), its address opens
+          without the link&apos;s own options.
         </p>
         <CodeBlock code={GUARD_SNIPPET} html={guardHtml} lang="tsx" title="unsaved-changes.tsx" />
       </section>

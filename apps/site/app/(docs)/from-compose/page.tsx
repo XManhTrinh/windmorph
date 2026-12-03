@@ -12,6 +12,7 @@ import { COMPONENT_PAGES } from '../../../content/components/registry';
 import { SPEC_DATA, type ComposeMapping } from '../../../content/components/spec-data';
 import { loadComponentDoc } from '../../../lib/component-page';
 import { guideMetadata } from '../../../lib/site-metadata';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/from-compose');
 
@@ -146,9 +147,9 @@ function MappingTable({ rows, caption }: { rows: Row[]; caption: string }) {
                   <div className="flex flex-col gap-2">
                     <span>
                       <CodeText text={asCode(mapping.component)} /> ·{' '}
-                      <a href={componentTabHref(slug)} className={LINK}>
+                      <IntentLink href={componentTabHref(slug)} className={LINK}>
                         {title}
-                      </a>
+                      </IntentLink>
                     </span>
                     <Params mapping={mapping} />
                     {mapping.note && (
@@ -173,9 +174,9 @@ function MappingTable({ rows, caption }: { rows: Row[]; caption: string }) {
               </p>
               <p>
                 → <CodeText text={asCode(mapping.component)} /> ·{' '}
-                <a href={componentTabHref(slug)} className={LINK}>
+                <IntentLink href={componentTabHref(slug)} className={LINK}>
                   {title}
-                </a>
+                </IntentLink>
               </p>
               <Params mapping={mapping} />
               {mapping.note && (
@@ -241,9 +242,9 @@ function ComposeTokenTable({ groups }: { groups: TokenGroup[] }) {
                   colSpan={2}
                   className="px-4 py-2 text-start text-title-small text-on-surface"
                 >
-                  <a href={`${componentTabHref(slug, 'api')}#tokens`} className={LINK}>
+                  <IntentLink href={`${componentTabHref(slug, 'api')}#tokens`} className={LINK}>
                     {title}
-                  </a>
+                  </IntentLink>
                 </th>
               </tr>
               {tokens.map(({ compose, name }) => (
@@ -326,9 +327,9 @@ export default async function FromComposePage() {
           <CodeText text="`FilledButtonTokens.ContainerColor`" />, set{' '}
           <CodeText text="`--md-comp-button-filled-container-color`" />. Each is unset until you set
           it, globally, per theme or on one part of the page; see{' '}
-          <a href="/customisation#component-tokens" className={LINK}>
+          <IntentLink href="/customisation#component-tokens" className={LINK}>
             Component tokens
-          </a>
+          </IntentLink>
           .
         </p>
         <ComposeTokenTable groups={tokenGroups} />

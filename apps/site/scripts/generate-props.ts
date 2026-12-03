@@ -83,6 +83,8 @@ const packages = [
     sourceRoots: [
       join(uiRoot, 'src/components'),
       join(uiRoot, 'src/composites'),
+      // Only what the main entry exports (`LinkProvider`) is documented from here.
+      join(uiRoot, 'src/primitives'),
       join(uiRoot, 'src/theme'),
     ],
     extension: '.tsx' as const,
@@ -347,14 +349,14 @@ export function htmlAttributeElements(interfaces: Iterable<string>): string[] | 
 
 /**
  * Reads the core's and Pro's entries and collects their capitalised value exports: the core's
- * re-exports from components and composites, and every name in Pro's declaration entries'
+ * re-exports from its component folders, and every name in Pro's declaration entries'
  * export lists (only components produce props, so the rest never match).
  */
 async function resolveAllowlist(): Promise<Set<string>> {
   const source = (await Promise.all(entryPaths.map((path) => readFile(path, 'utf8')))).join('\n');
   const allow = new Set<string>();
   const block =
-    /export\s*\{([^}]*)\}\s*(?:from\s*['"]\.\/(?:components|composites|theme)\/[^'"]+['"]|;)/g;
+    /export\s*\{([^}]*)\}\s*(?:from\s*['"]\.\/(?:components|composites|primitives|theme)\/[^'"]+['"]|;)/g;
   for (const match of source.matchAll(block)) {
     for (const raw of match[1]!.split(',')) {
       const part = raw.trim();

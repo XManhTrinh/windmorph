@@ -5,6 +5,7 @@ coverage/
 storybook-static/
 .next/
 .next-e2e/
+.next-base-path/
 test-results/
 playwright-report/
 *.tsbuildinfo

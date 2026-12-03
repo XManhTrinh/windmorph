@@ -5,7 +5,7 @@ export const carousel: ComponentAccessibility = {
     {
       keys: ['Tab', 'Shift + Tab'],
       action:
-        'Moves focus to the next or previous item, scrolling it into place. Every item is a Tab stop (its link, for an item with `itemHref`); the container itself never takes focus.',
+        'Moves focus to the next or previous item, scrolling it into place. Every item is a Tab stop (its link, for an item with `itemHref` or `itemRender`); the container itself never takes focus.',
     },
     {
       keys: ['Arrow Right', 'Arrow Left'],
@@ -27,7 +27,7 @@ export const carousel: ComponentAccessibility = {
       keys: ['Enter'],
       action:
         "Follows the focused item's link, as a press does. A modifier or the context menu opens it in a new tab, as with any link.",
-      where: 'With `itemHref`',
+      where: 'With `itemHref` or `itemRender`',
     },
   ],
   keyboardNotes: [
@@ -36,10 +36,10 @@ export const carousel: ComponentAccessibility = {
     'After a mouse drag across the carousel, Enter and Space still activate the focused item: only the click that ends the drag is ignored.',
   ],
   screenReader: {
-    role: 'A `region` described as a "carousel" (`aria-roledescription`). Each item is a `group` described as a "slide". An item with `itemHref` holds a `link` inside its group, named by the item\'s content (an image\'s `alt`, its words).',
+    role: 'A `region` described as a "carousel" (`aria-roledescription`). Each item is a `group` described as a "slide". An item with `itemHref` or `itemRender` holds a `link` inside its group, named by the item\'s content (an image\'s `alt`, its words).',
     name: 'The carousel takes `aria-label`, or `aria-labelledby` pointing at a visible title, which its types require. Each item is named by its position, "1 of 5", with numbers formatted for the locale.',
     states:
-      'Disabled (`aria-disabled`) for an item in `disabledIndexes` when the carousel has `onAction`, and on the link of a disabled item with `itemHref`, which then has no address but is still a link.',
+      'Disabled (`aria-disabled`) for an item in `disabledIndexes` when the carousel has `onAction`, and on the link of a disabled item with `itemHref` or `itemRender`, which then has no address but is still a link.',
     notes: [
       '`labels.slide` builds each item\'s name, and `labels.carousel` and `labels.item` translate the "carousel" and "slide" descriptions.',
       'The state layer over an actionable item is decorative and hidden from assistive tech (`aria-hidden`).',
@@ -47,7 +47,7 @@ export const carousel: ComponentAccessibility = {
   },
   focus: [
     "Tab lands on the first item. Keyboard focus shows M3's focus indicator, a 3px `secondary` outline, drawn inside the item: items sit against the carousel's edges, where a ring outside would be cut off. Pointer presses show no ring.",
-    "For an item with `itemHref`, its link takes focus and draws the ring (`classNames.link`), not the slide's group.",
+    "For an item with `itemHref` or `itemRender`, its link takes focus and draws the ring (`classNames.link`), not the slide's group.",
     'Items in `disabledIndexes` can still take focus, but a press, Enter or Space does nothing; a disabled link item has no address, so a middle click or Open in new tab does nothing either.',
   ],
   touchTarget: [
@@ -64,7 +64,7 @@ export const carousel: ComponentAccessibility = {
     'Under reduced motion, let a carousel reach the edges of the window so the large items are not clipped.',
     'Add a Show all button (or an arrow icon button beside the header) after the carousel, so every item can be reached without scrolling through it.',
     'Pass `labels` to translate the slide names and descriptions.',
-    "With `itemHref`, make each item's content name its link: an image needs a non-empty `alt`, or visible words beside it, since the link has no other name.",
-    "Don't put buttons or links inside an item with `itemHref`: they would sit inside its link. `onAction` isn't called for an item that has an address.",
+    "With `itemHref` or `itemRender`, make each item's content name its link: an image needs a non-empty `alt`, or visible words beside it, since the link has no other name.",
+    "Don't put buttons or links inside an item with `itemHref` or `itemRender`: they would sit inside its link. `onAction` isn't called for an item that has an address.",
   ],
 };

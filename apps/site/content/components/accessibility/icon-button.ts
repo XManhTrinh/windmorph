@@ -6,13 +6,13 @@ export const iconButton: ComponentAccessibility = {
     { keys: ['Enter', 'Space'], action: 'Activates the button, or switches a toggle on or off.' },
     {
       keys: ['Enter'],
-      action: 'Follows a link icon button (`href`).',
-      where: 'With `href`',
+      action: 'Follows a link icon button (`href` or `render`).',
+      where: 'With `href` or `render`',
     },
     { keys: ['Escape'], action: 'Hides the label tooltip while it shows.' },
   ],
   screenReader: {
-    role: '`button`, or `link` when it has `href`.',
+    role: '`button`, or `link` when it has `href` or `render`.',
     name: '`aria-label` or `aria-labelledby`. One of them is required, since the button shows no text.',
     states:
       'Disabled, and pressed or not pressed for a toggle (`aria-pressed`). Inside a selection {@link ButtonGroup} the group holds the state. While `pending` it is unavailable (`aria-disabled="true"`) but still focusable.',

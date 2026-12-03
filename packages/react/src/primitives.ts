@@ -20,9 +20,18 @@ export {
   type ButtonBaseLinkProps,
   type ButtonBasePendingProps,
   type ButtonBaseProps,
+  type ButtonBaseRenderProps,
   type ButtonBaseRenderState,
   type ButtonBaseToggleProps,
 } from './primitives/ButtonBase';
+export {
+  LinkElement,
+  useLinkElement,
+  type LinkElementOptions,
+  type LinkElementProps,
+  type ResolvedLink,
+} from './primitives/link-element';
+export { isLinkProps, linkRel } from './utils/link-props';
 export {
   CharacterCounter,
   ErrorText,

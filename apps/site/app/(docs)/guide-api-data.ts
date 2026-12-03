@@ -9,6 +9,11 @@ export const GUIDE_API: Record<string, { components: string[]; hooks: string[]; 
       hooks: ['useLocale'],
       anchor: 'words',
     },
+    '/getting-started': {
+      components: ['LinkProvider'],
+      hooks: [],
+      anchor: 'links-and-routing',
+    },
     '/theming': {
       components: ['ThemeProvider', 'ThemeScope', 'ThemeScript'],
       hooks: ['useTheme', 'useThemeScope'],

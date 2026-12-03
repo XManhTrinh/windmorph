@@ -42,6 +42,8 @@ function isExempt(prop: PropsRecord): boolean {
     name === 'style' ||
     // Translated strings.
     name === 'labels' ||
+    // An app's own link element: which link opens the page, not how it looks.
+    (name === 'render' && type.startsWith('ReactElement')) ||
     // Accessibility names and ids.
     name.startsWith('aria-') ||
     name === 'id' ||

@@ -47,7 +47,7 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
     extensions: [
       {
         item: 'Links',
-        note: '`href` renders an `<a>` that routes through React Aria’s `RouterProvider`, so a link can look like a button.',
+        note: '`render` takes your router’s own link, and `href` is the short form, so a link can look like a button.',
       },
       {
         item: '`pending`',
@@ -146,7 +146,7 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
     extensions: [
       {
         item: 'Links',
-        note: '`href` renders an `<a>` that routes through React Aria’s `RouterProvider`.',
+        note: '`render` takes your router’s own link, and `href` is the short form.',
       },
       {
         item: '`iconTransition="rotate"`',
@@ -335,7 +335,7 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
       },
     ],
     extensions: [
-      { item: 'Links', note: '`href` makes the leading button a link.' },
+      { item: 'Links', note: '`href` or `render` makes the leading button a link.' },
       {
         item: 'Custom overlays',
         note: 'Without `menu`, the trailing button joins an enclosing `DialogTrigger`, `SheetTrigger` or `RichTooltipTrigger`, or calls `onTrailingPress` with `trailingRef` to anchor an overlay of your own.',
@@ -404,7 +404,7 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
         item: 'Lowered elevation',
         note: '`elevation="lowered"` (level 1, hover 2, pressed 1) is Compose’s lowered elevation; the spec shows level 3, and level 0 when nested.',
       },
-      { item: 'Links', note: '`href` renders the FAB as an `<a>`.' },
+      { item: 'Links', note: '`href` or `render` makes the FAB a link.' },
     ],
     notBuilt: [
       { item: 'Small FAB', note: 'Not recommended in M3 Expressive: use a larger size.' },

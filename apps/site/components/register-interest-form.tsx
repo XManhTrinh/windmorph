@@ -2,6 +2,7 @@
 
 import { Button, Checkbox, Radio, RadioGroup, TextField } from '@windmorph/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { IntentLink } from './intent-link';
 
 const LINK =
   'rounded-sm text-primary underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-secondary';
@@ -301,9 +302,9 @@ export function RegisterInterestForm({
             <p className="text-body-medium text-on-surface-variant">
               We&apos;ll email you to confirm, then only about Windmorph Pro and its add-ons.
               Unsubscribe any time.{' '}
-              <a href="/privacy" className={LINK}>
+              <IntentLink href="/privacy" className={LINK}>
                 Privacy
-              </a>
+              </IntentLink>
             </p>
           </div>
         </form>

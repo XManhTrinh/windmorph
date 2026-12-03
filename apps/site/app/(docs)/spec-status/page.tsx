@@ -7,6 +7,7 @@ import { COMPONENT_META, type ComponentMeta } from '../../../content/components/
 import { componentTabHref } from '../../../content/components/doc';
 import { SPEC_DATA, m3SpecUrl } from '../../../content/components/spec-data';
 import { guideMetadata } from '../../../lib/site-metadata';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/spec-status');
 
@@ -77,12 +78,12 @@ function SummaryTable({ rows, caption }: { rows: Summary[]; caption: string }) {
             {rows.map((row) => (
               <tr key={row.meta.slug} className="border-t border-outline-variant">
                 <th scope="row" className="px-4 py-3 text-start text-body-medium">
-                  <a
+                  <IntentLink
                     href={`${componentTabHref(row.meta.slug, 'api')}#spec-status`}
                     className={LINK}
                   >
                     {row.meta.title}
-                  </a>
+                  </IntentLink>
                   {row.spec && (
                     <>
                       {' '}
@@ -116,12 +117,12 @@ function SummaryTable({ rows, caption }: { rows: Summary[]; caption: string }) {
         {rows.map((row) => (
           <li key={row.meta.slug}>
             <Card variant="outlined" className="gap-2 p-4">
-              <a
+              <IntentLink
                 href={`${componentTabHref(row.meta.slug, 'api')}#spec-status`}
                 className={`${LINK} text-title-small`}
               >
                 {row.meta.title}
-              </a>
+              </IntentLink>
               <p className="text-body-medium text-on-surface-variant">
                 {COLUMNS.map(([key, label]) => `${row[key]} ${label.toLowerCase()}`).join(' · ')}
                 {' · '}
@@ -146,9 +147,12 @@ function Notes({ summary }: { summary: Summary }) {
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-title-medium text-on-surface">
-        <a href={`${componentTabHref(summary.meta.slug, 'api')}#spec-status`} className={LINK}>
+        <IntentLink
+          href={`${componentTabHref(summary.meta.slug, 'api')}#spec-status`}
+          className={LINK}
+        >
           {summary.meta.title}
-        </a>
+        </IntentLink>
       </h3>
       <ul className="flex flex-col gap-3">
         {notes.map((note) => (

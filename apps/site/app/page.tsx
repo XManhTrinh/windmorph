@@ -16,6 +16,7 @@ import {
 import { CATEGORY_COUNT, COMPONENT_PAGE_COUNT } from '../content/components/catalog';
 import { readBentoVideo } from '../lib/bento-video';
 import { highlightSource } from '../lib/highlight';
+import { IntentLink } from '../components/intent-link';
 
 interface Stat {
   label: string;
@@ -220,12 +221,12 @@ export default async function HomePage() {
             <h2 className="text-headline-medium text-on-surface">Quick start</h2>
             <p className="max-w-2xl text-body-large text-on-surface-variant">
               Three steps to your first component. See the{' '}
-              <a
+              <IntentLink
                 href="/getting-started"
                 className="rounded-sm text-primary underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-secondary"
               >
                 full guide
-              </a>{' '}
+              </IntentLink>{' '}
               for fonts, icons and routing.
             </p>
           </div>

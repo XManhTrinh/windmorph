@@ -97,6 +97,8 @@ export interface TabsProps
       | 'selectedKey'
       | 'defaultSelectedKey'
       | 'onSelectionChange'
+      // Since React Aria 3.54; in an M3 tab row the arrow keys always wrap.
+      | 'shouldFocusWrap'
     >,
     Omit<WrapperRootDOMProps, keyof AriaTabListProps<object>> {
   /** `Tab` elements. */

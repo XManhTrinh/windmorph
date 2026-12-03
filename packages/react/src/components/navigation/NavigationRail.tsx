@@ -569,7 +569,7 @@ export function useNavigationRail(): NavigationRailState {
   };
 }
 
-/** A destination in a {@link NavigationRail}: a link (`href`) or a button. */
+/** A destination in a {@link NavigationRail}: a link (`href` or `render`) or a button. */
 export function NavigationRailItem({ onPress, ...props }: NavigationRailItemProps) {
   const rail = useContext(RailContext);
   if (!rail) throw new Error('NavigationRailItem must be rendered inside a NavigationRail');

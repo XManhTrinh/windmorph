@@ -26,7 +26,12 @@ import {
   useSnackbarHostState,
   type WindmorphLabels,
 } from '@windmorph/react';
-import { DomDirectionLocale, SelectionControl } from '@windmorph/react/primitives';
+import {
+  DomDirectionLocale,
+  LinkElement,
+  SelectionControl,
+  useLinkElement,
+} from '@windmorph/react/primitives';
 import { useRef, useState, type ReactNode } from 'react';
 
 /** An app's words, one of them a function: the reason the provider sits in a client file. */
@@ -69,6 +74,15 @@ function OptionPopoverExample() {
         <p className="p-4">Options</p>
       </OptionPopover>
     </>
+  );
+}
+
+function LinkElementExample() {
+  const link = useLinkElement({ href: '/server-components' });
+  return (
+    <LinkElement link={link} href="/server-components">
+      A link of an app&apos;s own
+    </LinkElement>
   );
 }
 
@@ -182,6 +196,7 @@ const EXAMPLES: Record<string, () => ReactNode> = {
   DomDirectionLocale: () => (
     <DomDirectionLocale>{(ref) => <div ref={ref}>Direction from the DOM</div>}</DomDirectionLocale>
   ),
+  LinkElement: () => <LinkElementExample />,
   SelectionControl: () => <SelectionControlExample />,
 };
 

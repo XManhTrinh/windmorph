@@ -10,6 +10,7 @@ CLAUDE.md
 **/out
 .agents/
 **/.next-e2e
+**/.next-base-path
 apps/site/.generated
 apps/docs/e2e/__computed-styles__
 apps/site/public/media/bento

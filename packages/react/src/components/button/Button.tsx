@@ -5,6 +5,7 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
   type ButtonBaseProps,
   type ButtonBaseToggleProps,
 } from '../../primitives/ButtonBase';
@@ -94,6 +95,13 @@ export interface ButtonLinkProps
     PendingProps,
     Omit<ButtonBaseLinkProps, keyof ButtonOwnProps | keyof PendingProps> {}
 
+/** A button that is the app's own link, given in `render`. */
+export interface ButtonRenderProps
+  extends
+    ButtonOwnProps,
+    PendingProps,
+    Omit<ButtonBaseRenderProps, keyof ButtonOwnProps | keyof PendingProps> {}
+
 export interface ButtonToggleProps
   extends
     Omit<ButtonOwnProps, 'variant'>,
@@ -109,13 +117,14 @@ export interface ButtonToggleProps
   selectedLeadingIcon?: ReactElement;
 }
 
-export type ButtonProps = ButtonActionProps | ButtonLinkProps | ButtonToggleProps;
+export type ButtonProps =
+  ButtonActionProps | ButtonLinkProps | ButtonRenderProps | ButtonToggleProps;
 
 /**
  * M3 Expressive button: five variants, five sizes (XS–XL), round or square shape,
  * an optional toggle form, and a press morph that squares the corners while pressed.
  *
- * Renders a `<button>`, or an `<a>` when `href` is set. `className` and `style` go on
+ * Renders a `<button>`, or an `<a>` when `href` is set, or the app's own link given in `render`. `className` and `style` go on
  * that element, and consumer classes always win.
  *
  * @example

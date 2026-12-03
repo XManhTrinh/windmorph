@@ -74,7 +74,7 @@ export const list: ComponentAccessibility = {
   ],
   keyboardNotes: [
     'Arrow keys move across sections as through one list.',
-    "In a plain list, each link stays a real anchor: the browser's link menu, status bar and new-tab clicks work, and a plain click goes through the app's router. Disabled link items have no link and are skipped.",
+    "In a plain list, each link stays a real anchor: the browser's link menu, status bar and new-tab clicks work, and a plain click is followed by the app's own link. Disabled link items have no link and are skipped.",
     "In a reorderable list, Arrow Down and Arrow Up on a handle still move between items, as everywhere in a grid list; the handle's menu moves the item.",
   ],
   screenReader: {

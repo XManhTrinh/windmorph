@@ -74,7 +74,8 @@ export async function CardBody(): Promise<ComponentDoc> {
           <p className="text-body-large text-on-surface-variant">
             Cards come in three forms. A static card is a plain container that holds its own buttons
             and links. A pressable card (<InlineCode>onPress</InlineCode>) or a link card (
-            <InlineCode>href</InlineCode>) makes the whole surface one target, so it must not
+            <InlineCode>href</InlineCode>, or your router&apos;s own link in{' '}
+            <InlineCode>render</InlineCode>) makes the whole surface one target, so it must not
             contain other interactive content.
           </p>
         </section>

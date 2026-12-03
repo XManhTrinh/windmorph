@@ -18,7 +18,7 @@ export const navigationBar: ComponentAccessibility = {
     'Pressing the current destination again calls `onReselect`, where the page can scroll back to the top.',
   ],
   screenReader: {
-    role: 'A `navigation` landmark (`nav`); each item is a `link` (`href`) or a `button`.',
+    role: 'A `navigation` landmark (`nav`); each item is a `link` (`href` or `render`) or a `button`.',
     name: 'The bar is named by `aria-label` or `aria-labelledby`, which the types require. Each item is named by its label.',
     states:
       'The current destination has `aria-current="page"`. A disabled item is announced as disabled.',

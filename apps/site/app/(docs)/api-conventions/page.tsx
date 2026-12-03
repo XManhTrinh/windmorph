@@ -4,6 +4,7 @@ import { CodeBlock } from '@windmorph/react-pro';
 import { InlineCode } from '../../../components/inline-code';
 import { highlightSource } from '../../../lib/highlight';
 import { guideMetadata } from '../../../lib/site-metadata';
+import { IntentLink } from '../../../components/intent-link';
 import { GuideApiReference } from '../guide-api';
 
 export const metadata: Metadata = guideMetadata('/api-conventions');
@@ -346,6 +347,21 @@ export default async function ApiConventionsPage() {
             <InlineCode>as</InlineCode> picks the element where a component offers a choice (
             <InlineCode>{'as="div"'}</InlineCode>); <InlineCode>href</InlineCode> turns a button
             into a link.
+          </Rule>
+          <Rule>
+            What takes <InlineCode>href</InlineCode> takes <InlineCode>render</InlineCode> instead:
+            your router&apos;s own link as an element (
+            <InlineCode>{'render={<Link href="/trips" />}'}</InlineCode>), with any of its options.
+            A carousel has <InlineCode>itemRender</InlineCode> beside{' '}
+            <InlineCode>itemHref</InlineCode>. Items of interactive lists take only{' '}
+            <InlineCode>href</InlineCode>. See{' '}
+            <IntentLink
+              href="/getting-started#links-and-routing"
+              className="text-primary underline"
+            >
+              Links and routing
+            </IntentLink>
+            .
           </Rule>
           <Rule>
             State shows on the root as <InlineCode>data-*</InlineCode> attributes, present or absent

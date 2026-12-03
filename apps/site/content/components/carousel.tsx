@@ -5,6 +5,7 @@ import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
 import { lazyExample } from '../../lib/lazy-example';
+import { IntentLink } from '../../components/intent-link';
 
 const CarouselActions = lazyExample('carousel/carousel-actions', 'CarouselActions');
 const CarouselLayouts = lazyExample('carousel/carousel-layouts', 'CarouselLayouts');
@@ -114,14 +115,19 @@ export async function CarouselBody(): Promise<ComponentDoc> {
             the carousel or over it.
           </p>
           <p className="text-body-large text-on-surface-variant">
+            Items that open pages are links: <InlineCode>itemHref(index)</InlineCode> gives an item
+            its address, or <InlineCode>itemRender(index)</InlineCode> your router&apos;s own link
+            with its options.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
             Windmorph Pro has two rows of its own beside this one: a{' '}
-            <a href="/components/shelf" className="text-primary underline">
+            <IntentLink href="/components/shelf" className="text-primary underline">
               Shelf
-            </a>{' '}
+            </IntentLink>{' '}
             for a row of cards with words, paged by arrows at its sides, and a{' '}
-            <a href="/components/featured-carousel" className="text-primary underline">
+            <IntentLink href="/components/featured-carousel" className="text-primary underline">
               Featured carousel
-            </a>{' '}
+            </IntentLink>{' '}
             for one large slide at a time at the top of a page, with Previous and Next, and moving
             by itself with a Pause control.
           </p>

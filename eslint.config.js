@@ -58,6 +58,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.next/**',
       '**/.next-e2e/**',
+      '**/.next-base-path/**',
       '**/out/**',
       '**/storybook-static/**',
       '**/generated/**',

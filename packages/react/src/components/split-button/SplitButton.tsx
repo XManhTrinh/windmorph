@@ -16,7 +16,9 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
 } from '../../primitives/ButtonBase';
+import { isLinkProps } from '../../utils/link-props';
 import { TouchTarget } from '../../primitives/TouchTarget';
 import { TriggerContext, type TriggerContextValue } from '../../primitives/TriggerContext';
 import { cn } from '../../utils/cn';
@@ -124,6 +126,8 @@ interface LeadingActionProps extends Pick<
 > {
   /** The leading button's `type`, e.g. `submit` to send the form it's in. @default "button" */
   type?: ButtonBaseActionProps['type'];
+  /** Makes the leading button the app's own link, such as `next/link`. */
+  render?: undefined;
 }
 
 interface LeadingLinkProps extends Pick<ButtonBaseLinkProps, 'onPress'> {
@@ -133,9 +137,16 @@ interface LeadingLinkProps extends Pick<ButtonBaseLinkProps, 'onPress'> {
   target?: ButtonBaseLinkProps['target'];
   /** The leading link's `rel`, e.g. `noopener`. */
   rel?: ButtonBaseLinkProps['rel'];
+  /** Makes the leading button the app's own link, instead of `href`. */
+  render?: undefined;
 }
 
-type LeadingProps = LeadingActionProps | LeadingLinkProps;
+interface LeadingRenderProps extends Pick<ButtonBaseRenderProps, 'onPress' | 'render'> {
+  /** The element in `render` has the address. */
+  href?: undefined;
+}
+
+type LeadingProps = LeadingActionProps | LeadingLinkProps | LeadingRenderProps;
 
 export type SplitButtonProps = SplitButtonOwnProps &
   LeadingContent &
@@ -156,7 +167,7 @@ export type SplitButtonProps = SplitButtonOwnProps &
  * of related actions (or another overlay). Five sizes (`xs`–`xl`) in the filled, tonal,
  * outlined and elevated styles. While the menu is open the trailing button becomes round
  * and its chevron turns over. The wrapper is a `group`; `className`, `style`, `data-*` and
- * `aria-*` go on it, and leading-button props (`onPress`, `href`, …) go to the leading button.
+ * `aria-*` go on it, and leading-button props (`onPress`, `href`, `render`, …) go to the leading button.
  *
  * @example
  * <SplitButton
@@ -188,8 +199,12 @@ export function SplitButton(props: SplitButtonProps) {
     onPress,
     ...rest
   } = props;
-  const { href, target, rel, type, onPressStart, onPressEnd, ...root } = rest as typeof rest & {
+  const { href, render, target, rel, type, onPressStart, onPressEnd, ...root } = rest as Omit<
+    typeof rest,
+    'href' | 'render'
+  > & {
     href?: string;
+    render?: ReactElement;
     target?: string;
     rel?: string;
     type?: ButtonBaseActionProps['type'];
@@ -212,8 +227,8 @@ export function SplitButton(props: SplitButtonProps) {
     onPressEnd,
     'aria-label': leadingLabel,
     className: styles.leading({ class: classNames?.leading }),
-    ...(href !== undefined ? { href, target, rel } : { type }),
-  } as ButtonBaseActionProps | ButtonBaseLinkProps;
+    ...(isLinkProps({ href, render }) ? { href, render, target, rel } : { type }),
+  } as ButtonBaseActionProps | ButtonBaseLinkProps | ButtonBaseRenderProps;
 
   const trailingProps = {
     tokenAttributes: halfTokens,

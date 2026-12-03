@@ -70,13 +70,15 @@ the motion scheme, remembers the visitor's choice, and exposes it through `useTh
 Interactive components are client components (`"use client"`), so server components can render
 them. The `@windmorph/react/next` entry adds:
 
-- `NextRouterProvider`, so the library's links (`href` on `Button`, `ListItem`, `Tab`, …) navigate
-  with the Next.js router;
+- `NextRouterProvider`, so the library's links (`href` on `Button`, `ListItem`, `MenuItem`, …) are
+  Next.js's own `next/link` and prefetch as it does. `render` takes the link itself with every
+  option it has: `<Button render={<Link href="/trips" replace />}>Trips</Button>`. In the Pages
+  Router, pass it to the provider (`link={Link}`);
 - `getThemeFromCookies` and `themeAttributes`, so the App Router renders the visitor's theme on the
   server with no flash (`ThemeScript` does the same for static pages and the Pages Router);
 - `useNavigationGuard` and `useGuardedNavigate`, to ask before leaving unsaved changes.
 
-See the [Next.js guide](https://windmorph.dev/nextjs).
+Next.js 15.3 or later. See the [Next.js guide](https://windmorph.dev/nextjs).
 
 ## Custom themes
 

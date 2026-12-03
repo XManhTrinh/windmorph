@@ -16,7 +16,7 @@ import { InlineCode } from '../../components/inline-code';
 
 const importSnippet = `import {
   // Interaction & structure
-  useM3Interaction, ButtonBase, Surface, surfaceStyles, Overlay, TouchTarget,
+  useM3Interaction, ButtonBase, useLinkElement, LinkElement, isLinkProps, linkRel, Surface, surfaceStyles, Overlay, TouchTarget,
   // Form field parts
   FieldLabel, SupportingText, ErrorText, CharacterCounter, FieldErrorIcon,
   SelectionControl, selectionControlStyles,
@@ -251,10 +251,23 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>ButtonBase</InlineCode> — unstyled button, link (
-              <InlineCode>href</InlineCode>) or toggle (<InlineCode>toggle</InlineCode>) behaviour
-              with <InlineCode>useM3Interaction</InlineCode> applied;{' '}
-              <InlineCode>Button</InlineCode>, <InlineCode>IconButton</InlineCode> and the FAB only
-              add styling on top.
+              <InlineCode>href</InlineCode> or <InlineCode>render</InlineCode>) or toggle (
+              <InlineCode>toggle</InlineCode>) behaviour with{' '}
+              <InlineCode>useM3Interaction</InlineCode> applied; <InlineCode>Button</InlineCode>,{' '}
+              <InlineCode>IconButton</InlineCode> and the FAB only add styling on top.
+            </li>
+            <li>
+              <InlineCode>useLinkElement</InlineCode> and <InlineCode>LinkElement</InlineCode> — a
+              link for a component of your own that takes <InlineCode>href</InlineCode> and{' '}
+              <InlineCode>render</InlineCode> as the library&apos;s do: the hook resolves the two,
+              and the element draws the app&apos;s router link, or an{' '}
+              <InlineCode>{'<a>'}</InlineCode> where there is none (where{' '}
+              <InlineCode>link.routed</InlineCode> is false, spread the props of React Aria&apos;s{' '}
+              <InlineCode>useLink</InlineCode> on it for an address with your base path), with your
+              component&apos;s attributes, handlers and content.{' '}
+              <InlineCode>isLinkProps</InlineCode> says whether props make a link, and{' '}
+              <InlineCode>linkRel</InlineCode> gives a link to a new tab its{' '}
+              <InlineCode>rel</InlineCode>.
             </li>
             <li>
               <InlineCode>Surface</InlineCode> (container role + elevation 0–5 + shape, with its

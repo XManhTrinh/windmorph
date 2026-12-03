@@ -3,6 +3,7 @@ import { CodeBlock } from '@windmorph/react-pro';
 import { highlightSource } from '../../../lib/highlight';
 import { guideMetadata } from '../../../lib/site-metadata';
 import { InlineCode } from '../../../components/inline-code';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/customisation');
 
@@ -106,9 +107,9 @@ export default async function CustomisationPage() {
             page and its overlays, on <InlineCode>:root, [data-theme]</InlineCode> for every theme
             (subtrees a <InlineCode>ThemeScope</InlineCode> re-themes too), or on{' '}
             <InlineCode>[data-theme=&quot;ocean&quot;]</InlineCode> for one (see{' '}
-            <a className="text-primary underline" href="/theming#overriding-tokens">
+            <IntentLink className="text-primary underline" href="/theming#overriding-tokens">
               Overriding tokens
-            </a>
+            </IntentLink>
             ).
           </li>
           <li>
@@ -147,9 +148,9 @@ export default async function CustomisationPage() {
         </ol>
         <p className="text-body-large text-on-surface-variant">
           Steps 1 and 3–5 are covered in the{' '}
-          <a className="text-primary underline" href="/theming">
+          <IntentLink className="text-primary underline" href="/theming">
             Theming guide
-          </a>
+          </IntentLink>
           . This page covers component tokens (step 2) and the component level (step 6).
         </p>
       </section>
@@ -165,9 +166,9 @@ export default async function CustomisationPage() {
           <InlineCode>--md-comp-filled-card-container-color</InlineCode>. Each is unset until you
           set it, and falls back to the system token the component uses by default. A
           component&apos;s API tab lists its tokens, their defaults and what they paint (Card&apos;s{' '}
-          <a className="text-primary underline" href="/components/card/api#tokens">
+          <IntentLink className="text-primary underline" href="/components/card/api#tokens">
             Tokens
-          </a>
+          </IntentLink>
           ).
         </p>
         <CodeBlock code={TOKENS_SNIPPET} html={tokensHtml} lang="css" title="tokens.css" />

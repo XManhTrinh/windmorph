@@ -18,6 +18,7 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
   type ButtonBaseProps,
 } from '../../primitives/ButtonBase';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
@@ -535,7 +536,11 @@ type OmitToolbarFab<T> = Omit<
 
 export type ToolbarFabProps = ToolbarFabOwnProps &
   AccessibleName &
-  (OmitToolbarFab<ButtonBaseActionProps> | OmitToolbarFab<ButtonBaseLinkProps>);
+  (
+    | OmitToolbarFab<ButtonBaseActionProps>
+    | OmitToolbarFab<ButtonBaseLinkProps>
+    | OmitToolbarFab<ButtonBaseRenderProps>
+  );
 
 /**
  * The FAB of a {@link FloatingToolbar} (Compose's `StandardFloatingActionButton` /

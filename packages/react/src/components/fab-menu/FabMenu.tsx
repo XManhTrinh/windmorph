@@ -23,6 +23,7 @@ import {
   ButtonBase,
   type ButtonBaseActionProps,
   type ButtonBaseLinkProps,
+  type ButtonBaseRenderProps,
 } from '../../primitives/ButtonBase';
 import { IconFaces } from '../../primitives/IconFaces';
 import type { IconTransition } from '../../primitives/icon-faces-styles';
@@ -421,11 +422,17 @@ export function FabMenu({
 
 /**
  * A `FabMenuItem`'s action for a `MenuItem`. Menu items are React Stately collection items,
- * which keep any prop: React Aria's `useMenuItem` runs an item's `onAction`, and an `href`
- * makes the `MenuItem` a real link, followed through the router.
+ * which keep any prop: React Aria's `useMenuItem` runs an item's `onAction`, and an `href` or
+ * `render` makes the `MenuItem` a real link, followed through the router.
  */
-function menuItemAction({ onAction, href }: FabMenuItemProps): Partial<MenuItemProps> {
-  return { onAction, href } as Partial<MenuItemProps>;
+function menuItemAction({
+  onAction,
+  href,
+  render,
+  ...rest
+}: FabMenuItemProps): Partial<MenuItemProps> {
+  const { target, rel, download } = rest as Partial<ButtonBaseLinkProps>;
+  return { onAction, href, render, target, rel, download } as Partial<MenuItemProps>;
 }
 
 export interface FabMenuItemClassNames {
@@ -459,12 +466,16 @@ interface FabMenuItemOwnProps {
 type OmitItem<T> = Omit<T, keyof FabMenuItemOwnProps | 'disabled' | 'toggle'>;
 
 export type FabMenuItemProps = FabMenuItemOwnProps &
-  (OmitItem<ButtonBaseActionProps> | OmitItem<ButtonBaseLinkProps>);
+  (
+    | OmitItem<ButtonBaseActionProps>
+    | OmitItem<ButtonBaseLinkProps>
+    | OmitItem<ButtonBaseRenderProps>
+  );
 
 /**
  * An action in a {@link FabMenu}: a 56px pill with an icon and a label (or, with
  * `presentation="menu"`, a menu item). Choosing it calls `onAction` (and, in the list,
- * `onPress`), or follows `href`, and closes the menu.
+ * `onPress`), or follows its link (`href` or `render`), and closes the menu.
  */
 export function FabMenuItem({
   icon,

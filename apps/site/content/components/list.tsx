@@ -5,6 +5,7 @@ import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
 import { lazyExample } from '../../lib/lazy-example';
+import { IntentLink } from '../../components/intent-link';
 
 const ListDividers = lazyExample('list/list-dividers', 'ListDividers');
 const ListExpandable = lazyExample('list/list-expandable', 'ListExpandable');
@@ -254,9 +255,9 @@ export async function ListBody(): Promise<ComponentDoc> {
               A reorderable list is a grid list, selection included; it can&apos;t hold sections or
               nested items, or be a radio list. For rows of your own content rather than list items,
               Windmorph Pro has the{' '}
-              <a href="/components/reorder-list" className="text-primary underline">
+              <IntentLink href="/components/reorder-list" className="text-primary underline">
                 Reorder list
-              </a>
+              </IntentLink>
               , on the same engine.
             </li>
           </ul>
@@ -270,7 +271,10 @@ export async function ListBody(): Promise<ComponentDoc> {
             <li>
               Items that go to other pages (a settings menu, legal pages): link items (
               <InlineCode>href</InlineCode>, with <InlineCode>current</InlineCode> on the page being
-              shown), in a list without <InlineCode>onAction</InlineCode>.
+              shown), in a list without <InlineCode>onAction</InlineCode>. There an item also takes
+              your router&apos;s own link in <InlineCode>render</InlineCode>; an item of an
+              interactive list can&apos;t be a link element, so it takes{' '}
+              <InlineCode>href</InlineCode> only.
             </li>
             <li>
               An on/off setting that applies at once: a switch item (

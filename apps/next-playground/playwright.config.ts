@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3917;
 const DEV_PORT = 3919;
+const BASE_PATH_PORT = 3921;
 
 export default defineConfig({
   testDir: './e2e',
@@ -12,16 +13,23 @@ export default defineConfig({
     {
       // Every suite against the production build (`turbo run test:e2e` builds first).
       name: 'chromium',
+      testIgnore: 'base-path.spec.ts',
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },
     },
     {
-      // The server-components suite again under `next dev`: development resolves client
+      // What a Server Component gives, again under `next dev`: development resolves client
       // references lazily and reports hydration mismatches in full.
       name: 'next-dev',
-      testMatch: 'server-components.spec.ts',
+      testMatch: ['server-components.spec.ts', 'long-links.spec.ts'],
       // The dev server compiles the page on its first request.
       timeout: 120_000,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${DEV_PORT}` },
+    },
+    {
+      // Addresses in a build with a `basePath`, trailing slashes and locales.
+      name: 'base-path',
+      testMatch: 'base-path.spec.ts',
+      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${BASE_PATH_PORT}` },
     },
   ],
   webServer: [
@@ -37,6 +45,13 @@ export default defineConfig({
       port: DEV_PORT,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
+    },
+    {
+      command: `next build && next start -p ${BASE_PATH_PORT}`,
+      env: { NEXT_DIST_DIR: '.next-base-path', NEXT_PUBLIC_BASE_PATH: '/docs' },
+      port: BASE_PATH_PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
     },
   ],
 });

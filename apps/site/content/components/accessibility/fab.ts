@@ -6,13 +6,13 @@ export const fab: ComponentAccessibility = {
     { keys: ['Enter', 'Space'], action: "Runs the FAB's action." },
     {
       keys: ['Enter'],
-      action: 'Follows a link FAB (`href`).',
-      where: 'With `href`',
+      action: 'Follows a link FAB (`href` or `render`).',
+      where: 'With `href` or `render`',
     },
     { keys: ['Escape'], action: 'Hides the label tooltip while it shows.' },
   ],
   screenReader: {
-    role: '`button`, or `link` when it has `href`.',
+    role: '`button`, or `link` when it has `href` or `render`.',
     name: '`Fab`: `aria-label` or `aria-labelledby`, one of which is required, since it shows no text. `ExtendedFab`: its visible label, which stays its name while collapsed to the icon.',
     states:
       'None of its own: M3 FABs have no disabled or toggle state, so the types leave out `disabled` and `toggle`.',

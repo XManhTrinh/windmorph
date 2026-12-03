@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { parseInlineMarkdown, type InlineNode } from '../lib/inline-markdown';
 import { InlineCode } from './inline-code';
+import { SiteLink } from './site-link';
 
 /** The page a code name (`Badge`, `useTheme`) is documented on, when there is one. */
 export type ResolveCodeName = (name: string) => string | undefined;
@@ -28,18 +29,18 @@ function renderNodes(nodes: readonly InlineNode[], resolve?: ResolveCodeName): R
         const content = node.label ?? code;
         const href = resolve?.(node.name);
         return href ? (
-          <a key={index} href={href} className={LINK}>
+          <SiteLink key={index} href={href} className={LINK}>
             {content}
-          </a>
+          </SiteLink>
         ) : (
           <Fragment key={index}>{content}</Fragment>
         );
       }
       case 'link':
         return (
-          <a key={index} href={node.href} className={LINK}>
+          <SiteLink key={index} href={node.href} className={LINK}>
             {renderNodes(node.children, resolve)}
-          </a>
+          </SiteLink>
         );
       case 'strong':
         return (

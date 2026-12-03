@@ -29,6 +29,7 @@ import {
   type TypeDocFile,
 } from './component-props';
 import { componentSizes, formatKilobytes } from './bundle-size';
+import { IntentLink } from '../components/intent-link';
 
 const docs = new Map<string, Promise<ComponentDoc>>();
 
@@ -175,9 +176,9 @@ async function ApiTab({ page, doc }: { page: ComponentPageMeta; doc: ComponentDo
             shown. The root carries <InlineCode>data-variant</InlineCode> (and{' '}
             <InlineCode>data-size</InlineCode> where it has sizes), which picks the variables that
             apply. See{' '}
-            <a href="/customisation#component-tokens" className={LINK}>
+            <IntentLink href="/customisation#component-tokens" className={LINK}>
               Component tokens
-            </a>{' '}
+            </IntentLink>{' '}
             in the Customisation guide.
           </p>
           {doc.tokens.map((set) => (
@@ -253,9 +254,12 @@ function GuidelinesTab({ page, doc }: { page: ComponentPageMeta; doc: ComponentD
             )}
             {related.map((relatedPage) => (
               <li key={relatedPage.slug}>
-                <a href={componentTabHref(relatedPage.slug, 'guidelines')} className={LINK}>
+                <IntentLink
+                  href={componentTabHref(relatedPage.slug, 'guidelines')}
+                  className={LINK}
+                >
                   {relatedPage.title}
-                </a>
+                </IntentLink>
                 : {relatedPage.summary}
               </li>
             ))}
