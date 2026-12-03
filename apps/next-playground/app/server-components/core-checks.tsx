@@ -54,6 +54,14 @@ export const coreChecks = {
       </Core.LocaleProvider>
     ),
   },
+  LinkProvider: {
+    kind: 'component',
+    render: () => (
+      <Core.LinkProvider component={null}>
+        <Core.Button href="/server-components">A plain link</Core.Button>
+      </Core.LinkProvider>
+    ),
+  },
   useLocale: hook,
   getThemeScriptSource: { kind: 'value', run: () => Core.getThemeScriptSource() },
   useTheme: hook,

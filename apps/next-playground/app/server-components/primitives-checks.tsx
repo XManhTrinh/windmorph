@@ -27,6 +27,16 @@ export const primitivesChecks = {
       </Primitives.ButtonBase>
     ),
   },
+  LinkElement: {
+    kind: 'client',
+    reason: 'it draws what useLinkElement, a hook, returns',
+  },
+  isLinkProps: { kind: 'value', run: () => Primitives.isLinkProps({ href: '/trips' }) },
+  linkRel: {
+    kind: 'value',
+    run: () => Primitives.linkRel({ own: {} }, { target: '_blank' }),
+  },
+  useLinkElement: hook,
   CharacterCounter: {
     kind: 'component',
     render: () => <Primitives.CharacterCounter count={12} max={80} />,
