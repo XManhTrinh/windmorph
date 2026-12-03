@@ -8,6 +8,7 @@ import {
   type SpecStatusRow,
 } from '../content/components/spec-data/status';
 import { CodeText } from './code-text';
+import { SiteLink } from './site-link';
 
 /** Each status's tag colour: built reads as done, a difference as a caution. */
 const STATUS_COLORS = {
@@ -46,9 +47,9 @@ function Details({ row }: { row: SpecStatusRow }) {
           {row.examples.map((example, index) => (
             <span key={example.id}>
               {index > 0 && ', '}
-              <a href={example.href} className={LINK}>
+              <SiteLink href={example.href} className={LINK}>
                 {example.label}
-              </a>
+              </SiteLink>
             </span>
           ))}
         </>

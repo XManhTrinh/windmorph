@@ -7,6 +7,7 @@ import { highlightSource } from '../../../lib/highlight';
 import { guideMetadata } from '../../../lib/site-metadata';
 import { InlineCode } from '../../../components/inline-code';
 import { GuideApiReference } from '../guide-api';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/theming');
 
@@ -238,9 +239,9 @@ export default async function ThemingPage() {
           <li>
             <span className="text-on-surface">Motion</span> — <InlineCode>expressive</InlineCode>{' '}
             (the default) or <InlineCode>standard</InlineCode>. See the{' '}
-            <a className="text-primary underline" href="/motion">
+            <IntentLink className="text-primary underline" href="/motion">
               Motion guide
-            </a>
+            </IntentLink>
             .
           </li>
           <li>
@@ -524,9 +525,9 @@ export default async function ThemingPage() {
           </InlineCode>{' '}
           and pass every value to <InlineCode>ThemeProvider</InlineCode> as its{' '}
           <InlineCode>default*</InlineCode> prop — see the{' '}
-          <a className="text-primary underline" href="/nextjs">
+          <IntentLink className="text-primary underline" href="/nextjs">
             Next.js guide
-          </a>
+          </IntentLink>
           . For a static or exported site, render <InlineCode>ThemeScript</InlineCode> in{' '}
           <InlineCode>&lt;head&gt;</InlineCode> with{' '}
           <InlineCode>suppressHydrationWarning</InlineCode> on <InlineCode>&lt;html&gt;</InlineCode>

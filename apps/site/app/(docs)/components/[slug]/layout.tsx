@@ -6,6 +6,7 @@ import { PageChips } from '../../../../components/page-chips';
 import { COMPONENT_PAGE_MAP } from '../../../../content/components/registry';
 import { componentTabs } from '../../../../lib/component-page';
 import { importEntry, importNames } from '../../../../lib/import-line';
+import { IntentLink } from '../../../../components/intent-link';
 
 /**
  * A component page's frame, shared by its tabs: the title, chips and summary, the import
@@ -41,12 +42,12 @@ export default async function ComponentLayout({
         {page.pro && (
           <p className="text-body-medium text-on-surface-variant">
             Part of Windmorph Pro, paid components on the free core, not on sale yet. See{' '}
-            <a
+            <IntentLink
               href="/pro"
               className="rounded-sm text-primary underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-secondary"
             >
               the Pro guide
-            </a>{' '}
+            </IntentLink>{' '}
             for what it includes and to register interest.
           </p>
         )}

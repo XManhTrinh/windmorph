@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { DOCS_SECTIONS } from '../../app/(docs)/sections';
 import { WidgetsIcon, WorkspacePremiumIcon } from '../icons';
 import { ComponentGroups } from './docs-rail';
+import { IntentLink } from '../intent-link';
 
 function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -27,7 +28,7 @@ function DrawerLink({
   children: ReactNode;
 }) {
   return (
-    <a
+    <IntentLink
       href={href}
       aria-current={active ? 'page' : undefined}
       onClick={onNavigate}
@@ -39,7 +40,7 @@ function DrawerLink({
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {/* At the end of the row, where M3's navigation drawer puts a badge label. */}
       {chips}
-    </a>
+    </IntentLink>
   );
 }
 

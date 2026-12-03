@@ -3,6 +3,7 @@ import { CodeBlock } from '@windmorph/react-pro';
 import { highlightSource } from '../../../lib/highlight';
 import { guideMetadata } from '../../../lib/site-metadata';
 import { InlineCode } from '../../../components/inline-code';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/accessibility');
 
@@ -96,9 +97,9 @@ export default async function AccessibilityPage() {
           </li>
           <li>
             <InlineCode>prefers-reduced-motion</InlineCode> removes non-essential movement (see the{' '}
-            <a className="text-primary underline" href="/motion">
+            <IntentLink className="text-primary underline" href="/motion">
               Motion guide
-            </a>
+            </IntentLink>
             ).
           </li>
           <li>Right-to-left layouts via logical properties, so components mirror automatically.</li>

@@ -83,6 +83,8 @@ const packages = [
     sourceRoots: [
       join(uiRoot, 'src/components'),
       join(uiRoot, 'src/composites'),
+      // Only what the main entry exports (`LinkProvider`) is documented from here.
+      join(uiRoot, 'src/primitives'),
       join(uiRoot, 'src/theme'),
     ],
     extension: '.tsx' as const,

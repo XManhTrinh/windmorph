@@ -1,3 +1,5 @@
+import { SiteLink } from './site-link';
+
 const LINK =
   'rounded-sm underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-secondary';
 
@@ -35,12 +37,12 @@ export function Footer() {
           {FOOTER_LINKS.map((link) => (
             <li key={link.href}>
               {/* 48px tall, so each link is an easy tap on a phone. */}
-              <a
+              <SiteLink
                 href={link.href}
                 className={`inline-flex min-h-12 items-center px-3 text-primary underline ${LINK}`}
               >
                 {link.label}
-              </a>
+              </SiteLink>
             </li>
           ))}
         </ul>

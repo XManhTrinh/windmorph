@@ -186,9 +186,10 @@ export async function MenuBody(): Promise<ComponentDoc> {
             <InlineCode>download</InlineCode>) instead of running it from{' '}
             <InlineCode>onAction</InlineCode>: it becomes a real link with the item&apos;s look and
             keys, so people can open it in a new tab or copy and save its address, and following it
-            closes the menu. Inside a <InlineCode>RouterProvider</InlineCode> (
-            <InlineCode>NextRouterProvider</InlineCode> in Next.js) a plain click goes through the
-            app&apos;s router. A disabled item, or one that opens a submenu, isn&apos;t a link.
+            closes the menu. <InlineCode>render</InlineCode> takes your router&apos;s own link
+            instead, with its options; in Next.js <InlineCode>href</InlineCode> is drawn by{' '}
+            <InlineCode>next/link</InlineCode> too, and prefetches when the menu opens. A disabled
+            item, or one that opens a submenu, isn&apos;t a link.
           </p>
           <p className="text-body-large text-on-surface-variant">
             Groups are set apart by dividers on one surface (

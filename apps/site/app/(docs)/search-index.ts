@@ -218,10 +218,18 @@ export const GUIDE_ENTRIES: SearchEntry[] = [
   {
     title: 'Next.js',
     summary:
-      'App Router and Pages Router setup, client boundaries, the Next.js helpers and asking before leaving unsaved changes.',
+      'App Router and Pages Router setup, next/link and prefetching, client boundaries and asking before leaving unsaved changes.',
     href: '/nextjs',
     kind: 'guide',
-    keywords: ['NextRouterProvider', 'useNavigationGuard', 'useGuardedNavigate'],
+    keywords: [
+      'NextRouterProvider',
+      'useNavigationGuard',
+      'useGuardedNavigate',
+      'next/link',
+      'prefetch',
+      'render',
+      'links',
+    ],
   },
   {
     title: 'From Compose',

@@ -1,6 +1,7 @@
 import type { ComponentDoc } from './doc';
 import { InlineCode } from '../../components/inline-code';
 import { exampleSection } from './example-list';
+import { IntentLink } from '../../components/intent-link';
 
 /** Search field page body: a search box that filters in place, and when to use which. */
 export async function SearchFieldBody(): Promise<ComponentDoc> {
@@ -81,9 +82,9 @@ export async function SearchFieldBody(): Promise<ComponentDoc> {
         <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
           <li>
             It reads the search bar&apos;s tokens (<InlineCode>md-comp-search-bar</InlineCode>,{' '}
-            <a className="text-primary underline" href="/components/search/api#tokens">
+            <IntentLink className="text-primary underline" href="/components/search/api#tokens">
               listed on the Search page
-            </a>
+            </IntentLink>
             ), so a theme or a scoped override restyles the search field and the search bar
             together.
           </li>

@@ -9,6 +9,7 @@ import { componentTabHref } from '../../../content/components/doc';
 import { highlightSource } from '../../../lib/highlight';
 import { PRO_COMPONENTS_HREF, proPagesByGroup, proSummary } from '../../../lib/pro-catalog';
 import { guideMetadata } from '../../../lib/site-metadata';
+import { IntentLink } from '../../../components/intent-link';
 
 export const metadata: Metadata = guideMetadata('/pro');
 
@@ -97,9 +98,9 @@ const FAQ: { id: string; question: string; answer: ReactNode }[] = [
       <>
         A new address gets one email to confirm it, then only news about Windmorph Pro and its
         add-ons. Every email has a link to unsubscribe. The{' '}
-        <a href="/privacy" className={LINK}>
+        <IntentLink href="/privacy" className={LINK}>
           privacy notice
-        </a>{' '}
+        </IntentLink>{' '}
         has the details.
       </>
     ),
@@ -195,9 +196,9 @@ export default async function ProPage() {
         <p className={TEXT}>
           {count} components today, each with its own page, live examples and props, marked{' '}
           <PageChips pro /> in the navigation.{' '}
-          <a href={PRO_COMPONENTS_HREF} className={LINK}>
+          <IntentLink href={PRO_COMPONENTS_HREF} className={LINK}>
             Browse the Pro components
-          </a>{' '}
+          </IntentLink>{' '}
           in the components index.
         </p>
         {groups.map(({ group, pages }) => (
@@ -206,9 +207,9 @@ export default async function ProPage() {
             <ul className={LIST}>
               {pages.map((page) => (
                 <li key={page.slug}>
-                  <a href={componentTabHref(page.slug)} className={LINK}>
+                  <IntentLink href={componentTabHref(page.slug)} className={LINK}>
                     {page.title}
-                  </a>
+                  </IntentLink>
                   : {proSummary(page.summary)}
                 </li>
               ))}
@@ -245,9 +246,9 @@ export default async function ProPage() {
           ) also need the Tiptap packages Pro lists as optional peer dependencies. Its charts (
           <InlineCode>@windmorph/react-pro/charts</InlineCode>) load only in an app that imports
           them, and bring their own colours: see{' '}
-          <a href="/charts" className={LINK}>
+          <IntentLink href="/charts" className={LINK}>
             Charts
-          </a>
+          </IntentLink>
           . Its emoji picker (<InlineCode>@windmorph/react-pro/emoji-picker</InlineCode>) needs{' '}
           <InlineCode>emojibase-data</InlineCode> and <InlineCode>emojibase</InlineCode> installed,
           and only an app that imports it loads the emoji data.
