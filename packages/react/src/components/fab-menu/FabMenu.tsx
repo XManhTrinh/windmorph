@@ -425,8 +425,14 @@ export function FabMenu({
  * which keep any prop: React Aria's `useMenuItem` runs an item's `onAction`, and an `href` or
  * `render` makes the `MenuItem` a real link, followed through the router.
  */
-function menuItemAction({ onAction, href, render }: FabMenuItemProps): Partial<MenuItemProps> {
-  return { onAction, href, render } as Partial<MenuItemProps>;
+function menuItemAction({
+  onAction,
+  href,
+  render,
+  ...rest
+}: FabMenuItemProps): Partial<MenuItemProps> {
+  const { target, rel, download } = rest as Partial<ButtonBaseLinkProps>;
+  return { onAction, href, render, target, rel, download } as Partial<MenuItemProps>;
 }
 
 export interface FabMenuItemClassNames {

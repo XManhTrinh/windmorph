@@ -102,7 +102,7 @@ export function NextRouterProvider({
           let go = false;
           guards.attempt(() => {
             if (asking) go = true;
-            else pressed.press(() => router.push(address));
+            else pressed.press(address, () => router.push(address));
           });
           asking = false;
           // `proceed()` was called straight away, or nothing asked: Next carries on by itself.

@@ -85,7 +85,7 @@ function ReplayedLink({ link, onMiss, onDone }: LinkReplayProps) {
       hold: (next: LinkHandle) => {
         handle = next;
       },
-      press: (miss: () => void) => (handle ? handle.press(miss) : miss()),
+      press: (miss: () => void) => (handle ? handle.press(handle.address(), miss) : miss()),
     };
   });
   const pressed = useRef(false);

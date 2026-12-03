@@ -12,9 +12,10 @@ export interface LinkHandle {
   address: () => string;
   /**
    * Presses the link again so its router navigates with all of its options, without running the
-   * handlers given to it a second time. `onMiss` runs when no link could take the press.
+   * handlers given to it a second time. `onMiss` runs when no link could take the press, as when
+   * the link no longer leads to `address`.
    */
-  press: (onMiss: () => void) => void;
+  press: (address: string, onMiss: () => void) => void;
 }
 
 export interface LinkContextValue {

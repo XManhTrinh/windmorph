@@ -198,7 +198,7 @@ function createLinkPress() {
     },
     /** A wrapper that doesn't pass the ref on still shows its element when it is pressed. */
     pressed: (element: HTMLAnchorElement) => {
-      anchor ??= element;
+      if (!anchor?.isConnected) anchor = element;
     },
     /** Whether `again` is pressing the link now. */
     isAgain: () => pass !== 'none',
@@ -208,13 +208,15 @@ function createLinkPress() {
       return true;
     },
     address: () => anchor?.href ?? '',
-    again: (link: ResolvedLink, replay: Replay | null, onMiss: () => void) => {
+    /** Presses it again for `address`, the one it had when it was first pressed. */
+    again: (link: ResolvedLink, address: string, replay: Replay | null, onMiss: () => void) => {
       // Disabled since it was pressed: a click would only run the app's handlers again.
       if (!followable) {
         onMiss();
         return;
       }
-      if (!anchor?.isConnected) {
+      // Gone, or it leads somewhere else by now: a copy of the link that was pressed opens it.
+      if (!anchor?.isConnected || anchor.href !== address) {
         if (replay) replay(link, onMiss);
         else onMiss();
         return;
@@ -310,7 +312,7 @@ export function LinkElement({
     own,
     takePass: press.takePass,
     address: press.address,
-    press: (onMiss) => press.again(link, replay, onMiss),
+    press: (address, onMiss) => press.again(link, address, replay, onMiss),
   };
 
   const merged = mergeProps(ownRest, props) as Record<string, unknown>;
@@ -326,7 +328,7 @@ export function LinkElement({
     // React Aria always gives a place in the Tab order (0), where the app's own link may have
     // another. In a menu the arrow keys move between the items, so the menu's stands.
     ...(ownRest.tabIndex !== undefined &&
-      props.role !== 'menuitem' && { tabIndex: ownRest.tabIndex }),
+      !props.role?.startsWith('menuitem') && { tabIndex: ownRest.tabIndex }),
     onClick: (event: ReactMouseEvent<HTMLAnchorElement>) => {
       press.pressed(event.currentTarget);
       // Pressed again by `press`: the app's handlers have run, and nothing around it hears of it.

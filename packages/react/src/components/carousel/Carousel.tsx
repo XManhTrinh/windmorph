@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from 'motion/react';
 import {
+  useCallback,
   Children,
   isValidElement,
   useEffect,
@@ -692,9 +693,6 @@ export function Carousel({
   const layoutPadding = masked ? { start: 0, end: 0 } : padding;
   const total = numbers.format(count);
   const disabled = new Set(disabledIndexes);
-  // A new tab opened by a link could reach back to the page through `window.opener` (as
-  // List's and Menu's link items guard against).
-  const rel = itemRel ?? (itemTarget === '_blank' ? 'noopener noreferrer' : undefined);
 
   return (
     <div
@@ -741,7 +739,7 @@ export function Carousel({
             href={itemHref?.(index)}
             render={itemRender?.(index)}
             target={itemTarget}
-            rel={rel}
+            rel={itemRel}
             endsDrag={endsDrag}
             label={labels.slide(numbers.format(index + 1), total)}
             roleDescription={labels.item}
@@ -837,6 +835,17 @@ function CarouselLinkItem({
   children,
 }: CarouselItemProps) {
   const linkRef = useRef<HTMLAnchorElement | null>(null);
+  const hadFocus = useRef(false);
+  // Disabled, the app's link gives way to an `<a>` of the item's own, which is still a tab stop:
+  // focus goes on to the new element, so the keyboard keeps its place.
+  const attachLink = useCallback((node: HTMLAnchorElement | null) => {
+    linkRef.current = node;
+    if (node && hadFocus.current) node.focus({ preventScroll: true });
+    return () => {
+      hadFocus.current = node !== null && node === node.ownerDocument.activeElement;
+      linkRef.current = null;
+    };
+  }, []);
   const link = useLinkElement({ render, href, disabled });
   useLayoutEffect(() => {
     focusRef(linkRef.current);
@@ -867,7 +876,7 @@ function CarouselLinkItem({
       <LinkElement
         link={link}
         {...mergeProps(linkProps, interactionProps)}
-        ref={linkRef}
+        ref={attachLink}
         // As ButtonBase's disabled link: no address, so a middle click or "Open in new tab"
         // can't go there either, but still a link (an `a` without one loses the role), named
         // and, as a disabled plain item, a tab stop. Otherwise the router's address (a

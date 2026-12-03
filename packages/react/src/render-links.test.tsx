@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   createRef,
@@ -448,18 +448,60 @@ describe("a link's own props", () => {
     expect(screen.getByRole('link', { name: 'Trips' })).toHaveAttribute('tabindex', '-1');
   });
 
-  it('leaves the Tab order of a menu to the menu', async () => {
+  it.each([
+    ['none', 'menuitem'],
+    ['single', 'menuitemradio'],
+    ['multiple', 'menuitemcheckbox'],
+  ] as const)('leaves the Tab order of a menu to the menu, selecting %s', async (mode, role) => {
     renderApp(
       <MenuTrigger defaultOpen>
         <Button>Open</Button>
-        <Menu aria-label="Places">
+        <Menu aria-label="Places" selectionMode={mode}>
           <MenuItem key="trips" render={<RouterLink to="/trips" tabIndex={5} />}>
             Trips
           </MenuItem>
         </Menu>
       </MenuTrigger>,
     );
-    expect(await screen.findByRole('menuitem')).not.toHaveAttribute('tabindex', '5');
+    expect(await screen.findByRole(role)).not.toHaveAttribute('tabindex', '5');
+  });
+
+  it('keeps the rel of a carousel item’s own link to a new tab', () => {
+    renderApp(
+      <Carousel
+        aria-label="Pages"
+        itemTarget="_blank"
+        itemRender={(index) => (
+          <RouterLink to="/trips" rel={index === 0 ? 'sponsored' : undefined} />
+        )}
+      >
+        <div>Trips</div>
+        <div>Stays</div>
+      </Carousel>,
+    );
+    expect(screen.getByRole('link', { name: 'Trips' })).toHaveAttribute('rel', 'sponsored');
+    expect(screen.getByRole('link', { name: 'Stays' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
+    );
+  });
+
+  it('keeps focus on a carousel item whose link becomes disabled, and back', () => {
+    const page = (disabledIndexes: number[]) => (
+      <LinkProvider component={AppLink}>
+        <Carousel aria-label="Pages" itemHref={() => '/trips'} disabledIndexes={disabledIndexes}>
+          <div>Trips</div>
+        </Carousel>
+      </LinkProvider>
+    );
+    const { rerender } = render(page([]));
+    const link = () => screen.getByRole('link', { name: 'Trips' });
+    act(() => link().focus());
+    rerender(page([0]));
+    expect(link()).toHaveAttribute('aria-disabled', 'true');
+    expect(link()).toHaveFocus();
+    rerender(page([]));
+    expect(link()).toHaveFocus();
   });
 
   it("adds a new tab's rel for a target on the element", () => {

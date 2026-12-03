@@ -450,6 +450,27 @@ describe('FabMenu', () => {
     expect(toggle()).not.toHaveClass('shadow-elevation-3');
   });
 
+  it('saves a file, or opens a new tab, from a standard menu too', () => {
+    render(
+      <FabMenu icon={<Icon id="add" />} aria-label="Create" presentation="menu">
+        <FabMenuItem href="/report.csv" download="report.csv">
+          Report
+        </FabMenuItem>
+        <FabMenuItem href="/help" target="_blank" rel="help">
+          Help
+        </FabMenuItem>
+      </FabMenu>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.getByRole('menuitem', { name: 'Report' })).toHaveAttribute(
+      'download',
+      'report.csv',
+    );
+    const help = screen.getByRole('menuitem', { name: /Help/ });
+    expect(help).toHaveAttribute('target', '_blank');
+    expect(help).toHaveAttribute('rel', 'help');
+  });
+
   it('opens a standard menu 4px above the FAB with presentation="menu"', async () => {
     vi.useRealTimers();
     const onReply = vi.fn();

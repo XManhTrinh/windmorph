@@ -299,6 +299,50 @@ describe('links under a guard', () => {
     </NextLink>
   );
 
+  it('goes where the link led when it was pressed, though it leads elsewhere by now', () => {
+    let proceed: (() => void) | undefined;
+    const page = (href: string) => (
+      <NextRouterProvider>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <Button href={href}>Next</Button>
+      </NextRouterProvider>
+    );
+    const { rerender } = render(page('/one'));
+    fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+    rerender(page('/two'));
+    act(() => proceed?.());
+    expect(push).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/one`);
+    expect(linkPush).not.toHaveBeenCalled();
+  });
+
+  it('follows a new element of a wrapper that drops the ref', () => {
+    let proceed: (() => void) | undefined;
+    const Wrapper = ({ ref: _ref, href, ...props }: ComponentProps<typeof NextLink>) => (
+      <NextLink {...props} key={String(href)} href={href} />
+    );
+    const page = (href: string) => (
+      <NextRouterProvider link={Wrapper}>
+        <Guard
+          onAttempt={(next) => {
+            proceed = next;
+          }}
+        />
+        <Button href={href}>Next</Button>
+      </NextRouterProvider>
+    );
+    const { rerender } = render(page('/one'));
+    fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+    rerender(page('/two'));
+    fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+    act(() => proceed?.());
+    expect(linkPush.mock.calls.map(([href]) => href as string)).toEqual(['/two']);
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it('follows a link whose wrapper drops the ref', () => {
     let proceed: (() => void) | undefined;
     render(
