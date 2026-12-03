@@ -1,6 +1,6 @@
 # Plan: library links are `next/link`
 
-Status: **approved 2026-12-03, being built** on `feat/next-link`. Before the build, a throwaway trial ran on this design and was removed (see "What the trial showed").
+Status: **approved and built 2026-12-03** on `feat/next-link`, waiting for its audit and release. Before the build, a throwaway trial ran on this design and was removed (see "What the trial showed").
 
 ## Goal
 
@@ -122,7 +122,13 @@ Next 16.4.6, production builds in Chromium, with a route that takes 1.2s and has
 
 The trial's page was short, so it never met a lazy element (decision 1a); that came from reading and running React's server code.
 
-**Not tried:** Next 15.3 (from its version history only), `render` on a menu item, `List`, `Carousel`, Pro's links, other routers, Firefox, Safari and touch.
+**Not tried in the trial:** Next 15.3 (from its version history only), `render` on a menu item, `List`, `Carousel`, Pro's links, other routers, Firefox, Safari and touch.
+
+## What the build showed
+
+- **Next 15.3.0:** the link suites pass (57). It shares what it fetched ahead between addresses that differ only in their query, so the playground's links have paths of their own. The server-components suite doesn't run there: its React can't render a context a Server Component creates, which has nothing to do with links.
+- **Firefox, Safari's engine and a touch phone:** the link suite passes, after one fix. In Safari React Aria opens a menu link the second time with a key press that names no key, so Space asked a guard twice.
+- **The rail group:** with the real `next/link`, removing `content-visibility` makes the hidden groups prefetch, and removing the remembered height loses a pinned column's scroll; with both, neither happens, and the first open still grows frame by frame.
 
 ## Build order
 
