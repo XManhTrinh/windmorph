@@ -89,6 +89,110 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('a question inside the dialog: Back closes it, and the next Back asks again', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('checkbox', { name: 'Ask before discarding' }).check();
+      await page.getByRole('checkbox', { name: 'Ask inside the note' }).check();
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      const question = page.getByRole('alertdialog', { name: 'Discard your note?' });
+      await page.goBack();
+      await expect(question).toBeVisible();
+      await page.goBack();
+      await expect(question).toBeHidden();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(question).toBeVisible();
+      await page.getByRole('button', { name: 'Discard' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('a link to a fragment inside the dialog closes nothing', async ({ page }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      await page.getByRole('link', { name: 'Jump to the end' }).click();
+      await expect(page).toHaveURL(/#note-end$/);
+      await expect(dialog(page, 'New note')).toBeVisible();
+      // Back takes the fragment away, and Forward brings it back, without a reload.
+      await page.goBack();
+      await expect(page).not.toHaveURL(/#note-end$/);
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.goForward();
+      await expect(page).toHaveURL(/#note-end$/);
+      await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Buy bread');
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('setting location.hash inside the dialog closes nothing', async ({ page }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.evaluate(() => {
+        location.hash = 'note-end';
+      });
+      await expect(page).toHaveURL(/#note-end$/);
+      await page.waitForTimeout(300);
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.goBack();
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+
+    test('Back closes the dialog, Forward does nothing, and the next Back leaves the page', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.goForward();
+      await page.waitForTimeout(300);
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('Forward past the page of a "Save and go" lands on the page it went to', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Save and go' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.goBack();
+      await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+      await page.goForward();
+      await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
+      await page.waitForTimeout(300);
+      await page.goForward();
+      if (route === '/pages-back') {
+        // The Pages Router rewrote the dead entry's state without its mark on the way back, so
+        // Forward lands on it once (decision 10).
+        await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
+        await page.goForward();
+      }
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+    });
+
     test('Back closes the dialog on top first', async ({ page }) => {
       await arrive(page);
       await page.getByRole('button', { name: 'Write a note' }).click();

@@ -28,6 +28,7 @@ export function BackDemo({
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [askFirst, setAskFirst] = useState(false);
+  const [askInside, setAskInside] = useState(false);
   const [nestedOpen, setNestedOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [closedCount, setClosedCount] = useState(0);
@@ -41,6 +42,28 @@ export function BackDemo({
     else close();
   };
 
+  // The question, beside the note or inside it (its effects then run before the note's).
+  const question = (
+    <Dialog open={asking} onOpenChange={(next) => !next && setAsking(false)}>
+      <DialogTitle>Discard your note?</DialogTitle>
+      <DialogActions>
+        <Button variant="text" onPress={() => setAsking(false)}>
+          Keep editing
+        </Button>
+        <Button
+          variant="text"
+          onPress={() => {
+            setAsking(false);
+            setDraft('');
+            close();
+          }}
+        >
+          Discard
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+
   return (
     <main className="flex flex-col items-start gap-4 p-8">
       <h1 className="text-headline-medium">Back closes dialogs</h1>
@@ -52,6 +75,14 @@ export function BackDemo({
           onChange={(event) => setAskFirst(event.target.checked)}
         />
         Ask before discarding
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={askInside}
+          onChange={(event) => setAskInside(event.target.checked)}
+        />
+        Ask inside the note
       </label>
       <Button onPress={() => setOpen(true)}>Write a note</Button>
       <Dialog
@@ -68,6 +99,9 @@ export function BackDemo({
           <Button variant="text" onPress={refresh}>
             Refresh data
           </Button>
+          <a href="#note-end">Jump to the end</a>
+          <p id="note-end">The end of the note.</p>
+          {askInside && question}
         </DialogContent>
         <DialogActions>
           <Button variant="text" onPress={requestClose}>
@@ -93,24 +127,7 @@ export function BackDemo({
           </Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={asking} onOpenChange={(next) => !next && setAsking(false)}>
-        <DialogTitle>Discard your note?</DialogTitle>
-        <DialogActions>
-          <Button variant="text" onPress={() => setAsking(false)}>
-            Keep editing
-          </Button>
-          <Button
-            variant="text"
-            onPress={() => {
-              setAsking(false);
-              setDraft('');
-              close();
-            }}
-          >
-            Discard
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {!askInside && question}
     </main>
   );
 }
