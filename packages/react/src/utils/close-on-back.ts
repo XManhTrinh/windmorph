@@ -176,6 +176,11 @@ function withoutHash(href: string): string {
 }
 
 function onPopState() {
+  // A step through history: the next entry waits for a fresh activation (`needsFreshActivation`).
+  if (userActivation() !== undefined) {
+    needsFreshActivation = true;
+    watchActivation();
+  }
   const mark = readMark();
   const from = lastSeen;
   const fromHref = lastSeenHref;
@@ -278,11 +283,42 @@ function removeListeners() {
   document.removeEventListener('keydown', noteCurrent, true);
 }
 
-/** Whether the page has had a user activation (unknown: yes). */
+interface UserActivationLike {
+  hasBeenActive: boolean;
+  isActive: boolean;
+}
+
+function userActivation(): UserActivationLike | undefined {
+  if (typeof navigator === 'undefined') return undefined;
+  return (navigator as { userActivation?: UserActivationLike }).userActivation;
+}
+
+/**
+ * Set by every step through history, cleared by the next user activation. Chromium's rule
+ * against trapping Back (its history manipulation intervention) counts activation since the
+ * page was last navigated to, and a `popstate` is such a navigation: an entry added after a Back
+ * with no press or key since may mark the app's own entries as ones its Back button skips. So
+ * after a Back, a surface that asks first, or opens, waits for a fresh activation before adding
+ * its entry. Only where the browser has `navigator.userActivation` (elsewhere it isn't known,
+ * and an entry is added at once, as before).
+ */
+let needsFreshActivation = false;
+
+/** Whether the page has had a user activation, since the last step through history (unknown: yes). */
 function activated(): boolean {
-  if (typeof navigator === 'undefined') return true;
-  const { userActivation } = navigator as { userActivation?: { hasBeenActive: boolean } };
-  return userActivation === undefined || userActivation.hasBeenActive;
+  const activation = userActivation();
+  return activation === undefined || (activation.hasBeenActive && !needsFreshActivation);
+}
+
+/**
+ * Whether an event can be a user activation: the browser grants one for a key other than
+ * Escape, a mouse's press, and the end of a touch or a pen's press, never a touch's
+ * `pointerdown`.
+ */
+function grantsActivation(event: Event): boolean {
+  if (event.type === 'keydown') return (event as KeyboardEvent).key !== 'Escape';
+  if (event.type === 'pointerdown') return (event as PointerEvent).pointerType === 'mouse';
+  return true;
 }
 
 const ACTIVATING = ['pointerdown', 'pointerup', 'mousedown', 'keydown', 'touchend'] as const;
@@ -291,10 +327,12 @@ let watchingActivation = false;
 /**
  * Chromium's Back button skips an entry added before the page had a user activation (its rule
  * against trapping Back), so an overlay open from the start (`defaultOpen`) adds its entry at
- * the first press or key instead. A touch's `pointerdown` grants no activation, so every
- * event checks again.
+ * the first press or key instead, and one arming after a Back at the next (`needsFreshActivation`).
+ * A touch's `pointerdown` grants no activation, so every event checks again.
  */
-function onActivation() {
+function onActivation(event: Event) {
+  if (needsFreshActivation && grantsActivation(event) && userActivation()?.isActive !== false)
+    needsFreshActivation = false;
   if (!activated()) return;
   stopWatchingActivation();
   flush();
@@ -368,7 +406,9 @@ function release(id: string) {
   waiting = waiting.filter((entry) => entry.id !== id);
   if (armed.some((entry) => entry.id === id)) disarm(id);
   else if (armed.length === 0) stopListening();
-  if (waiting.length === 0) stopWatchingActivation();
+  // While a fresh activation is due, keep watching: the press that opens the next surface
+  // must clear it before that surface arms.
+  if (waiting.length === 0 && !needsFreshActivation) stopWatchingActivation();
 }
 
 /** The overlay closed another way: its entry stays in history, spent. */
@@ -512,6 +552,7 @@ export function resetCloseOnBackForTests() {
   lastSeenHref = '';
   lastSeenState = null;
   lastSeenIndex = undefined;
+  needsFreshActivation = false;
   removeListeners();
   stopWatchingActivation();
 }

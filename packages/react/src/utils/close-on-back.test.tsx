@@ -356,6 +356,46 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it('after a Back, a surface that asks first adds its entry again at the next activation', async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText, getByTestId } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    await back();
+    expect(getByTestId('state').textContent).toBe('open');
+    // No press or key since the Back: an entry added now may make Chromium skip the page's own.
+    expect(mark()).toMatchObject({ open: [] });
+    // Escape grants no activation, nor does a touch's pointerdown.
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back closed a surface, the press that opens one again adds its entry at once', async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText, getByTestId } = render(<Controlled />);
+    act(() => getByText('open').click());
+    await back();
+    expect(getByTestId('state').textContent).toBe('closed');
+    const opener = getByText('open');
+    fireEvent.mouseDown(opener);
+    act(() => opener.click());
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
   it('closed before any user activation, adds nothing', () => {
     const activation = { hasBeenActive: false };
     vi.stubGlobal(
