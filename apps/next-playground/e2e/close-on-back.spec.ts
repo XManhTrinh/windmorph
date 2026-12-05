@@ -89,6 +89,18 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('after a Back, a second Back with no press between leaves the page', async ({ page }) => {
+      await arrive(page);
+      await page.getByRole('checkbox', { name: 'Ask before discarding' }).check();
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      await page.goBack();
+      await expect(page.getByRole('alertdialog', { name: 'Discard your note?' })).toBeVisible();
+      // No entry without a fresh activation, so none Chromium could make the page's own skip.
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test('a question inside the dialog: Back closes it, and the next Back asks again', async ({
       page,
     }) => {
@@ -100,10 +112,14 @@ for (const route of ['/back', '/pages-back']) {
       const question = page.getByRole('alertdialog', { name: 'Discard your note?' });
       await page.goBack();
       await expect(question).toBeVisible();
+      // After a Back, an entry waits for a fresh press (Chromium's rule against trapping Back):
+      // the person presses in the question before going Back again.
+      await question.getByRole('heading', { name: 'Discard your note?' }).click();
       await page.goBack();
       await expect(question).toBeHidden();
       await expect(dialog(page, 'New note')).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(route);
+      await page.getByRole('textbox', { name: 'Note' }).click();
       await page.goBack();
       await expect(question).toBeVisible();
       await page.getByRole('button', { name: 'Discard' }).click();
