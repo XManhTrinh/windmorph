@@ -512,7 +512,10 @@ export function useCloseOnBack({
  * Whether the step through history under way leaves an overlay's entry (Back closing a dialog,
  * or the extra step past a spent one), rather than going to another page: `useScrollRestoration`
  * passes over such steps. Read in a `navigate` listener (the entry being left is still current)
- * or a capturing `popstate` one (before this module notes the new entry).
+ * or a capturing `popstate` one (before this module notes the new entry). It reads only the
+ * entry being left, so a jump of several entries from an overlay's entry to another page
+ * (`history.go(-2)`, or the Back button's list) is passed over too: that page keeps the
+ * position it has rather than the one kept for it.
  */
 export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
   const from = when === 'navigate' ? readMark() : lastSeen;

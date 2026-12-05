@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
 import { useScrollRestoration } from './use-scroll-restoration';
 
 function Pane({ pageKey, holdFor }: { pageKey: string; holdFor?: number }) {
@@ -10,6 +11,12 @@ function Pane({ pageKey, holdFor }: { pageKey: string; holdFor?: number }) {
 }
 
 const pane = () => screen.getByTestId('pane');
+
+/** A page with a dialog that adds a history entry while open (`useCloseOnBack`). */
+function PaneWithOverlay({ pageKey, open }: { pageKey: string; open: boolean }) {
+  useCloseOnBack({ open, onClose: () => {} });
+  return <Pane pageKey={pageKey} />;
+}
 
 /** The Navigation API's target, stubbed: jsdom has none. */
 let navigation: EventTarget;
@@ -554,5 +561,48 @@ describe('useScrollRestoration', () => {
       rerender(<Frame pageKey="/a" />);
       expect(pane().scrollTop).toBe(0);
     });
+  });
+});
+
+describe('useScrollRestoration with Back closing overlays', () => {
+  beforeEach(() => {
+    resetCloseOnBackForTests();
+    history.pushState(null, '');
+  });
+  afterEach(() => resetCloseOnBackForTests());
+
+  /** Page `/a` at 300, then `/b` at 120 with its overlay open or closed. */
+  function onB(open: boolean) {
+    const { rerender } = render(<PaneWithOverlay pageKey="/a" open={false} />);
+    pane().scrollTop = 300;
+    fireEvent.pointerDown(document.body);
+    rerender(<PaneWithOverlay pageKey="/b" open={false} />);
+    pane().scrollTop = 120;
+    fireEvent.pointerDown(document.body);
+    rerender(<PaneWithOverlay pageKey="/b" open={open} />);
+    return rerender;
+  }
+
+  it('passes over the navigate of a Back that leaves an overlay entry', () => {
+    const rerender = onB(true);
+    traverse();
+    // Not a traversal: the next page change starts at the top.
+    rerender(<PaneWithOverlay pageKey="/a" open={false} />);
+    expect(pane().scrollTop).toBe(0);
+  });
+
+  it('passes over the popstate of a Back that leaves an overlay entry', () => {
+    vi.stubGlobal('navigation', undefined);
+    const rerender = onB(true);
+    fireEvent.popState(window);
+    rerender(<PaneWithOverlay pageKey="/a" open={false} />);
+    expect(pane().scrollTop).toBe(0);
+  });
+
+  it('restores a real page change with an overlay mounted and closed', () => {
+    const rerender = onB(false);
+    traverse();
+    rerender(<PaneWithOverlay pageKey="/a" open={false} />);
+    expect(pane().scrollTop).toBe(300);
   });
 });
