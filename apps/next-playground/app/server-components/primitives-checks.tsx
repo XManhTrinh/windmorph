@@ -232,6 +232,9 @@ export const primitivesChecks = {
   usePresence: hook,
   useKeyboardInset: hook,
   useCloseOnBack: hook,
-  closeOnBackEnabled: { kind: 'value', run: () => Primitives.closeOnBackEnabled(undefined, 'none') },
+  closeOnBackEnabled: {
+    kind: 'value',
+    run: () => Primitives.closeOnBackEnabled(undefined, 'none'),
+  },
   useTriggerProps: hook,
 } satisfies ExportChecks<typeof Primitives>;

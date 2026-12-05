@@ -79,7 +79,7 @@ const surfaces: Record<string, Surface> = {
 };
 
 describe('Android back gesture on menus and lists', () => {
-  it("Menu: closeOnBack={false} reaches its sheet, which then adds no history entry", async () => {
+  it('Menu: closeOnBack={false} reaches its sheet, which then adds no history entry', async () => {
     const before = history.length;
     render(
       <MenuTrigger>

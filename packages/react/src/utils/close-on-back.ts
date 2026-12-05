@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ClosedBy } from './closed-by';
+import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 import { useCloseWatcher } from './close-watcher';
 
 /*
@@ -517,15 +517,6 @@ export function useCloseOnBack({
 
   // A non-modal surface takes only a close request (Android's back gesture).
   useCloseWatcher({ open: active && !modal, onClose: requestClose });
-}
-
-/**
- * Whether Back takes part for a surface with this `closeOnBack` and `closedBy`: as set, or,
- * left out, unless `closedBy` is `"none"` (the person may not close it). The one rule every
- * surface follows; `useCloseOnBack` applies it itself.
- */
-export function closeOnBackEnabled(closeOnBack: boolean | undefined, closedBy: ClosedBy = 'any') {
-  return closeOnBack ?? closedBy !== 'none';
 }
 
 /**

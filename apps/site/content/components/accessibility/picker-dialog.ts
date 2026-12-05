@@ -22,7 +22,7 @@ export const pickerDialog: ComponentAccessibility = {
     name: 'The required `aria-label` or `aria-labelledby`: the types reject a dialog with neither. In the time variant a `title` also names it.',
     states: 'None of its own; the picker inside announces its value.',
     notes: [
-      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the dialog instead of leaving the page, through the same `onOpenChange(false)` as Escape; `closeOnBack={false}` leaves Back to the page, and `closedBy=\"none\"` turns it off unless `closeOnBack` is set: with `closedBy=\"none\"`, `closeOnBack` keeps Back on the page, the dialog stays open and `onOpenChange` isn't called.",
+      'Back (the browser\'s Back button, Android\'s back gesture, the iPhone\'s edge swipe) closes the dialog instead of leaving the page, through the same `onOpenChange(false)` as Escape; `closeOnBack={false}` leaves Back to the page, and `closedBy="none"` turns it off unless `closeOnBack` is set: with `closedBy="none"`, `closeOnBack` keeps Back on the page, the dialog stays open and `onOpenChange` isn\'t called.',
       'The scrim is decorative (`aria-hidden`).',
       'The actions read in order: `modeToggleButton` at the start, then `dismissButton` and `confirmButton` at the end. Full screen, a close (x) button named `labels.close` ("Close") comes first and the Save button (`labels.save`) last.',
     ],

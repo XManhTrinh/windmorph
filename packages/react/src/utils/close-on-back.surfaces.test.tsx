@@ -152,7 +152,7 @@ describe('Back closes each modal surface', () => {
     expect(document.querySelector('[role="alertdialog"]')?.closest('[data-exiting]')).toBeNull();
   });
 
-  it("a dialog in a DialogTrigger hears its own opening, Escape and Back through its onOpenChange", async () => {
+  it('a dialog in a DialogTrigger hears its own opening, Escape and Back through its onOpenChange', async () => {
     const onOpenChange = vi.fn();
     const { getByRole } = render(
       <DialogTrigger>

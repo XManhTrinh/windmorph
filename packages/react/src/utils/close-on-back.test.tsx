@@ -1,13 +1,8 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  closeOnBackEnabled,
-  isOverlayStep,
-  resetCloseOnBackForTests,
-  useCloseOnBack,
-} from './close-on-back';
-import type { ClosedBy } from './closed-by';
+import { isOverlayStep, resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
+import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 
 function Surface({
   open,
@@ -588,7 +583,10 @@ describe('useCloseOnBack', () => {
   });
 
   it("notes the mark of the entry it loads on, before a router rewrites the entry's state", async () => {
-    history.replaceState({ page: 'home', __windmorphOverlay: { base: 'loaded', open: ['old'] } }, '');
+    history.replaceState(
+      { page: 'home', __windmorphOverlay: { base: 'loaded', open: ['old'] } },
+      '',
+    );
     vi.resetModules();
     const fresh = await import('./close-on-back');
     // The Pages Router replaces the state as it starts, without the mark.
