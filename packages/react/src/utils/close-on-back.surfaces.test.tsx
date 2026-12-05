@@ -1,0 +1,126 @@
+import { act, render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Button } from '../components/button/Button';
+import { PickerDialog } from '../components/date-picker/PickerDialog';
+import { Dialog, DialogContent } from '../components/dialog/Dialog';
+import { NavigationRail, NavigationRailItem } from '../components/navigation/NavigationRail';
+import { BottomSheet } from '../components/sheet/BottomSheet';
+import { SideSheet } from '../components/sheet/SideSheet';
+import { resetCloseOnBackForTests } from './close-on-back';
+
+// Each modal surface closes on Back through its own onOpenChange (docs/plans/close-on-back.md).
+
+type Surface = (props: {
+  onClose: (open: boolean) => void;
+  closeOnBack?: boolean;
+  none?: boolean;
+}) => ReactElement;
+
+const surfaces: Record<string, Surface> = {
+  Dialog: ({ onClose, closeOnBack, none }) => (
+    <Dialog
+      open
+      onOpenChange={onClose}
+      closeOnBack={closeOnBack}
+      closedBy={none ? 'none' : undefined}
+      aria-label="Note"
+    >
+      <DialogContent>Text</DialogContent>
+    </Dialog>
+  ),
+  BottomSheet: ({ onClose, closeOnBack, none }) => (
+    <BottomSheet
+      open
+      onOpenChange={onClose}
+      closeOnBack={closeOnBack}
+      closedBy={none ? 'none' : undefined}
+      aria-label="Share"
+    >
+      Text
+    </BottomSheet>
+  ),
+  SideSheet: ({ onClose, closeOnBack, none }) => (
+    <SideSheet
+      open
+      onOpenChange={onClose}
+      closeOnBack={closeOnBack}
+      closedBy={none ? 'none' : undefined}
+      title="Filters"
+    >
+      Text
+    </SideSheet>
+  ),
+  PickerDialog: ({ onClose, closeOnBack, none }) => (
+    <PickerDialog
+      open
+      onOpenChange={onClose}
+      closeOnBack={closeOnBack}
+      closedBy={none ? 'none' : undefined}
+      aria-label="Select date"
+      confirmButton={<Button variant="text">OK</Button>}
+    >
+      Text
+    </PickerDialog>
+  ),
+};
+
+const back = async () => {
+  const popped = new Promise((resolve) =>
+    window.addEventListener('popstate', resolve, { once: true }),
+  );
+  history.back();
+  await act(async () => {
+    await popped;
+  });
+};
+
+describe('Back closes each modal surface', () => {
+  beforeEach(() => {
+    resetCloseOnBackForTests();
+    history.pushState({}, '');
+  });
+  afterEach(() => resetCloseOnBackForTests());
+
+  for (const [name, Surface] of Object.entries(surfaces)) {
+    it(`${name}: Back closes it`, async () => {
+      const onClose = vi.fn();
+      render(<Surface onClose={onClose} />);
+      await back();
+      expect(onClose).toHaveBeenCalledWith(false);
+    });
+
+    it(`${name}: closeOnBack={false} and closedBy="none" add no entry`, () => {
+      const before = history.length;
+      const { unmount } = render(<Surface onClose={() => {}} closeOnBack={false} />);
+      unmount();
+      render(<Surface onClose={() => {}} none />);
+      expect(history.length).toBe(before);
+    });
+  }
+
+  it('NavigationRail: Back collapses the modal rail', async () => {
+    const onExpandedChange = vi.fn();
+    render(
+      <NavigationRail modal expanded onExpandedChange={onExpandedChange} aria-label="Main">
+        <NavigationRailItem icon={<span />} href="/">
+          Home
+        </NavigationRailItem>
+      </NavigationRail>,
+    );
+    await back();
+    expect(onExpandedChange).toHaveBeenCalledWith(false);
+  });
+
+  it('NavigationRail: an inline rail adds no entry', () => {
+    const before = history.length;
+    render(
+      <NavigationRail expanded aria-label="Main">
+        <NavigationRailItem icon={<span />} href="/">
+          Home
+        </NavigationRailItem>
+      </NavigationRail>,
+    );
+    expect(history.length).toBe(before);
+  });
+});

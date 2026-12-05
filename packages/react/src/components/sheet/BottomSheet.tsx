@@ -29,6 +29,7 @@ import { useLabels } from '../labels/use-labels';
 import { Overlay } from '../../primitives/Overlay';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { useCloseOnBack } from '../../utils/close-on-back';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { useFirstFocus } from '../../utils/use-first-focus';
@@ -184,6 +185,13 @@ interface BottomSheetOwnProps {
    */
   closedBy?: ClosedBy;
   /**
+   * Back closes a modal sheet (the browser's Back button, Android's back gesture, the iPhone's edge
+   * swipe), through the same path as Escape; `false` leaves Back to the page. Off when
+   * `closedBy` is `"none"`.
+   * @default true
+   */
+  closeOnBack?: boolean;
+  /**
    * While the sheet fills the window height, show a close button (modal) or a collapse
    * button (standard) at its top end. @default true
    */
@@ -236,6 +244,7 @@ export function BottomSheet({
   open,
   defaultOpen,
   onOpenChange,
+  closeOnBack = true,
   ...props
 }: BottomSheetProps) {
   const trigger = useContext(SheetTriggerContext);
@@ -246,6 +255,11 @@ export function BottomSheet({
   });
   const state = (variant === 'modal' ? trigger?.state : undefined) ?? ownState;
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen, SHEET_EXIT_PROPERTIES);
+  useCloseOnBack({
+    open: variant === 'modal' && state.isOpen && !isExiting,
+    onClose: state.close,
+    enabled: closeOnBack && (props.closedBy ?? 'any') !== 'none',
+  });
   if (!isPresent) return null;
   if (variant === 'standard')
     return (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { isOverlayStep } from './close-on-back';
 import { SCROLL_KEYS } from './use-scroll-keys';
 
 export interface ScrollRestorationOptions {
@@ -242,7 +243,9 @@ export function useScrollRestoration(
       traversing.current = false;
       keep();
     };
-    const onTraverse = () => {
+    const onTraverse = (event?: Event) => {
+      // Back closing a dialog stays on the page: no traversal to restore.
+      if (event?.type === 'popstate' && isOverlayStep('popstate')) return;
       keep();
       traversing.current = true;
     };
@@ -251,7 +254,7 @@ export function useScrollRestoration(
         navigationType?: string;
         hashChange?: boolean;
       };
-      if (navigationType === 'traverse' && !hashChange) onTraverse();
+      if (navigationType === 'traverse' && !hashChange && !isOverlayStep('navigate')) onTraverse();
     };
     // In browsers with the Navigation API, `popstate` can arrive after the restored page is on
     // screen; `navigate` comes before the page changes.

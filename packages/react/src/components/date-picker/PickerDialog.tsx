@@ -23,6 +23,7 @@ import { PickerDialogContext } from './picker-dialog-context';
 import { pickerDialogStyles } from './picker-dialog-styles';
 import { CloseIcon } from './picker-icons';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
+import { useCloseOnBack } from '../../utils/close-on-back';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
@@ -111,6 +112,13 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
    */
   closedBy?: ClosedBy;
   /**
+   * Back closes the dialog (the browser's Back button, Android's back gesture, the iPhone's edge
+   * swipe), through the same path as Escape; `false` leaves Back to the page. Off when
+   * `closedBy` is `"none"`.
+   * @default true
+   */
+  closeOnBack?: boolean;
+  /**
    * Words the full-screen form shows and announces, with English defaults. A {@link LabelsProvider}
    * sets them for the whole app.
    */
@@ -148,9 +156,20 @@ export type PickerDialogProps = PickerDialogOwnProps & Naming;
  *   <DatePicker value={draft} onChange={setDraft} />
  * </PickerDialog>
  */
-export function PickerDialog({ open, defaultOpen, onOpenChange, ...props }: PickerDialogProps) {
+export function PickerDialog({
+  open,
+  defaultOpen,
+  onOpenChange,
+  closeOnBack = true,
+  ...props
+}: PickerDialogProps) {
   const state = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen);
+  useCloseOnBack({
+    open: state.isOpen && !isExiting,
+    onClose: state.close,
+    enabled: closeOnBack && (props.closedBy ?? 'any') !== 'none',
+  });
   if (!isPresent) return null;
   return (
     <Overlay exiting={isExiting}>

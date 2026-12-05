@@ -24,6 +24,7 @@ export const dialog: ComponentAccessibility = {
     states:
       'Modal: the page behind is hidden from assistive tech while the dialog is open. An alert dialog is described by its `DialogContent` (`aria-describedby`), and the reference is left out when there is none.',
     notes: [
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the dialog instead of leaving the page, through the same `onOpenChange(false)` as Escape, so a dialog that asks before closing asks on Back too. The dialog adds one history entry for the same address while it's open; `closeOnBack={false}` leaves Back to the page, and `closedBy=\"none\"` turns it off.",
       'The `icon` above the title and the scrim are decorative and hidden from assistive tech (`aria-hidden`).',
       'Inside a `DialogTrigger`, the trigger announces that it opens a dialog (`aria-haspopup="dialog"`) and whether it is open (`aria-expanded`), and points at the open dialog (`aria-controls`).',
       'In full screen with a header action, `DialogActions` are hidden (`display: none`), so they leave the accessibility tree and each action is announced once. On wider windows a `fullScreen="compact"` dialog hides the header\'s close button the same way.',

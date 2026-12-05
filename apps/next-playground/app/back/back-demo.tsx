@@ -1,0 +1,116 @@
+'use client';
+
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+} from '@windmorph/react';
+import { useState } from 'react';
+
+/**
+ * Back closes the dialog on top (docs/plans/close-on-back.md): a draft in a dialog, "Save and
+ * go" that closes it and navigates at once, a dialog that asks before closing, and one inside
+ * another. `navigate` is the router's push, so both routers run the same demo.
+ */
+export function BackDemo({
+  navigate,
+  donePath,
+  refresh,
+}: {
+  navigate: (href: string) => void;
+  donePath: string;
+  /** The router's refresh, which rewrites the entry's state while the dialog is open. */
+  refresh: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [askFirst, setAskFirst] = useState(false);
+  const [nestedOpen, setNestedOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [closedCount, setClosedCount] = useState(0);
+
+  const close = () => {
+    setOpen(false);
+    setClosedCount((count) => count + 1);
+  };
+  const requestClose = () => {
+    if (askFirst && draft !== '') setAsking(true);
+    else close();
+  };
+
+  return (
+    <main className="flex flex-col items-start gap-4 p-8">
+      <h1 className="text-headline-medium">Back closes dialogs</h1>
+      <p data-testid="closed-count">Closed {closedCount}</p>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={askFirst}
+          onChange={(event) => setAskFirst(event.target.checked)}
+        />
+        Ask before discarding
+      </label>
+      <Button onPress={() => setOpen(true)}>Write a note</Button>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => (next ? setOpen(true) : requestClose())}
+        role="dialog"
+      >
+        <DialogTitle>New note</DialogTitle>
+        <DialogContent>
+          <TextField label="Note" value={draft} onChange={setDraft} />
+          <Button variant="text" onPress={() => setNestedOpen(true)}>
+            Formatting help
+          </Button>
+          <Button variant="text" onPress={refresh}>
+            Refresh data
+          </Button>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="text" onPress={requestClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="text"
+            onPress={() => {
+              close();
+              navigate(donePath);
+            }}
+          >
+            Save and go
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={nestedOpen} onOpenChange={setNestedOpen} role="dialog">
+        <DialogTitle>Formatting help</DialogTitle>
+        <DialogContent>Wrap words in asterisks for bold.</DialogContent>
+        <DialogActions>
+          <Button variant="text" onPress={() => setNestedOpen(false)}>
+            Done
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={asking} onOpenChange={(next) => !next && setAsking(false)}>
+        <DialogTitle>Discard your note?</DialogTitle>
+        <DialogActions>
+          <Button variant="text" onPress={() => setAsking(false)}>
+            Keep editing
+          </Button>
+          <Button
+            variant="text"
+            onPress={() => {
+              setAsking(false);
+              setDraft('');
+              close();
+            }}
+          >
+            Discard
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </main>
+  );
+}

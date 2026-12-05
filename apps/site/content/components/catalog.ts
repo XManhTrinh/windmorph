@@ -2286,6 +2286,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'useReorder',
       'useSliderTouchTrack',
       'useScrollRestoration',
+      'useCloseOnBack',
       'useScrollKeys',
       'useLabels',
       'useRevealEntering',
