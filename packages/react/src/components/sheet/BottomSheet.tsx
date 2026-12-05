@@ -187,8 +187,9 @@ interface BottomSheetOwnProps {
   /**
    * Back closes a modal sheet (the browser's Back button, Android's back gesture, the iPhone's edge
    * swipe), through the same path as Escape; `false` leaves Back to the page. Off when
-   * `closedBy` is `"none"`.
-   * @default true
+   * `closedBy` is `"none"` unless set, so a surface that turns `closedBy="none"` only while an
+   * action runs can keep its entry.
+   * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;
   /**
@@ -244,7 +245,7 @@ export function BottomSheet({
   open,
   defaultOpen,
   onOpenChange,
-  closeOnBack = true,
+  closeOnBack,
   ...props
 }: BottomSheetProps) {
   const trigger = useContext(SheetTriggerContext);
@@ -258,7 +259,7 @@ export function BottomSheet({
   useCloseOnBack({
     open: variant === 'modal' && state.isOpen && !isExiting,
     onClose: state.close,
-    enabled: closeOnBack && (props.closedBy ?? 'any') !== 'none',
+    enabled: closeOnBack ?? (props.closedBy ?? 'any') !== 'none',
   });
   if (!isPresent) return null;
   if (variant === 'standard')

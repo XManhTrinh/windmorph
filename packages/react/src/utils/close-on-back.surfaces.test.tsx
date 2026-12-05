@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/Button';
@@ -96,6 +96,22 @@ describe('Back closes each modal surface', () => {
       unmount();
       render(<Surface onClose={() => {}} none />);
       expect(history.length).toBe(before);
+    });
+  }
+
+  for (const [name, Surface] of Object.entries(surfaces)) {
+    it(`${name}: closeOnBack wins over closedBy="none"`, async () => {
+      const before = history.length;
+      const onClose = vi.fn();
+      render(<Surface onClose={onClose} closeOnBack none />);
+      expect(history.length).toBe(before + 1);
+      await back();
+      expect(onClose).toHaveBeenCalledWith(false);
+      // Still open (the app ignored the request while its action runs): the entry is back.
+      await waitFor(() => expect(history.length).toBe(before + 1));
+      expect((history.state as Record<string, unknown>).__windmorphOverlay).toMatchObject({
+        open: [expect.any(String)],
+      });
     });
   }
 
