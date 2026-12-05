@@ -1,5 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Button, Snackbar, SnackbarHost, useSnackbarHostState } from '@windmorph/react';
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Snackbar,
+  SnackbarHost,
+  useSnackbarHostState,
+} from '@windmorph/react';
 import { useState } from 'react';
 import {
   LAYOUT_OVERRIDES,
@@ -91,6 +104,70 @@ export const Host: Story = {
           Result: {result}
         </p>
         <SnackbarHost state={snackbar} data-testid="host" className="absolute inset-x-0 bottom-0" />
+      </div>
+    );
+  },
+};
+
+/**
+ * A snackbar shown while a menu or a modal dialog is open: the host is never hidden by the
+ * overlay, so the snackbar is announced, F6 reaches its action and pressing it leaves the
+ * overlay open. The host sits on the snackbar layer (`z-(--md-sys-z-snackbar)`), above the
+ * dialog's scrim.
+ */
+export const OverOverlays: Story = {
+  render: function OverOverlaysStory() {
+    const snackbar = useSnackbarHostState();
+    const [retries, setRetries] = useState(0);
+    const fail = async (message: string) => {
+      const result = await snackbar.showSnackbar(
+        { message, actionLabel: 'Retry' },
+        { replace: true },
+      );
+      if (result === 'action-performed') setRetries((count) => count + 1);
+    };
+    return (
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap gap-2">
+          <MenuTrigger>
+            <Button>View</Button>
+            <Menu
+              aria-label="View"
+              selectionMode="multiple"
+              onSelectionChange={() => void fail('Couldn’t save the view')}
+            >
+              <MenuItem key="sizes">Show sizes</MenuItem>
+              <MenuItem key="dates">Show dates</MenuItem>
+            </Menu>
+          </MenuTrigger>
+          <DialogTrigger>
+            <Button>Rename</Button>
+            <Dialog>
+              {({ close }) => (
+                <>
+                  <DialogTitle>Rename file</DialogTitle>
+                  <DialogContent>Report.pdf becomes Report final.pdf.</DialogContent>
+                  <DialogActions>
+                    <Button variant="text" onPress={close}>
+                      Cancel
+                    </Button>
+                    <Button variant="text" onPress={() => void fail('Couldn’t rename the file')}>
+                      Save
+                    </Button>
+                  </DialogActions>
+                </>
+              )}
+            </Dialog>
+          </DialogTrigger>
+        </div>
+        <p className="text-body-medium" data-testid="retries">
+          Retries: {retries}
+        </p>
+        <SnackbarHost
+          state={snackbar}
+          data-testid="host"
+          className="fixed inset-x-0 bottom-0 z-(--md-sys-z-snackbar)"
+        />
       </div>
     );
   },

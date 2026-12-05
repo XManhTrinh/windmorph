@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { layoutSafetySuite } from './layout-safety';
 import { MODES, THEMES } from './shots';
 import { openStory } from './story';
@@ -172,5 +172,79 @@ test.describe('Snackbar in forced colours', () => {
       return `${s.outlineStyle} ${s.outlineWidth}`;
     });
     expect(style).toBe('solid 1px');
+  });
+});
+
+test.describe('SnackbarHost over an open overlay', () => {
+  /** Whether an open overlay hid the element (`inert` or `aria-hidden` on it or an ancestor). */
+  const hidden = (locator: Locator) =>
+    locator.evaluate((el) => el.closest('[inert], [aria-hidden="true"]') !== null);
+  /** Whether a press at the element's centre lands on it, not on a layer above it. */
+  const onTop = (locator: Locator) =>
+    locator.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return hit !== null && el.contains(hit);
+    });
+
+  test('a menu: announced, pressable, and the menu stays open', async ({ page }) => {
+    await openStory(page, 'components-snackbar--over-overlays');
+    const host = page.getByTestId('host');
+    await page.getByRole('button', { name: 'View' }).click();
+    const menu = page.getByRole('menu', { name: 'View' });
+    await expect(menu).toBeVisible();
+    // The page behind the menu is hidden, so the check below isn't empty.
+    expect(await hidden(page.getByTestId('retries'))).toBe(true);
+    await menu.getByRole('menuitemcheckbox', { name: 'Show sizes' }).click();
+    await expect(host.getByText('Couldn’t save the view')).toBeVisible();
+    expect(await hidden(host)).toBe(false);
+    const retry = host.getByRole('button', { name: 'Retry' });
+    // Once it has expanded in, the action is the top layer at its centre.
+    await expect.poll(() => onTop(retry)).toBe(true);
+    await retry.click();
+    await expect(page.getByTestId('retries')).toHaveText('Retries: 1');
+    await expect(menu).toBeVisible();
+  });
+
+  test('a modal dialog: announced and pressable above the scrim; F6 reaches it, Tab stays in the dialog', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-snackbar--over-overlays');
+    const host = page.getByTestId('host');
+    await page.getByRole('button', { name: 'Rename' }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Rename file' });
+    await expect(dialog).toBeVisible();
+    const save = dialog.getByRole('button', { name: 'Save' });
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(host.getByText('Couldn’t rename the file')).toBeVisible();
+    expect(await hidden(host)).toBe(false);
+    const retry = host.getByRole('button', { name: 'Retry' });
+    // Once it has expanded in, the action is above the scrim at its centre.
+    await expect.poll(() => onTop(retry)).toBe(true);
+
+    // Tab never walks out of the dialog into the snackbar.
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    }
+    // F6 is the snackbar's own way in; Tab from there goes back into the dialog, never the page.
+    await page.keyboard.press('F6');
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    // Escape in the snackbar dismisses only it, and focus goes back into the dialog.
+    await page.keyboard.press('F6');
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(host.getByText('Couldn’t rename the file')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+
+    // A press on its action reaches it above the scrim and leaves the dialog open.
+    await save.click();
+    await retry.click();
+    await expect(page.getByTestId('retries')).toHaveText('Retries: 1');
+    await expect(dialog).toBeVisible();
   });
 });
