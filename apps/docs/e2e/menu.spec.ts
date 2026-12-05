@@ -943,6 +943,18 @@ test.describe('Menu in place: behaviour', () => {
     });
   }
 
+  // Its dividers keep to the list, which has no padding to span: they reached 4px past it,
+  // and the list scrolled sideways (2026-12-05).
+  test('the list never scrolls sideways', async ({ page }) => {
+    await openPlayer(page);
+    const menu = page.getByRole('menu', { name: 'Settings' });
+    const measured = await menu.evaluate((el) => {
+      el.scrollLeft = 8;
+      return [el.scrollWidth - el.clientWidth, el.scrollLeft];
+    });
+    expect(measured).toEqual([0, 0]);
+  });
+
   test('afterSelect="back": a choice goes back to the page that shows it, focus on its item', async ({
     page,
   }) => {

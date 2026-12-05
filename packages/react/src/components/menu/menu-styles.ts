@@ -312,6 +312,9 @@ export const menuStyles = tv({
         menu: 'w-full max-w-none min-w-0 rounded-none bg-transparent p-0 shadow-none forced-colors:outline-none',
       },
     },
+    // With no 4px padding to span, a divider keeps to the list (2026-12-05): its -4px margins
+    // reached past the scrolling list, which then scrolled 4px sideways.
+    { embedded: true, layout: 'divider', class: { divider: 'mx-0' } },
   ],
   defaultVariants: {
     variant: 'standard',
