@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useCloseWatcher } from './close-watcher';
 
 /*
  * Back closes the overlay on top (docs/plans/close-on-back.md).
@@ -18,7 +19,7 @@ import { useEffect, useId, useRef, useState } from 'react';
  * entry under the new page, where Back first returns to the page the dialog was on.
  *
  * A non-modal surface (a menu, a popup list) adds no entry: a CloseWatcher, where the browser
- * has one, turns Android's back gesture into a close request for it.
+ * has one, turns Android's back gesture into a close request for it (`close-watcher.ts`).
  */
 
 /** Where the marks live in `history.state`. */
@@ -381,36 +382,6 @@ function disarm(id: string) {
   if (armed.length === 0) stopListening();
 }
 
-/**
- * Set while the task of an Escape keydown runs. A CloseWatcher takes Escape too whenever its
- * keydown isn't cancelled, and a part inside a surface may take Escape without cancelling it
- * (React Aria's tooltip hides itself): Escape stays the surface's own, so a close request in the
- * task of an Escape keydown is passed over, and the watcher it spent is made again.
- */
-let escaping = false;
-let watchingEscape = false;
-
-function watchEscape() {
-  if (watchingEscape) return;
-  watchingEscape = true;
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== 'Escape') return;
-      escaping = true;
-      setTimeout(() => {
-        escaping = false;
-      });
-    },
-    true,
-  );
-}
-
-interface CloseWatcherLike {
-  onclose: (() => void) | null;
-  destroy(): void;
-}
-
 export interface CloseOnBackOptions {
   /** Whether the surface is open. */
   open: boolean;
@@ -481,34 +452,8 @@ export function useCloseOnBack({
     return () => release(id);
   }, [active, modal, id, backs]);
 
-  useEffect(() => {
-    if (!active || modal) return;
-    const Watcher = (globalThis as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
-    if (!Watcher) return;
-    watchEscape();
-    let watcher: CloseWatcherLike | undefined;
-    let stopped = false;
-    const watch = () => {
-      if (stopped) return;
-      try {
-        watcher = new Watcher();
-      } catch {
-        watcher = undefined;
-        return;
-      }
-      watcher.onclose = () => {
-        if (stopped) return;
-        // Escape is the surface's own (above): make a new watcher once the key's task is over.
-        if (escaping) setTimeout(watch);
-        else onCloseRef.current();
-      };
-    };
-    watch();
-    return () => {
-      stopped = true;
-      watcher?.destroy();
-    };
-  }, [active, modal]);
+  // A non-modal surface takes only a close request (Android's back gesture).
+  useCloseWatcher({ open: active && !modal, onClose: () => onCloseRef.current() });
 }
 
 /**

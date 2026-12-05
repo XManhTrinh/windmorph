@@ -68,7 +68,7 @@ import { densityAttribute, type Density } from '../../tokens/density';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { assertCollectionChildren } from '../../utils/assert-collection-children';
-import { useCloseOnBack } from '../../utils/close-on-back';
+import { useCloseWatcher } from '../../utils/close-watcher';
 import { cn } from '../../utils/cn';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
@@ -594,8 +594,9 @@ function MenuOverlay({
   usePreloadOnIntent(trigger.triggerRef, preloadMenuInPlace, asSheet || replace || contained);
   const open = trigger.state.isOpen;
   // Android's back gesture closes the menu (a CloseWatcher, where the browser has one); the
-  // menu adds no history entry, so the browser's Back button still goes back.
-  useCloseOnBack({ open, onClose: trigger.state.close, modal: false });
+  // menu adds no history entry, so the browser's Back button still goes back. A sheet is a modal
+  // BottomSheet, with a history entry of its own.
+  useCloseWatcher({ open: open && !asSheet, onClose: trigger.state.close });
   // Opening loads the code if it isn't in yet (a sheet's alone, for a sheet); a failed load
   // closes the menu.
   const reportLoadError = closeOnLoadError('Menu', trigger.state.close);

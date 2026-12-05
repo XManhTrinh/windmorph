@@ -34,7 +34,7 @@ import { useM3Spring } from '../../motion/use-m3-spring';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
 import type { Density } from '../../tokens/density';
-import { useCloseOnBack } from '../../utils/close-on-back';
+import { useCloseWatcher } from '../../utils/close-watcher';
 import { cn } from '../../utils/cn';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
@@ -421,7 +421,7 @@ export function OptionPopover({
 }) {
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen);
   // Android's back gesture closes the list (a CloseWatcher, where the browser has one).
-  useCloseOnBack({ open: state.isOpen && !isExiting, onClose: state.close, modal: false });
+  useCloseWatcher({ open: state.isOpen && !isExiting, onClose: state.close });
   if (!isPresent) return null;
   return (
     <Overlay exiting={isExiting} disableFocusManagement={nonModal} density={density}>
