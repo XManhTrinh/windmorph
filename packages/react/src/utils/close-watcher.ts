@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /*
  * Android's back gesture closes a non-modal surface (a menu, a list in place) through a
@@ -55,7 +55,8 @@ export interface CloseWatcherOptions {
 /**
  * Closes a non-modal surface on a close request (Android's back gesture), through a
  * CloseWatcher where the browser has one; elsewhere it does nothing. Escape stays the
- * surface's own. Library-internal: `useCloseOnBack({ modal: false })` is the public
+ * surface's own. If the surface is still open after `onClose` (it refused), a new watcher
+ * takes the next request. Library-internal: `useCloseOnBack({ modal: false })` is the public
  * form.
  */
 export function useCloseWatcher({ open, onClose }: CloseWatcherOptions) {
@@ -63,6 +64,9 @@ export function useCloseWatcher({ open, onClose }: CloseWatcherOptions) {
   useEffect(() => {
     onCloseRef.current = onClose;
   });
+  // Bumped by each close request: a surface still open afterwards (it refused) watches again,
+  // since a watcher that has closed takes no more requests.
+  const [requests, setRequests] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -82,8 +86,12 @@ export function useCloseWatcher({ open, onClose }: CloseWatcherOptions) {
       watcher.onclose = () => {
         if (stopped) return;
         // Escape is the surface's own (above): make a new watcher once the key's task is over.
-        if (escaping) setTimeout(watch);
-        else onCloseRef.current();
+        if (escaping) {
+          setTimeout(watch);
+          return;
+        }
+        setRequests((count) => count + 1);
+        onCloseRef.current();
       };
     };
     watch();
@@ -91,5 +99,5 @@ export function useCloseWatcher({ open, onClose }: CloseWatcherOptions) {
       stopped = true;
       watcher?.destroy();
     };
-  }, [open]);
+  }, [open, requests]);
 }

@@ -212,6 +212,34 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it('a non-modal surface still open after a close request (it refused) watches again', async () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    render(<Surface open modal={false} onClose={onClose} />);
+    act(() => watchers[0]!.onclose?.());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // A watcher that has closed takes no more requests: the next gesture needs a new one.
+    expect(watchers).toHaveLength(2);
+    act(() => watchers[1]!.onclose?.());
+    expect(onClose).toHaveBeenCalledTimes(2);
+    // One that closes makes none.
+    const { rerender } = render(<Surface open modal={false} onClose={() => {}} />);
+    const made = watchers.length;
+    rerender(<Surface open={false} modal={false} onClose={() => {}} />);
+    expect(watchers).toHaveLength(made);
+    vi.unstubAllGlobals();
+  });
+
   it('a non-modal surface passes over a close request that comes with Escape', async () => {
     const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
     vi.stubGlobal(
