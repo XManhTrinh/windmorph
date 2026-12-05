@@ -544,6 +544,60 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it("a router that rewrites the entry's state without the mark, then Cancel: the entry is still spent", async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    // A router's refresh or replace keeps its own state and drops ours.
+    history.replaceState({ page: 'home', tree: 'refreshed' }, '');
+    act(() => getByText('close').click());
+    // The mark last seen on this address stands in, and is stamped back, spent.
+    expect(mark()).toMatchObject({ open: [expect.any(String)], spent: true });
+    expect((history.state as { tree: string }).tree).toBe('refreshed');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    // One Back leaves the page: the spent entry is stepped over.
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+  });
+
+  it("a router that rewrites the entry's state without the mark, then Back: it closes, with no extra step", async () => {
+    const { getByText, getByTestId } = render(<Controlled />);
+    act(() => getByText('open').click());
+    history.replaceState({ page: 'home', tree: 'refreshed' }, '');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    expect(getByTestId('state').textContent).toBe('closed');
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('a surface opened over an entry a router rewrote stamps the mark back first', () => {
+    const { rerender } = render(
+      <>
+        <Surface open onClose={() => {}} />
+        <Surface open={false} onClose={() => {}} />
+      </>,
+    );
+    const first = mark() as { open: string[] };
+    history.replaceState({ page: 'home' }, '');
+    rerender(
+      <>
+        <Surface open onClose={() => {}} />
+        <Surface open onClose={() => {}} />
+      </>,
+    );
+    expect(mark()).toMatchObject({ open: [first.open[0], expect.any(String)] });
+  });
+
+  it("notes the mark of the entry it loads on, before a router rewrites the entry's state", async () => {
+    history.replaceState({ page: 'home', __windmorphOverlay: { base: 'loaded', open: ['old'] } }, '');
+    vi.resetModules();
+    const fresh = await import('./close-on-back');
+    // The Pages Router replaces the state as it starts, without the mark.
+    history.replaceState({ page: 'home' }, '');
+    expect(fresh.isOverlayStep('navigate')).toBe(false);
+    expect(fresh.isOverlayStep('popstate')).toBe(true);
+    fresh.resetCloseOnBackForTests();
+  });
+
   it('tells scroll restoration a step leaves an overlay entry', () => {
     render(<Surface open onClose={() => {}} />);
     expect(isOverlayStep('navigate')).toBe(true);
