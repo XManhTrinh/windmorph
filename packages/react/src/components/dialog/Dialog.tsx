@@ -38,6 +38,7 @@ import {
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { useCloseOnBack } from '../../utils/close-on-back';
+import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
@@ -248,7 +249,10 @@ export interface DialogProps
   open?: boolean;
   /** Initial open state when uncontrolled, when not inside a `DialogTrigger`. @default false */
   defaultOpen?: boolean;
-  /** Called when the dialog opens or closes. */
+  /**
+   * Called when the dialog opens or closes, inside a `DialogTrigger` too (beside the trigger's
+   * own), so a component built on the dialog hears every way it closes.
+   */
   onOpenChange?: (open: boolean) => void;
   /**
    * Basic dialogs are alert dialogs on the web (the spec): they need a decision, are
@@ -383,6 +387,7 @@ export function Dialog({
   const trigger = useContext(DialogTriggerContext);
   const ownState = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const state = trigger?.state ?? ownState;
+  useTriggerOpenChange(trigger?.state.isOpen, onOpenChange);
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen, 'opacity', !props.instant);
   const onClosedRef = useRef(onClosed);
   useLayoutEffect(() => {

@@ -30,6 +30,7 @@ import { Overlay } from '../../primitives/Overlay';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { useCloseOnBack } from '../../utils/close-on-back';
+import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { useFirstFocus } from '../../utils/use-first-focus';
@@ -138,7 +139,10 @@ interface BottomSheetOwnProps {
   open?: boolean;
   /** Whether the sheet starts open when uncontrolled. @default false, or true when standard */
   defaultOpen?: boolean;
-  /** Called when the sheet opens or closes. */
+  /**
+   * Called when the sheet opens or closes, inside a `SheetTrigger` too (beside the trigger's
+   * own), so a component built on the sheet hears every way it closes.
+   */
   onOpenChange?: (open: boolean) => void;
   /** Show the drag handle. Without it, the top 48px of the sheet still drags. @default true */
   dragHandle?: boolean;
@@ -254,7 +258,9 @@ export function BottomSheet({
     defaultOpen: defaultOpen ?? (variant === 'standard' ? true : undefined),
     onOpenChange,
   });
-  const state = (variant === 'modal' ? trigger?.state : undefined) ?? ownState;
+  const triggerState = variant === 'modal' ? trigger?.state : undefined;
+  const state = triggerState ?? ownState;
+  useTriggerOpenChange(triggerState?.isOpen, onOpenChange);
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen, SHEET_EXIT_PROPERTIES);
   useCloseOnBack({
     open: variant === 'modal' && state.isOpen && !isExiting,

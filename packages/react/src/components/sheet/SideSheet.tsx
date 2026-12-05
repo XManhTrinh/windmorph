@@ -25,6 +25,7 @@ import { useLabels } from '../labels/use-labels';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
 import { useCloseOnBack } from '../../utils/close-on-back';
+import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
@@ -109,7 +110,10 @@ interface SideSheetOwnProps {
   open?: boolean;
   /** Whether the sheet starts open when uncontrolled. @default false, or true when standard */
   defaultOpen?: boolean;
-  /** Called when the sheet opens or closes. */
+  /**
+   * Called when the sheet opens or closes, inside a `SheetTrigger` too (beside the trigger's
+   * own), so a component built on the sheet hears every way it closes.
+   */
   onOpenChange?: (open: boolean) => void;
   /** The headline. It names the sheet. */
   title?: ReactNode;
@@ -210,7 +214,9 @@ export function SideSheet({
     defaultOpen: defaultOpen ?? (variant === 'standard' ? true : undefined),
     onOpenChange,
   });
-  const state = (variant === 'modal' ? trigger?.state : undefined) ?? ownState;
+  const triggerState = variant === 'modal' ? trigger?.state : undefined;
+  const state = triggerState ?? ownState;
+  useTriggerOpenChange(triggerState?.isOpen, onOpenChange);
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen, SHEET_EXIT_PROPERTIES);
   useCloseOnBack({
     open: variant === 'modal' && state.isOpen && !isExiting,

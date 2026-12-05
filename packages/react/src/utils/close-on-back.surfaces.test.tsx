@@ -1,5 +1,5 @@
-import { act, render, waitFor } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { useRef, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/Button';
 import { PickerDialog } from '../components/date-picker/PickerDialog';
@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTrigger } from '../components/dialog/Dialo
 import { NavigationRail, NavigationRailItem } from '../components/navigation/NavigationRail';
 import { SearchBar } from '../components/search/SearchBar';
 import { BottomSheet } from '../components/sheet/BottomSheet';
+import { SheetTrigger } from '../components/sheet/SheetTrigger';
 import { SideSheet } from '../components/sheet/SideSheet';
 import { resetCloseOnBackForTests } from './close-on-back';
 
@@ -149,6 +150,87 @@ describe('Back closes each modal surface', () => {
       open: [expect.any(String)],
     });
     expect(document.querySelector('[role="alertdialog"]')?.closest('[data-exiting]')).toBeNull();
+  });
+
+  it("a dialog in a DialogTrigger hears its own opening, Escape and Back through its onOpenChange", async () => {
+    const onOpenChange = vi.fn();
+    const { getByRole } = render(
+      <DialogTrigger>
+        <Button>Open</Button>
+        <Dialog onOpenChange={onOpenChange} aria-label="Note">
+          <DialogContent>Text</DialogContent>
+        </Dialog>
+      </DialogTrigger>,
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+    act(() => getByRole('button', { name: 'Open' }).click());
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    act(() => {
+      fireEvent.keyDown(getByRole('alertdialog'), { key: 'Escape' });
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    act(() => getByRole('button', { name: 'Open' }).click());
+    await back();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledTimes(4);
+  });
+
+  it('a wrapper that marks its own close before closing never hears it as a cancel', () => {
+    const onCancel = vi.fn();
+    function Confirm() {
+      const confirmed = useRef(false);
+      return (
+        <DialogTrigger>
+          <Button>Delete</Button>
+          <Dialog
+            aria-label="Delete note"
+            onOpenChange={(next) => {
+              if (!next && !confirmed.current) onCancel();
+              if (next) confirmed.current = false;
+            }}
+          >
+            {({ close }) => (
+              <DialogContent>
+                <Button
+                  onPress={() => {
+                    confirmed.current = true;
+                    close();
+                  }}
+                >
+                  Confirm
+                </Button>
+              </DialogContent>
+            )}
+          </Dialog>
+        </DialogTrigger>
+      );
+    }
+    const { getByRole } = render(<Confirm />);
+    act(() => getByRole('button', { name: 'Delete' }).click());
+    act(() => getByRole('button', { name: 'Confirm' }).click());
+    expect(onCancel).not.toHaveBeenCalled();
+    act(() => getByRole('button', { name: 'Delete' }).click());
+    act(() => {
+      fireEvent.keyDown(getByRole('alertdialog'), { key: 'Escape' });
+    });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a modal sheet in a SheetTrigger hears its own opening and Back through its onOpenChange', async () => {
+    const onOpenChange = vi.fn();
+    const { getByRole } = render(
+      <SheetTrigger>
+        <Button>Share</Button>
+        <BottomSheet onOpenChange={onOpenChange} aria-label="Share">
+          Text
+        </BottomSheet>
+      </SheetTrigger>,
+    );
+    act(() => getByRole('button', { name: 'Share' }).click());
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    await back();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
   });
 
   it('SearchBar: Back closes the full-screen view', async () => {
