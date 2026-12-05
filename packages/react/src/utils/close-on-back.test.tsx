@@ -172,6 +172,30 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it('a non-modal surface passes over a close request that comes with Escape', async () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    render(<Surface open modal={false} onClose={onClose} />);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    watchers[0]!.onclose?.();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(watchers).toHaveLength(2);
+    watchers[1]!.onclose?.();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it('under StrictMode, opening adds one entry', () => {
     const before = length();
     render(

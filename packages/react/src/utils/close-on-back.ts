@@ -183,6 +183,31 @@ function disarm(id: string) {
   if (armed.length === 0) stopListening();
 }
 
+/**
+ * Set while the task of an Escape keydown runs. A CloseWatcher takes Escape too whenever its
+ * keydown isn't cancelled, and a part inside a surface may take Escape without cancelling it
+ * (React Aria's tooltip hides itself): Escape stays the surface's own, so a close request in the
+ * task of an Escape keydown is passed over, and the watcher it spent is made again.
+ */
+let escaping = false;
+let watchingEscape = false;
+
+function watchEscape() {
+  if (watchingEscape) return;
+  watchingEscape = true;
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape') return;
+      escaping = true;
+      setTimeout(() => {
+        escaping = false;
+      });
+    },
+    true,
+  );
+}
+
 interface CloseWatcherLike {
   onclose: (() => void) | null;
   destroy(): void;
@@ -256,14 +281,29 @@ export function useCloseOnBack({
     if (!active || modal) return;
     const Watcher = (globalThis as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
     if (!Watcher) return;
-    let watcher: CloseWatcherLike;
-    try {
-      watcher = new Watcher();
-    } catch {
-      return;
-    }
-    watcher.onclose = () => onCloseRef.current();
-    return () => watcher.destroy();
+    watchEscape();
+    let watcher: CloseWatcherLike | undefined;
+    let stopped = false;
+    const watch = () => {
+      if (stopped) return;
+      try {
+        watcher = new Watcher();
+      } catch {
+        watcher = undefined;
+        return;
+      }
+      watcher.onclose = () => {
+        if (stopped) return;
+        // Escape is the surface's own (above): make a new watcher once the key's task is over.
+        if (escaping) setTimeout(watch);
+        else onCloseRef.current();
+      };
+    };
+    watch();
+    return () => {
+      stopped = true;
+      watcher?.destroy();
+    };
   }, [active, modal]);
 }
 
