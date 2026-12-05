@@ -71,7 +71,7 @@ export const select: ComponentAccessibility = {
     states:
       "Selected or not on each option (`aria-selected`), `aria-multiselectable` with multiple selection and disabled options (`aria-disabled`). The field is a button, which ARIA doesn't let carry `aria-invalid` or `aria-required`, so a required field says so with the `*` in its name, and an invalid one with its error text, in its description and announced as an alert.",
     notes: [
-      'Android\'s back gesture closes the open list, while the browser\'s Back button still goes back. Options shown in a bottom sheet (`presentation="sheet"`, or `"auto"` on compact windows) close on every Back instead of leaving the page, as a modal sheet does.',
+      'Android\'s back gesture closes the open list, while the browser\'s Back button still goes back. Options shown in a bottom sheet (`presentation="sheet"`, or `"auto"` on compact windows) close on every Back instead of leaving the page, as a modal sheet does. `closeOnBack={false}` leaves both to the page.',
       'Supporting text is the field\'s description. An error message replaces it visually and is announced as an alert, while the supporting text stays in the description. An invalid field shows an error icon (`img`) named "Error" (`labels.error`).',
       "With `renderValue` the field shows what you render (a code, a flag) hidden from assistive tech, while screen readers still hear the chosen options' text.",
       'With several options chosen the field reads the first two and a count, "+3" (`labels.more`).',
