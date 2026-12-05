@@ -1,20 +1,28 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isOverlayStep, resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
+import {
+  closeOnBackEnabled,
+  isOverlayStep,
+  resetCloseOnBackForTests,
+  useCloseOnBack,
+} from './close-on-back';
+import type { ClosedBy } from './closed-by';
 
 function Surface({
   open,
   onClose,
   enabled,
   modal,
+  closedBy,
 }: {
   open: boolean;
   onClose: () => void;
   enabled?: boolean;
   modal?: boolean;
+  closedBy?: ClosedBy;
 }) {
-  useCloseOnBack({ open, onClose, enabled, modal });
+  useCloseOnBack({ open, onClose, enabled, modal, closedBy });
   return null;
 }
 
@@ -450,6 +458,50 @@ describe('useCloseOnBack', () => {
       await popped;
     });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('one rule for closeOnBack and closedBy', () => {
+    expect(closeOnBackEnabled(undefined)).toBe(true);
+    expect(closeOnBackEnabled(undefined, 'closerequest')).toBe(true);
+    expect(closeOnBackEnabled(undefined, 'none')).toBe(false);
+    expect(closeOnBackEnabled(true, 'none')).toBe(true);
+    expect(closeOnBackEnabled(false, 'any')).toBe(false);
+  });
+
+  it('closedBy="none" adds no entry unless enabled; enabled, Back holds the surface', async () => {
+    const before = length();
+    const onClose = vi.fn();
+    const { rerender } = render(<Surface open closedBy="none" onClose={onClose} />);
+    expect(length()).toBe(before);
+    rerender(<Surface open enabled closedBy="none" onClose={onClose} />);
+    expect(length()).toBe(before + 1);
+    await back();
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(mark()).toMatchObject({ open: [expect.any(String)] }));
+    // closedBy is read when Back comes: an app that lets the person close it again is heard.
+    rerender(<Surface open enabled closedBy="any" onClose={onClose} />);
+    await back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a non-modal surface with closedBy="none" passes over a close request and watches again', () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    render(<Surface open enabled modal={false} closedBy="none" onClose={onClose} />);
+    act(() => watchers[0]!.onclose?.());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(watchers).toHaveLength(2);
+    vi.unstubAllGlobals();
   });
 
   it('tells scroll restoration a step leaves an overlay entry', () => {

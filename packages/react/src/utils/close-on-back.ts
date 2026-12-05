@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ClosedBy } from './closed-by';
 import { useCloseWatcher } from './close-watcher';
 
 /*
@@ -392,26 +393,41 @@ export interface CloseOnBackOptions {
    * Android's back gesture, through a CloseWatcher where the browser has one. @default true
    */
   modal?: boolean;
-  /** Off: Back is left to the page (`closeOnBack={false}`, `closedBy="none"`). @default true */
+  /**
+   * Whether Back takes part at all (a surface's `closeOnBack`); `false` leaves Back to the
+   * page. Left out, it follows `closedBy`: on, unless `closedBy` is `"none"`.
+   * @default true, or false when closedBy is "none"
+   */
   enabled?: boolean;
+  /**
+   * How the person may close the surface (its effective `closedBy`). With `"none"`, Back is off
+   * unless `enabled` is set; set, Back keeps the page but holds the surface: it stays open,
+   * `onClose` isn't called, and its entry is added again.
+   * @default "any"
+   */
+  closedBy?: ClosedBy;
 }
 
 /**
  * Closes a surface when the person goes Back: the browser's Back button, Android's back
  * gesture or the iPhone's edge swipe close the dialog or sheet on top instead of leaving the
  * page. Back calls `onClose`, the same path as Escape, so a surface that asks before closing
- * asks on Back too; if it stays open, its entry is added again for the next Back.
+ * asks on Back too; if it stays open, its entry is added again for the next Back. Pass the
+ * surface's `closedBy` and `closeOnBack` as they are: with `closedBy="none"`, `closeOnBack`
+ * keeps Back on the page, the surface stays open and `onClose` isn't called.
  *
  * @example
- * useCloseOnBack({ open: state.isOpen, onClose: state.close, enabled: closeOnBack });
+ * useCloseOnBack({ open: state.isOpen, onClose: state.close, enabled: closeOnBack, closedBy });
  */
 export function useCloseOnBack({
   open,
   onClose,
   modal = true,
-  enabled = true,
+  enabled: enabledProp,
+  closedBy = 'any',
 }: CloseOnBackOptions) {
   const id = documentPrefix + useId();
+  const enabled = closeOnBackEnabled(enabledProp, closedBy);
   // A page that arrives on an overlay's entry (a reload, or Back to a page loaded anew) listens
   // from the start, so a Back leaving that dead entry still goes the extra step; so does one
   // loaded on the entry overlays opened on, whose dead entries may be ahead of it.
@@ -424,9 +440,16 @@ export function useCloseOnBack({
     if ((lastSeen?.open.length ?? 0) > 0 || marksAhead) startListening();
   }, [modal, enabled]);
   const onCloseRef = useRef(onClose);
+  // Read when Back comes, since an app may turn `closedBy="none"` on only while an action runs.
+  const holdRef = useRef(closedBy === 'none');
   useEffect(() => {
     onCloseRef.current = onClose;
+    holdRef.current = closedBy === 'none';
   });
+  /** Closes the surface, unless the person may not close it: then Back only keeps the page. */
+  const requestClose = () => {
+    if (!holdRef.current) onCloseRef.current();
+  };
   // Bumped when Back took the entry: a surface still open afterwards (it asked first) adds it again.
   const [backs, setBacks] = useState(0);
   /** The Back that took the entry, until the surface arms again or closes. */
@@ -446,14 +469,23 @@ export function useCloseOnBack({
       onBack: (step) => {
         takenAt.current = step;
         setBacks((count) => count + 1);
-        onCloseRef.current();
+        requestClose();
       },
     });
     return () => release(id);
   }, [active, modal, id, backs]);
 
   // A non-modal surface takes only a close request (Android's back gesture).
-  useCloseWatcher({ open: active && !modal, onClose: () => onCloseRef.current() });
+  useCloseWatcher({ open: active && !modal, onClose: requestClose });
+}
+
+/**
+ * Whether Back takes part for a surface with this `closeOnBack` and `closedBy`: as set, or,
+ * left out, unless `closedBy` is `"none"` (the person may not close it). The one rule every
+ * surface follows; `useCloseOnBack` applies it itself.
+ */
+export function closeOnBackEnabled(closeOnBack: boolean | undefined, closedBy: ClosedBy = 'any') {
+  return closeOnBack ?? closedBy !== 'none';
 }
 
 /**

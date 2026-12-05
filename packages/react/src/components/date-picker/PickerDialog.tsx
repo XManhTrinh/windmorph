@@ -114,8 +114,8 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
   /**
    * Back closes the dialog (the browser's Back button, Android's back gesture, the iPhone's edge
    * swipe), through the same path as Escape; `false` leaves Back to the page. Off when
-   * `closedBy` is `"none"` unless set, so a surface that turns `closedBy="none"` only while an
-   * action runs can keep its entry.
+   * `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back on
+   * the page, the dialog stays open and `onOpenChange` isn't called.
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;
@@ -169,7 +169,8 @@ export function PickerDialog({
   useCloseOnBack({
     open: state.isOpen && !isExiting,
     onClose: state.close,
-    enabled: closeOnBack ?? (props.closedBy ?? 'any') !== 'none',
+    enabled: closeOnBack,
+    closedBy: props.closedBy,
   });
   if (!isPresent) return null;
   return (

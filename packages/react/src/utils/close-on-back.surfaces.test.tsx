@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/Button';
 import { PickerDialog } from '../components/date-picker/PickerDialog';
-import { Dialog, DialogContent } from '../components/dialog/Dialog';
+import { Dialog, DialogContent, DialogTrigger } from '../components/dialog/Dialog';
 import { NavigationRail, NavigationRailItem } from '../components/navigation/NavigationRail';
 import { SearchBar } from '../components/search/SearchBar';
 import { BottomSheet } from '../components/sheet/BottomSheet';
@@ -101,20 +101,55 @@ describe('Back closes each modal surface', () => {
   }
 
   for (const [name, Surface] of Object.entries(surfaces)) {
-    it(`${name}: closeOnBack wins over closedBy="none"`, async () => {
+    it(`${name}: with closedBy="none", closeOnBack keeps Back on the page and the surface open`, async () => {
       const before = history.length;
       const onClose = vi.fn();
       render(<Surface onClose={onClose} closeOnBack none />);
       expect(history.length).toBe(before + 1);
       await back();
-      expect(onClose).toHaveBeenCalledWith(false);
-      // Still open (the app ignored the request while its action runs): the entry is back.
+      // The person may not close it: Back holds it, and onOpenChange isn't called.
+      expect(onClose).not.toHaveBeenCalled();
+      // The entry is back, for the next Back.
       await waitFor(() => expect(history.length).toBe(before + 1));
       expect((history.state as Record<string, unknown>).__windmorphOverlay).toMatchObject({
         open: [expect.any(String)],
       });
     });
   }
+
+  it('with closedBy="none" and closeOnBack, Back holds a dialog its trigger opened', async () => {
+    const onOpenChange = vi.fn();
+    const { getByRole, queryByRole } = render(
+      <DialogTrigger onOpenChange={onOpenChange}>
+        <Button>Open</Button>
+        <Dialog closedBy="none" closeOnBack aria-label="Note">
+          <DialogContent>Text</DialogContent>
+        </Dialog>
+      </DialogTrigger>,
+    );
+    act(() => getByRole('button', { name: 'Open' }).click());
+    onOpenChange.mockClear();
+    await back();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(queryByRole('alertdialog')).not.toBeNull();
+  });
+
+  it('with closedBy="none" and closeOnBack, Back holds an uncontrolled dialog open from the start', async () => {
+    const before = history.length;
+    const onClosed = vi.fn();
+    render(
+      <Dialog defaultOpen closedBy="none" closeOnBack onClosed={onClosed} aria-label="Note">
+        <DialogContent>Text</DialogContent>
+      </Dialog>,
+    );
+    await back();
+    // Still open: its entry is added again, and it never starts leaving.
+    await waitFor(() => expect(history.length).toBe(before + 1));
+    expect((history.state as Record<string, unknown>).__windmorphOverlay).toMatchObject({
+      open: [expect.any(String)],
+    });
+    expect(document.querySelector('[role="alertdialog"]')?.closest('[data-exiting]')).toBeNull();
+  });
 
   it('SearchBar: Back closes the full-screen view', async () => {
     const onExpandedChange = vi.fn();

@@ -2275,6 +2275,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'cookie12SidedShape',
       'defineComponentTokens',
       'componentTokensCss',
+      'closeOnBackEnabled',
     ],
     hooks: [
       'useM3SpringValue',

@@ -266,10 +266,9 @@ export interface DialogProps
   /**
    * Back closes the dialog (the browser's Back button, Android's back gesture, the iPhone's
    * edge swipe) through the same path as Escape, so a dialog that asks before closing asks on
-   * Back too; `false` leaves Back to the page, for a dialog tied to a route of the app's own.
-   * Off when `closedBy` is `"none"` unless set: a dialog that turns `closedBy="none"` only while
-   * an action runs keeps its entry with `closeOnBack`: Back then calls `onOpenChange(false)`,
-   * which the app ignores while the action runs, and the entry is added again.
+   * Back too; `false` leaves Back to the page, for a dialog whose open state follows the route.
+   * Off when `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back
+   * on the page, the dialog stays open and `onOpenChange` isn't called.
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;
@@ -399,7 +398,8 @@ export function Dialog({
   useCloseOnBack({
     open: state.isOpen && !isExiting,
     onClose: state.close,
-    enabled: props.closeOnBack ?? dialogDefaults(props).closedBy !== 'none',
+    enabled: props.closeOnBack,
+    closedBy: dialogDefaults(props).closedBy,
   });
   const usesOrigin = origin !== undefined && (props.fullScreen ?? 'never') !== 'never';
   // The origin is measured before the dialog is in the document (a layout effect, then a
