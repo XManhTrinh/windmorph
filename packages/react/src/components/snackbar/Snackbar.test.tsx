@@ -514,7 +514,7 @@ describe('The announcer beside an open overlay', () => {
     render(<OpenDialog />);
     await screen.findByRole('textbox', { name: 'File' });
     expect(announcer()).toBeNull();
-    // A snackbar shown without a host, inside the dialog, creates the region.
+    // A snackbar shown without a host, mounted beside the open dialog, creates the region.
     render(<Snackbar>File uploaded</Snackbar>);
     // The overlay's watcher runs after the region goes in.
     await act(() => new Promise((resolve) => setTimeout(resolve, LIVE_REGION_DELAY + 20)));

@@ -204,6 +204,26 @@ test.describe('SnackbarHost over an open overlay', () => {
     await retry.click();
     await expect(page.getByTestId('retries')).toHaveText('Retries: 1');
     await expect(menu).toBeVisible();
+
+    // From the keyboard: F6 reaches the action, and Escape there dismisses only the snackbar,
+    // focus going back into the menu.
+    await menu.getByRole('menuitemcheckbox', { name: 'Show dates' }).click();
+    // The snackbar acted on has faded out.
+    await expect(retry).toHaveCount(1);
+    await page.keyboard.press('F6');
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(host.getByText('Couldn’t save the view')).toHaveCount(0);
+    await expect(menu).toBeVisible();
+    expect(await menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+
+    // Only the snackbar takes presses: one beside it, on the host's row, is outside the menu.
+    await menu.getByRole('menuitemcheckbox', { name: 'Show sizes' }).click();
+    await expect(retry).toHaveCount(1);
+    await expect.poll(() => onTop(retry)).toBe(true);
+    const row = (await host.boundingBox())!;
+    await page.mouse.click(row.x + 8, row.y + row.height / 2);
+    await expect(menu).toHaveCount(0);
   });
 
   test('a modal dialog: announced and pressable above the scrim; F6 reaches it, Tab stays in the dialog', async ({
@@ -246,5 +266,27 @@ test.describe('SnackbarHost over an open overlay', () => {
     await retry.click();
     await expect(page.getByTestId('retries')).toHaveText('Retries: 1');
     await expect(dialog).toBeVisible();
+  });
+
+  test('a snackbar still up when the dialog closes: the page is back, and F6 reaches it', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-snackbar--over-overlays');
+    const host = page.getByTestId('host');
+    const rename = page.getByRole('button', { name: 'Rename' });
+    await rename.click();
+    const dialog = page.getByRole('alertdialog', { name: 'Rename file' });
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(host.getByText('Couldn’t rename the file')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(rename).toBeFocused();
+    expect(await hidden(page.getByTestId('retries'))).toBe(false);
+    // An actionable snackbar stays until acted on, so it outlives the dialog.
+    const retry = host.getByRole('button', { name: 'Retry' });
+    await page.keyboard.press('F6');
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(rename).toBeFocused();
   });
 });
