@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
   Fab,
+  IconButton,
   Radio,
   RadioGroup,
   Select,
@@ -19,7 +20,7 @@ import {
   TextField,
 } from '@windmorph/react';
 import { useState } from 'react';
-import { AddIcon, DeleteIcon } from './icons';
+import { AddIcon, DeleteIcon, EditIcon } from './icons';
 import {
   LAYOUT_OVERRIDE_NAMES,
   LAYOUT_OVERRIDES,
@@ -599,6 +600,85 @@ function RingtoneDialog() {
  * made (the dismissive action never is).
  */
 export const Dividers: Story = { render: () => <RingtoneDialog /> };
+
+type EdgeTargetsForm = 'basic' | 'full screen' | 'fixed width';
+
+/** A row with an icon button at each end of the content, whose touch targets reach past it. */
+function EdgeRow({ name }: { name: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2" data-testid="edge-row">
+      <IconButton icon={<EditIcon />} aria-label={`Edit ${name}`} />
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <IconButton icon={<DeleteIcon />} aria-label={`Remove ${name}`} />
+    </div>
+  );
+}
+
+function EdgeTargetsDialog({ form }: { form: EdgeTargetsForm }) {
+  return (
+    <DialogTrigger>
+      <Button variant="tonal">{form}</Button>
+      <Dialog role="dialog" fullScreen={form === 'full screen' ? 'always' : 'never'}>
+        {({ close }) => (
+          <>
+            {form === 'full screen' ? (
+              <DialogHeader
+                action={
+                  <Button variant="text" onPress={close}>
+                    Save
+                  </Button>
+                }
+              >
+                Guests
+              </DialogHeader>
+            ) : (
+              <DialogTitle>Guests</DialogTitle>
+            )}
+            <DialogContent
+              data-testid="content"
+              className={form === 'fixed width' ? 'w-[320px]' : undefined}
+            >
+              <div className="flex flex-col gap-2">
+                <EdgeRow name="Alex Morgan" />
+                <EdgeRow name="Priya Shah" />
+                <div className="flex items-center justify-between" data-testid="edge-row">
+                  <Button variant="outlined" size="xs">
+                    Previous
+                  </Button>
+                  <Button variant="outlined" size="xs">
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+            {form !== 'full screen' && (
+              <DialogActions>
+                <Button variant="text" onPress={close}>
+                  Done
+                </Button>
+              </DialogActions>
+            )}
+          </>
+        )}
+      </Dialog>
+    </DialogTrigger>
+  );
+}
+
+/**
+ * Controls at both edges of the content, whose 48px touch targets reach past it (a 40px icon
+ * button by 4px, an extra-small button's height by 8px): they never make the dialog scroll
+ * sideways, and their outer edges still take a press.
+ */
+export const EdgeTargets: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      <EdgeTargetsDialog form="basic" />
+      <EdgeTargetsDialog form="full screen" />
+      <EdgeTargetsDialog form="fixed width" />
+    </div>
+  ),
+};
 
 /** A FAB grows into a full-screen dialog (a container transform) on compact windows. */
 export const ContainerTransform: Story = {

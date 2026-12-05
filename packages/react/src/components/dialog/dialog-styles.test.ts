@@ -40,4 +40,40 @@ describe('dialogStyles', () => {
   it('only uses classes that Tailwind and the M3 stylesheet generate', async () => {
     expect(await uncompiledClasses(classes)).toEqual([]);
   });
+
+  // The content's inline padding is the scroller's own (2026-12-05), so a touch target
+  // reaching past the content never scrolls the dialog sideways.
+  describe('the content pads its own sides', () => {
+    const content = (props: Parameters<typeof dialogStyles>[0]) =>
+      dialogStyles(props).content().split(' ');
+
+    it("a basic dialog: the panel's 24px inside the scroller, an app's width the text's", () => {
+      expect(content({ fullScreen: 'never' })).toEqual(
+        expect.arrayContaining(['-mx-[24px]', 'box-content', 'px-[24px]', 'overflow-y-auto']),
+      );
+    });
+
+    it('full screen keeps its own padding and box', () => {
+      const classes = content({ fullScreen: 'always' });
+      expect(classes).toEqual(expect.arrayContaining(['mx-0', 'box-border', 'px-[24px]']));
+      expect(classes).not.toContain('-mx-[24px]');
+      expect(classes).not.toContain('box-content');
+      expect(content({ fullScreen: 'compact' })).toEqual(
+        expect.arrayContaining([
+          '-mx-[24px]',
+          'box-content',
+          'max-medium:mx-0',
+          'max-medium:box-border',
+          'max-medium:px-[24px]',
+        ]),
+      );
+    });
+
+    it('dividers keep their border box', () => {
+      const classes = content({ fullScreen: 'never', dividers: true });
+      expect(classes).toEqual(expect.arrayContaining(['-mx-[24px]', 'box-border', 'px-[24px]']));
+      expect(classes).not.toContain('box-content');
+      expect(content({ fullScreen: 'compact', dividers: true })).toContain('medium:box-border');
+    });
+  });
 });
