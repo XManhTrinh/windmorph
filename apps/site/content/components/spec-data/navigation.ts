@@ -420,7 +420,7 @@ export const NAVIGATION_SPEC: Record<string, ComponentSpecData> = {
       },
       {
         item: 'Predictive back',
-        note: 'The web has no predictive back gesture; Escape, a press outside or a back button closes the view.',
+        note: "The web has no predictive back animation. Back (the browser's button, Android's back gesture, the iPhone's edge swipe) closes the full-screen view (`closeOnBack`), as Escape, a press outside or a back button close either view.",
       },
     ],
     compose: [
