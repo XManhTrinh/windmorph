@@ -601,7 +601,7 @@ function RingtoneDialog() {
  */
 export const Dividers: Story = { render: () => <RingtoneDialog /> };
 
-type EdgeTargetsForm = 'basic' | 'full screen' | 'fixed width';
+type EdgeTargetsForm = 'basic' | 'full screen' | 'compact' | 'fixed width';
 
 /** A row with an icon button at each end of the content, whose touch targets reach past it. */
 function EdgeRow({ name }: { name: string }) {
@@ -618,10 +618,13 @@ function EdgeTargetsDialog({ form }: { form: EdgeTargetsForm }) {
   return (
     <DialogTrigger>
       <Button variant="tonal">{form}</Button>
-      <Dialog role="dialog" fullScreen={form === 'full screen' ? 'always' : 'never'}>
+      <Dialog
+        role="dialog"
+        fullScreen={form === 'full screen' ? 'always' : form === 'compact' ? 'compact' : 'never'}
+      >
         {({ close }) => (
           <>
-            {form === 'full screen' ? (
+            {form === 'full screen' || form === 'compact' ? (
               <DialogHeader
                 action={
                   <Button variant="text" onPress={close}>
@@ -675,6 +678,7 @@ export const EdgeTargets: Story = {
     <div className="flex flex-wrap gap-2">
       <EdgeTargetsDialog form="basic" />
       <EdgeTargetsDialog form="full screen" />
+      <EdgeTargetsDialog form="compact" />
       <EdgeTargetsDialog form="fixed width" />
     </div>
   ),

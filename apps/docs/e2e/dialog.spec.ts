@@ -599,8 +599,8 @@ const TEXT_WIDTH = process.platform === 'linux' ? 485 : 500;
  * took no press at the start edge. The content's inline padding is now the scroller's own.
  */
 test.describe('Dialog content edge targets', () => {
-  const FORMS = ['basic', 'full screen', 'fixed width'] as const;
-  for (const width of [600, 840, 1280]) {
+  const FORMS = ['basic', 'full screen', 'compact', 'fixed width'] as const;
+  for (const width of [390, 600, 840, 1280]) {
     for (const dir of ['ltr', 'rtl'] as const) {
       for (const form of FORMS) {
         test(`${form} · ${width}px · ${dir}: never scrolls sideways; the targets take a press at their edges`, async ({
@@ -612,6 +612,7 @@ test.describe('Dialog content edge targets', () => {
           await settle(page);
           const dialog = page.getByRole('dialog', { name: 'Guests' });
           const content = page.getByTestId('content');
+          if (form === 'fixed width' && width < 600) return;
           const measured = await content.evaluate((el) => {
             const before = { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
             el.scrollLeft = 40;
