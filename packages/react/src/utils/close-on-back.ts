@@ -182,8 +182,12 @@ function onPopState() {
   // state of ours, one the page goes to rather than one it returns to: it holds the same
   // surfaces, so it takes the mark (and the router's state, which a router may need on a later
   // step) and nothing closes.
+  const index = navigationApi()?.currentEntry?.index;
+  // Where the Navigation API tells the direction, a step back is never the fragment's own.
+  const back = index !== undefined && fromIndex !== undefined && index < fromIndex;
   if (
     !mark &&
+    !back &&
     from !== null &&
     from.open.length > 0 &&
     location.href !== fromHref &&
@@ -230,7 +234,6 @@ function onPopState() {
   // elsewhere the page stays there, and the next Back steps over it.
   const navigation = navigationApi();
   if (gone.length === 0 && mark && mark.open.length > 0 && !liveBefore.has(mark.open.at(-1)!)) {
-    const index = navigation?.currentEntry?.index;
     // The page's own entries: the same base, or, from an entry a router stripped of its mark
     // (the Pages Router does on Back) in a page loaded anew, the same address.
     const samePage = from

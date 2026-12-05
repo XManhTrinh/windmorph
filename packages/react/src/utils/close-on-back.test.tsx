@@ -91,7 +91,11 @@ describe('useCloseOnBack', () => {
     // A fresh entry drops any forward entries an earlier test left, so lengths compare.
     history.pushState({ page: 'home' }, '');
   });
-  afterEach(() => resetCloseOnBackForTests());
+  afterEach(() => {
+    resetCloseOnBackForTests();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("adds one entry while open, keeping the address and the router's state", () => {
     const before = length();
@@ -398,6 +402,25 @@ describe('useCloseOnBack', () => {
     await back();
     expect(onClose).not.toHaveBeenCalled();
     await back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a jump back onto an older fragment of the page is no fragment link: the dialog closes', async () => {
+    const navigation = { currentEntry: { index: 0 } };
+    vi.stubGlobal('navigation', navigation);
+    history.pushState(null, '', '#older');
+    history.pushState(null, '', location.pathname);
+    navigation.currentEntry.index = 2;
+    const onClose = vi.fn();
+    render(<Surface open onClose={onClose} />);
+    navigation.currentEntry.index = 1;
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    history.go(-2);
+    await act(async () => {
+      await popped;
+    });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
