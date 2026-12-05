@@ -5,6 +5,7 @@ import { Button } from '../components/button/Button';
 import { PickerDialog } from '../components/date-picker/PickerDialog';
 import { Dialog, DialogContent } from '../components/dialog/Dialog';
 import { NavigationRail, NavigationRailItem } from '../components/navigation/NavigationRail';
+import { SearchBar } from '../components/search/SearchBar';
 import { BottomSheet } from '../components/sheet/BottomSheet';
 import { SideSheet } from '../components/sheet/SideSheet';
 import { resetCloseOnBackForTests } from './close-on-back';
@@ -114,6 +115,28 @@ describe('Back closes each modal surface', () => {
       });
     });
   }
+
+  it('SearchBar: Back closes the full-screen view', async () => {
+    const onExpandedChange = vi.fn();
+    render(
+      <SearchBar
+        aria-label="Search notes"
+        view="full-screen"
+        expanded
+        onExpandedChange={onExpandedChange}
+      />,
+    );
+    await back();
+    expect(onExpandedChange).toHaveBeenCalledWith(false);
+  });
+
+  it('SearchBar: the docked view and closeOnBack={false} add no entry', () => {
+    const before = history.length;
+    const { unmount } = render(<SearchBar aria-label="Search notes" view="docked" expanded />);
+    unmount();
+    render(<SearchBar aria-label="Search notes" view="full-screen" expanded closeOnBack={false} />);
+    expect(history.length).toBe(before);
+  });
 
   it('NavigationRail: Back collapses the modal rail', async () => {
     const onExpandedChange = vi.fn();
