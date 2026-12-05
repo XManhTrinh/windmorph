@@ -24,6 +24,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useLabels } from '../labels/use-labels';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { useCloseOnBack } from '../../utils/close-on-back';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
@@ -129,6 +130,13 @@ interface SideSheetOwnProps {
    * @default "any"
    */
   closedBy?: ClosedBy;
+  /**
+   * Back closes a modal sheet (the browser's Back button, Android's back gesture, the iPhone's edge
+   * swipe), through the same path as Escape; `false` leaves Back to the page. Off when
+   * `closedBy` is `"none"`.
+   * @default true
+   */
+  closeOnBack?: boolean;
   /** Replaces the close button's icon. */
   closeIcon?: ReactElement;
   /** Replaces the back button's icon. */
@@ -192,6 +200,7 @@ export function SideSheet({
   open,
   defaultOpen,
   onOpenChange,
+  closeOnBack = true,
   ...props
 }: SideSheetProps) {
   const trigger = useContext(SheetTriggerContext);
@@ -202,6 +211,11 @@ export function SideSheet({
   });
   const state = (variant === 'modal' ? trigger?.state : undefined) ?? ownState;
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen, SHEET_EXIT_PROPERTIES);
+  useCloseOnBack({
+    open: variant === 'modal' && state.isOpen && !isExiting,
+    onClose: state.close,
+    enabled: closeOnBack && (props.closedBy ?? 'any') !== 'none',
+  });
   if (variant === 'standard') return <StandardSideSheet {...props} state={state} />;
   if (!isPresent) return null;
   return (

@@ -24,7 +24,7 @@ const importSnippet = `import {
   useM3Spring, getM3Spring, springWithVelocityToLinearEasing, springProgressWithVelocity,
   useM3SpringValue, useM3SpringValues, resample, AnimatedNumber, staggerDelays, useEntrance,
   // Overlay plumbing
-  TriggerContext, useTriggerProps, usePresence, DomDirectionLocale, localeWithDirection,
+  TriggerContext, useTriggerProps, usePresence, useCloseOnBack, DomDirectionLocale, localeWithDirection,
   // The on-screen keyboard
   useKeyboardInset,
   // Scrolling
@@ -343,7 +343,10 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>useRevealEntering</InlineCode>, <InlineCode>toAriaPlacement</InlineCode>{' '}
               and <InlineCode>closedByOverlayOptions</InlineCode> (the pieces an anchored overlay
-              shares: its reveal, its side in right to left, and what closes it).
+              shares: its reveal, its side in right to left, and what closes it), and{' '}
+              <InlineCode>useCloseOnBack</InlineCode> (Back closes an overlay of your own: a modal
+              one adds a history entry for the same address while it&apos;s open, a non-modal one
+              takes Android&apos;s back gesture through a CloseWatcher).
             </li>
             <li>
               <InlineCode>useKeepPressedInPlace</InlineCode> (keeps the item a person pressed still

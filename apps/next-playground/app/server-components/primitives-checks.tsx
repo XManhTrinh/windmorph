@@ -231,5 +231,6 @@ export const primitivesChecks = {
   useReorder: hook,
   usePresence: hook,
   useKeyboardInset: hook,
+  useCloseOnBack: hook,
   useTriggerProps: hook,
 } satisfies ExportChecks<typeof Primitives>;
