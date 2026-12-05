@@ -442,7 +442,7 @@ export interface CloseOnBackOptions {
   /**
    * How the person may close the surface (its effective `closedBy`). With `"none"`, Back is off
    * unless `enabled` is set; set, Back keeps the page but holds the surface: it stays open,
-   * `onClose` isn't called, and its entry is added again.
+   * `onClose` isn't called, and its entry is added again at the next press or key.
    * @default "any"
    */
   closedBy?: ClosedBy;
@@ -452,7 +452,8 @@ export interface CloseOnBackOptions {
  * Closes a surface when the person goes Back: the browser's Back button, Android's back
  * gesture or the iPhone's edge swipe close the dialog or sheet on top instead of leaving the
  * page. Back calls `onClose`, the same path as Escape, so a surface that asks before closing
- * asks on Back too; if it stays open, its entry is added again for the next Back. Pass the
+ * asks on Back too; if it stays open, its entry is added again for the next Back, at the next
+ * press or key (so Chromium's rule against trapping Back never skips the page). Pass the
  * surface's `closedBy` and `closeOnBack` as they are: with `closedBy="none"`, `closeOnBack`
  * keeps Back on the page, the surface stays open and `onClose` isn't called.
  *
