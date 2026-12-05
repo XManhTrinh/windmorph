@@ -33,17 +33,47 @@ interface Mark {
   spent?: boolean;
 }
 
+/** What a Back that took the surface's entry calls, with the step's number. */
+type OnBack = (step: number) => void;
+
+interface Request {
+  id: string;
+  onBack: OnBack;
+  /** Set when the surface arms again after a Back took its entry: that Back's number. */
+  after?: number;
+}
+
 interface Armed {
   id: string;
-  onBack: () => void;
+  onBack: OnBack;
+  /** Which arming this was: surfaces armed after a Back have a higher number than the Back. */
+  order: number;
 }
 
 let armed: Armed[] = [];
+/**
+ * Surfaces waiting to add their entry: until the page has had a user activation, or, arming
+ * again after a Back, until every surface opened since that Back has closed (a question asked
+ * inside the dialog, whose entry must stay on top).
+ */
+let waiting: Request[] = [];
+/** Counts armings and Backs, to order them. */
+let counter = 0;
 let listening = false;
+/**
+ * Set once a Back has closed something or stepped over a dead entry: a marked entry may then
+ * be ahead in history, and Forward may land on it. Cleared by an entry of ours, which drops
+ * every entry ahead.
+ */
+let marksAhead = false;
 /** The mark of the entry last seen, to tell which way a `popstate` went without the Navigation API. */
 let lastSeen: Mark | null = null;
 /** The address of the entry last seen. */
 let lastSeenHref = '';
+/** The whole state of the entry last seen, with the router's own, to copy onto a fragment's entry. */
+let lastSeenState: unknown = null;
+/** The Navigation API's index of the entry last seen, where the browser has one. */
+let lastSeenIndex: number | undefined;
 let nextBase = 0;
 /**
  * Set once per document, so an id `useId` gives again after a reload never matches one left in
@@ -58,8 +88,9 @@ if (typeof window !== 'undefined') noteLoaded();
 function noteLoaded() {
   const mark = readMark();
   if (!mark) return;
-  lastSeen = mark;
-  lastSeenHref = location.href;
+  see(mark);
+  // Overlays were open on this page before it loaded: their entries may be ahead.
+  marksAhead = true;
 }
 
 function readMark(state: unknown = history.state): Mark | null {
@@ -72,6 +103,23 @@ function readMark(state: unknown = history.state): Mark | null {
     : null;
 }
 
+/** Notes the entry the page is on now, with this mark. */
+function see(mark: Mark | null) {
+  lastSeen = mark;
+  lastSeenHref = location.href;
+  lastSeenState = history.state;
+  lastSeenIndex = navigationApi()?.currentEntry?.index;
+}
+
+interface NavigationLike {
+  canGoForward?: boolean;
+  currentEntry?: { index: number } | null;
+}
+
+function navigationApi(): NavigationLike | undefined {
+  return (globalThis as { navigation?: NavigationLike }).navigation;
+}
+
 /**
  * The mark of the entry the page is on. A router may rewrite the entry's state without it (the
  * App Router's refresh, the Pages Router's replace): then the mark last seen on this address.
@@ -80,11 +128,33 @@ function currentMark(): Mark | null {
   return readMark() ?? (location.href === lastSeenHref ? lastSeen : null);
 }
 
-function stateWith(mark: Mark | null): Record<string, unknown> {
-  const state = { ...((history.state as Record<string, unknown> | null) ?? {}) };
+function stateWith(mark: Mark | null, from: unknown = history.state): Record<string, unknown> {
+  const state = { ...((from as Record<string, unknown> | null) ?? {}) };
   if (mark) state[STATE_KEY] = mark;
   else delete state[STATE_KEY];
   return state;
+}
+
+/**
+ * Writes the entry, and says whether it took: a browser may refuse (Safari throws after too
+ * many calls in a short time), and a refused write must never break opening or closing.
+ */
+function write(method: 'pushState' | 'replaceState', state: Record<string, unknown>): boolean {
+  try {
+    history[method](state, '');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Reports an app's error without stopping the loop that called it. */
+function report(error: unknown) {
+  if (typeof reportError === 'function') reportError(error);
+  else
+    setTimeout(() => {
+      throw error;
+    });
 }
 
 function uniqueBase(): string {
@@ -94,25 +164,55 @@ function uniqueBase(): string {
 
 /** Notes the entry the page is on, before a Back the page isn't told about (the browser's button). */
 function noteCurrent() {
-  lastSeen = currentMark();
-  lastSeenHref = location.href;
+  see(currentMark());
+}
+
+/** The address without its fragment. */
+function withoutHash(href: string): string {
+  const at = href.indexOf('#');
+  return at === -1 ? href : href.slice(0, at);
 }
 
 function onPopState() {
   const mark = readMark();
   const from = lastSeen;
   const fromHref = lastSeenHref;
-  lastSeen = mark;
-  lastSeenHref = location.href;
+  const fromIndex = lastSeenIndex;
+  // A link to a fragment (or `location.hash` set) inside an open surface adds an entry with no
+  // state of ours, one the page goes to rather than one it returns to: it holds the same
+  // surfaces, so it takes the mark (and the router's state, which a router may need on a later
+  // step) and nothing closes.
+  if (
+    !mark &&
+    from !== null &&
+    from.open.length > 0 &&
+    location.href !== fromHref &&
+    withoutHash(location.href) === withoutHash(fromHref)
+  ) {
+    write('replaceState', stateWith(from, { ...(lastSeenState as object), ...history.state }));
+    see(from);
+    return;
+  }
+  see(mark);
   const open = new Set(mark?.open ?? []);
   const liveBefore = new Set(armed.map((entry) => entry.id));
   // Every armed overlay whose entry is gone closes, the newest first.
   const gone = armed.filter((entry) => !open.has(entry.id)).reverse();
   armed = armed.filter((entry) => open.has(entry.id));
-  for (const entry of gone) entry.onBack();
+  counter += 1;
+  const step = counter;
+  // Each in its own try: an app's handler that throws doesn't keep the others open.
+  for (const entry of gone) {
+    try {
+      entry.onBack(step);
+    } catch (error) {
+      report(error);
+    }
+  }
+  if (gone.length > 0) marksAhead = true;
   // A Back that closed nothing because the entry it left was dead (its surface closed another
   // way, or before a reload) goes on one more step, so no Back is a press that does nothing.
-  // Only backwards through one page's own entries, never Forward and never across pages.
+  // Only backwards through one page's own entries, never across pages.
   const wasLive = from?.open.at(-1) !== undefined && liveBefore.has(from.open.at(-1)!);
   // The entry landed on is the same page's, nearer its start: one with a shorter mark of the
   // same page, or, where a router replaced its state (the Pages Router does on Back), the same
@@ -121,8 +221,31 @@ function onPopState() {
     ? mark.base === from?.base && mark.open.length < from.open.length
     : location.href === fromHref;
   if (gone.length === 0 && from !== null && from.open.length > 0 && !wasLive && samePageBefore) {
+    marksAhead = true;
     history.back();
+    return;
   }
+  // Forward onto an entry of surfaces that are closed (Back closed them, or a navigation from
+  // inside one left it): go on forward where the Navigation API says there is somewhere to go;
+  // elsewhere the page stays there, and the next Back steps over it.
+  const navigation = navigationApi();
+  if (gone.length === 0 && mark && mark.open.length > 0 && !liveBefore.has(mark.open.at(-1)!)) {
+    const index = navigation?.currentEntry?.index;
+    // The page's own entries: the same base, or, from an entry a router stripped of its mark
+    // (the Pages Router does on Back) in a page loaded anew, the same address.
+    const samePage = from
+      ? mark.base === from.base
+      : withoutHash(location.href) === withoutHash(fromHref);
+    const forward =
+      index !== undefined && fromIndex !== undefined
+        ? index > fromIndex
+        : from !== null && mark.open.length > from.open.length;
+    if (samePage && forward && navigation?.canGoForward) {
+      history.forward();
+      return;
+    }
+  }
+  flush();
   if (armed.length === 0) stopListening();
 }
 
@@ -135,9 +258,14 @@ function startListening() {
 }
 
 function stopListening() {
-  // While the page is on an overlay's entry (a dead one, its surface closed another way), keep
-  // listening, so a Back leaving it still goes the extra step.
+  // While the page is on an overlay's entry (a dead one, its surface closed another way), or
+  // one may be ahead of it, keep listening, so a Back leaving it still goes the extra step.
+  if (marksAhead || waiting.length > 0) return;
   if ((readMark()?.open.length ?? 0) > 0 || (lastSeen?.open.length ?? 0) > 0) return;
+  removeListeners();
+}
+
+function removeListeners() {
   if (!listening) return;
   listening = false;
   window.removeEventListener('popstate', onPopState);
@@ -145,29 +273,97 @@ function stopListening() {
   document.removeEventListener('keydown', noteCurrent, true);
 }
 
-/** Adds the overlay's history entry. */
-function arm(id: string, onBack: () => void) {
+/** Whether the page has had a user activation (unknown: yes). */
+function activated(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  const { userActivation } = navigator as { userActivation?: { hasBeenActive: boolean } };
+  return userActivation === undefined || userActivation.hasBeenActive;
+}
+
+const ACTIVATING = ['pointerdown', 'pointerup', 'mousedown', 'keydown', 'touchend'] as const;
+let watchingActivation = false;
+
+/**
+ * Chromium's Back button skips an entry added before the page had a user activation (its rule
+ * against trapping Back), so an overlay open from the start (`defaultOpen`) adds its entry at
+ * the first press or key instead. A touch's `pointerdown` grants no activation, so every
+ * event checks again.
+ */
+function onActivation() {
+  if (!activated()) return;
+  stopWatchingActivation();
+  flush();
+}
+
+function watchActivation() {
+  if (watchingActivation) return;
+  watchingActivation = true;
+  for (const type of ACTIVATING) window.addEventListener(type, onActivation, true);
+}
+
+function stopWatchingActivation() {
+  if (!watchingActivation) return;
+  watchingActivation = false;
+  for (const type of ACTIVATING) window.removeEventListener(type, onActivation, true);
+}
+
+function ready(request: Request): boolean {
+  if (!activated()) return false;
+  const { after } = request;
+  return after === undefined || !armed.some((entry) => entry.order > after);
+}
+
+/** Arms the waiting surfaces that may arm now, oldest first. */
+function flush() {
+  for (const request of [...waiting]) {
+    if (!ready(request)) continue;
+    waiting = waiting.filter((entry) => entry !== request);
+    armNow(request);
+  }
+  if (waiting.length > 0 && !activated()) watchActivation();
+}
+
+/** Adds the overlay's history entry, or waits until it may (`ready`). */
+function arm(request: Request) {
   startListening();
+  if (ready(request)) armNow(request);
+  else {
+    waiting = [...waiting.filter((entry) => entry.id !== request.id), request];
+    if (!activated()) watchActivation();
+  }
+}
+
+function armNow({ id, onBack, after }: Request) {
   const current = currentMark();
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
-  if (current && !readMark()) history.replaceState(stateWith(current), '');
+  if (current && !readMark()) write('replaceState', stateWith(current));
   if (current?.spent && current.open.at(-1)) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
-    history.replaceState(stateWith(mark), '');
-    lastSeen = mark;
-    lastSeenHref = location.href;
+    if (!write('replaceState', stateWith(mark))) return;
+    see(mark);
   } else {
     const base = current?.base ?? uniqueBase();
-    if (!current) history.replaceState(stateWith({ base, open: [] }), '');
+    if (!current) write('replaceState', stateWith({ base, open: [] }));
     const mark: Mark = { base, open: [...(current?.open ?? []), id] };
-    history.pushState(stateWith(mark), '');
-    lastSeen = mark;
-    lastSeenHref = location.href;
+    if (!write('pushState', stateWith(mark))) return;
+    see(mark);
+    marksAhead = false;
   }
-  armed = [...armed.filter((entry) => entry.id !== id), { id, onBack }];
+  // One armed again after a Back keeps that Back's number, so others waiting on the same Back
+  // aren't held behind it.
+  if (after === undefined) counter += 1;
+  armed = [...armed.filter((entry) => entry.id !== id), { id, onBack, order: after ?? counter }];
+}
+
+/** The overlay closed, or its effect ends: it stops waiting, and an armed one is disarmed. */
+function release(id: string) {
+  waiting = waiting.filter((entry) => entry.id !== id);
+  if (armed.some((entry) => entry.id === id)) disarm(id);
+  else if (armed.length === 0) stopListening();
+  if (waiting.length === 0) stopWatchingActivation();
 }
 
 /** The overlay closed another way: its entry stays in history, spent. */
@@ -176,10 +372,9 @@ function disarm(id: string) {
   const current = currentMark();
   if (current?.open.at(-1) === id) {
     const mark: Mark = { ...current, spent: true };
-    history.replaceState(stateWith(mark), '');
-    lastSeen = mark;
-    lastSeenHref = location.href;
+    if (write('replaceState', stateWith(mark))) see(mark);
   }
+  flush();
   if (armed.length === 0) stopListening();
 }
 
@@ -244,17 +439,15 @@ export function useCloseOnBack({
 }: CloseOnBackOptions) {
   const id = documentPrefix + useId();
   // A page that arrives on an overlay's entry (a reload, or Back to a page loaded anew) listens
-  // from the start, so a Back leaving that dead entry still goes the extra step.
+  // from the start, so a Back leaving that dead entry still goes the extra step; so does one
+  // loaded on the entry overlays opened on, whose dead entries may be ahead of it.
   useEffect(() => {
     if (!modal || !enabled) return;
     // Only adds what it finds: a router may have replaced the entry's state since (the Pages
     // Router does on Back), and what this module saw on the way in still stands.
     const mark = readMark();
-    if (mark) {
-      lastSeen = mark;
-      lastSeenHref = location.href;
-    }
-    if ((lastSeen?.open.length ?? 0) > 0) startListening();
+    if (mark) see(mark);
+    if ((lastSeen?.open.length ?? 0) > 0 || marksAhead) startListening();
   }, [modal, enabled]);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -262,19 +455,27 @@ export function useCloseOnBack({
   });
   // Bumped when Back took the entry: a surface still open afterwards (it asked first) adds it again.
   const [backs, setBacks] = useState(0);
+  /** The Back that took the entry, until the surface arms again or closes. */
+  const takenAt = useRef<number | undefined>(undefined);
   const active = open && enabled;
 
   useEffect(() => {
-    if (!active || !modal) return;
-    let taken = false;
-    arm(id, () => {
-      taken = true;
-      onCloseRef.current();
-      setBacks((count) => count + 1);
+    if (!active || !modal) {
+      takenAt.current = undefined;
+      return;
+    }
+    const after = takenAt.current;
+    takenAt.current = undefined;
+    arm({
+      id,
+      after,
+      onBack: (step) => {
+        takenAt.current = step;
+        setBacks((count) => count + 1);
+        onCloseRef.current();
+      },
     });
-    return () => {
-      if (!taken) disarm(id);
-    };
+    return () => release(id);
   }, [active, modal, id, backs]);
 
   useEffect(() => {
@@ -321,12 +522,13 @@ export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
 /** For tests: forgets every overlay the module knows of. */
 export function resetCloseOnBackForTests() {
   armed = [];
+  waiting = [];
+  counter = 0;
+  marksAhead = false;
   lastSeen = null;
   lastSeenHref = '';
-  if (listening) {
-    listening = false;
-    window.removeEventListener('popstate', onPopState);
-    document.removeEventListener('pointerdown', noteCurrent, true);
-    document.removeEventListener('keydown', noteCurrent, true);
-  }
+  lastSeenState = null;
+  lastSeenIndex = undefined;
+  removeListeners();
+  stopWatchingActivation();
 }
