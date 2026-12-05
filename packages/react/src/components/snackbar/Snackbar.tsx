@@ -215,6 +215,11 @@ export interface SnackbarHostProps extends Omit<ComponentPropsWithRef<'div'>, 'c
  *   someone reads it. Snackbars with an action stay until acted on or dismissed.
  * - The live region is rendered empty first: a snackbar shown before the host mounts (one
  *   at launch) appears once the region has been registered, so it's announced.
+ * - An open menu, popover or modal never hides the host (it carries React Aria's top-layer
+ *   marker, as React Aria's toasts do): a snackbar shown meanwhile is announced, `focusShortcut`
+ *   reaches its action, and pressing it doesn't close the overlay. Tab stays inside a modal.
+ *   The host sets no `z-index` of its own: `z-(--md-sys-z-snackbar)` puts it above dialogs,
+ *   sheets and menus, so it stays in view (and can be pressed) over a scrim.
  * - `focusShortcut` (F6) moves focus to a snackbar with actions; Escape dismisses it.
  *   When it leaves, focus returns to where it was before it entered the snackbar; if that
  *   element is gone (an undone row was removed, say), to the control that followed it in
@@ -222,7 +227,7 @@ export interface SnackbarHostProps extends Omit<ComponentPropsWithRef<'div'>, 'c
  *
  * @example
  * const snackbar = useSnackbarHostState();
- * <SnackbarHost state={snackbar} className="fixed inset-x-0 bottom-0" />
+ * <SnackbarHost state={snackbar} className="fixed inset-x-0 bottom-0 z-(--md-sys-z-snackbar)" />
  * snackbar.showSnackbar({ message: 'Saved' });
  */
 export function SnackbarHost({
@@ -273,6 +278,10 @@ export function SnackbarHost({
       ref={rootRef}
       aria-live="polite"
       aria-atomic="false"
+      // React Aria's top-layer marker, as its toasts carry: an open menu, popover or modal never
+      // hides the region (inert or aria-hidden), so its snackbars are announced and their actions
+      // stay reachable whatever is open.
+      data-react-aria-top-layer=""
       className={styles.root({ class: className })}
     >
       {(regionReady ? items : []).map((data) => (
