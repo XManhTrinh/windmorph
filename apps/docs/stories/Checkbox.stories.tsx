@@ -199,3 +199,20 @@ export const IndicatorRows: Story = {
     );
   },
 };
+
+/** Layout safety (architecture §10) for `CheckboxIndicator`'s root. */
+export const IndicatorLayoutOverride: StoryObj<{
+  override: LayoutOverrideName;
+  transformedAncestor: boolean;
+}> = {
+  args: { override: 'none', transformedAncestor: false },
+  argTypes: { override: { control: 'select', options: LAYOUT_OVERRIDE_NAMES } },
+  render: ({ override, transformedAncestor }) => (
+    <div
+      className={transformedAncestor ? 'translate-x-2' : undefined}
+      style={{ minHeight: 200, padding: 16 }}
+    >
+      <CheckboxIndicator checked data-testid="target" className={LAYOUT_OVERRIDES[override]} />
+    </div>
+  ),
+};

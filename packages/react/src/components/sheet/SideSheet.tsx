@@ -99,7 +99,7 @@ interface SideSheetOwnProps {
   edge?: 'start' | 'end';
   /**
    * Whether a touch or pen swipe toward the sheet's edge closes a modal sheet (past half its
-   * width, or a fling). The close button, Escape and the scrim still close it either way, and
+   * width, or a fling). The close button (or the header's own), Escape and the scrim still close it either way, and
    * a mouse drag never moves it. Off when `closedBy` is `"none"`; a standard sheet ignores
    * it. To keep the sheet open after a swipe (unsaved changes), control `open` and leave it
    * `true`: the sheet springs back.

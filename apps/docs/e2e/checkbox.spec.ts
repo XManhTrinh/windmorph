@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MODES, THEMES, shotWithMargin } from './shots';
 import { openStory } from './story';
 import { tabTo } from './keyboard';
+import { OVERRIDES } from './layout-safety';
 
 const dashOffset = (path: Locator) =>
   path.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
@@ -192,6 +193,56 @@ test.describe('CheckboxIndicator', () => {
       await role(page, 'primary'),
     );
     await expect(page.locator('#storybook-root input, #storybook-root [tabindex]')).toHaveCount(0);
+  });
+
+  test('a token set on the root repaints the box, as on a Checkbox', async ({ page }) => {
+    await openStory(page, 'components-checkbox--indicator');
+    const root = page.locator('[data-checked][data-tokens~="md-comp-checkbox"]').first();
+    await root.evaluate((el) =>
+      (el as HTMLElement).style.setProperty(
+        '--md-comp-checkbox-selected-container-color',
+        'rgb(1, 2, 3)',
+      ),
+    );
+    const box = root.locator('[data-slot="box"]');
+    await expect
+      .poll(() => box.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(1, 2, 3)');
+  });
+
+  // The box's own check is positioned inside it, as in a Checkbox, so this runs the override
+  // matrix as `Checkbox layout safety` does, not `layoutSafetySuite` (which forbids any
+  // positioned descendant).
+  test.describe('layout safety', () => {
+    for (const override of OVERRIDES) {
+      for (const transformedAncestor of [false, true]) {
+        for (const dir of ['ltr', 'rtl'] as const) {
+          test(`${override}${transformedAncestor ? ' · transformed ancestor' : ''} · ${dir}`, async ({
+            page,
+          }) => {
+            await openStory(
+              page,
+              'components-checkbox--indicator-layout-override',
+              { dir },
+              { override, transformedAncestor },
+            );
+            const box = page.getByTestId('target').locator('[data-slot="box"]');
+            const size = await box.evaluate((el) => [
+              (el as HTMLElement).offsetWidth,
+              (el as HTMLElement).offsetHeight,
+            ]);
+            expect(size).toEqual([18, 18]);
+            const icon = await box
+              .locator('svg')
+              .evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).position]);
+            expect(icon[1]).toBe('absolute');
+            expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+              await role(page, 'primary'),
+            );
+          });
+        }
+      }
+    }
   });
 
   test('a row that is the checkbox is one tab stop, and its box draws the check', async ({

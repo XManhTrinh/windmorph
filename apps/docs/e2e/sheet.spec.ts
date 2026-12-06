@@ -1394,4 +1394,28 @@ test.describe('Side sheet closeButton', () => {
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
   });
+
+  test('a contextual close pressed from the keyboard keeps focus in the sheet', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    const clear = sheet.getByRole('button', { name: 'Clear selection' });
+    await expect(clear).toBeFocused();
+    // The pressed button leaves with the contextual header; focus must not fall to the page.
+    await page.keyboard.press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeVisible();
+    // Focus moves to the sheet's own close button as it comes back, never to the page.
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeFocused();
+    // Keyboard focus shows the icon button's tooltip, which the first Escape dismisses (as on
+    // any icon button); the next one closes the sheet.
+    await expect(page.getByRole('tooltip')).toHaveText('Close');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
 });
