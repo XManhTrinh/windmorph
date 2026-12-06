@@ -17,6 +17,20 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },
     },
     {
+      // Back closes dialogs in Firefox and WebKit too, against the production build: their own
+      // history and Navigation API timing (Firefox cancels a step for a write made during it,
+      // docs/plans/close-on-back.md decision 22). The browsers' own Back buttons are still
+      // checked by hand.
+      name: 'firefox',
+      testMatch: 'close-on-back.spec.ts',
+      use: { ...devices['Desktop Firefox'], baseURL: `http://localhost:${PORT}` },
+    },
+    {
+      name: 'webkit',
+      testMatch: 'close-on-back.spec.ts',
+      use: { ...devices['Desktop Safari'], baseURL: `http://localhost:${PORT}` },
+    },
+    {
       // What a Server Component gives, again under `next dev`: development resolves client
       // references lazily and reports hydration mismatches in full.
       name: 'next-dev',
