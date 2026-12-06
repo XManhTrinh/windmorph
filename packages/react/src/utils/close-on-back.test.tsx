@@ -338,6 +338,25 @@ describe('useCloseOnBack', () => {
       window.removeEventListener('popstate', router);
     });
 
+    it('scroll restoration passes over the step, though the router dropped the mark', async () => {
+      const { traverseTo } = fakeNavigation();
+      const seen: boolean[] = [];
+      const take = traverseTo.getMockImplementation()!;
+      traverseTo.mockImplementation((key: string) => {
+        seen.push(isOverlayStep('navigate'));
+        return take(key);
+      });
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => {
+        history.replaceState(null, '', '?list');
+        getByText('close').click();
+      });
+      await settled();
+      expect(seen).toEqual([true]);
+      expect(isOverlayStep('navigate')).toBe(false);
+    });
+
     it("the address changed in place after Escape lands on the page's entry", async () => {
       const { index } = fakeNavigation();
       const { getByText } = render(<Controlled />);
@@ -884,19 +903,22 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
-  it("a router that rewrites the entry's state without the mark, then Cancel: the entry goes, its state carried", async () => {
+  it("a router that rewrites the entry's state without the mark, then Cancel: the entry is still spent", async () => {
     const { getByText } = render(<Controlled />);
     act(() => getByText('open').click());
     // A router's refresh or replace keeps its own state and drops ours.
     history.replaceState({ page: 'home', tree: 'refreshed' }, '');
     const go = vi.spyOn(history, 'back');
     act(() => getByText('close').click());
-    await settled();
-    // The router replaced the entry: the step takes it away, and the router's newest state goes
-    // onto the page's own entry.
-    expect(go).toHaveBeenCalledTimes(1);
-    expect(mark()).toEqual({ base: expect.any(String), open: [] });
+    // The same address: no step (a navigation the close started would be cancelled by it). The
+    // mark last seen on this address stands in, and is stamped back, spent.
+    expect(mark()).toMatchObject({ open: [expect.any(String)], spent: true });
     expect((history.state as { tree: string }).tree).toBe('refreshed');
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    await back();
+    // One Back leaves the page: the spent entry is stepped over.
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
   });
 
   it("a router that rewrites the entry's state without the mark, then Back: it closes, with no extra step", async () => {

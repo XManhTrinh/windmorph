@@ -413,6 +413,7 @@ function armNow({ id, onBack, after }: Request) {
     if (!write('replaceState', stateWith(mark))) return;
     see(mark);
     closing.delete(current.open.at(-1)!);
+    added.delete(current.open.at(-1)!);
   } else {
     const base = current?.base ?? uniqueBase();
     if (!current) write('replaceState', stateWith({ base, open: [] }));
@@ -465,13 +466,13 @@ function disarm(id: string) {
   if (armed.length === 0) stopListening();
 }
 
-// Whether the page replaced the overlay's entry, the one it's on: another address, or a state
-// without the overlay's mark on top (a router's refresh, decision 11, counts too), or a replace
-// the Navigation API reported.
+// Whether the page replaced the overlay's entry, the one it's on, with another address. A rewrite
+// at the same address (a router's refresh, decision 11) isn't one: a close that also starts a
+// navigation would have it cancelled by the step, so that entry stays spent.
 function isReplaced(id: string): boolean {
   const record = added.get(id);
   if (!record || closedHere(id) !== id) return false;
-  return replaced.has(id) || location.href !== record.href || readMark()?.open.at(-1) !== id;
+  return replaced.has(id) || location.href !== record.href;
 }
 
 // The closed overlay whose entry the page is on, if any (or, given an id, an open one too): where
@@ -528,6 +529,9 @@ function settle() {
   }
   const to: Mark = { base: record.mark.base, open: record.mark.open.slice(0, -1) };
   const left = { state: history.state, href: location.href };
+  // The step leaves an overlay's entry, whatever its state says now: scroll restoration passes
+  // over it.
+  noteOwnStep(true);
   const navigation = navigationApi();
   const here = navigation?.currentEntry;
   if (here && navigation?.traverseTo && navigation.entries) {
@@ -535,6 +539,7 @@ function settle() {
     // promise that says whether the step happened (a write of the page's can cancel it).
     const below = navigation.entries()[here.index - 1];
     if (!below?.sameDocument) {
+      noteOwnStep(false);
       closing.delete(id);
       return;
     }
@@ -553,7 +558,6 @@ function settle() {
     popping = { id, to, ...left, writes: [] };
     history.back();
   }
-  noteOwnStep(true);
   startListening();
   marksAhead = true;
 }
@@ -587,7 +591,7 @@ function noteWrite(event: Event) {
   if (type !== 'replace') return;
   const key = navigationApi()?.currentEntry?.key;
   for (const [id, record] of added) {
-    if (record.key !== key) continue;
+    if (record.key !== key || location.href === record.href) continue;
     replaced.add(id);
     if (closing.has(id)) queueMicrotask(settle);
   }
@@ -668,6 +672,7 @@ if (typeof window !== 'undefined')
       // A step of the person's own: an entry a closed overlay left is a dead one from now on,
       // which the next Back steps over (a router writes the entry it lands on, and that write
       // is its answer to the step, not the page replacing the overlay's entry).
+      for (const id of closing) added.delete(id);
       closing.clear();
       replaced.clear();
       // Another step (the person's own Back at the same moment) overtook the module's.
