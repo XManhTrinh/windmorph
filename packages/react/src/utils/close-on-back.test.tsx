@@ -445,6 +445,26 @@ describe('useCloseOnBack', () => {
       expect(getByTestId('state').textContent).toBe(' ');
     });
 
+    it('never steps onto an entry of another document: the replaced entry stays', async () => {
+      const { traverseTo } = fakeNavigation();
+      // The page was loaded anew on the entry the surface opened on (a reload): the entry below
+      // is another document's, which a step would load again.
+      const navigation = (globalThis as unknown as { navigation: { entries: () => object[] } })
+        .navigation;
+      const entries = navigation.entries;
+      navigation.entries = () =>
+        entries().map((entry, at) => (at === 0 ? { ...entry, sameDocument: false } : entry));
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => {
+        history.replaceState(null, '', '?list');
+        getByText('close').click();
+      });
+      await settled();
+      expect(traverseTo).not.toHaveBeenCalled();
+      expect(isOverlayStep('navigate')).toBe(false);
+    });
+
     it('a press notes the replaced address for the surface on top only', async () => {
       const { traverseTo } = fakeNavigation();
       function Pair() {
@@ -614,6 +634,54 @@ describe('useCloseOnBack', () => {
     // A draft kept in the address, the state (and its mark) kept.
     history.replaceState(history.state, '', '?draft=1');
     fireEvent.pointerDown(getByText('close'));
+    act(() => getByText('close').click());
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(mark()).toMatchObject({ spent: true });
+    history.replaceState(history.state, '', location.pathname);
+  });
+
+  it('without the Navigation API, a press notes the replaced address for the surface on top only', async () => {
+    function Pair() {
+      const [outer, setOuter] = useState(true);
+      const [inner, setInner] = useState(false);
+      useCloseOnBack({ open: outer, onClose: () => setOuter(false) });
+      return (
+        <>
+          <button onClick={() => setInner(true)}>inner</button>
+          <button onClick={() => setOuter(false)}>close outer</button>
+          <Nest open={inner} onClose={() => setInner(false)} />
+        </>
+      );
+    }
+    const { getByText } = render(<Pair />);
+    act(() => getByText('inner').click());
+    // The page replaces the inner surface's entry, the state kept, then a press, then Back.
+    history.replaceState(history.state, '', '?draft=1');
+    fireEvent.pointerDown(getByText('close outer'));
+    await back();
+    expect(location.search).toBe('');
+    // The outer surface's entry keeps its own address: its close takes nothing away.
+    const go = vi.spyOn(history, 'back');
+    act(() => getByText('close outer').click());
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(mark()).toMatchObject({ spent: true });
+  });
+
+  it("without the Navigation API, a close on a fragment's entry takes nothing away", async () => {
+    const go = vi.spyOn(history, 'back');
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    location.hash = 'details';
+    await act(async () => {
+      await popped;
+    });
+    // Closed from code, with no press since the fragment: the entry holds the dialog's mark at
+    // another address only by its fragment, which is no replace of the page's.
     act(() => getByText('close').click());
     await settled();
     expect(go).not.toHaveBeenCalled();
