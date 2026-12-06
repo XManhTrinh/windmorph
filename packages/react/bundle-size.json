@@ -9,6 +9,7 @@
     "components/card/Card": 16700,
     "components/carousel/Carousel": 26950,
     "components/checkbox/Checkbox": 13750,
+    "components/checkbox/CheckboxIndicator": 7600,
     "components/chip/Chip": 24750,
     "components/chip/ChipSet": 14250,
     "components/date-picker/DateField": 68000,
