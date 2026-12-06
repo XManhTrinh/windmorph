@@ -151,9 +151,15 @@ function navigationApi(): NavigationLike | undefined {
 }
 
 // The mark of the entry the page is on. A router may rewrite the entry's state without it (the
-// App Router's refresh, the Pages Router's replace): then the mark last seen on this address.
+// App Router's refresh, the Pages Router's replace): then the mark last seen on this address, or,
+// at another address (a router's replace from inside the dialog), the mark its overlay's entry
+// was given, found by its Navigation API key, which stays through a replace.
 function currentMark(): Mark | null {
-  return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null);
+  const key = navigationApi()?.currentEntry?.key;
+  let kept: Mark | null = null;
+  for (const record of added.values())
+    if (key !== undefined && record.key === key) kept = record.mark;
+  return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null) ?? kept;
 }
 
 function stateWith(mark: Mark | null, from: unknown = history.state): Record<string, unknown> {
@@ -466,11 +472,7 @@ function disarm(id: string) {
   if (replacedHere() !== undefined) {
     queueMicrotask(settle);
   } else {
-    // The entry by its key keeps its overlay's mark, though the page wrote a state without it.
-    const record = added.get(id);
-    const key = navigationApi()?.currentEntry?.key;
-    const current =
-      currentMark() ?? (key !== undefined && record?.key === key ? record.mark : null);
+    const current = currentMark();
     if (current?.open.at(-1) === id && !current.spent) {
       const mark: Mark = { ...current, spent: true };
       if (write('replaceState', stateWith(mark))) see(mark);

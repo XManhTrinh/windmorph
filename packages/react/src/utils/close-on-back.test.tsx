@@ -419,6 +419,32 @@ describe('useCloseOnBack', () => {
       expect(traverseTo).not.toHaveBeenCalled();
     });
 
+    it('a dialog opened over one whose address the page replaced without the mark: Back closes the top one only', async () => {
+      fakeNavigation();
+      function Pair() {
+        const [outer, setOuter] = useState(true);
+        const [inner, setInner] = useState(false);
+        return (
+          <>
+            <button onClick={() => setInner(true)}>inner</button>
+            <span data-testid="state">{`${outer ? 'outer' : ''} ${inner ? 'inner' : ''}`}</span>
+            <Nest open={outer} onClose={() => setOuter(false)} />
+            <Nest open={inner} onClose={() => setInner(false)} />
+          </>
+        );
+      }
+      const { getByText, getByTestId } = render(<Pair />);
+      // A router's replace while the outer surface is open: another address, a state of its own.
+      history.replaceState({ router: 'draft' }, '', '?draft=1');
+      fireEvent.pointerDown(getByText('inner'));
+      expect(isOverlayStep('popstate')).toBe(true);
+      act(() => getByText('inner').click());
+      await back();
+      expect(getByTestId('state').textContent).toBe('outer ');
+      await back();
+      expect(getByTestId('state').textContent).toBe(' ');
+    });
+
     it('a press notes the replaced address for the surface on top only', async () => {
       const { traverseTo } = fakeNavigation();
       function Pair() {
