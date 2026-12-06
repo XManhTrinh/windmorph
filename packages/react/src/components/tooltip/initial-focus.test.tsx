@@ -263,6 +263,36 @@ describe('a control that leaves a side sheet with focus', () => {
     expect(document.body).toHaveFocus();
   });
 
+  it('leaves focus that the leaving control moved out of the sheet as it left', async () => {
+    function Handoff() {
+      const [editing, setEditing] = useState(false);
+      return (
+        <>
+          <input aria-label="Name" id="name" />
+          <SideSheet variant="standard" aria-label="Files" title="Files">
+            {!editing && (
+              <Button
+                onPress={() => {
+                  document.getElementById('name')?.focus();
+                  setEditing(true);
+                }}
+              >
+                Rename
+              </Button>
+            )}
+          </SideSheet>
+        </>
+      );
+    }
+    render(<Handoff />);
+    const user = userEvent.setup();
+    act(() => screen.getByRole('button', { name: 'Rename' }).focus());
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull();
+    await act(async () => {});
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
   it("leaves a part's own recovery alone: a chip set mounted later moves to the next chip", async () => {
     function Recipients() {
       const [names, setNames] = useState(['Alex', 'Sam']);
