@@ -13,13 +13,10 @@ for (const route of ['/back', '/pages-back']) {
       await hydrated(page);
     };
     const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
-    /** The entry the page is on holds an open overlay (a live one or a spent one). */
-    const onOverlayEntry = (page: Page) =>
-      page.waitForFunction(
-        () =>
-          ((history.state as { __windmorphOverlay?: { open: string[] } } | null)?.__windmorphOverlay
-            ?.open.length ?? 0) > 0,
-      );
+    /** The Navigation API's index of the entry the page is on. */
+    const entryIndex = () =>
+      (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+        .currentEntry.index;
 
     test('Back closes the dialog and stays on the page', async ({ page }) => {
       await arrive(page);
@@ -211,9 +208,16 @@ for (const route of ['/back', '/pages-back']) {
       await expect(dialog(page, 'New note')).toBeVisible();
       await page.goBack();
       await expect(dialog(page, 'New note')).toBeHidden();
+      const left = await page.evaluate(entryIndex);
       await page.goForward();
-      // Forward landed on the dialog's spent entry, and the dialog stays closed.
-      await onOverlayEntry(page);
+      // Forward landed on the dialog's spent entry (an index above the one left), and the
+      // dialog stays closed.
+      await page.waitForFunction(
+        (from) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index > from,
+        left,
+      );
       await expect(dialog(page, 'New note')).toBeHidden();
       expect(new URL(page.url()).pathname).toBe(route);
       await page.goBack();
