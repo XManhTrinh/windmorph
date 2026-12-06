@@ -56,6 +56,7 @@ const NO_ENUM_DEFAULT: Record<string, string> = {
   'List.headlineLines': 'Left out, headlines have no line limit.',
   'List.supportingTextLines': 'Left out, supporting text has no line limit.',
   'ListItem.control': 'Left out, the item is a plain row.',
+  'MenuItem.control': 'Left out, the item is as any other: an action or a choice.',
   'ListItem.headlineLines': "Left out, the list's limit applies.",
   'ListItem.supportingTextLines': "Left out, the list's limit applies.",
   'TopAppBar.scrollBehavior': 'Left out, the bar is static: no scroll behaviour is a value.',

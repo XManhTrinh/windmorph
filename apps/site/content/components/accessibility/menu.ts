@@ -31,7 +31,7 @@ export const menu: ComponentAccessibility = {
     {
       keys: ['Enter', 'Space'],
       action:
-        'Runs the item (`onAction`); an action closes the menu. In a single-select menu, or a `MenuGroup` with `selectionMode="single"`, both select the item: Enter closes the menu and Space keeps it open; in a submenu with `afterSelect="back"`, Enter closes only the submenu and goes back to its item. In a multi-select menu or group both toggle the item and the menu stays open, Enter included, until it is dismissed. On a submenu item they open the submenu.',
+        'Runs the item (`onAction`); an action closes the menu. In a single-select menu, or a `MenuGroup` with `selectionMode="single"`, both select the item: Enter closes the menu and Space keeps it open; in a submenu with `afterSelect="back"`, Enter closes only the submenu and goes back to its item. In a multi-select menu or group both toggle the item and the menu stays open, Enter included, until it is dismissed, and so do both on an item with `control="checkbox"` (an on/off setting), in any menu. On a submenu item they open the submenu.',
       where: 'In the menu',
     },
     {
@@ -76,10 +76,10 @@ export const menu: ComponentAccessibility = {
     'A submenu shown in place opens on Enter, Space, the forward arrow or a press, never on hover, since it would change the content under the pointer. Letters move focus within the page that shows.',
   ],
   screenReader: {
-    role: '`menu` holding `menuitem`s; `menuitemradio` or `menuitemcheckbox` in a single- or multi-select menu, and in a `MenuGroup` with a `selectionMode` of its own (`single` or `multiple`), beside the menu\'s plain `menuitem` actions. A `MenuGroup` is a `group`. With `presentation="sheet"` the menu sits in a modal bottom sheet, a `dialog` named like the menu.',
+    role: '`menu` holding `menuitem`s; `menuitemradio` or `menuitemcheckbox` in a single- or multi-select menu, and in a `MenuGroup` with a `selectionMode` of its own (`single` or `multiple`), beside the menu\'s plain `menuitem` actions. An item with `control="checkbox"` is a `menuitemcheckbox` in any menu (a menu holds no `switch`). A `MenuGroup` is a `group`. With `presentation="sheet"` the menu sits in a modal bottom sheet, a `dialog` named like the menu.',
     name: "From a `MenuTrigger`, the menu is named by its own `aria-label` or `aria-labelledby` when it has one (`aria-labelledby` when it has both), else by its trigger's label, in the popover and the bottom sheet alike; a submenu is named by the item that opens it. A `ContextMenuTrigger` menu, and a `MenuGroup` without a visible heading, take their own `aria-label`. An item is named by its label and its `description`, in that order, so its name holds the text it shows; an `aria-label` replaces both.",
     states:
-      'The trigger announces that it opens a menu (`aria-haspopup`) and whether it is open (`aria-expanded`); a context menu target announces neither. Items announce checked (`aria-checked`) in a selectable menu or a selectable `MenuGroup`, whose choices never change another group\'s, disabled (`aria-disabled`), and a submenu item announces its submenu (`aria-haspopup="menu"`, `aria-expanded`).',
+      'The trigger announces that it opens a menu (`aria-haspopup`) and whether it is open (`aria-expanded`); a context menu target announces neither. Items announce checked (`aria-checked`) in a selectable menu or a selectable `MenuGroup`, whose choices never change another group\'s, and so does an item with `control="checkbox"`, whose state is its own, disabled (`aria-disabled`), and a submenu item announces its submenu (`aria-haspopup="menu"`, `aria-expanded`).',
     notes: [
       'Android\'s back gesture closes the menu, while the browser\'s Back button still goes back. A menu shown as a bottom sheet (`presentation="sheet"`, or `"auto"` on compact windows) closes on every Back instead of leaving the page, as a modal sheet does. `closeOnBack={false}` leaves both to the page.',
       "An item's `badge` and `shortcut` (shown as a `<kbd>`) are read once, as its accessible description, after its name.",
@@ -92,7 +92,7 @@ export const menu: ComponentAccessibility = {
   focus: [
     'Opening the menu focuses its first item, or its last with Arrow Up from the trigger. Focus stays inside the menu while it is open, moving between items with the arrows.',
     "Keyboard focus shows M3's focus indicator inside the item, a 3px `secondary` outline drawn within its edges so the menu's clipping never hides it. Pointer presses show no ring.",
-    'Choosing an action, or a single choice (unless with Space), Escape or a press outside closes the menu and returns focus to the trigger; toggling a multi-select item keeps it open, with focus on the item. While the menu is open the trigger keeps its pressed state layer.',
+    'Choosing an action, or a single choice (unless with Space), Escape or a press outside closes the menu and returns focus to the trigger; toggling a multi-select item, or an item with `control="checkbox"`, keeps it open, with focus on the item. While the menu is open the trigger keeps its pressed state layer.',
     'In a sheet, or with `submenuPresentation="replace"`, a submenu replaces its menu below a back button (named by `labels.back`). A new page takes focus however it opened: its first item, or its selected item in a selectable page. Going back returns focus to the item that opened the page, and so does a choice in a submenu with `afterSelect="back"`, beside or in place.',
   ],
   touchTarget: [

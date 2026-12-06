@@ -11,6 +11,7 @@ const MenuContext = lazyExample('menu/menu-context', 'MenuContext');
 const MenuInstant = lazyExample('menu/menu-instant', 'MenuInstant');
 const MenuSelection = lazyExample('menu/menu-selection', 'MenuSelection');
 const MenuChoices = lazyExample('menu/menu-choices', 'MenuChoices');
+const MenuSetting = lazyExample('menu/menu-setting', 'MenuSetting');
 const MenuSheet = lazyExample('menu/menu-sheet', 'MenuSheet');
 const MenuSubmenu = lazyExample('menu/menu-submenu', 'MenuSubmenu');
 const MenuLayouts = lazyExample('menu/menu-layouts', 'MenuLayouts');
@@ -50,6 +51,8 @@ export async function MenuBody(): Promise<ComponentDoc> {
   const linksHtml = await highlightSource(links);
   const choices = await readExampleSource('menu/menu-choices.tsx');
   const choicesHtml = await highlightSource(choices);
+  const setting = await readExampleSource('menu/menu-setting.tsx');
+  const settingHtml = await highlightSource(setting);
   const player = await readExampleSource('menu/menu-player-settings.tsx');
   const playerHtml = await highlightSource(player);
   return {
@@ -91,6 +94,14 @@ export async function MenuBody(): Promise<ComponentDoc> {
             fileName="menu-choices.tsx"
           >
             <MenuChoices />
+          </ExampleViewer>
+          <ExampleViewer
+            title="An on/off setting"
+            code={setting}
+            html={settingHtml}
+            fileName="menu-setting.tsx"
+          >
+            <MenuSetting />
           </ExampleViewer>
           <ExampleViewer
             title="Submenus"
@@ -210,6 +221,29 @@ export async function MenuBody(): Promise<ComponentDoc> {
           </p>
         </section>
         <section className="flex flex-col gap-3">
+          <h2 id="an-on-off-setting" className="text-headline-small text-on-surface">
+            An on/off setting
+          </h2>
+          <p className="text-body-large text-on-surface-variant">
+            For one setting beside a menu&apos;s actions (&quot;Active status&quot; in an account
+            menu), give its item <InlineCode>control=&quot;checkbox&quot;</InlineCode> with{' '}
+            <InlineCode>checked</InlineCode> and <InlineCode>onCheckedChange</InlineCode> (or{' '}
+            <InlineCode>defaultChecked</InlineCode>). It&apos;s a checkbox item with a state of its
+            own, in any menu: drawn as M3&apos;s selected item with its check, toggled by a press,
+            Enter or Space with the menu kept open, and never part of the menu&apos;s or its
+            group&apos;s selection. The menu&apos;s <InlineCode>onAction</InlineCode> still runs
+            with its key, after <InlineCode>onCheckedChange</InlineCode>. A closed menu unmounts its
+            items, so keep the setting in your state and pass <InlineCode>checked</InlineCode>.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            For choices that belong together, use a <InlineCode>MenuGroup</InlineCode> with a{' '}
+            <InlineCode>selectionMode</InlineCode> instead. Don&apos;t put a{' '}
+            <InlineCode>Switch</InlineCode> or a button inside an item: M3 asks for one action per
+            item, and a control inside one is a second, hidden from assistive tech. An item with{' '}
+            <InlineCode>control</InlineCode> can&apos;t be a link or open a submenu.
+          </p>
+        </section>
+        <section className="flex flex-col gap-3">
           <h2 id="submenus-beside-or-in-place" className="text-headline-small text-on-surface">
             Submenus beside or in place
           </h2>
@@ -298,6 +332,11 @@ export async function MenuBody(): Promise<ComponentDoc> {
               <InlineCode>vibrant</InlineCode> is <InlineCode>tertiary-container</InlineCode> with
               icons turning <InlineCode>tertiary</InlineCode> on interaction and selects with{' '}
               <InlineCode>tertiary</InlineCode>.
+            </li>
+            <li>
+              An item with <InlineCode>control=&quot;checkbox&quot;</InlineCode> is Compose&apos;s{' '}
+              <InlineCode>CheckableDropdownMenuItem</InlineCode>: the selected colours and shape,
+              and the check, while on. Like Compose, it draws no switch.
             </li>
             <li>
               In a selectable menu an item with no leading icon grows a check in (grid{' '}
