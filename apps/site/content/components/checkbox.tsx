@@ -13,6 +13,7 @@ const CheckboxIndeterminate = lazyExample(
 );
 const CheckboxStates = lazyExample('checkbox/checkbox-states', 'CheckboxStates');
 const CheckboxDensityExample = lazyExample('checkbox/checkbox-density', 'CheckboxDensity');
+const CheckboxIndicatorRows = lazyExample('checkbox/checkbox-indicator', 'CheckboxIndicatorRows');
 
 /** Checkbox page body. */
 export async function CheckboxBody(): Promise<ComponentDoc> {
@@ -29,6 +30,8 @@ export async function CheckboxBody(): Promise<ComponentDoc> {
 
   const densitySource = await readExampleSource('checkbox/checkbox-density.tsx');
   const densityHtml = await highlightSource(densitySource);
+  const indicatorSource = await readExampleSource('checkbox/checkbox-indicator.tsx');
+  const indicatorHtml = await highlightSource(indicatorSource);
   return {
     tokens: [checkboxTokenSet],
     overview: (
@@ -64,6 +67,14 @@ export async function CheckboxBody(): Promise<ComponentDoc> {
           >
             <CheckboxDensityExample />
           </ExampleViewer>
+          <ExampleViewer
+            title="Indicator only (rows that are checkboxes)"
+            code={indicatorSource}
+            html={indicatorHtml}
+            fileName="checkbox-indicator.tsx"
+          >
+            <CheckboxIndicatorRows />
+          </ExampleViewer>
         </section>
       </>
     ),
@@ -82,6 +93,24 @@ export async function CheckboxBody(): Promise<ComponentDoc> {
             A checkbox needs an accessible name — give it label <InlineCode>children</InlineCode>,
             or an <InlineCode>aria-label</InlineCode> / <InlineCode>aria-labelledby</InlineCode>{' '}
             when there is no visible text (the types enforce one).
+          </p>
+        </section>
+        <section className="flex flex-col gap-3">
+          <h2 id="indicator-only" className="text-headline-small text-on-surface">
+            Indicator only
+          </h2>
+          <p className="text-body-large text-on-surface-variant">
+            Where a larger element is itself the checkbox, such as a row of a list in selection mode
+            or a card, draw the box with <InlineCode>CheckboxIndicator</InlineCode>: the same 18px
+            box, check, dash, colours, tokens and motion, with no input, no state layer and nothing
+            for assistive tech. The element around it carries the role (
+            <InlineCode>role=&quot;checkbox&quot;</InlineCode> with{' '}
+            <InlineCode>aria-checked</InlineCode>, or{' '}
+            <InlineCode>role=&quot;option&quot;</InlineCode> with{' '}
+            <InlineCode>aria-selected</InlineCode> in a list box), its name, its keys, its focus
+            ring and its state layer, as Compose&apos;s passive{' '}
+            <InlineCode>Checkbox(onCheckedChange = null)</InlineCode> inside a toggleable row.
+            Wherever people check the box itself, use <InlineCode>Checkbox</InlineCode>.
           </p>
         </section>
       </>
@@ -119,6 +148,15 @@ export async function CheckboxBody(): Promise<ComponentDoc> {
               <InlineCode>controlPlacement=&quot;end&quot;</InlineCode> puts the box after its
               label, the label filling the row, as a settings row&apos;s; the whole row stays the
               label, so a press anywhere on it toggles the box.
+            </li>
+            <li>
+              <InlineCode>CheckboxIndicator</InlineCode> takes <InlineCode>checked</InlineCode>,{' '}
+              <InlineCode>indeterminate</InlineCode> (which wins), <InlineCode>disabled</InlineCode>{' '}
+              and <InlineCode>invalid</InlineCode>, with <InlineCode>classNames.box</InlineCode> and{' '}
+              <InlineCode>classNames.icon</InlineCode> as a checkbox&apos;s. React Aria&apos;s{' '}
+              <InlineCode>excludeFromTabOrder</InlineCode> isn&apos;t passed through: a checkbox
+              that isn&apos;t a tab stop of its own belongs inside a control that is the checkbox,
+              which draws the indicator instead.
             </li>
             <li>
               <strong>No CheckboxGroup</strong> yet (Compose has none); a fieldset of checkboxes

@@ -33,6 +33,7 @@ export const dialog: ComponentAccessibility = {
   focus: [
     "On open, focus moves to the dialog's first interactive element, or to an element marked `autoFocus`. With no controls, the dialog itself takes focus.",
     'While `DialogContent` scrolls it is focusable, with a focus ring, so the keyboard can scroll it; initial focus still skips it and goes to the first control.',
+    "When the control holding focus leaves the dialog (a step's Next replaced by the next step's buttons, or a row's menu trigger removed by the menu's own Remove), focus moves to the control initial focus would take, never to the page. The dialog moved it, not the person, so an icon button's tooltip stays closed there and one Escape closes the dialog.",
     'On close, focus returns to the element that opened it, such as the `DialogTrigger` button.',
     'When the actions stack (M3: "Confirming actions appear above dismissive actions"), they are rendered in that order, so Tab and screen readers go top to bottom: the confirming action first. On one line they keep their source order, the dismissive action first. When the actions are the first controls, initial focus goes to the dismissive action, the least destructive choice (the WAI-ARIA alert dialog pattern): the first one on one line, the bottom one when stacked.',
   ],

@@ -43,6 +43,7 @@ import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
 import { useFirstFocus } from '../../utils/use-first-focus';
+import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { useWarnOnce } from '../../utils/warn-once';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
@@ -511,6 +512,9 @@ function DialogModal({
   // (so the keyboard can scroll it) but isn't a control. When that element is one of the
   // actions, focus goes to the least destructive one (`leastDestructiveAction`).
   useFirstFocus(panelRef, leastDestructiveAction);
+  // A control that leaves with focus (a step's buttons replaced) hands it to the control the
+  // initial focus would take, rather than React Aria's scope opening its tooltip a frame later.
+  useFocusAfterRemoval(panelRef, !isExiting, leastDestructiveAction);
 
   const hasIcon = fullScreen !== 'always' && icon !== undefined && icon !== null;
   const bottomBar = fullScreen !== 'never' && !headerAction;

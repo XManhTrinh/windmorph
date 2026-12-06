@@ -4,7 +4,7 @@ import { Button, SheetTrigger, SideSheet } from '@windmorph/react';
 
 /**
  * A modal side sheet slides in from the end edge over a scrim as a dialog. Its `title`
- * names it, and it always shows a close button, as M3 requires (`labels.close` names it).
+ * names it, and it shows a close button, as M3 requires (`labels.close` names it).
  * `footer` holds the bottom actions, here under a divider. Escape or a press on the scrim
  * also closes it.
  */

@@ -407,6 +407,7 @@ export const coreChecks = {
   OptionPopover: { kind: 'client', reason: 'its state and refs come from React Stately' },
 
   Checkbox: { kind: 'component', render: () => <Core.Checkbox>Remember me</Core.Checkbox> },
+  CheckboxIndicator: { kind: 'component', render: () => <Core.CheckboxIndicator checked /> },
   checkboxStyles: { kind: 'value', run: () => Core.checkboxStyles() },
   checkboxTokenSet: read(Core.checkboxTokenSet),
   RadioGroup: {

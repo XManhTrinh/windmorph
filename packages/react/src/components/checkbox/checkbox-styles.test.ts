@@ -15,7 +15,7 @@ describe('checkboxStyles', () => {
     expect(
       await nonLiteralClasses(
         [
-          new URL('./checkbox-styles.ts', import.meta.url),
+          new URL('./checkbox-box-slots.ts', import.meta.url),
           new URL('../../primitives/selection-control-styles.ts', import.meta.url),
         ],
         classes,

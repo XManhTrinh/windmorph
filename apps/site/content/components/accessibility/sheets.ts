@@ -40,16 +40,17 @@ export const sheets: ComponentAccessibility = {
   },
   focus: [
     'Opening a modal sheet moves focus to its first interactive element, as a dialog does: a bottom sheet\'s drag handle (M3: the handle takes initial focus), a side sheet\'s first icon button (M3: "Focus lands on (non-disabled) icon button"), or an element marked `autoFocus`. Focus is contained there, and closing returns it to the trigger.',
-    "A standard sheet doesn't take, trap or move focus; the page stays usable around it.",
+    "A standard sheet doesn't take or trap focus; the page stays usable around it.",
+    "When the control holding focus leaves a sheet (a side sheet's contextual close, an action that ends selection mode with it, or a button a step replaces), the sheet moves focus to its first control rather than dropping it to the page: a bottom sheet's drag handle, a side sheet's first icon button. The sheet moved it, not the person, so an icon button's tooltip stays closed there and one Escape closes a modal sheet. The same goes for a menu whose action removes its own trigger (a row's Remove). Focus you moved elsewhere first stays where it is.",
     "While a standard bottom sheet is collapsed, the parts of its content that don't fit entirely in the peek are `inert`: Tab and screen readers reach only what's on screen, and the drag handle, which expands the sheet. Collapsing it with focus in that part moves focus to the handle. Put anything that should stay reachable in the peek as the content's first child, sized to fit `peekHeight`.",
     "The drag handle shows M3's focus indicator inside its edges (a 3px `secondary` outline drawn within it), on keyboard focus only. The close, collapse and back buttons are {@link IconButton}s with the standard focus ring.",
-    'A modal bottom sheet that fills the window shows a close button (`labels.close`), and a standard one that fills the window a collapse button (`labels.collapse`); `closeButton={false}` hides it. M3 requires a close button in every side sheet, so one is always shown (`labels.close`, `closeIcon`), and `onBack` adds a back button (`labels.back`).',
+    "A modal bottom sheet that fills the window shows a close button (`labels.close`), and a standard one that fills the window a collapse button (`labels.collapse`); `closeButton={false}` hides it. M3 requires a close affordance in every side sheet, so a close button shows (`labels.close`, `closeIcon`); `closeButton={false}` leaves it out only while the header shows a close of its own, such as a contextual bar's leading close in selection mode. `onBack` adds a back button (`labels.back`), which takes the first focus when it is the first icon button.",
   ],
   touchTarget: [
     "The bottom sheet's drag handle spans the sheet's width and is 48px tall (a 4px bar with 22px above and below). Without a handle, the top 48px of the sheet still drags it.",
     'The close, collapse and back buttons are 48 × 48px icon buttons.',
     "On a touch screen, a drag down that starts on the content while it is scrolled to its top moves the sheet, and a drag up on a half-open sheet's content raises the sheet first, then scrolls the content; otherwise a drag on the content scrolls it. Sideways drags, form fields and elements that handle their own drags (such as sliders) are left alone, and a mouse drag on the content selects text as usual.",
-    "On a touch screen, a swipe toward a modal side sheet's edge closes it past half its width or on a fling; a vertical swipe scrolls its content, and fields, sliders and horizontal scrollers that can still scroll keep their drags. The swipe is never the only way: the close button (always shown) and the scrim close it with a single press (WCAG 2.5.7), and Escape closes it from the keyboard.",
+    "On a touch screen, a swipe toward a modal side sheet's edge closes it past half its width or on a fling; a vertical swipe scrolls its content, and fields, sliders and horizontal scrollers that can still scroll keep their drags. The swipe is never the only way: the close button (or the header's own close, with `closeButton={false}`) and the scrim close it with a single press (WCAG 2.5.7), and Escape closes it from the keyboard.",
     "`swipeable={false}` turns dragging off on either sheet; a bottom sheet's handle then stays a button.",
   ],
   motion: [
@@ -59,6 +60,7 @@ export const sheets: ComponentAccessibility = {
     'Name every sheet: `aria-label` or `aria-labelledby` on a `BottomSheet`, a `title` (or `aria-label`) on a `SideSheet`.',
     'Pass `labels` to translate the drag handle, close, collapse and back buttons.',
     "Don't make dragging the only way to resize or close a sheet: keep the drag handle, or keep `closeButton` on, so keyboard and switch users can do the same.",
+    'Turn a side sheet\'s `closeButton` off only while its header holds a close of your own (a contextual bar\'s leading close), and name the sheet with `aria-label` if its title changes with the selection. A standard side sheet, or a modal one with `closedBy="none"`, then closes only through your controls.',
     'If you keep a sheet open when someone closes it (a controlled `open` left `true`, for unsaved changes), tell them why, for example in a confirm dialog or a status message: a swipe that silently springs back feels broken.',
   ],
 };
