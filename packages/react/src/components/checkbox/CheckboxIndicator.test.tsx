@@ -22,6 +22,11 @@ describe('CheckboxIndicator', () => {
     expect(document.body).toHaveFocus();
   });
 
+  it('stays hidden from assistive tech whatever the app passes', () => {
+    const { container } = render(<CheckboxIndicator aria-hidden={false} />);
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it("draws Checkbox's box: the recipe's classes, joined without the recipe", () => {
     const { container } = render(<CheckboxIndicator />);
     const slots = checkboxStyles();
