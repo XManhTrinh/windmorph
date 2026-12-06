@@ -41,7 +41,10 @@ describe('CheckboxIndicator', () => {
     expect(root.getAttribute('data-tokens')!.split(' ')).toEqual(
       expect.arrayContaining(['md-comp-checkbox', 'app-row-mark']),
     );
-    expect(root.querySelector('[data-slot="box"]')).toHaveAttribute('data-tokens', 'md-comp-checkbox');
+    expect(root.querySelector('[data-slot="box"]')).toHaveAttribute(
+      'data-tokens',
+      'md-comp-checkbox',
+    );
   });
 
   it('puts className, style, ref, id and DOM attributes on the root and classNames on its parts', () => {
