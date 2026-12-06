@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Children,
   useContext,
   useId,
   useLayoutEffect,
@@ -296,9 +297,10 @@ function SheetBody({
   const render = (slot: SideSheetOwnProps['children']) =>
     typeof slot === 'function' ? slot(renderProps) : slot;
   const headerActions = render(actions);
-  // Without the close button, an empty end would still take the header's gap.
+  // Without the close button, an empty end would still take the header's gap (actions that
+  // render nothing: `false`, `true`, an empty string or a list of those).
   const hasHeaderActions =
-    closeButton || (headerActions != null && headerActions !== false && headerActions !== '');
+    closeButton || Children.toArray(headerActions).some((child) => child !== '');
   return (
     <>
       <div className={styles.header({ class: classNames?.header })}>

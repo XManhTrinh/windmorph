@@ -1216,6 +1216,16 @@ describe('SideSheet closeButton', () => {
     await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
   });
 
+  it('counts actions that render nothing as no actions', () => {
+    render(
+      <SideSheet title="Details" defaultOpen closeButton={false} actions={[true, false, '']}>
+        Content
+      </SideSheet>,
+    );
+    const header = screen.getByRole('heading', { name: 'Details' }).parentElement!;
+    expect(header.children).toHaveLength(1);
+  });
+
   it("hands a standard sheet's close to the app's own header control", async () => {
     const onOpenChange = vi.fn();
     render(
