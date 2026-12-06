@@ -64,6 +64,7 @@ import { hasLinkRender, isLinkProps, linkRel, ownLabel } from '../../utils/link-
 import { Overlay } from '../../primitives/Overlay';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePresence } from '../../primitives/use-presence';
+import { useHeldWhileExiting, usePinnedWhileExiting } from '../../primitives/use-exit-in-place';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
@@ -585,12 +586,21 @@ function MenuOverlay({
   submenuTransition = 'fade',
   portalContainer,
   closeOnBack = true,
-  ...props
+  ...given
 }: MenuProps) {
   const trigger = useContext(MenuTriggerContext);
   if (!trigger) throw new Error('[@windmorph/react] <Menu> must be used inside <MenuTrigger>.');
   const compact = useMediaQuery(COMPACT_WINDOW);
   const presence = usePresence(trigger.state.isOpen);
+  // A closing menu shows the items it showed when it closed: items that change in the update
+  // that closes it (an item switching accounts) or while it fades wait until it has gone. Only
+  // the items: a choice's own selection still shows.
+  const children = useHeldWhileExiting(
+    given.children,
+    !instant && presence.isExiting,
+    trigger.state.isOpen,
+  );
+  const props = { ...given, children };
   const asSheet = presentation === 'sheet' || (presentation === 'auto' && compact);
   const replace = submenuPresentation === 'replace';
   // The page's `body` or root is the page itself, not an element to keep the menu in: it
@@ -913,6 +923,9 @@ export function MenuPopoverFrame({
   const [activeLevel, setActiveLevel] = useState(0);
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);
+  // Fixed where it is while it fades, so it never makes the page scroll; in a
+  // `portalContainer` (`absolute`), it stays within that container.
+  usePinnedWhileExiting(popoverRef, isExiting, !absolute);
   const close = trigger.state.close;
   // Tab moves on from an open menu and closes it and its submenus (the APG menu button
   // pattern). React Aria's focus scope moves focus past the trigger, or back to it when
