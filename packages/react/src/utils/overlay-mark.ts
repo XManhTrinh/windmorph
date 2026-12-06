@@ -40,6 +40,13 @@ export function noteSeenMark(mark: Mark | null) {
   seenAt = location.href;
 }
 
+// Set while `close-on-back.ts` steps back off a closed overlay's entry, a step of its own.
+let ownStep = false;
+
+export function noteOwnStep(on: boolean) {
+  ownStep = on;
+}
+
 const page = (href: string) => href.split('#')[0];
 
 /**
@@ -64,6 +71,7 @@ export function refreshSeenMark() {
  * position it has rather than the one kept for it.
  */
 export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
+  if (ownStep) return true;
   const from = when === 'navigate' ? readMark() : lastSeen;
   return (from?.open.length ?? 0) > 0;
 }

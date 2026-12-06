@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
@@ -87,6 +87,8 @@ const back = async () => {
   });
 };
 const length = () => history.length;
+/** Lets the module's own step off a closed surface's entry land (jsdom traverses in a task). */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 const mark = () => (history.state as Record<string, unknown> | null)?.__windmorphOverlay;
 
 describe('useCloseOnBack', () => {
@@ -95,7 +97,10 @@ describe('useCloseOnBack', () => {
     // A fresh entry drops any forward entries an earlier test left, so lengths compare.
     history.pushState({ page: 'home' }, '');
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // A surface open at the end closes as it unmounts: its step lands before the next test.
+    cleanup();
+    await settled();
     resetCloseOnBackForTests();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -126,9 +131,9 @@ describe('useCloseOnBack', () => {
     const { getByText } = render(<Controlled />);
     act(() => getByText('open').click());
     act(() => getByText('close').click());
+    await settled();
     expect(go).not.toHaveBeenCalled();
     expect(mark()).toMatchObject({ spent: true });
-    go.mockRestore();
   });
 
   it('a Back leaving a spent entry goes one step further', async () => {
@@ -138,7 +143,27 @@ describe('useCloseOnBack', () => {
     const go = vi.spyOn(history, 'back');
     await back();
     await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
-    go.mockRestore();
+  });
+
+  it("after a close, Back from the page's own new entry returns to the page, and the next leaves it", async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    history.pushState({ page: 'next item' }, '');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    expect((history.state as { page: string }).page).toBe('home');
+    await back();
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(3));
+  });
+
+  it('a Back leaving a dead entry (from before a reload) goes one step further', async () => {
+    history.replaceState({ page: 'home', __windmorphOverlay: { base: 'old', open: [] } }, '');
+    history.pushState({ page: 'home', __windmorphOverlay: { base: 'old', open: ['gone'] } }, '');
+    render(<Surface open={false} onClose={() => {}} />);
+    const go = vi.spyOn(history, 'back');
+    await back();
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
   });
 
   it('closing and opening again reuses the spent entry', () => {
@@ -149,6 +174,226 @@ describe('useCloseOnBack', () => {
     act(() => getByText('open').click());
     expect(length()).toBe(before + 1);
     expect(mark()).not.toMatchObject({ spent: true });
+  });
+
+  it('one surface closing as another opens hands its entry over, with no step', async () => {
+    const go = vi.spyOn(history, 'back');
+    const before = length();
+    const { rerender } = render(
+      <>
+        <Surface open onClose={() => {}} />
+        <Surface open={false} onClose={() => {}} />
+      </>,
+    );
+    const first = (mark() as { open: string[] }).open[0];
+    rerender(
+      <>
+        <Surface open={false} onClose={() => {}} />
+        <Surface open onClose={() => {}} />
+      </>,
+    );
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(length()).toBe(before + 1);
+    expect((mark() as { open: string[] }).open[0]).not.toBe(first);
+  });
+
+  it("the page's replace of the entry while open is carried onto the page's own entry", async () => {
+    const go = vi.spyOn(history, 'back');
+    const router = vi.fn();
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    // A router's replace that keeps the state, ours with it, at a new address.
+    history.replaceState({ ...history.state, tree: 'moved' }, '', '?item=2');
+    window.addEventListener('popstate', router);
+    act(() => getByText('close').click());
+    await settled();
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(location.search).toBe('?item=2');
+    expect(mark()).toEqual({ base: expect.any(String), open: [] });
+    expect((history.state as { tree: string }).tree).toBe('moved');
+    // The router, whose listener came after the module's, hears only where the page is now.
+    expect(router).toHaveBeenCalledTimes(1);
+    expect((router.mock.calls[0]![0] as PopStateEvent).state).toMatchObject({ tree: 'moved' });
+    window.removeEventListener('popstate', router);
+    history.replaceState(history.state, '', location.pathname);
+  });
+
+  it('a step the page cancels leaves the entry, and one Back steps over it', async () => {
+    const traverseTo = vi.fn(() => {
+      const aborted = Promise.reject(new DOMException('Cancelled', 'AbortError'));
+      return { committed: aborted, finished: aborted };
+    });
+    vi.stubGlobal('navigation', {
+      currentEntry: { index: 1, key: 'dialog', sameDocument: true },
+      entries: () => [
+        { index: 0, key: 'page', sameDocument: true },
+        { index: 1, key: 'dialog', sameDocument: true },
+      ],
+      traverseTo,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    history.replaceState(history.state, '', '?item=2');
+    act(() => getByText('close').click());
+    await settled();
+    expect(traverseTo).toHaveBeenCalledWith('page');
+    expect(location.search).toBe('?item=2');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    history.replaceState(history.state, '', location.pathname);
+  });
+
+  it('under StrictMode, closing marks the entry spent and never steps', async () => {
+    const go = vi.spyOn(history, 'back');
+    const { getByText } = render(
+      <StrictMode>
+        <Controlled />
+      </StrictMode>,
+    );
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(mark()).toMatchObject({ spent: true });
+  });
+
+  describe('with the Navigation API', () => {
+    /** A Navigation API over jsdom's history: entry keys that stay through a replace. */
+    function fakeNavigation() {
+      let keys = ['start'];
+      let index = 0;
+      let next = 0;
+      const listeners = new Set<(event: Event) => void>();
+      const tell = (navigationType: string) => {
+        for (const listener of listeners)
+          listener(Object.assign(new Event('currententrychange'), { navigationType }));
+      };
+      const push = history.pushState.bind(history);
+      const replace = history.replaceState.bind(history);
+      const go = history.go.bind(history);
+      vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
+        push(state, unused, url);
+        keys = [...keys.slice(0, index + 1), `entry-${(next += 1)}`];
+        index += 1;
+        tell('push');
+      });
+      vi.spyOn(history, 'replaceState').mockImplementation((state, unused, url) => {
+        replace(state, unused, url);
+        tell('replace');
+      });
+      vi.spyOn(history, 'back').mockImplementation(() => {
+        index -= 1;
+        tell('traverse');
+        go(-1);
+      });
+      const traverseTo = vi.fn((key: string) => {
+        const to = keys.indexOf(key);
+        const delta = to - index;
+        index = to;
+        tell('traverse');
+        go(delta);
+        return { committed: Promise.resolve(), finished: Promise.resolve() };
+      });
+      vi.stubGlobal('navigation', {
+        get currentEntry() {
+          return { index, key: keys[index]!, sameDocument: true };
+        },
+        entries: () => keys.map((key, at) => ({ index: at, key, sameDocument: true })),
+        traverseTo,
+        addEventListener: (_type: string, listener: (event: Event) => void) =>
+          listeners.add(listener),
+        removeEventListener: (_type: string, listener: (event: Event) => void) =>
+          listeners.delete(listener),
+      });
+      return { traverseTo, index: () => index };
+    }
+
+    afterEach(() => {
+      history.replaceState(history.state, '', location.pathname);
+    });
+
+    it("a replace from the dialog's action, a null state at another address, reaches the page's entry", async () => {
+      const { traverseTo, index } = fakeNavigation();
+      const router = vi.fn();
+      window.addEventListener('popstate', router);
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      expect(index()).toBe(1);
+      // The action replaces the address as the dialog closes (a record deleted, then the list).
+      act(() => {
+        history.replaceState(null, '', '?list');
+        getByText('close').click();
+      });
+      await settled();
+      expect(traverseTo).toHaveBeenCalledWith('start');
+      expect(index()).toBe(0);
+      expect(location.search).toBe('?list');
+      expect(mark()).toEqual({ base: expect.any(String), open: [] });
+      // The router hears where the page is now.
+      expect(router).toHaveBeenCalledTimes(1);
+      window.removeEventListener('popstate', router);
+    });
+
+    it("the address changed in place after Escape lands on the page's entry", async () => {
+      const { index } = fakeNavigation();
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => getByText('close').click());
+      await settled();
+      expect(mark()).toMatchObject({ spent: true });
+      // The page changes its address in place, on the closed dialog's entry.
+      history.replaceState(null, '', '?at=b');
+      await settled();
+      expect(index()).toBe(0);
+      expect(location.search).toBe('?at=b');
+      expect(mark()).toEqual({ base: expect.any(String), open: [] });
+    });
+
+    it("a router's write answering a Back onto a closed dialog's entry takes nothing away", async () => {
+      const { traverseTo } = fakeNavigation();
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => getByText('close').click());
+      await settled();
+      // The page goes on to another page, and the person comes Back onto the closed entry: the
+      // router writes it as it shows the page again.
+      history.pushState({ page: 'next' }, '', '?next');
+      await back();
+      history.replaceState({ page: 'home', restored: true }, '', location.pathname);
+      await settled();
+      expect(traverseTo).not.toHaveBeenCalled();
+    });
+
+    it('a close that takes its own query off the address leaves no entry to open it again', async () => {
+      const { index } = fakeNavigation();
+      // The app opens the panel by adding its query.
+      history.pushState({ page: 'home' }, '', '?panel=notes');
+      function Panel() {
+        const [open, setOpen] = useState(true);
+        useCloseOnBack({ open, onClose: () => setOpen(false) });
+        return (
+          <button
+            onClick={() => {
+              history.replaceState(null, '', location.pathname);
+              setOpen(false);
+            }}
+          >
+            close
+          </button>
+        );
+      }
+      const { getByText } = render(<Panel />);
+      expect(index()).toBe(2);
+      act(() => getByText('close').click());
+      await settled();
+      // On the entry the app's push added, now without the query: Back goes to the page before.
+      expect(index()).toBe(1);
+      expect(location.search).toBe('');
+    });
   });
 
   it('a surface that asks first stays open and takes the next Back too', async () => {
@@ -639,19 +884,19 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
-  it("a router that rewrites the entry's state without the mark, then Cancel: the entry is still spent", async () => {
+  it("a router that rewrites the entry's state without the mark, then Cancel: the entry goes, its state carried", async () => {
     const { getByText } = render(<Controlled />);
     act(() => getByText('open').click());
     // A router's refresh or replace keeps its own state and drops ours.
     history.replaceState({ page: 'home', tree: 'refreshed' }, '');
-    act(() => getByText('close').click());
-    // The mark last seen on this address stands in, and is stamped back, spent.
-    expect(mark()).toMatchObject({ open: [expect.any(String)], spent: true });
-    expect((history.state as { tree: string }).tree).toBe('refreshed');
     const go = vi.spyOn(history, 'back');
-    await back();
-    // One Back leaves the page: the spent entry is stepped over.
-    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    act(() => getByText('close').click());
+    await settled();
+    // The router replaced the entry: the step takes it away, and the router's newest state goes
+    // onto the page's own entry.
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(mark()).toEqual({ base: expect.any(String), open: [] });
+    expect((history.state as { tree: string }).tree).toBe('refreshed');
   });
 
   it("a router that rewrites the entry's state without the mark, then Back: it closes, with no extra step", async () => {
