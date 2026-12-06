@@ -325,7 +325,7 @@ describe('MenuItem on/off settings (control="checkbox")', () => {
     await closed();
   });
 
-  it.each(['replace', 'popover'] as const)(
+  it.each(['replace', 'beside'] as const)(
     'starts again from defaultChecked when its submenu opens again (%s)',
     async (submenuPresentation) => {
       render(
