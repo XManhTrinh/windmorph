@@ -33,7 +33,7 @@
     "components/pull-to-refresh/PullToRefresh": 15700,
     "components/radio/RadioGroup": 16650,
     "components/search/SearchAppBar": 28250,
-    "components/search/SearchBar": 25400,
+    "components/search/SearchBar": 25450,
     "components/search/SearchField": 34800,
     "components/select/option-list": 23700,
     "components/select/Select": 40750,
@@ -56,7 +56,7 @@
     "components/date-picker/CompactDateDialog": 17250,
     "components/list/list-reorder-handle": 27500,
     "components/menu/menu-in-place": 8950,
-    "components/time-picker/TimeFieldDialog": 26550,
+    "components/time-picker/TimeFieldDialog": 26600,
     "components/time-picker/TimeFieldList": 16550
   }
 }
