@@ -1,0 +1,724 @@
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { StrictMode, useState, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
+import { isOverlayStep } from './overlay-mark';
+import { closeOnBackEnabled, type ClosedBy } from './closed-by';
+
+function Surface({
+  open,
+  onClose,
+  enabled,
+  modal,
+  closedBy,
+}: {
+  open: boolean;
+  onClose: () => void;
+  enabled?: boolean;
+  modal?: boolean;
+  closedBy?: ClosedBy;
+}) {
+  useCloseOnBack({ open, onClose, enabled, modal, closedBy });
+  return null;
+}
+
+/** A surface that closes itself, or asks first and stays open. */
+function Controlled({ askFirst = false, onBack }: { askFirst?: boolean; onBack?: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>open</button>
+      <button onClick={() => setOpen(false)}>close</button>
+      <span data-testid="state">{open ? 'open' : 'closed'}</span>
+      <Surface
+        open={open}
+        onClose={() => {
+          onBack?.();
+          if (!askFirst) setOpen(false);
+        }}
+      />
+    </>
+  );
+}
+
+/** A dialog that asks before closing, its question rendered inside it. */
+function Composer() {
+  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>open</button>
+      <button
+        onClick={() => {
+          setAsking(false);
+          setOpen(false);
+        }}
+      >
+        discard
+      </button>
+      <span data-testid="state">{(open ? 'open' : 'closed') + (asking ? ' asking' : '')}</span>
+      <Nest open={open} onClose={() => setAsking(true)}>
+        <Nest open={asking} onClose={() => setAsking(false)} />
+      </Nest>
+    </>
+  );
+}
+
+function Nest({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children?: ReactNode;
+}) {
+  useCloseOnBack({ open, onClose });
+  return <>{children}</>;
+}
+
+const back = async () => {
+  const popped = new Promise((resolve) =>
+    window.addEventListener('popstate', resolve, { once: true }),
+  );
+  history.back();
+  await act(async () => {
+    await popped;
+  });
+};
+const length = () => history.length;
+const mark = () => (history.state as Record<string, unknown> | null)?.__windmorphOverlay;
+
+describe('useCloseOnBack', () => {
+  beforeEach(() => {
+    resetCloseOnBackForTests();
+    // A fresh entry drops any forward entries an earlier test left, so lengths compare.
+    history.pushState({ page: 'home' }, '');
+  });
+  afterEach(() => {
+    resetCloseOnBackForTests();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("adds one entry while open, keeping the address and the router's state", () => {
+    const before = length();
+    const url = location.href;
+    const { rerender } = render(<Surface open={false} onClose={() => {}} />);
+    expect(length()).toBe(before);
+    rerender(<Surface open onClose={() => {}} />);
+    expect(length()).toBe(before + 1);
+    expect(location.href).toBe(url);
+    expect((history.state as { page: string }).page).toBe('home');
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+  });
+
+  it('Back closes the surface', async () => {
+    const { getByText, getByTestId } = render(<Controlled />);
+    act(() => getByText('open').click());
+    expect(getByTestId('state').textContent).toBe('open');
+    await back();
+    expect(getByTestId('state').textContent).toBe('closed');
+  });
+
+  it('closing another way never steps through history, and marks the entry spent', async () => {
+    const go = vi.spyOn(history, 'back');
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    expect(go).not.toHaveBeenCalled();
+    expect(mark()).toMatchObject({ spent: true });
+    go.mockRestore();
+  });
+
+  it('a Back leaving a spent entry goes one step further', async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    const go = vi.spyOn(history, 'back');
+    await back();
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    go.mockRestore();
+  });
+
+  it('closing and opening again reuses the spent entry', () => {
+    const before = length();
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    act(() => getByText('open').click());
+    expect(length()).toBe(before + 1);
+    expect(mark()).not.toMatchObject({ spent: true });
+  });
+
+  it('a surface that asks first stays open and takes the next Back too', async () => {
+    const onBack = vi.fn();
+    const { getByText, getByTestId } = render(<Controlled askFirst onBack={onBack} />);
+    act(() => getByText('open').click());
+    await back();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(getByTestId('state').textContent).toBe('open');
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    await back();
+    expect(onBack).toHaveBeenCalledTimes(2);
+  });
+
+  it('Back closes the surface on top first', async () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { rerender } = render(
+      <>
+        <Surface open onClose={outer} />
+        <Surface open={false} onClose={inner} />
+      </>,
+    );
+    rerender(
+      <>
+        <Surface open onClose={outer} />
+        <Surface open onClose={inner} />
+      </>,
+    );
+    await back();
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('adds nothing when off or non-modal', () => {
+    const before = length();
+    render(
+      <>
+        <Surface open enabled={false} onClose={() => {}} />
+        <Surface open modal={false} onClose={() => {}} />
+      </>,
+    );
+    expect(length()).toBe(before);
+  });
+
+  it('a non-modal surface closes on a CloseWatcher request', () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    const { unmount } = render(<Surface open modal={false} onClose={onClose} />);
+    expect(watchers).toHaveLength(1);
+    watchers[0]!.onclose?.();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(watchers[0]!.destroy).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('a non-modal surface still open after a close request (it refused) watches again', async () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    render(<Surface open modal={false} onClose={onClose} />);
+    act(() => watchers[0]!.onclose?.());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // A watcher that has closed takes no more requests: the next gesture needs a new one.
+    expect(watchers).toHaveLength(2);
+    act(() => watchers[1]!.onclose?.());
+    expect(onClose).toHaveBeenCalledTimes(2);
+    // One that closes makes none.
+    const { rerender } = render(<Surface open modal={false} onClose={() => {}} />);
+    const made = watchers.length;
+    rerender(<Surface open={false} modal={false} onClose={() => {}} />);
+    expect(watchers).toHaveLength(made);
+    vi.unstubAllGlobals();
+  });
+
+  it('a non-modal surface passes over a close request that comes with Escape', async () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    render(<Surface open modal={false} onClose={onClose} />);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    watchers[0]!.onclose?.();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(watchers).toHaveLength(2);
+    watchers[1]!.onclose?.();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('under StrictMode, opening adds one entry', () => {
+    const before = length();
+    render(
+      <StrictMode>
+        <Surface open onClose={() => {}} />
+      </StrictMode>,
+    );
+    expect(length()).toBe(before + 1);
+  });
+
+  it('a dialog that asks first with its question inside it: Back closes the question, then asks again', async () => {
+    const go = vi.spyOn(history, 'back');
+    const { getByText, getByTestId } = render(<Composer />);
+    act(() => getByText('open').click());
+    await back();
+    expect(getByTestId('state').textContent).toBe('open asking');
+    // The question's entry is on top: Back closes it, and the composer stays, with its entry.
+    await back();
+    expect(getByTestId('state').textContent).toBe('open');
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    await back();
+    expect(getByTestId('state').textContent).toBe('open asking');
+    act(() => getByText('discard').click());
+    expect(getByTestId('state').textContent).toBe('closed');
+    go.mockClear();
+    await back();
+    // The entry the two left is spent: one Back leaves the page.
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    go.mockRestore();
+  });
+
+  it('after Back closed a surface, Forward onto its entry and Back step over it', async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    await back();
+    const forward = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    history.forward();
+    await act(async () => {
+      await forward;
+    });
+    const go = vi.spyOn(history, 'back');
+    await back();
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    go.mockRestore();
+  });
+
+  it('Forward onto a dead entry goes on forward where the Navigation API says it can', async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    await back();
+    vi.stubGlobal('navigation', { canGoForward: true });
+    const step = vi.spyOn(history, 'forward');
+    const forward = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    history.forward();
+    await act(async () => {
+      await forward;
+    });
+    expect(step).toHaveBeenCalledTimes(2);
+    step.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('opened before any user activation, adds its entry at the first press', () => {
+    const activation = { hasBeenActive: false };
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), { userActivation: activation }),
+    );
+    const before = length();
+    render(<Surface open onClose={() => {}} />);
+    expect(length()).toBe(before);
+    // A press that grants no activation (a touch's pointerdown) changes nothing.
+    fireEvent.pointerDown(document.body);
+    expect(length()).toBe(before);
+    activation.hasBeenActive = true;
+    fireEvent.pointerUp(document.body);
+    expect(length()).toBe(before + 1);
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back, a surface that asks first adds its entry again at the next activation', async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText, getByTestId } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    await back();
+    expect(getByTestId('state').textContent).toBe('open');
+    // No press or key since the Back: an entry added now may make Chromium skip the page's own.
+    expect(mark()).toMatchObject({ open: [] });
+    // Escape grants no activation, nor does a touch's pointerdown.
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back, a touch or pen pointerdown grants nothing, and a mouse one does', async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    // The browser grants an activation at the end of a touch or a pen's press, never its start.
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerDown(document.body, { pointerType: 'pen' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it("after a Back, a mouse's pointerup grants nothing, and a touch's or a pen's does", async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    // The release of the mouse's own back button arrives after the step it took.
+    fireEvent.pointerUp(document.body, { pointerType: 'mouse' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerUp(document.body, { pointerType: 'touch' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerUp(document.body, { pointerType: 'pen' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back no surface heard, a surface opening with no press adds no entry until one', () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const before = length();
+    // A step through history while nothing was open: the module wasn't listening for surfaces.
+    fireEvent.popState(window);
+    render(<Surface open onClose={() => {}} />);
+    expect(length()).toBe(before);
+    fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+    expect(length()).toBe(before + 1);
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back no surface heard, the press that opens a surface adds its entry at once', () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const before = length();
+    fireEvent.popState(window);
+    const { getByText } = render(<Controlled />);
+    const opener = getByText('open');
+    fireEvent.mouseDown(opener);
+    act(() => opener.click());
+    expect(length()).toBe(before + 1);
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back, an event the browser gave no activation adds no entry', async () => {
+    const activation = { hasBeenActive: true, isActive: true };
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), { userActivation: activation }),
+    );
+    const { getByText } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    // A key the browser didn't count (`isActive` still false as it arrives) changes nothing.
+    activation.isActive = false;
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(mark()).toMatchObject({ open: [] });
+    activation.isActive = true;
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back closed a surface, the press that opens one again adds its entry at once', async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText, getByTestId } = render(<Controlled />);
+    act(() => getByText('open').click());
+    await back();
+    expect(getByTestId('state').textContent).toBe('closed');
+    const opener = getByText('open');
+    fireEvent.mouseDown(opener);
+    act(() => opener.click());
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('closed before any user activation, adds nothing', () => {
+    const activation = { hasBeenActive: false };
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), { userActivation: activation }),
+    );
+    const before = length();
+    const { rerender } = render(<Surface open onClose={() => {}} />);
+    rerender(<Surface open={false} onClose={() => {}} />);
+    activation.hasBeenActive = true;
+    fireEvent.pointerDown(document.body);
+    expect(length()).toBe(before);
+    vi.unstubAllGlobals();
+  });
+
+  it('a history write that throws never breaks opening, and arms nothing', async () => {
+    history.pushState({ page: 'second' }, '');
+    const push = vi.spyOn(history, 'pushState').mockImplementation(() => {
+      throw new DOMException('Too many calls', 'SecurityError');
+    });
+    const replace = vi.spyOn(history, 'replaceState').mockImplementation(() => {
+      throw new DOMException('Too many calls', 'SecurityError');
+    });
+    const onClose = vi.fn();
+    expect(() => render(<Surface open onClose={onClose} />)).not.toThrow();
+    push.mockRestore();
+    replace.mockRestore();
+    await back();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("one surface's throwing handler doesn't stop the others closing", async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    const outer = vi.fn();
+    const { rerender } = render(
+      <>
+        <Surface open onClose={outer} />
+        <Surface open={false} onClose={() => {}} />
+      </>,
+    );
+    const failure = new Error('handler failed');
+    rerender(
+      <>
+        <Surface open onClose={outer} />
+        <Surface
+          open
+          onClose={() => {
+            throw failure;
+          }}
+        />
+      </>,
+    );
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    history.go(-2);
+    await act(async () => {
+      await popped;
+    });
+    expect(outer).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(failure);
+    vi.unstubAllGlobals();
+  });
+
+  it('a link to a fragment inside the dialog closes nothing and keeps the mark', async () => {
+    const onClose = vi.fn();
+    render(<Surface open onClose={onClose} />);
+    const opened = mark();
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    location.hash = 'details';
+    await act(async () => {
+      await popped;
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mark()).toEqual(opened);
+    // Back returns to the dialog's entry (the fragment goes); the next Back closes the dialog.
+    await back();
+    expect(onClose).not.toHaveBeenCalled();
+    await back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a jump back onto an older fragment of the page is no fragment link: the dialog closes', async () => {
+    const navigation = { currentEntry: { index: 0 } };
+    vi.stubGlobal('navigation', navigation);
+    history.pushState(null, '', '#older');
+    history.pushState(null, '', location.pathname);
+    navigation.currentEntry.index = 2;
+    const onClose = vi.fn();
+    render(<Surface open onClose={onClose} />);
+    navigation.currentEntry.index = 1;
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    history.go(-2);
+    await act(async () => {
+      await popped;
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('one rule for closeOnBack and closedBy', () => {
+    expect(closeOnBackEnabled(undefined)).toBe(true);
+    expect(closeOnBackEnabled(undefined, 'closerequest')).toBe(true);
+    expect(closeOnBackEnabled(undefined, 'none')).toBe(false);
+    expect(closeOnBackEnabled(true, 'none')).toBe(true);
+    expect(closeOnBackEnabled(false, 'any')).toBe(false);
+  });
+
+  it('closedBy="none" adds no entry unless enabled; enabled, Back holds the surface', async () => {
+    const before = length();
+    const onClose = vi.fn();
+    const { rerender } = render(<Surface open closedBy="none" onClose={onClose} />);
+    expect(length()).toBe(before);
+    rerender(<Surface open enabled closedBy="none" onClose={onClose} />);
+    expect(length()).toBe(before + 1);
+    await back();
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(mark()).toMatchObject({ open: [expect.any(String)] }));
+    // closedBy is read when Back comes: an app that lets the person close it again is heard.
+    rerender(<Surface open enabled closedBy="any" onClose={onClose} />);
+    await back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a non-modal surface with closedBy="none" passes over a close request and watches again', () => {
+    const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        onclose: (() => void) | null = null;
+        destroy = vi.fn();
+        constructor() {
+          watchers.push(this);
+        }
+      },
+    );
+    const onClose = vi.fn();
+    render(<Surface open enabled modal={false} closedBy="none" onClose={onClose} />);
+    act(() => watchers[0]!.onclose?.());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(watchers).toHaveLength(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("a router that rewrites the entry's state without the mark, then Cancel: the entry is still spent", async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    // A router's refresh or replace keeps its own state and drops ours.
+    history.replaceState({ page: 'home', tree: 'refreshed' }, '');
+    act(() => getByText('close').click());
+    // The mark last seen on this address stands in, and is stamped back, spent.
+    expect(mark()).toMatchObject({ open: [expect.any(String)], spent: true });
+    expect((history.state as { tree: string }).tree).toBe('refreshed');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    // One Back leaves the page: the spent entry is stepped over.
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+  });
+
+  it("a router that rewrites the entry's state without the mark, then Back: it closes, with no extra step", async () => {
+    const { getByText, getByTestId } = render(<Controlled />);
+    act(() => getByText('open').click());
+    history.replaceState({ page: 'home', tree: 'refreshed' }, '');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    expect(getByTestId('state').textContent).toBe('closed');
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('a surface opened over an entry a router rewrote stamps the mark back first', () => {
+    const { rerender } = render(
+      <>
+        <Surface open onClose={() => {}} />
+        <Surface open={false} onClose={() => {}} />
+      </>,
+    );
+    const first = mark() as { open: string[] };
+    history.replaceState({ page: 'home' }, '');
+    rerender(
+      <>
+        <Surface open onClose={() => {}} />
+        <Surface open onClose={() => {}} />
+      </>,
+    );
+    expect(mark()).toMatchObject({ open: [first.open[0], expect.any(String)] });
+  });
+
+  it("notes the mark of the entry it loads on, before a router rewrites the entry's state", async () => {
+    history.replaceState(
+      { page: 'home', __windmorphOverlay: { base: 'loaded', open: ['old'] } },
+      '',
+    );
+    vi.resetModules();
+    const fresh = await import('./close-on-back');
+    const freshMark = await import('./overlay-mark');
+    // The Pages Router replaces the state as it starts, without the mark.
+    history.replaceState({ page: 'home' }, '');
+    expect(freshMark.isOverlayStep('navigate')).toBe(false);
+    expect(freshMark.isOverlayStep('popstate')).toBe(true);
+    fresh.resetCloseOnBackForTests();
+  });
+
+  it('scroll restoration reads the marks without loading the history code', async () => {
+    history.replaceState(
+      { page: 'home', __windmorphOverlay: { base: 'loaded', open: ['old'] } },
+      '',
+    );
+    vi.resetModules();
+    vi.doMock('./close-on-back', () => {
+      throw new Error('use-scroll-restoration loaded close-on-back');
+    });
+    const restoration = await import('./use-scroll-restoration');
+    expect(restoration.useScrollRestoration).toBeTypeOf('function');
+    // The page loaded on an overlay's entry: the mark is noted all the same.
+    const freshMark = await import('./overlay-mark');
+    history.replaceState({ page: 'home' }, '');
+    expect(freshMark.isOverlayStep('popstate')).toBe(true);
+    vi.doUnmock('./close-on-back');
+    freshMark.noteSeenMark(null);
+  });
+
+  it('tells scroll restoration a step leaves an overlay entry', () => {
+    render(<Surface open onClose={() => {}} />);
+    expect(isOverlayStep('navigate')).toBe(true);
+    expect(isOverlayStep('popstate')).toBe(true);
+  });
+});

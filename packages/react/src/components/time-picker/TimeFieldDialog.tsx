@@ -13,6 +13,8 @@ export interface TimeFieldDialogProps {
   onOpenChange: (open: boolean) => void;
   value: Time | null;
   onCommit: (time: Time) => void;
+  /** The field's `closeOnBack`, for the dialog. */
+  closeOnBack: boolean;
   hourCycle: 12 | 24;
   labels: TimeFieldLabels;
   className: string | undefined;
@@ -28,6 +30,7 @@ export function TimeFieldDialog({
   onOpenChange,
   value,
   onCommit,
+  closeOnBack,
   hourCycle,
   labels,
   className,
@@ -54,6 +57,7 @@ export function TimeFieldDialog({
       open={open}
       onOpenChange={onOpenChange}
       onConfirm={confirm}
+      closeOnBack={closeOnBack}
       fullScreen="compact"
       labels={{ close: labels.close, save: labels.save }}
       classNames={className === undefined ? {} : { panel: className }}

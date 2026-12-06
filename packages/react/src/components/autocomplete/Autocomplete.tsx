@@ -139,6 +139,13 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
     density?: Density;
     /** The field's label. Give `aria-label` instead when there's no visible label. */
     label?: ReactNode;
+    /**
+     * Android's back gesture closes the open list of suggestions (through a CloseWatcher, where
+     * the browser has one), as Escape does; `false` leaves the gesture to the page. The list
+     * adds no history entry, so the browser's Back button goes back either way.
+     * @default true
+     */
+    closeOnBack?: boolean;
     /** Accessible name when there's no visible label. */
     'aria-label'?: string;
     /** Shown in the empty input. With a `label`, it appears once the label floats (on focus). */
@@ -272,6 +279,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
     errorMessage,
     filter,
     allowCustomValue,
+    closeOnBack = true,
     ...otherProps
   } = props;
   // Items given as elements (not `items` with a render function) must come from a client.
@@ -573,6 +581,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
         popoverRef={popoverRef}
         nonModal
         density={density}
+        closeOnBack={closeOnBack}
       >
         <OptionList
           animateFiltering

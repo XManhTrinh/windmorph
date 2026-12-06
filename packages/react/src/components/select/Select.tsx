@@ -207,6 +207,15 @@ export type SelectProps<T extends object, M extends SelectionMode = 'single'> = 
      */
     presentation?: SelectPresentation;
     /**
+     * Android's back gesture closes the open menu (through a CloseWatcher, where the browser
+     * has one), as Escape does; `false` leaves the gesture to the page. The menu adds no history
+     * entry, so the browser's Back button goes back either way, except in a sheet
+     * (`presentation="sheet"`, or `"auto"` on compact windows), whose modal bottom sheet Back
+     * closes, and which `false` leaves to the page too.
+     * @default true
+     */
+    closeOnBack?: boolean;
+    /**
      * A search field at the top of the menu or sheet that filters the options as you type,
      * for long lists (pair it with `presentation="auto"`). The search takes focus in the menu;
      * a sheet shows the list first, so the keyboard doesn't cover it.
@@ -317,6 +326,7 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
     open,
     maxSelections,
     presentation = 'menu',
+    closeOnBack = true,
     searchable = false,
     filter = matchesSearch,
     searchValue,
@@ -673,6 +683,7 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
           // Opens at its own height (up to the window, the list scrolling inside), never half
           // the window, which left the last options off-screen on a short phone.
           skipPartiallyExpanded
+          closeOnBack={closeOnBack}
           open={state.isOpen}
           onOpenChange={(open) => (open ? state.open() : state.close())}
           classNames={
@@ -700,6 +711,7 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
           triggerRef={containerRef}
           popoverRef={popoverRef}
           density={density}
+          closeOnBack={closeOnBack}
           onPressOutside={() => {
             releaseFocusRef.current = true;
           }}

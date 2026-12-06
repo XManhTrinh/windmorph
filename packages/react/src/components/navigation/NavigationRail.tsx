@@ -16,6 +16,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import type { NavItemLayout } from './nav-item-styles';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
@@ -94,6 +95,14 @@ interface NavigationRailOwnProps {
    * @default false
    */
   modal?: boolean;
+  /**
+   * With `modal`, Back collapses the expanded rail (the browser's Back button, Android's back
+   * gesture, the iPhone's edge swipe), as Escape does; `false` leaves Back to the page. A rail
+   * kept expanded after a Back takes the next Back once its history entry comes back, at the
+   * next press, or key other than Escape; a Back before that leaves the page.
+   * @default true
+   */
+  closeOnBack?: boolean;
   /**
    * With `modal`, show nothing while collapsed (the expanded rail slides in). `compact` does so
    * only below 600px wide, in CSS so the server's HTML is right: one rail then serves as the
@@ -277,6 +286,7 @@ export function NavigationRail({
   defaultExpanded = false,
   onExpandedChange,
   modal = false,
+  closeOnBack = true,
   hideOnCollapse = false,
   header,
   itemAlign: itemAlignProp,
@@ -367,6 +377,7 @@ export function NavigationRail({
         <ModalRail
           open={isExpanded}
           onClose={() => setExpanded(false)}
+          closeOnBack={closeOnBack}
           header={headerContent}
           naming={rest as Naming}
           slide={hideOnCollapse !== false}
@@ -388,6 +399,7 @@ const SHEET_EXIT_PROPERTIES = ['width', 'translate', 'opacity'] as const;
 function ModalRail({
   open,
   onClose,
+  closeOnBack,
   header,
   naming,
   slide,
@@ -399,6 +411,7 @@ function ModalRail({
 }: {
   open: boolean;
   onClose: () => void;
+  closeOnBack: boolean;
   header: ReactNode;
   naming: Naming;
   slide: boolean;
@@ -419,6 +432,7 @@ function ModalRail({
   // the sheet mid-spring inside the collapsed rail (2026-10-15). Width when it shrinks back,
   // translate when it slides out, opacity under reduced motion.
   const { isPresent, isExiting, exitProps } = usePresence(open, SHEET_EXIT_PROPERTIES);
+  useCloseOnBack({ open: open && !isExiting, onClose, enabled: closeOnBack });
   if (!isPresent) return null;
   return (
     <Overlay exiting={isExiting}>

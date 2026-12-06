@@ -34,6 +34,7 @@ import { useM3Spring } from '../../motion/use-m3-spring';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
 import type { Density } from '../../tokens/density';
+import { useCloseWatcher } from '../../utils/close-watcher';
 import { cn } from '../../utils/cn';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
@@ -389,6 +390,7 @@ export function OptionPopover({
   minWidth = 0,
   placement = 'bottom-start',
   density,
+  closeOnBack = true,
   children,
 }: {
   /** The open state the popover follows (from React Stately's `useOverlayTriggerState`). */
@@ -416,9 +418,16 @@ export function OptionPopover({
   onPressOutside?: (() => void) | undefined;
   /** The field's own density, which its menu takes; left out, the theme's. */
   density?: Density | undefined;
+  /**
+   * Android's back gesture closes the list (through a CloseWatcher, where the browser has one);
+   * `false` leaves it to the page. @default true
+   */
+  closeOnBack?: boolean;
   children: ReactNode;
 }) {
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen);
+  // Android's back gesture closes the list (a CloseWatcher, where the browser has one).
+  useCloseWatcher({ open: state.isOpen && !isExiting && closeOnBack, onClose: state.close });
   if (!isPresent) return null;
   return (
     <Overlay exiting={isExiting} disableFocusManagement={nonModal} density={density}>
