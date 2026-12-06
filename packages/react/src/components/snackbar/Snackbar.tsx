@@ -278,7 +278,9 @@ export function SnackbarHost({
   // The elements focused outside the host, newest last, kept from the host's first render:
   // when a snackbar leaves and the element focus came from has gone with its neighbours (a
   // dialog that closed while focus was in the snackbar), focus goes back to the latest of
-  // these still in the page, such as the button that opened the dialog.
+  // these still in the page, such as the button that opened the dialog. Past the limit, the
+  // oldest one an open overlay isn't hiding goes first, so focus moving through a long form
+  // in a dialog never pushes out the button behind it that opened the dialog.
   const focusHistory = useRef<HTMLElement[]>([]);
   useEffect(() => {
     const onFocusIn = (event: FocusEvent) => {
@@ -286,7 +288,11 @@ export function SnackbarHost({
       if (!(target instanceof HTMLElement) || rootRef.current?.contains(target)) return;
       const history = focusHistory.current.filter((el) => el !== target && el.isConnected);
       history.push(target);
-      focusHistory.current = history.slice(-FOCUS_HISTORY_LENGTH);
+      while (history.length > FOCUS_HISTORY_LENGTH) {
+        const shown = history.slice(0, -1).findIndex((el) => !isHiddenByOverlay(el));
+        history.splice(Math.max(shown, 0), 1);
+      }
+      focusHistory.current = history;
     };
     document.addEventListener('focusin', onFocusIn, true);
     return () => document.removeEventListener('focusin', onFocusIn, true);
@@ -448,6 +454,11 @@ function focusReturn(target: HTMLElement, snackbar: Element): FocusReturn {
 
 /** How many of the elements focused outside a host it remembers, as a last fallback. */
 const FOCUS_HISTORY_LENGTH = 8;
+
+/** Whether an open overlay hides `el` (React Aria's `inert`, or `aria-hidden` without it). */
+function isHiddenByOverlay(el: HTMLElement): boolean {
+  return el.closest('[inert], [aria-hidden="true"]') !== null;
+}
 
 /** Whether focus can go back to `el`: still in the page, not hidden, disabled or leaving. */
 function canTakeFocusBack(el: HTMLElement | null): el is HTMLElement {

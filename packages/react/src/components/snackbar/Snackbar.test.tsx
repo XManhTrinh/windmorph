@@ -433,6 +433,9 @@ describe('SnackbarHost beside an open overlay', () => {
                 <Button variant="text">Clear</Button>
                 <input aria-label="Name" autoFocus />
                 <Button variant="text">Save</Button>
+                {Array.from({ length: 10 }, (_, index) => (
+                  <input key={index} aria-label={`Tag ${index + 1}`} />
+                ))}
               </DialogContent>
             </Dialog>
           </DialogTrigger>
@@ -446,6 +449,10 @@ describe('SnackbarHost beside an open overlay', () => {
     await userEvent.click(rename);
     const name = await screen.findByRole('textbox', { name: 'Name' });
     await waitFor(() => expect(name).toHaveFocus());
+    // Focus moves through more controls inside the dialog than the host remembers: the
+    // trigger, hidden behind the dialog, is never the one forgotten.
+    for (let i = 0; i < 11; i++) await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: 'Tag 10' })).toHaveFocus();
     act(() => {
       void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
     });
