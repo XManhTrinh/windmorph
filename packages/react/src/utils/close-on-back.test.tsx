@@ -1072,6 +1072,25 @@ describe('useCloseOnBack', () => {
     );
   }
 
+  it("without the Navigation API, a press on the page's push never gives its address to the surface below", async () => {
+    const { getByText, getByTestId } = render(<OuterClosable />);
+    history.pushState({ router: 'tab' }, '', '?tab=2');
+    fireEvent.pointerDown(getByText('inner'));
+    act(() => getByText('inner').click());
+    await back();
+    // A press on the page's push, then Back to the outer surface's own entry, at its own address.
+    fireEvent.pointerDown(getByTestId('state'));
+    await back();
+    expect(location.search).toBe('');
+    expect(getByTestId('state').textContent).toBe('outer ');
+    // Closed from code there: its entry was never replaced, so nothing steps.
+    const go = vi.spyOn(history, 'back');
+    act(() => getByText('close outer').click());
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(mark()).toMatchObject({ spent: true });
+  });
+
   it("without the Navigation API, a dialog on the page's push, the one below closed by its button, closes alone on Back", async () => {
     const { getByText, getByTestId } = render(<OuterClosable />);
     history.pushState({ router: 'tab' }, '', '?tab=2');

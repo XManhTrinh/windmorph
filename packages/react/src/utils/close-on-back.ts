@@ -444,7 +444,7 @@ function armNow({ id, onBack, after }: Request) {
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   if (current && !readMark()) write('replaceState', stateWith(current));
-  if (current?.spent && owner(current)) {
+  if (current?.spent && current.open.at(-1)) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
