@@ -298,6 +298,33 @@ describe('MenuItem on/off settings (control="checkbox")', () => {
     expect([...(onSelectionChange.mock.lastCall![0] as Set<string>)]).toEqual(['sizes']);
   });
 
+  it('leaves an item without control as it is, checked or not', async () => {
+    const onCheckedChange = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <MenuTrigger>
+        <Button>Account</Button>
+        <Menu aria-label="Account" onAction={onAction}>
+          <MenuItem key="profile">Profile</MenuItem>
+          <MenuItem key="active" checked onCheckedChange={onCheckedChange}>
+            Active status
+          </MenuItem>
+        </Menu>
+      </MenuTrigger>,
+    );
+    await openMenu('Account');
+    expect(screen.queryByRole('menuitemcheckbox')).not.toBeInTheDocument();
+    const item = screen.getByRole('menuitem', { name: 'Active status' });
+    expect(item).not.toHaveAttribute('aria-checked');
+    expect(item).not.toHaveAttribute('data-checked');
+    expect(item).not.toHaveAttribute('data-selected');
+    // An action: it closes the menu and never toggles.
+    await userEvent.click(item);
+    expect(onAction.mock.calls.map(([key]) => key)).toEqual(['active']);
+    expect(onCheckedChange).not.toHaveBeenCalled();
+    await closed();
+  });
+
   it('takes focus but never toggles while disabled', async () => {
     const onCheckedChange = vi.fn();
     render(<AccountMenu disabledKeys={['active']} item={{ onCheckedChange }} />);
