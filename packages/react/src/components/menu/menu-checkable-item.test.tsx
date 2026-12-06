@@ -198,7 +198,7 @@ describe('MenuItem on/off settings (control="checkbox")', () => {
     expectOpen('View');
   });
 
-  it("never reports its key from a multiple group with every item selected", async () => {
+  it('never reports its key from a multiple group with every item selected', async () => {
     const onSelectionChange = vi.fn();
     render(
       <MenuTrigger>
