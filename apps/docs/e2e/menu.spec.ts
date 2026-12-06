@@ -133,6 +133,23 @@ test.describe('Menu visual regression', () => {
     await expect(menu).toBeHidden();
   });
 
+  test('a setting in a bottom sheet: a press and Space toggle it and the sheet stays', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-menu--with-a-setting', {}, { presentation: 'sheet' });
+    await page.getByRole('button', { name: 'Account' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Account' });
+    const setting = sheet.getByRole('menuitemcheckbox', { name: /^Active status/ });
+    await expect(setting).toHaveAttribute('aria-checked', 'true');
+    await setting.click();
+    await expect(setting).toHaveAttribute('aria-checked', 'false');
+    await page.keyboard.press(' ');
+    await expect(setting).toHaveAttribute('aria-checked', 'true');
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(sheet).toBeHidden();
+  });
+
   test('single selection', async ({ page }) => {
     await openStory(page, 'components-menu--single-selection');
     await page.getByRole('button', { name: /Sort by/ }).click();

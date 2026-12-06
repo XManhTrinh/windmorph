@@ -204,17 +204,18 @@ export const ChoicesBesideActions: Story = {
  * A press, Enter or Space toggles it and keeps the menu open; the actions still close it.
  */
 export const WithASetting: Story = {
-  args: { variant: 'standard', layout: 'divider' },
+  args: { variant: 'standard', layout: 'divider', presentation: 'popover' },
   argTypes: {
     variant: { control: 'inline-radio', options: ['standard', 'vibrant'] },
     layout: { control: 'inline-radio', options: ['divider', 'gap'] },
+    presentation: { control: 'inline-radio', options: ['popover', 'sheet', 'auto'] },
   },
-  render: function SettingStory({ variant, layout }) {
+  render: function SettingStory({ variant, layout, presentation }) {
     const [active, setActive] = useState(true);
     return (
       <MenuTrigger>
         <Button variant="tonal">Account</Button>
-        <Menu variant={variant} layout={layout} aria-label="Account">
+        <Menu variant={variant} layout={layout} presentation={presentation} aria-label="Account">
           <MenuGroup aria-label="Profile">
             <MenuItem key="profile">Profile</MenuItem>
             <MenuItem
