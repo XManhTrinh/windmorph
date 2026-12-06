@@ -77,6 +77,15 @@ describe('menuStyles', () => {
     );
   });
 
+  // A divider spans the one surface's 4px padding, and keeps to an embedded list, which has
+  // none: reaching past the scrolling list, it scrolled the list sideways (2026-12-05).
+  it('spans the padding of the one surface, and keeps to an embedded list', () => {
+    expect(menuStyles({ layout: 'divider' }).divider().split(' ')).toContain('-mx-[4px]');
+    const embedded = menuStyles({ layout: 'divider', embedded: true }).divider().split(' ');
+    expect(embedded).toContain('mx-0');
+    expect(embedded).not.toContain('-mx-[4px]');
+  });
+
   // Group headings line up with the item labels: both 16px inside the group's padding.
   it('starts group headings 16px in, level with the item labels', () => {
     const styles = menuStyles();

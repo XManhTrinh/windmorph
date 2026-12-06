@@ -229,6 +229,15 @@ export async function DialogBody(): Promise<ComponentDoc> {
             <InlineCode>origin=&quot;trigger&quot;</InlineCode> (or an element, or a box) gives the
             container transform the spec asks for.
           </p>
+          <p className="text-body-large text-on-surface-variant">
+            <InlineCode>DialogContent</InlineCode> holds the dialog&apos;s 24px side padding itself,
+            so controls at its edges keep their whole touch target. Padding classes on it or on{' '}
+            <InlineCode>classNames.panel</InlineCode> (<InlineCode>px-4</InlineCode>,{' '}
+            <InlineCode>p-0</InlineCode>) are read and keep their meaning: on the content they add
+            to the 24px, on the panel they replace it. Side padding from an inline{' '}
+            <InlineCode>style</InlineCode> or your own CSS isn&apos;t read and sets the text&apos;s
+            inset directly, so add 24px to it for the same inset as a padding class.
+          </p>
         </section>
         <section className="flex flex-col gap-3">
           <h2 id="actions-and-writing" className="text-headline-small text-on-surface">

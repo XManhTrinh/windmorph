@@ -450,6 +450,20 @@ test.describe('Dialog spec details', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(content).toBeFocused();
     expect(await content.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    // The content reaches the panel's sides, so its ring is drawn inside, never across the
+    // panel's rounded edge (2026-12-05).
+    const ring = await content.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const outside = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+      const box = el.getBoundingClientRect();
+      const panel = el.closest('[role="alertdialog"]')!.getBoundingClientRect();
+      return {
+        outside,
+        inside: [box.left - outside - panel.left, panel.right - (box.right + outside)],
+      };
+    });
+    expect(ring.outside).toBeLessThanOrEqual(0);
+    expect(Math.min(...ring.inside)).toBeGreaterThanOrEqual(0);
     await page.keyboard.press('PageDown');
     await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   });
@@ -591,6 +605,102 @@ const POSITIONER_OVERRIDES = [
  * text out 15px narrower than on macOS.
  */
 const TEXT_WIDTH = process.platform === 'linux' ? 485 : 500;
+
+/*
+ * Touch targets at the content's edges (2026-12-05): from medium windows up the basic dialog's
+ * content scrolled, and its 24px sat outside it, so a 48px target reaching past the content
+ * (a 40px icon button's, 4px each side) made the dialog scroll sideways, and its outer 4px
+ * took no press at the start edge. The content's inline padding is now the scroller's own.
+ */
+test.describe('Dialog content edge targets', () => {
+  const FORMS = ['basic', 'full screen', 'compact', 'fixed width'] as const;
+  for (const width of [390, 600, 840, 1280]) {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      // A 320px content and the panel's 48px of padding don't fit a 390px window.
+      for (const form of FORMS.filter((f) => f !== 'fixed width' || width >= 600)) {
+        test(`${form} · ${width}px · ${dir}: never scrolls sideways; the targets take a press at their edges`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await openStory(page, 'components-dialog--edge-targets', { dir });
+          await page.getByRole('button', { name: form, exact: true }).click();
+          await settle(page);
+          const dialog = page.getByRole('dialog', { name: 'Guests' });
+          const content = page.getByTestId('content');
+          const measured = await content.evaluate((el) => {
+            const before = { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+            el.scrollLeft = 40;
+            return { ...before, scrollLeft: el.scrollLeft };
+          });
+          expect(measured.scrollWidth).toBe(measured.clientWidth);
+          expect(measured.scrollLeft).toBe(0);
+          await expect(content).not.toHaveAttribute('data-scrollable');
+
+          // The text column is where it was: 24px in from the panel's sides, or the content's
+          // own width.
+          const panel = (await dialog.boundingBox())!;
+          const row = (await page.getByTestId('edge-row').first().boundingBox())!;
+          if (form === 'fixed width') {
+            expect(row.width).toBe(320);
+          } else {
+            expect(row.x - panel.x).toBe(24);
+            expect(panel.x + panel.width - (row.x + row.width)).toBe(24);
+          }
+
+          // The 1px just inside each target's outer edges belongs to its button.
+          for (const name of ['Edit Alex Morgan', 'Remove Alex Morgan']) {
+            const button = dialog.getByRole('button', { name });
+            const hits = await button.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              const y = box.top + box.height / 2;
+              const reach = (48 - box.width) / 2;
+              return [box.left - reach + 1, box.right + reach - 1].map(
+                (x) => document.elementFromPoint(x, y)?.closest('button') === el,
+              );
+            });
+            expect(hits, name).toEqual([true, true]);
+          }
+        });
+      }
+    }
+  }
+});
+
+/*
+ * An app's padding on the content's or the panel's sides keeps the meaning it had before the
+ * content took the panel's 24px as its own (2026-12-05): the content's padding adds to the
+ * panel's, and the panel's replaces it; nothing reaches past the panel. The insets are those
+ * measured on the dialog before that change.
+ */
+test.describe("Dialog content: an app's side padding", () => {
+  const INSETS = {
+    'content p-0': 24,
+    'content px-4': 40,
+    'content w-full px-4': 40,
+    'panel px-4': 16,
+  } as const;
+  for (const width of [390, 840]) {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      for (const [form, inset] of Object.entries(INSETS)) {
+        test(`${form} · ${width}px · ${dir}: the text ${inset}px in, inside the panel`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await openStory(page, 'components-dialog--edge-targets', { dir });
+          await page.getByRole('button', { name: form, exact: true }).click();
+          await settle(page);
+          const panel = (await page.getByRole('dialog', { name: 'Guests' }).boundingBox())!;
+          const content = (await page.getByTestId('content').boundingBox())!;
+          const row = (await page.getByTestId('edge-row').first().boundingBox())!;
+          expect(row.x - panel.x).toBe(inset);
+          expect(panel.x + panel.width - (row.x + row.width)).toBe(inset);
+          expect(content.x).toBeGreaterThanOrEqual(panel.x);
+          expect(content.x + content.width).toBeLessThanOrEqual(panel.x + panel.width);
+        });
+      }
+    }
+  }
+});
 
 test.describe('Dialog classNames.positioner layout safety', () => {
   for (const override of POSITIONER_OVERRIDES) {

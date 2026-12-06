@@ -111,6 +111,9 @@ export const dialogStyles = tv({
     parts: '',
     panel: [
       'flex max-h-full min-w-[min(280px,calc(100vw-48px))] max-w-[560px] flex-col p-[24px]',
+      // The panel's inline padding, which a basic dialog's content takes over as its own
+      // (`content` below); 0 when an app pads the panel's sides itself (`ownPadding`).
+      '[--m3-dialog-content-inset:24px]',
       'rounded-[var(--_md-comp-dialog-container-shape)] bg-[var(--_md-comp-dialog-container-color)]',
       'text-on-surface shadow-[shadow:var(--_md-comp-dialog-container-elevation)]',
       'outline-none',
@@ -133,8 +136,11 @@ export const dialogStyles = tv({
       // its top edge and would be clipped by this scroller. The margin takes the same 8px off
       // the title's spacing, so nothing moves.
       '-mt-[8px] min-h-0 flex-1 overflow-y-auto pt-[8px] pb-[24px] text-body-medium',
+      // Its side padding is the panel's, through `ownPadding` below.
       'text-[color:var(--_md-comp-dialog-supporting-text-color)]',
-      'focus-ring',
+      // Inside: the scroller reaches the panel's sides, where a ring outside would cross the
+      // panel's edge (and leave the window in full screen).
+      'focus-ring-inset',
     ],
     // Stacked (`data-stacked`, set by `DialogActions` when they don't fit on one line), the
     // buttons are rendered confirming action first and wrap forwards instead of in reverse:
@@ -146,6 +152,24 @@ export const dialogStyles = tv({
     ],
   },
   variants: {
+    /*
+     * An app pads the panel's or the content's sides itself (`classNames.panel` or the
+     * content's `className`, read by `padsInline`): the content then takes none of the panel's
+     * padding (the panel's variable is 0, and a padded content has none of its classes), so
+     * the app's padding means what it did before the content took it over.
+     */
+    ownPadding: {
+      true: { panel: '[--m3-dialog-content-inset:0px]' },
+      false: {
+        // The panel's 24px at the sides is the scroller's own padding (2026-12-05): a
+        // scroller's other axis scrolls too, so a touch target reaching past the content (a
+        // 40px icon button's 48px, 4px each side) scrolled the dialog sideways and lost its
+        // outer edge. The margin takes the 24px back, and `box-content` keeps an app's width
+        // on the content (`w-[320px]`, `w-full`) the text column's, as before. Both read the
+        // panel's `--m3-dialog-content-inset`, 0 when an app pads the panel's sides.
+        content: '-mx-(--m3-dialog-content-inset) box-content px-(--m3-dialog-content-inset)',
+      },
+    },
     hasIcon: {
       true: { title: 'text-center' },
       false: { title: 'text-start' },
@@ -235,7 +259,7 @@ export const dialogStyles = tv({
         ],
         header: 'flex h-[56px] shrink-0 items-center gap-[4px] ps-[4px] pe-[12px]',
         title: 'min-w-0 flex-1 truncate ps-[4px] pb-0 text-start text-title-large',
-        content: 'mt-0 px-[24px] pt-[24px]',
+        content: 'mt-0 mx-0 box-border px-[24px] pt-[24px]',
         actions: 'hidden',
       },
       compact: {
@@ -280,7 +304,10 @@ export const dialogStyles = tv({
           'max-medium:min-w-0 max-medium:flex-1 max-medium:truncate max-medium:ps-[4px]',
           'max-medium:pb-0 max-medium:text-start max-medium:text-title-large',
         ],
-        content: 'max-medium:mt-0 max-medium:px-[24px] max-medium:pt-[24px]',
+        content: [
+          'max-medium:mt-0 max-medium:mx-0 max-medium:box-border',
+          'max-medium:px-[24px] max-medium:pt-[24px]',
+        ],
         actions: 'max-medium:hidden',
       },
     },
@@ -342,7 +369,8 @@ export const dialogStyles = tv({
       fullScreen: 'never',
       dividers: true,
       class: {
-        content: 'mt-0 -mx-[24px] mb-[24px] border-y border-outline-variant px-[24px] py-[8px]',
+        content:
+          'mt-0 -mx-[24px] mb-[24px] box-border border-y border-outline-variant px-[24px] py-[8px]',
       },
     },
     {
@@ -351,7 +379,7 @@ export const dialogStyles = tv({
       class: {
         content: [
           'medium:mt-0 medium:-mx-[24px] medium:mb-[24px] medium:border-y medium:border-outline-variant',
-          'medium:px-[24px] medium:py-[8px]',
+          'medium:box-border medium:px-[24px] medium:py-[8px]',
         ],
       },
     },
@@ -491,6 +519,7 @@ export const dialogStyles = tv({
   ],
   defaultVariants: {
     dividers: false,
+    ownPadding: false,
     origin: false,
     instant: false,
     transition: 'reveal',
