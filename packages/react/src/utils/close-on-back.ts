@@ -203,9 +203,10 @@ function uniqueBase(): string {
 // than stepping off it, since the close may start a navigation (a draft kept in the address, then
 // "Save and go"), which a step would cancel in a router that hears it (decision 22).
 function noteCurrent() {
-  see(currentMark());
+  const mark = currentMark();
+  see(mark);
   const key = navigationApi()?.currentEntry?.key;
-  const top = currentMark()?.open.at(-1);
+  const top = mark?.open.at(-1);
   for (const { id } of armed) {
     const record = added.get(id);
     if (record && (key === undefined ? id === top : record.key === key))
