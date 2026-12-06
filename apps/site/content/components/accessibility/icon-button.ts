@@ -19,7 +19,7 @@ export const iconButton: ComponentAccessibility = {
     notes: [
       'While `pending`, the name gains "Loading" (`labels.pending`): "Refresh, Loading"; the tooltip still shows only the `aria-label`. A button that turns pending while it has focus says its new name once, politely; nothing is announced when it ends.',
       'The icon, and `selectedIcon` while selected, is hidden from assistive tech (`aria-hidden`).',
-      "The `aria-label` also shows in a plain tooltip on hover, keyboard focus and a touch long press. It only repeats the name, so it isn't linked as a description and the name is announced once. When a dialog or sheet opens with the button as its first control, the button takes focus without its tooltip, so Escape closes the surface at once; tabbing back to the button shows it.",
+      "The `aria-label` also shows in a plain tooltip on hover, keyboard focus and a touch long press. It only repeats the name, so it isn't linked as a description and the name is announced once. When a dialog or sheet opens with the button as its first control, or a side sheet moves focus to it after the focused control left, the button takes focus without its tooltip, so Escape closes the surface at once; tabbing back to the button shows it. Focus returned to the button after its own menu or dialog closes still shows the tooltip.",
       'There is no built-in tooltip with `tooltip={false}`, inside a `TooltipTrigger` of your own, or when `aria-labelledby` names the button.',
     ],
   },
