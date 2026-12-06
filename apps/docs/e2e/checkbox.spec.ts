@@ -167,3 +167,49 @@ test.describe('Checkbox layout safety', () => {
     }
   }
 });
+
+test.describe('CheckboxIndicator', () => {
+  for (const theme of THEMES) {
+    for (const mode of MODES) {
+      test(`states · ${theme} · ${mode}`, async ({ page }) => {
+        await openStory(page, 'components-checkbox--indicator', { theme, mode });
+        await expect(page.getByTestId('indicators')).toHaveScreenshot(
+          `indicator-${theme}-${mode}.png`,
+        );
+      });
+    }
+  }
+
+  test("draws Checkbox's 18px box with its 2px outline, and nothing to focus", async ({ page }) => {
+    await openStory(page, 'components-checkbox--indicator');
+    const boxes = page.locator('[data-slot="box"]');
+    await expect(boxes).toHaveCount(9);
+    const box = boxes.first();
+    expect((await box.boundingBox())!.width).toBe(18);
+    expect(await box.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
+    expect(await borderColor(box)).toBe(await role(page, 'on-surface-variant'));
+    expect(await boxes.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      await role(page, 'primary'),
+    );
+    await expect(page.locator('#storybook-root input, #storybook-root [tabindex]')).toHaveCount(0);
+  });
+
+  test('a row that is the checkbox is one tab stop, and its box draws the check', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-checkbox--indicator-rows');
+    const row = page.getByRole('checkbox', { name: 'Weekly report' });
+    await expect(page.getByRole('checkbox')).toHaveCount(3);
+    const check = row.locator('svg path').first();
+    expect(await dashOffset(check)).toBe(1);
+    await page.keyboard.press('Tab');
+    await expect(row).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(row).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => dashOffset(check)).toBeCloseTo(0, 1);
+    // The next Tab goes to the next row: nothing inside a row takes focus.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('checkbox', { name: 'Monthly summary' })).toBeFocused();
+    await expect(page.getByTestId('rows')).toHaveScreenshot('indicator-rows.png');
+  });
+});

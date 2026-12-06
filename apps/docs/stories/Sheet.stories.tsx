@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   BottomSheet,
   Button,
+  IconButton,
   List,
   ListItem,
   SheetTrigger,
@@ -10,7 +11,7 @@ import {
   type BottomSheetDetent,
 } from '@windmorph/react';
 import { useState } from 'react';
-import { DeleteIcon, EditIcon, SendIcon, StarIcon } from './icons';
+import { CloseIcon, DeleteIcon, EditIcon, SendIcon, StarIcon } from './icons';
 import {
   LAYOUT_OVERRIDES,
   LAYOUT_OVERRIDE_NAMES,
@@ -243,6 +244,55 @@ export const Side: StoryObj<{
       </SideSheet>
     </SheetTrigger>
   ),
+};
+
+/**
+ * A contextual header in selection mode (M3's contextual top bar): the leading close clears the
+ * selection, the title counts it and the actions act on it, with `closeButton={false}` so only
+ * one close icon shows. Clearing the selection brings back the sheet's own header.
+ */
+export const SideContextual: StoryObj<{ selected: number }> = {
+  args: { selected: 2 },
+  render: function ContextualStory({ selected: initial }) {
+    const files = ['Budget.xlsx', 'Notes.txt', 'Plan.pdf', 'Photo.jpg'];
+    const [selected, setSelected] = useState<Set<string | number> | 'all'>(
+      new Set(files.slice(0, initial)),
+    );
+    const count = selected === 'all' ? files.length : selected.size;
+    const selecting = count > 0;
+    return (
+      <SheetTrigger>
+        <Button>Open files</Button>
+        <SideSheet
+          aria-label="Files"
+          title={selecting ? `${count} selected` : 'Files'}
+          closeButton={!selecting}
+          {...(selecting
+            ? {
+                onBack: () => setSelected(new Set()),
+                backIcon: <CloseIcon />,
+                labels: { back: 'Clear selection' },
+                actions: (
+                  <IconButton variant="standard" icon={<DeleteIcon />} aria-label="Delete" />
+                ),
+              }
+            : {})}
+          data-testid="sheet"
+        >
+          <List
+            aria-label="Files"
+            selectionMode="multiple"
+            selectedKeys={selected}
+            onSelectionChange={setSelected}
+          >
+            {files.map((file) => (
+              <ListItem key={file}>{file}</ListItem>
+            ))}
+          </List>
+        </SideSheet>
+      </SheetTrigger>
+    );
+  },
 };
 
 /**

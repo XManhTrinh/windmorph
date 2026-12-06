@@ -1358,3 +1358,40 @@ test.describe('Start-edge side sheet', () => {
     await expect.poll(async () => (await rect(page.getByTestId('sheet'))).width).toBe(0);
   });
 });
+
+test.describe('Side sheet closeButton', () => {
+  for (const mode of MODES) {
+    test(`a contextual header shows one close icon · ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width: 800, height: 600 });
+      await openStory(page, 'components-sheet--side-contextual', { mode });
+      await page.getByRole('button', { name: 'Open files' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Files' });
+      await settle(page);
+      await expect(sheet.getByRole('heading', { name: '2 selected' })).toBeVisible();
+      await expect(sheet.getByRole('button', { name: 'Close' })).toHaveCount(0);
+      // M3: focus lands on the first icon button, the contextual bar's close.
+      await expect(sheet.getByRole('button', { name: 'Clear selection' })).toBeFocused();
+      await expect(page).toHaveScreenshot(`side-contextual-${mode}.png`);
+    });
+  }
+
+  test("clearing the selection brings back the sheet's own close, and Escape still closes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    await sheet.getByRole('button', { name: 'Clear selection' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Files' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeVisible();
+    await sheet.getByRole('option', { name: 'Notes.txt' }).click();
+    await expect(sheet.getByRole('button', { name: 'Close' })).toHaveCount(0);
+    // In the list, Escape first clears the selection (the list box's own), then closes the sheet.
+    await page.keyboard.press('Escape');
+    await expect(sheet.getByRole('heading', { name: 'Files' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+});
