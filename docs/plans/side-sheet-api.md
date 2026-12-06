@@ -148,3 +148,25 @@ No new tokens: `edge` and swiping add no values. The modal sheet's `--md-comp-sh
 - Predictive back (no web API yet; still "Not in v1").
 - Swiping a closed sheet open from the window edge (an edge swipe competes with the browsers' own back and forward gestures).
 - The standard sheet's width overshoot on open, tracked separately.
+
+## Amendment 2026-12-06: `closeButton` (a contextual header)
+
+Status: **approved 2026-12-06; built 2026-12-06**. Options taken: `closeButton?: boolean` (default `true`) on `SideSheet`, the name `BottomSheet` already uses; no header slot.
+
+An app asked for a side sheet whose header becomes M3's contextual top bar in selection mode (a close icon that clears the selection, "3 selected", actions). `title`, `actions`, `onBack`, `backIcon` and `labels.back` already let the header become that bar, but the sheet's own close button always showed, so two close icons stood side by side.
+
+| Source | What it says |
+|---|---|
+| m3.material.io, Side sheets, Accessibility (quoted above, fetched 2026-10-17) | "Material requires that a close affordance, such as a close icon button, is always present within a side sheet." |
+| The core's `BottomSheet` | `closeButton?: boolean`, default `true`: "show a close button (modal) or a collapse button (standard)"; `closeButton={false}` hides it |
+| Mantine `Drawer` (mantine.dev/core/drawer) | `withCloseButton={false}` removes the header's close button |
+
+| # | Decision | Value |
+|---|---|---|
+| 15 | The prop | **`closeButton`** (default `true`): the library's own word on `BottomSheet`, a noun for the part as `dragHandle`, never `hideClose` (a negative) or Mantine's `withCloseButton` |
+| 16 | No header slot | The header's parts (`onBack` with `backIcon` and `labels.back`, `title`, `actions`) already make the contextual bar; a slot for the whole header would let an app drop the sheet's naming heading and the back button's mirroring. Not added |
+| 17 | M3's close affordance | Still met: `closeButton={false}` is for a header that shows a close affordance of its own (the contextual bar's leading close, which leaves selection mode; the sheet's close returns with the normal header). The TSDoc and the Accessibility tab say so. Escape, the scrim, a swipe and Back keep closing a modal sheet as `closedBy` and `closeOnBack` allow; a standard sheet, or a modal one with `closedBy="none"`, then closes only through the app, which the TSDoc names. This narrows decisions 13 and 14 ("the close button always shows") to "unless the app's header holds its own" |
+| 18 | The header | Without the close button and with no `actions`, the header's end isn't rendered, so it takes no gap. With an app's own icon button first in the header (the contextual close as the back button), first focus lands on it, as M3 asks ("Focus lands on (non-disabled) icon button") |
+| 19 | Name | A contextual title ("3 selected") would rename the dialog; the example names the sheet with a constant `aria-label` |
+
+Tests: no close button and no `closeButton` attribute on the panel; first focus on the app's leading button; the close button back once selection mode ends; Escape and the scrim still close a modal sheet; the empty header end dropped, focus still inside; a standard sheet closed through `actions`' `close`; axe. Storybook `Components/Sheet/Side Contextual`, a Playwright screenshot of the contextual header and its computed-style baseline. Docs: a "Contextual header" example on the Sheets page, and the Accessibility tab's close-affordance notes.
