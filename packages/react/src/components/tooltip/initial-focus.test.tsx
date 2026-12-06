@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Button } from '../button/Button';
 import { Dialog, DialogTrigger } from '../dialog/Dialog';
@@ -105,5 +105,117 @@ describe("a surface's initial focus on an icon button", () => {
       expect(share).toHaveAccessibleDescription(expect.stringContaining('Share with your team'));
       unmount();
     }
+  });
+});
+
+/** A side sheet whose header is a contextual bar while files are selected (M3's contextual top bar). */
+function ContextualSheet({
+  variant = 'modal',
+  first,
+}: {
+  variant?: 'modal' | 'standard';
+  /** The first control of the normal header, in place of the close button. */
+  first?: ReactNode;
+}) {
+  const [selected, setSelected] = useState(2);
+  const selecting = selected > 0;
+  const sheet = (
+    <SideSheet
+      variant={variant}
+      aria-label="Files"
+      title={selecting ? `${selected} selected` : 'Files'}
+      closeButton={!selecting && !first}
+      onBack={selecting ? () => setSelected(0) : undefined}
+      labels={{ back: 'Clear selection' }}
+      actions={selecting ? <SelfRemovingDelete /> : first}
+    >
+      Content
+    </SideSheet>
+  );
+  return variant === 'modal' ? (
+    <SheetTrigger>
+      <Button>Open</Button>
+      {sheet}
+    </SheetTrigger>
+  ) : (
+    <>
+      <Button>Before</Button>
+      {sheet}
+    </>
+  );
+}
+
+/** An action that removes itself through its own state, without the sheet rendering again. */
+function SelfRemovingDelete() {
+  const [gone, setGone] = useState(false);
+  return gone ? null : (
+    <IconButton icon={<Star />} aria-label="Delete" onPress={() => setGone(true)} />
+  );
+}
+
+describe('a control that leaves a side sheet with focus', () => {
+  it("hands focus to the sheet's new first control without its tooltip, so one Escape closes it", async () => {
+    render(<ContextualSheet />);
+    const user = await openWithKeyboard('Open');
+    const dialog = await screen.findByRole('dialog');
+    const clear = screen.getByRole('button', { name: 'Clear selection' });
+    await waitFor(() => expect(clear).toHaveFocus());
+    await user.keyboard('{Enter}');
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(close).toHaveFocus();
+    await flush();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(close).toHaveAttribute('data-focus-visible');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it('does the same for a control that removes itself through its own state', async () => {
+    render(<ContextualSheet />);
+    const user = await openWithKeyboard('Open');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveFocus(),
+    );
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+    await flush();
+    await user.keyboard('{Escape}');
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveFocus();
+    await flush();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('keeps focus in a standard sheet rather than dropping it to the page', async () => {
+    render(<ContextualSheet variant="standard" />);
+    const user = userEvent.setup();
+    const clear = screen.getByRole('button', { name: 'Clear selection' });
+    act(() => clear.focus());
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await flush();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('still opens a tooltip that describes the new first control', async () => {
+    render(
+      <ContextualSheet
+        first={
+          <TooltipTrigger>
+            <IconButton icon={<Star />} aria-label="Share" tooltip={false} />
+            <Tooltip>Share with your team</Tooltip>
+          </TooltipTrigger>
+        }
+      />,
+    );
+    const user = await openWithKeyboard('Open');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveFocus(),
+    );
+    await user.keyboard('{Enter}');
+    const share = screen.getByRole('button', { name: 'Share' });
+    expect(share).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Share with your team');
   });
 });

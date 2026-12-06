@@ -30,7 +30,7 @@ import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
-import { useFirstFocus } from '../../utils/use-first-focus';
+import { useFirstFocus, useFocusAfterRemoval } from '../../utils/use-first-focus';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
 import { BackIcon, CloseIcon } from './sheet-icons';
@@ -436,6 +436,8 @@ function ModalSideSheet({
   );
   // M3: focus lands on the first (non-disabled) icon button, as in a Dialog, not the panel.
   useFirstFocus(panelRef);
+  // A control that leaves with focus (the contextual bar's close) hands it to the first control.
+  useFocusAfterRemoval(panelRef, !isExiting);
   const exiting = isExiting || undefined;
   return (
     <>
@@ -530,6 +532,9 @@ function StandardSideSheet({
     observer.observe(frame);
     return () => observer.disconnect();
   }, []);
+  // A control that leaves with focus (the contextual bar's close) hands it to the first control,
+  // rather than dropping it to the page.
+  useFocusAfterRemoval(rootRef, state.isOpen);
   // Focus that came from outside returns there when the sheet closes with focus inside (its
   // close button, Escape in content, or the app closing it): the closed sheet is `inert`, and
   // focus would otherwise drop to the page.
