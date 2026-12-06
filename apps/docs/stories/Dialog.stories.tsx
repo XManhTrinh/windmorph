@@ -601,7 +601,14 @@ function RingtoneDialog() {
  */
 export const Dividers: Story = { render: () => <RingtoneDialog /> };
 
-type EdgeTargetsForm = 'basic' | 'full screen' | 'compact' | 'fixed width';
+type EdgeTargetsForm =
+  | 'basic'
+  | 'full screen'
+  | 'compact'
+  | 'fixed width'
+  | 'content p-0'
+  | 'content px-4'
+  | 'panel px-4';
 
 /** A row with an icon button at each end of the content, whose touch targets reach past it. */
 function EdgeRow({ name }: { name: string }) {
@@ -621,6 +628,7 @@ function EdgeTargetsDialog({ form }: { form: EdgeTargetsForm }) {
       <Dialog
         role="dialog"
         fullScreen={form === 'full screen' ? 'always' : form === 'compact' ? 'compact' : 'never'}
+        classNames={form === 'panel px-4' ? { panel: 'px-4' } : undefined}
       >
         {({ close }) => (
           <>
@@ -639,7 +647,13 @@ function EdgeTargetsDialog({ form }: { form: EdgeTargetsForm }) {
             )}
             <DialogContent
               data-testid="content"
-              className={form === 'fixed width' ? 'w-[320px]' : undefined}
+              className={
+                form === 'fixed width'
+                  ? 'w-[320px]'
+                  : form.startsWith('content ')
+                    ? form.slice('content '.length)
+                    : undefined
+              }
             >
               <div className="flex flex-col gap-2">
                 <EdgeRow name="Alex Morgan" />
@@ -671,7 +685,8 @@ function EdgeTargetsDialog({ form }: { form: EdgeTargetsForm }) {
 /**
  * Controls at both edges of the content, whose 48px touch targets reach past it (a 40px icon
  * button by 4px, an extra-small button's height by 8px): they never make the dialog scroll
- * sideways, and their outer edges still take a press.
+ * sideways, and their outer edges still take a press. The last three pad the content's or the
+ * panel's sides, which keeps the meaning it had before the content took the panel's padding.
  */
 export const EdgeTargets: Story = {
   render: () => (
@@ -680,6 +695,9 @@ export const EdgeTargets: Story = {
       <EdgeTargetsDialog form="full screen" />
       <EdgeTargetsDialog form="compact" />
       <EdgeTargetsDialog form="fixed width" />
+      <EdgeTargetsDialog form="content p-0" />
+      <EdgeTargetsDialog form="content px-4" />
+      <EdgeTargetsDialog form="panel px-4" />
     </div>
   ),
 };
