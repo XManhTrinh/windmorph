@@ -604,7 +604,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Inputs & selection',
     railGroup: 'inputs',
     summary:
-      'The photos someone is adding: upload progress and errors, remove and retry, drag to reorder (mouse, touch or keyboard), an add tile and file drop. Not an M3 component (@windmorph/react-pro).',
+      'The photos and videos someone is adding: upload progress and errors, remove and retry, drag to reorder (mouse, touch or keyboard), an add tile and file drop. Not an M3 component (@windmorph/react-pro).',
     propsComponents: ['MediaUploadGrid'],
     types: ['MediaUploadItem'],
     playground: 'full',

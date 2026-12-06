@@ -79,9 +79,11 @@ export async function ConfirmDialogBody(): Promise<ComponentDoc> {
           </h2>
           <ul className={LIST}>
             <li>
-              It is an alert dialog, small at every width. Escape and the back gesture back out as
-              Cancel does, through <InlineCode>onCancel</InlineCode>; a press on the scrim does
-              nothing, and there is no close button.
+              It is an alert dialog, small at every width. Escape and Back (the browser&apos;s Back
+              button, Android&apos;s back gesture, the iPhone&apos;s edge swipe) back out as Cancel
+              does, through <InlineCode>onCancel</InlineCode>, and the page stays; while the action
+              runs, Back does nothing; a press on the scrim does nothing, and there is no close
+              button.
             </li>
             <li>
               <InlineCode>confirmLabel</InlineCode> is required and says what happens

@@ -66,6 +66,7 @@ export const videoPlayerSettings: ComponentAccessibility = {
     notes: [
       "A page change isn't announced: focus moving into the page says its name and the focused row.",
       'A text badge is read as written ("1080p HD"); a badge that isn\'t text (an icon) is read as its `badgeLabel`. A mark before a preset takes a name from you if it means something.',
+      "Back closes the whole settings, from a sub-page too, where Escape and the header's back button go back one page: Back dismisses the surface, as it does a menu. The bottom sheet adds one history entry while open, so the browser's Back button, Android's back gesture and the iPhone's edge swipe close it; the panel over the picture adds none, so only Android's back gesture closes it, focus going back to its button, and the browser's Back button still goes back. `closeOnBack={false}` leaves Back to the page.",
     ],
   },
   focus: [

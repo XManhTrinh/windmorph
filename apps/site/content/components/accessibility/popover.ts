@@ -17,6 +17,9 @@ export const popover: ComponentAccessibility = {
     role: 'A `dialog`, with hidden dismiss buttons at its start and end for screen readers.',
     name: 'From `aria-label` or `aria-labelledby`, which the types require.',
     states: 'Its trigger has `aria-expanded` and `aria-controls`.',
+    notes: [
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes a modal or full-screen popover instead of leaving the page, as Escape does: it adds one history entry while it's open. With `modal={false}` it adds none, so only Android's back gesture closes it and the browser's Back button still goes back. `closeOnBack={false}` leaves Back to the page; with `closedBy=\"none\"` Back is off unless `closeOnBack` is set, and then Back keeps the page and the popover stays open.",
+    ],
   },
   focus: [
     'Focus moves in as it opens, to the first control or the panel.',

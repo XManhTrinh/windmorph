@@ -75,6 +75,7 @@ export const emojiPicker: ComponentAccessibility = {
       'One polite live region, mounted before its content, announces the result count after a pause in typing, the loading and the load error, and the category focus moves into, since a row group’s name isn’t read as focus enters it.',
       'The preview of the focused emoji and the category headings are hidden from assistive tech: each cell’s own name is what’s read.',
       'A custom emoji’s image is `alt=""`; its cell carries its `label`.',
+      'Back (the browser’s Back button, Android’s back gesture, the iPhone’s edge swipe) closes the sheet and the popover away from a field instead of leaving the page, as Escape does: they add one history entry while open. The popover beside a field and the docked panel add none, so only Android’s back gesture closes them, as it closes the keyboard, and the browser’s Back button still goes back. `closeOnBack={false}` on the trigger leaves Back to the page.',
     ],
   },
   focus: [

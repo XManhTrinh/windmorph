@@ -167,6 +167,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
             <li>
               Going back: the header, Escape, or the arrow key pointing back returns to the first
               page, focus on the row the page was opened from. Escape on the first page closes it.
+              Back closes the whole settings from any page, and never leaves the page while
+              they&apos;re open: the sheet takes every Back, the panel over the picture
+              Android&apos;s back gesture.
             </li>
           </ul>
         </section>

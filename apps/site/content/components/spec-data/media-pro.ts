@@ -125,7 +125,7 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
     extensions: [
       {
         item: 'M3’s dragged item',
-        note: 'The lifted row takes the dragged list item of M3’s Compose tokens: `tertiary-container` with `on-tertiary-container`, level 4 elevation and 16px corners, over a drop zone in `surface-container-low`.',
+        note: 'The lifted row is M3’s dragged list item: the row as itself on `surface` with its content in `on-surface`, the 16% dragged state layer under its content, level 4 elevation and 16px corners, over a drop zone in `surface-container-low`. `draggedColor="tertiary-container"` fills it as Compose’s reorder item does instead.',
       },
       {
         item: 'Moving without a drag',

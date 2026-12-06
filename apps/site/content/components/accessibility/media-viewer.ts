@@ -46,6 +46,7 @@ export const mediaViewer: ComponentAccessibility = {
       "Every control's name is also its tooltip, the core icon button's own, so it isn't read twice.",
       "A photo that can't be loaded shows `labels.error` in its place.",
       'The page behind is hidden from assistive tech while the viewer is open.',
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the viewer instead of leaving the page, as Escape does: it adds one history entry while it's open. `closeOnBack={false}` leaves Back to the page.",
     ],
   },
   focus: [

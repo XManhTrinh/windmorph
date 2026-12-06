@@ -93,8 +93,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               poster at once.
             </li>
             <li>
-              Loading and buffering keep the picture and show the waiting mark after 500ms. Paused,
-              the controls stay; playing, they go after 2.6 seconds without the pointer moving.
+              Loading and buffering keep the picture and show the waiting mark after 500ms, in the
+              on-media ink (<InlineCode>icons.loading</InlineCode> replaces it). Paused, the
+              controls stay; playing, they go after 2.6 seconds without the pointer moving.
             </li>
             <li>
               Ended shows Replay in the middle and on the bar, or your{' '}

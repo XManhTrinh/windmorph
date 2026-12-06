@@ -45,6 +45,7 @@ export const imageCrop: ComponentAccessibility = {
       "A photo that can't be opened (HEIC in some browsers, or a file that isn't an image) shows `labels.error` in an `alert` region that goes into the page before the message, so it is announced, and Save stays disabled.",
       'The zoom buttons show their names as tooltips through the icon button, without reading them twice.',
       'While `pending`, a progress bar named by `labels.pending` shows, Save is pending (it keeps focus and its name adds `labels.pending`: "Save, Uploading"), Cancel is disabled, and the dialog can\'t be dismissed.',
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the dialog instead of leaving the page, through the same `onOpenChange(false)` as Escape: it adds one history entry while it's open. While `pending`, Back does nothing and the page stays; the entry comes back at the next press or key. `closeOnBack={false}` leaves Back to the page.",
     ],
   },
   focus: [

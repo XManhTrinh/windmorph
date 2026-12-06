@@ -9,7 +9,7 @@ const MAX_PHOTOS = 10;
 /** One note for a whole pick or drop: what was left out and why, in the app's own words. */
 function leftOut(rejected: FileRejection[]) {
   const wrongType = rejected.filter((rejection) => rejection.reason === 'type').length;
-  const noRoom = rejected.length - wrongType;
+  const noRoom = rejected.filter((rejection) => rejection.reason === 'room').length;
   return [
     wrongType > 0 &&
       `${wrongType === 1 ? '1 file was' : `${wrongType} files were`} left out: a post takes JPEG, PNG, WebP or AVIF photos.`,
