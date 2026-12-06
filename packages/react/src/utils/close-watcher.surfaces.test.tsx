@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Autocomplete } from '../components/autocomplete/Autocomplete';
+import { DateField } from '../components/date-picker/DateField';
+import { TimeField } from '../components/time-picker/TimeField';
 import { Button } from '../components/button/Button';
 import { Menu, MenuItem } from '../components/menu/Menu';
 import { MenuTrigger } from '../components/menu/menu-trigger';
@@ -75,6 +77,31 @@ const surfaces: Record<string, Surface> = {
     },
     isOpen: () =>
       screen.getByRole('combobox', { name: /City/ }).getAttribute('aria-expanded') === 'true',
+  },
+  DateField: {
+    render: (closeOnBack) => <DateField label="Date" closeOnBack={closeOnBack} />,
+    open: async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+      await screen.findByRole('dialog');
+    },
+    isOpen: () =>
+      screen
+        .getByRole('button', { name: 'Open calendar', hidden: true })
+        .getAttribute('aria-expanded') === 'true',
+  },
+  TimeField: {
+    render: (closeOnBack) => (
+      <TimeField label="Opens at" presentation="docked" closeOnBack={closeOnBack} />
+    ),
+    open: async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Open time picker' }));
+      // The docked list loads on demand.
+      await screen.findByRole('listbox');
+    },
+    isOpen: () =>
+      screen
+        .getByRole('button', { name: 'Open time picker', hidden: true })
+        .getAttribute('aria-expanded') === 'true',
   },
 };
 

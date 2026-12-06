@@ -2,13 +2,17 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { useRef, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/Button';
+import { setMediaQueries } from '../../test/setup';
+import { DateField } from '../components/date-picker/DateField';
 import { PickerDialog } from '../components/date-picker/PickerDialog';
+import { COMPACT_WINDOW } from '../components/date-picker/use-media-query';
 import { Dialog, DialogContent, DialogTrigger } from '../components/dialog/Dialog';
 import { NavigationRail, NavigationRailItem } from '../components/navigation/NavigationRail';
 import { SearchBar } from '../components/search/SearchBar';
 import { BottomSheet } from '../components/sheet/BottomSheet';
 import { SheetTrigger } from '../components/sheet/SheetTrigger';
 import { SideSheet } from '../components/sheet/SideSheet';
+import { TimeField } from '../components/time-picker/TimeField';
 import { resetCloseOnBackForTests } from './close-on-back';
 
 // Each modal surface closes on Back through its own onOpenChange (docs/plans/close-on-back.md).
@@ -279,4 +283,51 @@ describe('Back closes each modal surface', () => {
     );
     expect(history.length).toBe(before);
   });
+});
+
+describe("Back closes a field's picker dialog", () => {
+  beforeEach(() => {
+    resetCloseOnBackForTests();
+    history.pushState({}, '');
+  });
+  afterEach(() => {
+    resetCloseOnBackForTests();
+    setMediaQueries({ [COMPACT_WINDOW]: false });
+  });
+
+  const fields = {
+    // A compact window: the date field's full-screen picker dialog.
+    DateField: (props: { onOpenChange: (open: boolean) => void; closeOnBack?: boolean }) => (
+      <DateField label="Date" open {...props} />
+    ),
+    TimeField: (props: { onOpenChange: (open: boolean) => void; closeOnBack?: boolean }) => (
+      <TimeField label="Opens at" open {...props} />
+    ),
+  };
+
+  for (const [name, Field] of Object.entries(fields)) {
+    it(`${name}: Back closes it`, async () => {
+      setMediaQueries({ [COMPACT_WINDOW]: true });
+      const onOpenChange = vi.fn();
+      const { findByRole } = render(<Field onOpenChange={onOpenChange} />);
+      // The dialog loads on demand.
+      await findByRole('dialog');
+      await waitFor(() =>
+        expect((history.state as Record<string, unknown>).__windmorphOverlay).toMatchObject({
+          open: [expect.any(String)],
+        }),
+      );
+      await back();
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it(`${name}: closeOnBack={false} adds no entry`, async () => {
+      setMediaQueries({ [COMPACT_WINDOW]: true });
+      const before = history.length;
+      const { findByRole } = render(<Field onOpenChange={() => {}} closeOnBack={false} />);
+      await findByRole('dialog');
+      expect(history.length).toBe(before);
+      expect((history.state as Record<string, unknown>).__windmorphOverlay).toBeUndefined();
+    });
+  }
 });
