@@ -273,7 +273,12 @@ export const SideContextual: StoryObj<{ selected: number }> = {
                 backIcon: <CloseIcon />,
                 labels: { back: 'Clear selection' },
                 actions: (
-                  <IconButton variant="standard" icon={<DeleteIcon />} aria-label="Delete" />
+                  <IconButton
+                    variant="standard"
+                    icon={<DeleteIcon />}
+                    aria-label="Delete"
+                    onPress={() => setSelected(new Set())}
+                  />
                 ),
               }
             : {})}

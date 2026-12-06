@@ -1429,13 +1429,38 @@ test.describe('Side sheet closeButton', () => {
     // The pressed button leaves with the contextual header; focus must not fall to the page.
     await page.keyboard.press('Enter');
     await expect(sheet.getByRole('button', { name: 'Close' })).toBeVisible();
-    // Focus moves to the sheet's own close button as it comes back, never to the page.
-    await expect(sheet.getByRole('button', { name: 'Close' })).toBeFocused();
-    // Keyboard focus shows the icon button's tooltip, which the first Escape dismisses (as on
-    // any icon button); the next one closes the sheet.
-    await expect(page.getByRole('tooltip')).toHaveText('Close');
+    // Focus moves to the sheet's own close button as it comes back, never to the page, and the
+    // sheet moved it, not the person: no tooltip, so the first Escape closes the sheet.
+    const close = sheet.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await expect(close).toHaveAttribute('data-focus-visible', 'true');
+    // Give a tooltip that wrongly opened time to load and show.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('an action that ends selection mode hands focus to the first control, without its tooltip', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    await expect(sheet.getByRole('button', { name: 'Clear selection' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const remove = sheet.getByRole('button', { name: 'Delete' });
+    await expect(remove).toBeFocused();
+    // The person moved there: its tooltip shows, and Escape dismisses it.
+    await expect(page.getByRole('tooltip')).toHaveText('Delete');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tooltip')).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
   });
