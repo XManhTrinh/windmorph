@@ -159,6 +159,13 @@ export function BackDemo({
           </Button>
           <Button
             variant="text"
+            // The router's replace while the dialog stays open, as a draft kept in the address.
+            onPress={() => replace(`${location.pathname}?draft=1`)}
+          >
+            Keep the draft in the address
+          </Button>
+          <Button
+            variant="text"
             onPress={() => {
               // The record is gone: the router replaces the address as the dialog closes.
               close();

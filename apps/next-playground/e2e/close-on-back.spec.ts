@@ -74,6 +74,37 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('the address replaced while open, then "Save and go": the navigation lands', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Save and go' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      await page.goBack();
+      await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('the address replaced while open, then Cancel: one Back leaves the page', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test('a dialog that asks first asks on Back, and asks again on the next Back', async ({
       page,
     }) => {
