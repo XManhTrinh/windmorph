@@ -46,6 +46,7 @@ import {
   Section,
   useMultipleSelectionState,
   useSubmenuTriggerState,
+  useToggleState,
   useTreeState,
   type MultipleSelectionState,
   type Node,
@@ -165,6 +166,27 @@ export interface MenuItemProps {
   'aria-label'?: string;
   /** Classes for the item, merged after `classNames.item`; consumer classes win. */
   className?: string;
+  /**
+   * Makes the item an on/off setting of its own (Compose's checkable menu item), such as one
+   * setting beside a menu's actions: a `menuitemcheckbox` drawn as M3's selected item with
+   * its check while on, whatever the menu's or its group's `selectionMode`, and never part of
+   * their selection. A press, Enter or Space toggles it and the menu stays open. Not with
+   * `href` or `render`, nor as the item of a `SubmenuTrigger`. Left out, the item is as
+   * before.
+   */
+  control?: 'checkbox';
+  /** Whether an item with `control` is on (controlled). */
+  checked?: boolean;
+  /**
+   * Whether an item with `control` starts on (uncontrolled). A closed menu unmounts its
+   * items, so this state lasts while the menu is open: to keep a setting, pass `checked`.
+   */
+  defaultChecked?: boolean;
+  /**
+   * Called with the new state when an item with `control` is toggled, before the menu's
+   * `onAction` (which still runs with the item's key).
+   */
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 /** An item in a `Menu` (a React Stately collection item: identify it with `key`). */
@@ -1300,11 +1322,17 @@ function MenuSection({
 
 type SelectionManager = TreeState<object>['selectionManager'];
 
+/** Whether an item is an on/off setting of its own (`control`), outside every selection. */
+function hasControl(node: Node<object>) {
+  return (node.props as MenuItemProps | undefined)?.control != null;
+}
+
 /**
  * The menu's selection without the keys of its groups that set `selectionMode`, whose items
- * have a selection of their own. React Stately spells the menu's `'all'` out over the whole
- * collection as an item is toggled (`getSelectAllKeys`), so a menu selected with `'all'`, or
- * select-all (Ctrl + A), reported every group's keys too as one of its items was unchecked.
+ * have a selection of their own, nor those of items with `control`, which keep a state of
+ * their own. React Stately spells the menu's `'all'` out over the whole collection as an item
+ * is toggled (`getSelectAllKeys`), so a menu selected with `'all'`, or select-all (Ctrl + A),
+ * reported every group's keys too as one of its items was unchecked.
  */
 function withoutGroupKeys(
   keys: Selection,
@@ -1313,10 +1341,12 @@ function withoutGroupKeys(
   if (keys === 'all' || !collection) return keys;
   const owned = new Set<Key>();
   for (const node of collection) {
-    if (node.type !== 'section' || (node.props as MenuGroupProps).selectionMode === undefined) {
-      continue;
+    if (node.type === 'item' && hasControl(node)) owned.add(node.key);
+    if (node.type !== 'section') continue;
+    const ownSelection = (node.props as MenuGroupProps).selectionMode !== undefined;
+    for (const child of node.childNodes) {
+      if (ownSelection || hasControl(child)) owned.add(child.key);
     }
-    for (const child of node.childNodes) owned.add(child.key);
   }
   if (![...keys].some((key) => owned.has(key))) return keys;
   return new Set([...keys].filter((key) => !owned.has(key)));
@@ -1329,7 +1359,9 @@ function withoutGroupKeys(
 function groupItemKeys(section: Node<object>, menu: SelectionManager) {
   const keys = new Set<Node<object>['key']>();
   for (const node of section.childNodes) {
-    if (node.type === 'item' && !menu.disabledKeys.has(node.key)) keys.add(node.key);
+    if (node.type === 'item' && !menu.disabledKeys.has(node.key) && !hasControl(node)) {
+      keys.add(node.key);
+    }
   }
   return keys;
 }
@@ -1360,7 +1392,8 @@ function assertGroupManager(manager: SelectionManager, groupState: MultipleSelec
   const missing = GROUP_MANAGER_METHODS.filter((name) => typeof manager[name] !== 'function');
   if (missing.length === 0 && manager.selectionMode === groupState.selectionMode) return;
   throw new Error(
-    `[@windmorph/react] MenuGroup: the selection manager built for a group's selection ` +
+    `[@windmorph/react] Menu: the selection manager built for a group's selection (or an ` +
+      `item with control) ` +
       (missing.length > 0
         ? `lacks ${missing.join(', ')}`
         : `doesn't read the group's selection state`) +
@@ -1394,17 +1427,45 @@ function useGroupSelection(
   });
   // Only a group that leaves `selectionMode` out follows the menu's.
   if (group.selectionMode === undefined) return null;
-  const menu = state.selectionManager;
-  const groupState: MultipleSelectionState = {
+  return managerWithMenuFocus(state.selectionManager, state.collection, {
     selectionMode: own.selectionMode,
     selectionBehavior: own.selectionBehavior,
     setSelectionBehavior: own.setSelectionBehavior,
     // The manager reads the whole menu's collection, so it would expand `'all'` over every item
     // in the menu (a toggle reported the other groups' keys): the group's `'all'` is its own items.
-    selectedKeys: own.selectedKeys === 'all' ? groupItemKeys(section, menu) : own.selectedKeys,
+    selectedKeys:
+      own.selectedKeys === 'all'
+        ? groupItemKeys(section, state.selectionManager)
+        : own.selectedKeys,
     setSelectedKeys: own.setSelectedKeys,
     disallowEmptySelection: own.disallowEmptySelection,
-    // Focus is the menu's: a group changes what's selected, never where focus goes.
+  });
+}
+
+/** A selection of its own: what a manager takes besides the menu's focus. */
+type OwnSelection = Pick<
+  MultipleSelectionState,
+  | 'selectionMode'
+  | 'selectionBehavior'
+  | 'setSelectionBehavior'
+  | 'selectedKeys'
+  | 'setSelectedKeys'
+  | 'disallowEmptySelection'
+>;
+
+/**
+ * A selection manager over a selection of its own (a group's, or none for an item with
+ * `control`) whose focus is the menu's: it changes what's selected, never where focus goes.
+ * React Stately doesn't export its `SelectionManager` class, so the menu manager's own
+ * constructor (its documented `(collection, state)` signature) builds it.
+ */
+function managerWithMenuFocus(
+  menu: SelectionManager,
+  collection: TreeState<object>['collection'],
+  own: OwnSelection,
+): SelectionManager {
+  const ownState: MultipleSelectionState = {
+    ...own,
     get isFocused() {
       return menu.isFocused;
     },
@@ -1423,10 +1484,25 @@ function useGroupSelection(
     collection: TreeState<object>['collection'],
     state: MultipleSelectionState,
   ) => SelectionManager;
-  const manager = new Manager(state.collection, groupState);
-  if (process.env.NODE_ENV !== 'production') assertGroupManager(manager, groupState);
+  const manager = new Manager(collection, ownState);
+  if (process.env.NODE_ENV !== 'production') assertGroupManager(manager, ownState);
   return manager;
 }
+
+const noop = () => {};
+
+/**
+ * No selection at all: an item with `control` keeps its own state, so a press never selects
+ * its key in the menu's or its group's selection (a single-select menu would lose its choice).
+ */
+const NO_SELECTION: OwnSelection = {
+  selectionMode: 'none',
+  selectionBehavior: 'toggle',
+  setSelectionBehavior: noop,
+  selectedKeys: new Set(),
+  setSelectedKeys: noop,
+  disallowEmptySelection: false,
+};
 
 /**
  * Items nest their corners inside the container's: an item on an outer edge gets the
@@ -1670,6 +1746,25 @@ function SubmenuPopoverContent({
 }
 
 /**
+ * Development only: an item with `control` toggles in place, so it can't leave the page or open
+ * a submenu.
+ */
+function assertControlItem(props: SubmenuItemProps) {
+  if (props.submenu) {
+    throw new Error(
+      "[@windmorph/react] MenuItem: an item with control (an on/off setting) can't open a " +
+        'submenu. Put the setting in the submenu, or leave control out of the item that opens it.',
+    );
+  }
+  if (isLinkProps(props)) {
+    throw new Error(
+      "[@windmorph/react] MenuItem: an item with control (an on/off setting) can't be a link " +
+        '(href or render). Use a plain item for the link, beside the setting.',
+    );
+  }
+}
+
+/**
  * On a link item React Aria answers Space twice: it clicks the item as the key goes down, and opens
  * the link again as the key comes up. The second click is left out.
  */
@@ -1713,9 +1808,24 @@ function MenuItemView({
   const ref = itemRef ?? ownRef;
   const props = node.props as SubmenuItemProps;
   const isDisabled = state.disabledKeys.has(node.key);
+  if (process.env.NODE_ENV !== 'production' && props.control != null) assertControlItem(props);
+  // An on/off setting of its own (`control`): its state is the item's, and its manager selects
+  // nothing, so a press never touches the menu's or its group's selection.
+  const control = props.control != null;
+  const toggle = useToggleState({
+    isSelected: props.checked,
+    defaultSelected: props.defaultChecked,
+    onChange: props.onCheckedChange,
+  });
+  const { collection, selectionManager: menuManager } = state;
+  const ownManager = useMemo(
+    () => (control ? managerWithMenuFocus(menuManager, collection, NO_SELECTION) : null),
+    [control, collection, menuManager],
+  );
   // A plain action in a selectable menu (`checkable={false}`) is never checked.
-  const selectable = selectionManager.selectionMode !== 'none' && props.checkable !== false;
-  const plainInSelectable = selectionManager.selectionMode !== 'none' && !selectable;
+  const selectable =
+    !control && selectionManager.selectionMode !== 'none' && props.checkable !== false;
+  const plainInSelectable = !control && selectionManager.selectionMode !== 'none' && !selectable;
   const multiple = selectable && selectionManager.selectionMode === 'multiple';
   // On a submenu that goes back after a choice (`afterSelect="back"`), a choice that would close
   // the menu (press or Enter on a single choice) closes only the submenu; an action still
@@ -1739,20 +1849,32 @@ function MenuItemView({
       ...triggerProps,
       key: node.key,
       'aria-label': props['aria-label'] ?? ownLabel(link),
-      selectionManager,
+      selectionManager: ownManager ?? selectionManager,
       // Disabled items stay focusable (the menu's `disabledBehavior`) but do nothing.
       isDisabled,
-      isSelected: plainInSelectable ? false : undefined,
-      // M3: multi-select menus stay open until they're dismissed, Enter included; a plain
-      // action closes the menu, as in any menu, and so does a link: it leaves for another page.
-      closeOnSelect: isLink ? true : multiple ? false : plainInSelectable ? true : undefined,
+      isSelected: control ? toggle.isSelected : plainInSelectable ? false : undefined,
+      // An item with `control` toggles before the menu's `onAction` runs with its key.
+      ...(control && { onAction: () => toggle.toggle() }),
+      // M3: multi-select menus stay open until they're dismissed, Enter included, and so does
+      // an on/off setting; a plain action closes the menu, as in any menu, and so does a link:
+      // it leaves for another page.
+      closeOnSelect: isLink
+        ? true
+        : multiple || control
+          ? false
+          : plainInSelectable
+            ? true
+            : undefined,
       onClose: goesBack && !isLink ? page.back : undefined,
     },
     state,
     ref,
   );
-  const menuItemProps =
-    plainInSelectable && !props.submenu
+  // A manager that selects nothing gives the `menuitem` role and no `aria-checked`: an item
+  // with `control` is a checkbox item (a menu may hold no `switch`), whatever the menu's mode.
+  const menuItemProps = control
+    ? { ...ariaItemProps, role: 'menuitemcheckbox', 'aria-checked': toggle.isSelected }
+    : plainInSelectable && !props.submenu
       ? { ...ariaItemProps, role: 'menuitem', 'aria-checked': undefined }
       : ariaItemProps;
   // A link item is a real `<a>`: `useMenuItem` gives it the link's attributes, routes a plain
@@ -1779,7 +1901,7 @@ function MenuItemView({
     itemBottom: bottom,
     hasDescription: Boolean(props.description),
   });
-  const selectedIcon = props.selectedIcon ?? (selectable ? <CheckIcon /> : null);
+  const selectedIcon = props.selectedIcon ?? (selectable || control ? <CheckIcon /> : null);
   const trailingIcon = props.trailingIcon ?? (props.submenu ? <SubmenuIcon /> : null);
   const badgeId = useId();
   // Named by its content: the label and supporting text in the order they show, each read
@@ -1800,6 +1922,7 @@ function MenuItemView({
       aria-labelledby={undefined}
       aria-describedby={describedBy}
       data-menu-open={submenuOpen || undefined}
+      data-checked={(control && toggle.isSelected) || undefined}
       // Each item resolves the menu's tokens, so its selection picks its colours.
       data-tokens={mergeDataTokens('md-comp-menus', menuItemProps)}
       data-variant={variant}

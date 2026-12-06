@@ -727,7 +727,7 @@ describe('Menu', () => {
             </Menu>
           </MenuTrigger>,
         ),
-      ).toThrow(/^\[@windmorph\/react\] MenuGroup: the selection manager .* lacks select\. /);
+      ).toThrow(/^\[@windmorph\/react\] Menu: the selection manager .* lacks select\. /);
     } finally {
       prototype.select = select;
       error.mockRestore();
