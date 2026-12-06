@@ -313,7 +313,7 @@ jobs:
 
   playground-e2e:
     name: Playground Playwright suite
-    timeout-minutes: 20
+    timeout-minutes: 30
     runs-on: ubuntu-24.04
     # In the official Playwright image for the repo's Playwright version, as the Storybook suite
     # is: its Chromium and system libraries are already there, so nothing is installed from
@@ -324,6 +324,10 @@ jobs:
       options: --ipc=host
     env:
       CI: 'true'
+      # The image runs as root while the runner's $HOME belongs to its own user, and Firefox
+      # refuses to start then (Playwright's documented workaround). The suite runs Firefox
+      # and WebKit beside Chromium for the Back tests.
+      HOME: /root
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
