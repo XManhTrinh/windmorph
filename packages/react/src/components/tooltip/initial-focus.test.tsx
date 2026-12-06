@@ -488,3 +488,82 @@ describe('a trigger that leaves while its menu holds focus', () => {
     });
   }
 });
+
+describe('focus after removal leaves the page alone', () => {
+  it('when an expanded disclosure the person left for the page goes later', async () => {
+    function Disclosure() {
+      const [shown, setShown] = useState(true);
+      return (
+        <>
+          <Button onPress={() => setShown(false)}>Hide details</Button>
+          <SideSheet variant="standard" aria-label="Files" title="Files">
+            {shown && (
+              <button type="button" aria-expanded="true" aria-controls="details">
+                Details
+              </button>
+            )}
+            <p id="details">Created today</p>
+          </SideSheet>
+        </>
+      );
+    }
+    render(<Disclosure />);
+    const details = screen.getByRole('button', { name: 'Details' });
+    act(() => details.focus());
+    act(() => details.blur());
+    await act(async () => {});
+    act(() => screen.getByRole('button', { name: 'Hide details' }).click());
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
+    await act(async () => {});
+    expect(document.body).toHaveFocus();
+  });
+
+  it("once focus moved on from a gone trigger's popup, when the popup closes later", async () => {
+    function Popup() {
+      const [trigger, setTrigger] = useState(true);
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <input aria-label="Search" />
+          <Button onPress={() => setOpen(false)}>Close list</Button>
+          <SideSheet
+            variant="standard"
+            aria-label="Files"
+            title="Files"
+            closeButton={false}
+            actions={<IconButton icon={<Star />} aria-label="Help" />}
+          >
+            {trigger && (
+              <button type="button" aria-expanded={open} aria-controls="list">
+                Sort
+              </button>
+            )}
+          </SideSheet>
+          {open && (
+            <div id="list">
+              <button type="button" onClick={() => setTrigger(false)}>
+                Remove sort
+              </button>
+            </div>
+          )}
+        </>
+      );
+    }
+    render(<Popup />);
+    act(() => screen.getByRole('button', { name: 'Sort' }).focus());
+    const item = screen.getByRole('button', { name: 'Remove sort' });
+    act(() => item.focus());
+    act(() => item.click());
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Sort' })).toBeNull();
+    // The person moves on to the page, then leaves that for the page itself.
+    const search = screen.getByRole('textbox', { name: 'Search' });
+    act(() => search.focus());
+    act(() => search.blur());
+    act(() => screen.getByRole('button', { name: 'Close list' }).click());
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Remove sort' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Help' })).not.toHaveFocus();
+  });
+});

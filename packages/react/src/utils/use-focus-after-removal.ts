@@ -5,8 +5,13 @@ import { focusInside } from './use-first-focus';
 
 const first = (el: HTMLElement) => el;
 
-/** Whether `el` is a trigger whose popup (a menu, a listbox) is open, and so holds focus. */
-const opened = (el: Element) => el.getAttribute('aria-expanded') === 'true';
+/** The open popup (a menu, a listbox) of a trigger: what its `aria-controls` names while expanded. */
+function popupOf(el: Element): Element | null {
+  const id = el.getAttribute('aria-controls')?.split(' ')[0];
+  return el.getAttribute('aria-expanded') === 'true' && id
+    ? el.ownerDocument.getElementById(id)
+    : null;
+}
 
 /**
  * Keeps focus in a surface when the control holding it leaves the page, such as a side sheet's
@@ -38,9 +43,17 @@ export function useFocusAfterRemoval(
     if (!enabled || !panel || typeof MutationObserver === 'undefined') return;
     const doc = panel.ownerDocument;
     let focused: Element | null = panel.contains(doc.activeElement) ? doc.activeElement : null;
-    /** The popup element that held focus when its trigger left, until it leaves too. */
+    /** The popup that held focus when its trigger left, until it closes or focus moves on. */
     let popup: Element | null = null;
     const pageObserver = new MutationObserver(() => queueMicrotask(afterPopup));
+    const stopWatching = () => {
+      popup = null;
+      pageObserver.disconnect();
+      doc.removeEventListener('focusin', onPageFocus, true);
+    };
+    const onPageFocus = (event: FocusEvent) => {
+      if (popup && !(event.target instanceof Node && popup.contains(event.target))) stopWatching();
+    };
     const onFocusIn = (event: FocusEvent) => {
       focused = event.target instanceof Element ? event.target : null;
     };
@@ -48,14 +61,13 @@ export function useFocusAfterRemoval(
     // (some browsers fire focusout on a removed element too, which is still the removal's),
     // unless it went into the element's open popup.
     const onFocusOut = (event: FocusEvent) => {
-      const { target } = event;
+      const { target, relatedTarget } = event;
+      const intoPopup =
+        target instanceof Element &&
+        relatedTarget instanceof Node &&
+        popupOf(target)?.contains(relatedTarget) === true;
       queueMicrotask(() => {
-        if (
-          target === focused &&
-          target instanceof Element &&
-          target.isConnected &&
-          !opened(target)
-        )
+        if (target === focused && target instanceof Element && target.isConnected && !intoPopup)
           focused = null;
       });
     };
@@ -66,16 +78,21 @@ export function useFocusAfterRemoval(
       const active = doc.activeElement;
       if (!active || active === doc.body) {
         focusInside(panel, pick);
-      } else if (opened(lost) && !panel.contains(active)) {
-        popup = active;
+        return;
+      }
+      // Focus is in the gone trigger's popup: once the popup closes, focus goes back to the
+      // trigger and falls to the page.
+      const open = popupOf(lost);
+      if (open?.contains(active)) {
+        popup = open;
         pageObserver.observe(doc.body, { childList: true, subtree: true });
+        doc.addEventListener('focusin', onPageFocus, true);
       }
     };
     // The popup has closed: focus went back to its trigger, which is gone, so it fell to the page.
     const afterPopup = () => {
       if (!popup || popup.isConnected) return;
-      popup = null;
-      pageObserver.disconnect();
+      stopWatching();
       const active = doc.activeElement;
       if (panel.isConnected && (!active || active === doc.body)) focusInside(panel, pick);
     };
@@ -88,7 +105,7 @@ export function useFocusAfterRemoval(
       panel.removeEventListener('focusin', onFocusIn);
       panel.removeEventListener('focusout', onFocusOut);
       observer.disconnect();
-      pageObserver.disconnect();
+      stopWatching();
     };
   }, [panelRef, enabled, pick]);
 }
