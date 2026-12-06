@@ -111,6 +111,9 @@ export const dialogStyles = tv({
     parts: '',
     panel: [
       'flex max-h-full min-w-[min(280px,calc(100vw-48px))] max-w-[560px] flex-col p-[24px]',
+      // The panel's inline padding, which a basic dialog's content takes over as its own
+      // (`content` below); 0 when an app pads the panel's sides itself (`ownPadding`).
+      '[--m3-dialog-content-inset:24px]',
       'rounded-[var(--_md-comp-dialog-container-shape)] bg-[var(--_md-comp-dialog-container-color)]',
       'text-on-surface shadow-[shadow:var(--_md-comp-dialog-container-elevation)]',
       'outline-none',
@@ -137,10 +140,14 @@ export const dialogStyles = tv({
       // other axis scrolls too, so a touch target reaching past the content (a 40px icon
       // button's 48px, 4px each side) scrolled the dialog sideways and lost its outer edge.
       // The margin takes the 24px back, and `box-content` keeps an app's width on the
-      // content (`w-[320px]`, `w-full`) the text column's, as before.
-      '-mx-[24px] box-content px-[24px]',
+      // content (`w-[320px]`, `w-full`) the text column's, as before. Both read the panel's
+      // `--m3-dialog-content-inset`, which is 0 when an app pads the panel's or the content's
+      // sides itself (`ownPadding`), so its padding keeps the meaning it had before.
+      '-mx-(--m3-dialog-content-inset) box-content px-(--m3-dialog-content-inset)',
       'text-[color:var(--_md-comp-dialog-supporting-text-color)]',
-      'focus-ring',
+      // Inside: the scroller reaches the panel's sides, where a ring outside would cross the
+      // panel's edge (and leave the window in full screen).
+      'focus-ring-inset',
     ],
     // Stacked (`data-stacked`, set by `DialogActions` when they don't fit on one line), the
     // buttons are rendered confirming action first and wrap forwards instead of in reverse:
@@ -152,6 +159,18 @@ export const dialogStyles = tv({
     ],
   },
   variants: {
+    /*
+     * An app pads the panel's or the content's sides itself (`classNames.panel` or the
+     * content's `className`, read by `padsInline`): the content then takes none of the panel's
+     * padding, so the app's padding means what it did before the content took it over.
+     */
+    ownPadding: {
+      true: {
+        panel: '[--m3-dialog-content-inset:0px]',
+        content: '[--m3-dialog-content-inset:0px]',
+      },
+      false: {},
+    },
     hasIcon: {
       true: { title: 'text-center' },
       false: { title: 'text-start' },
@@ -501,6 +520,7 @@ export const dialogStyles = tv({
   ],
   defaultVariants: {
     dividers: false,
+    ownPadding: false,
     origin: false,
     instant: false,
     transition: 'reveal',

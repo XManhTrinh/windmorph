@@ -49,18 +49,47 @@ describe('dialogStyles', () => {
 
     it("a basic dialog: the panel's 24px inside the scroller, an app's width the text's", () => {
       expect(content({ fullScreen: 'never' })).toEqual(
-        expect.arrayContaining(['-mx-[24px]', 'box-content', 'px-[24px]', 'overflow-y-auto']),
+        expect.arrayContaining([
+          '-mx-(--m3-dialog-content-inset)',
+          'box-content',
+          'px-(--m3-dialog-content-inset)',
+          'overflow-y-auto',
+        ]),
       );
+      expect(dialogStyles().panel().split(' ')).toEqual(
+        expect.arrayContaining(['p-[24px]', '[--m3-dialog-content-inset:24px]']),
+      );
+    });
+
+    it("leaves the panel's padding when an app pads the panel's or the content's sides", () => {
+      expect(dialogStyles().panel({ ownPadding: true }).split(' ')).toContain(
+        '[--m3-dialog-content-inset:0px]',
+      );
+      expect(dialogStyles().panel({ ownPadding: true }).split(' ')).not.toContain(
+        '[--m3-dialog-content-inset:24px]',
+      );
+      expect(dialogStyles().content({ ownPadding: true, class: 'px-4' }).split(' ')).toEqual(
+        expect.arrayContaining([
+          '-mx-(--m3-dialog-content-inset)',
+          '[--m3-dialog-content-inset:0px]',
+          'px-4',
+        ]),
+      );
+    });
+
+    it("draws its focus ring inside, at the panel's sides", () => {
+      expect(content({ fullScreen: 'never' })).toContain('focus-ring-inset');
+      expect(content({ fullScreen: 'never' })).not.toContain('focus-ring');
     });
 
     it('full screen keeps its own padding and box', () => {
       const classes = content({ fullScreen: 'always' });
       expect(classes).toEqual(expect.arrayContaining(['mx-0', 'box-border', 'px-[24px]']));
-      expect(classes).not.toContain('-mx-[24px]');
+      expect(classes).not.toContain('-mx-(--m3-dialog-content-inset)');
       expect(classes).not.toContain('box-content');
       expect(content({ fullScreen: 'compact' })).toEqual(
         expect.arrayContaining([
-          '-mx-[24px]',
+          '-mx-(--m3-dialog-content-inset)',
           'box-content',
           'max-medium:mx-0',
           'max-medium:box-border',

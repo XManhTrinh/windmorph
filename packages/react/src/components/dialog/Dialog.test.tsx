@@ -685,7 +685,7 @@ describe('Dialog scrolling content', () => {
     const content = screen.getByText('It will be removed from all devices.');
     expect(content).toHaveAttribute('tabindex', '0');
     expect(content).toHaveAttribute('data-scrollable');
-    expect(content).toHaveClass('focus-ring');
+    expect(content).toHaveClass('focus-ring-inset');
     // Initial focus still goes to the first control.
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await userEvent.tab({ shift: true });
@@ -706,6 +706,36 @@ describe('Dialog scrolling content', () => {
     const { baseElement } = render(<DeleteDialog />);
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await axeViolations(baseElement)).toEqual([]);
+  });
+});
+
+// The content takes the panel's side padding as its own (2026-12-05); where an app pads the
+// panel's or the content's sides itself, the content takes none, so that padding means what it
+// did before.
+describe("Dialog content: an app's side padding", () => {
+  function PaddedDialog({ panel, content }: { panel?: string; content?: string }) {
+    return (
+      <Dialog defaultOpen aria-label="Guests" classNames={{ panel }} data-testid="panel">
+        <DialogContent className={content}>Alex Morgan</DialogContent>
+      </Dialog>
+    );
+  }
+
+  it("takes the panel's padding when nobody pads the sides", () => {
+    render(<PaddedDialog panel="py-4" content="w-[320px] pb-2" />);
+    expect(screen.getByTestId('panel')).toHaveClass('[--m3-dialog-content-inset:24px]');
+    expect(screen.getByText('Alex Morgan')).not.toHaveClass('[--m3-dialog-content-inset:0px]');
+  });
+
+  it.each(['p-0', 'px-4', 'md:ps-4'])('takes none with %s on the content', (padding) => {
+    render(<PaddedDialog content={padding} />);
+    expect(screen.getByText('Alex Morgan')).toHaveClass('[--m3-dialog-content-inset:0px]', padding);
+  });
+
+  it('takes none with the panel padded', () => {
+    render(<PaddedDialog panel="px-4" />);
+    expect(screen.getByTestId('panel')).toHaveClass('[--m3-dialog-content-inset:0px]', 'px-4');
+    expect(screen.getByTestId('panel')).not.toHaveClass('[--m3-dialog-content-inset:24px]');
   });
 });
 

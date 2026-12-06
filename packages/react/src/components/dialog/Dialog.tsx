@@ -45,6 +45,7 @@ import { useWarnOnce } from '../../utils/warn-once';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
 import { DIALOG_ROOT_STYLE, dialogStyles } from './dialog-styles';
+import { padsInline } from './pads-inline';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 
 /** Material Symbols "close" (Apache-2.0). */
@@ -513,6 +514,7 @@ function DialogModal({
               data-full-screen={fullScreen === 'never' ? undefined : fullScreen}
               data-origin={origin || undefined}
               className={styles.panel({
+                ownPadding: padsInline(classNames?.panel),
                 class: [transition === 'reveal' && styles.parts(), classNames?.panel],
               })}
             >
@@ -719,7 +721,10 @@ export function DialogContent({ className, dividers = false, ref, ...props }: Di
       data-scrollable={overflows || undefined}
       data-focus-visible={(overflows && isFocusVisible) || undefined}
       data-slot="content"
-      className={dialogStyles({ fullScreen, dividers }).content({ class: className })}
+      className={dialogStyles({ fullScreen, dividers }).content({
+        ownPadding: padsInline(className),
+        class: className,
+      })}
     />
   );
 }
