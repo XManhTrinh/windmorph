@@ -270,6 +270,34 @@ describe('MenuItem on/off settings (control="checkbox")', () => {
     expect([...(onSelectionChange.mock.lastCall![0] as Set<string>)]).toEqual(['names']);
   });
 
+  it('never reports its key from a plain group in a multiple menu, all of it spelt out', async () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <MenuTrigger>
+        <Button>View</Button>
+        <Menu
+          aria-label="View"
+          selectionMode="multiple"
+          defaultSelectedKeys="all"
+          onSelectionChange={onSelectionChange}
+        >
+          <MenuItem key="names">Names</MenuItem>
+          <MenuGroup aria-label="Options">
+            <MenuItem key="sizes">Sizes</MenuItem>
+            <MenuItem key="active" control="checkbox">
+              Active status
+            </MenuItem>
+          </MenuGroup>
+        </Menu>
+      </MenuTrigger>,
+    );
+    await openMenu('View');
+    expect(setting()).toHaveAttribute('aria-checked', 'false');
+    // Unchecking an item spells the menu's 'all' out over its items, the group's included.
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Names' }));
+    expect([...(onSelectionChange.mock.lastCall![0] as Set<string>)]).toEqual(['sizes']);
+  });
+
   it('takes focus but never toggles while disabled', async () => {
     const onCheckedChange = vi.fn();
     render(<AccountMenu disabledKeys={['active']} item={{ onCheckedChange }} />);
