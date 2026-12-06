@@ -198,6 +198,36 @@ describe('a control that leaves a side sheet with focus', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('leaves focus that moved out of the sheet where it is', async () => {
+    function Outside() {
+      const [selecting, setSelecting] = useState(true);
+      return (
+        <>
+          <Button onPress={() => setSelecting(false)}>Done selecting</Button>
+          <SideSheet
+            variant="standard"
+            aria-label="Files"
+            title={selecting ? '2 selected' : 'Files'}
+            closeButton={!selecting}
+            onBack={selecting ? () => setSelecting(false) : undefined}
+            labels={{ back: 'Clear selection' }}
+          >
+            Content
+          </SideSheet>
+        </>
+      );
+    }
+    render(<Outside />);
+    const user = userEvent.setup();
+    act(() => screen.getByRole('button', { name: 'Clear selection' }).focus());
+    await user.tab({ shift: true });
+    const outside = screen.getByRole('button', { name: 'Done selecting' });
+    expect(outside).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull();
+    expect(outside).toHaveFocus();
+  });
+
   it('still opens a tooltip that describes the new first control', async () => {
     render(
       <ContextualSheet
