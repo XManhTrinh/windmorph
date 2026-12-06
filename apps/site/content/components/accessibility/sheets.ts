@@ -49,7 +49,7 @@ export const sheets: ComponentAccessibility = {
     "The bottom sheet's drag handle spans the sheet's width and is 48px tall (a 4px bar with 22px above and below). Without a handle, the top 48px of the sheet still drags it.",
     'The close, collapse and back buttons are 48 × 48px icon buttons.',
     "On a touch screen, a drag down that starts on the content while it is scrolled to its top moves the sheet, and a drag up on a half-open sheet's content raises the sheet first, then scrolls the content; otherwise a drag on the content scrolls it. Sideways drags, form fields and elements that handle their own drags (such as sliders) are left alone, and a mouse drag on the content selects text as usual.",
-    "On a touch screen, a swipe toward a modal side sheet's edge closes it past half its width or on a fling; a vertical swipe scrolls its content, and fields, sliders and horizontal scrollers that can still scroll keep their drags. The swipe is never the only way: the close button (or the header\'s own close, with `closeButton={false}`) and the scrim close it with a single press (WCAG 2.5.7), and Escape closes it from the keyboard.",
+    "On a touch screen, a swipe toward a modal side sheet's edge closes it past half its width or on a fling; a vertical swipe scrolls its content, and fields, sliders and horizontal scrollers that can still scroll keep their drags. The swipe is never the only way: the close button (or the header's own close, with `closeButton={false}`) and the scrim close it with a single press (WCAG 2.5.7), and Escape closes it from the keyboard.",
     "`swipeable={false}` turns dragging off on either sheet; a bottom sheet's handle then stays a button.",
   ],
   motion: [
