@@ -75,5 +75,6 @@ export function refreshSeenMark() {
 export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
   if (ownStep) return true;
   const from = when === 'navigate' ? readMark() : lastSeen;
-  return (from?.open.length ?? 0) > 0;
+  // The page's own entry, a dialog open over it, is a page of its own.
+  return !from?.page && (from?.open.length ?? 0) > 0;
 }

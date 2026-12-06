@@ -945,6 +945,19 @@ describe('useCloseOnBack', () => {
     );
   }
 
+  it("Back off the page's push under an open dialog is a step to another page, not an overlay's", async () => {
+    const { getByText, getByTestId } = render(<OverPair />);
+    history.pushState({ router: 'tab' }, '', '?tab=2');
+    fireEvent.pointerDown(getByText('inner'));
+    act(() => getByText('inner').click());
+    await back();
+    expect(getByTestId('state').textContent).toBe('outer ');
+    // The page is on its own entry, the outer dialog open over it: Back goes to the page before.
+    expect(isOverlayStep('navigate')).toBe(false);
+    expect(isOverlayStep('popstate')).toBe(false);
+    history.replaceState(history.state, '', location.pathname);
+  });
+
   for (const write of ['replaceState', 'pushState'] as const) {
     it(`a dialog opened over the page's ${write} of its own, while one stays open, closes alone on Back`, async () => {
       const { getByText, getByTestId } = render(<OverPair />);
