@@ -681,6 +681,9 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
     ],
     notControlled: {
       accept: 'The file types the add tile and a drop take, a list; the preview takes images.',
+      playIcon: 'A replacement icon in a video’s play mark; the preview’s tiles are photos.',
+      videoIcon:
+        'A replacement icon for a video with no poster yet; the preview’s tiles are photos.',
     },
     initialState: { maxItems: 6 },
     numberRanges: { maxItems: { min: 1, max: 12 } },

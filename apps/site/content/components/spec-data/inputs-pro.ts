@@ -302,6 +302,11 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         kind: 'configuration',
         examples: ['media-upload-grid/media-upload-grid-disabled'],
       },
+      {
+        name: 'Videos and opening a tile (`onAction`)',
+        kind: 'configuration',
+        examples: ['media-upload-grid/media-upload-grid-video'],
+      },
     ],
     extensions: [
       {

@@ -212,8 +212,13 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         'Each preview row is one, with its `textValue`; the second example shows `reorderable`.',
     },
     render: (props) => createElement(ReorderPreview, props),
-    defaultProps: { disabled: false, handlePlacement: 'start', moveMenu: true },
-    surfacedProps: ['handlePlacement', 'moveMenu', 'disabled'],
+    defaultProps: {
+      disabled: false,
+      handlePlacement: 'start',
+      moveMenu: true,
+      draggedColor: 'surface',
+    },
+    surfacedProps: ['handlePlacement', 'draggedColor', 'moveMenu', 'disabled'],
     notControlled: {
       handleIcon: 'A replacement icon; the preview keeps the handle’s own.',
       moveUpIcon: 'A replacement icon in the move menu; the preview keeps its own.',

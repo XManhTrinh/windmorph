@@ -19,17 +19,23 @@ const MediaUploadGridRow = lazyExample(
   'media-upload-grid/media-upload-grid-row',
   'MediaUploadGridRow',
 );
+const MediaUploadGridVideo = lazyExample(
+  'media-upload-grid/media-upload-grid-video',
+  'MediaUploadGridVideo',
+);
 
 /** Media upload grid page body: purpose, examples, the app's part and theming. */
 export async function MediaUploadGridBody(): Promise<ComponentDoc> {
-  const [composer, row, disabled] = await Promise.all([
+  const [composer, row, video, disabled] = await Promise.all([
     readExampleSource('media-upload-grid/media-upload-grid-composer.tsx'),
     readExampleSource('media-upload-grid/media-upload-grid-row.tsx'),
+    readExampleSource('media-upload-grid/media-upload-grid-video.tsx'),
     readExampleSource('media-upload-grid/media-upload-grid-disabled.tsx'),
   ]);
-  const [composerHtml, rowHtml, disabledHtml] = await Promise.all([
+  const [composerHtml, rowHtml, videoHtml, disabledHtml] = await Promise.all([
     highlightSource(composer),
     highlightSource(row),
+    highlightSource(video),
     highlightSource(disabled),
   ]);
 
@@ -55,6 +61,14 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
             fileName="media-upload-grid-row.tsx"
           >
             <MediaUploadGridRow />
+          </ExampleViewer>
+          <ExampleViewer
+            title="Videos: a poster with its length, one still processing, and tiles that open"
+            code={video}
+            html={videoHtml}
+            fileName="media-upload-grid-video.tsx"
+          >
+            <MediaUploadGridVideo />
           </ExampleViewer>
           <ExampleViewer
             title="Disabled while the post is sent"
