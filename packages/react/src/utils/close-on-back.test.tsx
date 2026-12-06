@@ -265,19 +265,20 @@ describe('useCloseOnBack', () => {
     /** A Navigation API over jsdom's history: entry keys that stay through a replace. */
     /**
      * A Navigation API over jsdom's history: entry keys that stay through a replace. With
-     * `waits`, a `traverseTo` waits for the test: `take()` moves the page, `commit()` and
-     * `cancel()` settle its promise, in any order, so a write, a person's step or a late
+     * `waits`, a `traverseTo` waits for the test: `begin()` fires its `navigate` event, `take()`
+     * moves the page, `commit()` and `cancel()` settle its promise, in any order, so a write, a person's step or a late
      * rejection can come between them.
      */
     function fakeNavigation({ waits = false } = {}) {
       let keys = ['start'];
       let index = 0;
       let next = 0;
-      const listeners = new Set<(event: Event) => void>();
-      const tell = (navigationType: string) => {
-        for (const listener of listeners)
-          listener(Object.assign(new Event('currententrychange'), { navigationType }));
+      const listeners = new Map<string, Set<(event: Event) => void>>();
+      const fire = (type: string, init: object) => {
+        for (const listener of listeners.get(type) ?? [])
+          listener(Object.assign(new Event(type), init));
       };
+      const tell = (navigationType: string) => fire('currententrychange', { navigationType });
       const push = history.pushState.bind(history);
       const replace = history.replaceState.bind(history);
       const go = history.go.bind(history);
@@ -299,6 +300,7 @@ describe('useCloseOnBack', () => {
       // Moves the page by a number of entries, and waits for the browser's `popstate`.
       const travel = async (delta: number) => {
         const before = history.state as unknown;
+        fire('navigate', { navigationType: 'traverse', destination: { key: keys[index + delta] } });
         index += delta;
         tell('traverse');
         go(delta);
@@ -306,6 +308,7 @@ describe('useCloseOnBack', () => {
       };
       const steps: {
         key: string;
+        begin: () => void;
         take: () => Promise<void>;
         commit: () => void;
         cancel: () => void;
@@ -325,7 +328,13 @@ describe('useCloseOnBack', () => {
           commit = resolve;
           cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
         });
-        steps.push({ key, take: () => travel(keys.indexOf(key) - index), commit, cancel });
+        steps.push({
+          key,
+          begin: () => fire('navigate', { navigationType: 'traverse', destination: { key } }),
+          take: () => travel(keys.indexOf(key) - index),
+          commit,
+          cancel,
+        });
         return { committed, finished: committed };
       });
       vi.stubGlobal('navigation', {
@@ -334,10 +343,10 @@ describe('useCloseOnBack', () => {
         },
         entries: () => keys.map((key, at) => ({ index: at, key, sameDocument: true })),
         traverseTo,
-        addEventListener: (_type: string, listener: (event: Event) => void) =>
-          listeners.add(listener),
-        removeEventListener: (_type: string, listener: (event: Event) => void) =>
-          listeners.delete(listener),
+        addEventListener: (type: string, listener: (event: Event) => void) =>
+          listeners.set(type, (listeners.get(type) ?? new Set()).add(listener)),
+        removeEventListener: (type: string, listener: (event: Event) => void) =>
+          listeners.get(type)?.delete(listener),
       });
       return { traverseTo, index: () => index, steps, travel };
     }
@@ -683,6 +692,34 @@ describe('useCloseOnBack', () => {
         window.removeEventListener('popstate', router);
         // Its landing is the module's: the router hears only where the page is now.
         expect(router).toHaveBeenCalledTimes(1);
+        expect(location.search).toBe('?item=2');
+        expect(mark()).toEqual({ base: expect.any(String), open: [] });
+      });
+
+      it('a step the browser began lands, though its promise is rejected for a write while it runs', async () => {
+        const { steps, index } = fakeNavigation({ waits: true });
+        const router = vi.fn();
+        const { getByText } = render(<Controlled />);
+        act(() => getByText('open').click());
+        act(() => {
+          history.replaceState(null, '', '?item=2');
+          getByText('close').click();
+        });
+        await flushed();
+        steps[0]!.begin();
+        // The router's own write while the step runs: Firefox rejects the step's promise, and
+        // takes the step all the same.
+        history.replaceState({ router: 'item' }, '', location.href);
+        steps[0]!.cancel();
+        await flushed();
+        window.addEventListener('popstate', router);
+        await steps[0]!.take();
+        await flushed();
+        window.removeEventListener('popstate', router);
+        // Its landing is the module's: no step further, and the router hears where the page is.
+        expect(router).toHaveBeenCalledTimes(1);
+        expect(history.back).not.toHaveBeenCalled();
+        expect(index()).toBe(0);
         expect(location.search).toBe('?item=2');
         expect(mark()).toEqual({ base: expect.any(String), open: [] });
       });

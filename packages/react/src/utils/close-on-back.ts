@@ -100,6 +100,9 @@ interface Pop {
   writes: Write[];
   // Set once the browser has taken the step: a write after it is a router's answer to it.
   taken?: boolean;
+  // Set once the browser has begun the step (its `navigate` event): it lands, even if its promise
+  // is rejected after that (Firefox, for a write while it runs).
+  started?: boolean;
 }
 
 interface Write {
@@ -556,8 +559,8 @@ function settle() {
     const step = navigation.traverseTo(below.key);
     step.finished?.catch(() => {});
     step.committed.catch(() => {
-      // Cancelled (a write of the page's, a navigation to another page): the entry stays.
-      if (popping?.toKey !== below.key) return;
+      // Cancelled (a navigation to another page) before the browser began it: the entry stays.
+      if (popping?.toKey !== below.key || popping.started) return;
       endPop();
       closing.delete(id);
       flush();
@@ -583,10 +586,16 @@ function watchWrites() {
   if (watchingWrites || !navigation?.addEventListener) return;
   watchingWrites = true;
   navigation.addEventListener('currententrychange', noteWrite);
+  navigation.addEventListener('navigate', noteWrite);
 }
 
 function noteWrite(event: Event) {
   const type = (event as Event & { navigationType?: string }).navigationType;
+  if (event.type === 'navigate') {
+    const to = (event as Event & { destination?: { key?: string } }).destination?.key;
+    if (popping && type === 'traverse' && to === popping.toKey) popping.started = true;
+    return;
+  }
   if (popping && type === 'traverse') popping.taken = true;
   if (writing || (type !== 'push' && type !== 'replace')) return;
   if (popping) {
@@ -784,7 +793,10 @@ export function resetCloseOnBackForTests() {
   waiting = [];
   closing = new Set();
   added.clear();
-  if (watchingWrites) navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
+  if (watchingWrites) {
+    navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
+    navigationApi()?.removeEventListener?.('navigate', noteWrite);
+  }
   watchingWrites = false;
   endPop();
   counter = 0;
