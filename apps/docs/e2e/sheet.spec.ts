@@ -1,5 +1,6 @@
 import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { layoutSafetySuite, OVERRIDES } from './layout-safety';
+import { sampleMotion } from './motion-frames';
 import { MODES } from './shots';
 import { openStory } from './story';
 
@@ -960,18 +961,37 @@ test.describe('Sheets never show a gap at their edge when the spring overshoots'
     );
   }
 
+  // The entry's transition is paused and stepped frame by frame, rather than sampled on the
+  // page's own frames: on a loaded machine a fixed wait could end, or a dropped frame fall,
+  // before the overshoot's peak, and the overshoot was then never seen.
   test('a bottom sheet opening', async ({ page }) => {
     await openStory(page, 'components-sheet--bottom');
-    const frames = await gaps(page, 'bottom', () =>
-      page.getByRole('button', { name: 'Open sheet' }).click(),
+    await page
+      .getByRole('button', { name: 'Open sheet' })
+      .evaluate((button) => button.setAttribute('data-e2e-open', ''));
+    const frames = await sampleMotion(page, {
+      act: { click: '[data-e2e-open]' },
+      started: '[role="dialog"]',
+      transition: 'translate',
+      parts: { panel: '[role="dialog"]' },
+      duration: 900,
+    });
+    const innerHeight = await page.evaluate(() => window.innerHeight);
+    const gapsAt = frames.map(
+      ({ parts }) => innerHeight - (parts.panel!.top + parts.panel!.height),
     );
     // The overshoot really lifts the panel off the edge…
-    expect(Math.max(...frames.map((f) => f.gap))).toBeGreaterThan(0.5);
-    // …and the bleed always covers the gap.
-    for (const frame of frames.filter((f) => f.gap > 0)) {
-      expect(frame.bleed).toBeGreaterThanOrEqual(frame.gap);
-      expect(frame.same).toBe(true);
-    }
+    expect(Math.max(...gapsAt), gapsAt.join(' ')).toBeGreaterThan(0.5);
+    // …and the bleed, in the panel's colour, covers the widest gap.
+    const bleed = await page.getByRole('dialog').evaluate((panel) => {
+      const after = getComputedStyle(panel, '::after');
+      return {
+        height: Number.parseFloat(after.height) || 0,
+        same: after.backgroundColor === getComputedStyle(panel).backgroundColor,
+      };
+    });
+    expect(bleed.height).toBeGreaterThanOrEqual(Math.max(...gapsAt));
+    expect(bleed.same).toBe(true);
   });
 
   test('a modal side sheet opening', async ({ page }) => {
