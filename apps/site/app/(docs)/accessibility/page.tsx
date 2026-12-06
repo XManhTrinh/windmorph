@@ -24,12 +24,14 @@ const RTL_SNIPPET = `import { DomDirectionLocale, localeWithDirection } from '@w
 // for LTR) that keeps its hour cycle and calendar (zh-Hant-TW -> zh-Arab-TW-u-hc-h12). Its
 // digits are the new script's (ar-EG -> ar-Latn-EG), so React Aria inputs there read Latin
 // ones. The components inside still write and read dates, times and numbers in the page's locale,
-// which useLocale() gives your own formatting there.
+// which useLocale() gives your own formatting there. An engine that reads direction from the
+// language alone (WebKit, where en-Arab-US is LTR) gets the script without the language
+// (en-US -> und-Arab-US for RTL), where React Aria's own words are English.
 <DomDirectionLocale>
   {(directionRef) => <ul ref={directionRef}>{/* list items */}</ul>}
 </DomDirectionLocale>;
 
-// localeWithDirection('en-US', 'rtl') -> 'en-Arab-US'`;
+// localeWithDirection('en-US', 'rtl') -> 'en-Arab-US' ('und-Arab-US' in WebKit)`;
 
 const NAMES = [
   ['IconButton, Fab, FabMenu', 'aria-label or aria-labelledby'],
