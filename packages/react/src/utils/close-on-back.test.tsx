@@ -391,6 +391,20 @@ describe('useCloseOnBack', () => {
       await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
     });
 
+    it('closed, then opened again over a push of the page: a replace while open takes nothing away', async () => {
+      const { traverseTo } = fakeNavigation();
+      const { getByText, getByTestId } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => getByText('close').click());
+      await settled();
+      history.pushState(null, '', '?item=2');
+      act(() => getByText('open').click());
+      history.replaceState(null, '', '?item=2&draft=1');
+      await settled();
+      expect(traverseTo).not.toHaveBeenCalled();
+      expect(getByTestId('state').textContent).toBe('open');
+    });
+
     it("the address changed in place after Escape lands on the page's entry", async () => {
       const { index } = fakeNavigation();
       const { getByText } = render(<Controlled />);

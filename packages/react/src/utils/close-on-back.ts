@@ -429,6 +429,8 @@ function armNow({ id, onBack, after }: Request) {
     see(mark);
     marksAhead = false;
   }
+  // Open again (its old entry left under a push of the page's): it's no closed overlay now.
+  closing.delete(id);
   added.set(id, {
     mark: currentMark()!,
     key: navigationApi()?.currentEntry?.key,
