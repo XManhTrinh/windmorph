@@ -22,9 +22,12 @@ import { lastSeenMark, noteSeenMark, readMark, STATE_KEY, type Mark } from './ov
  *
  * A non-modal surface (a menu, a popup list) adds no entry: a CloseWatcher, where the browser
  * has one, turns Android's back gesture into a close request for it (`close-watcher.ts`).
+ *
+ * Internal notes are line comments: the build keeps doc comments, and they would count in the
+ * size of every modal surface.
  */
 
-/** What a Back that took the surface's entry calls, with the step's number. */
+// What a Back that took the surface's entry calls, with the step's number.
 type OnBack = (step: number) => void;
 
 interface Request {
@@ -42,32 +45,26 @@ interface Armed {
 }
 
 let armed: Armed[] = [];
-/**
- * Surfaces waiting to add their entry: until the page has had a user activation, or, arming
- * again after a Back, until every surface opened since that Back has closed (a question asked
- * inside the dialog, whose entry must stay on top).
- */
+// Surfaces waiting to add their entry: until the page has had a user activation, or, arming
+// again after a Back, until every surface opened since that Back has closed (a question asked
+// inside the dialog, whose entry must stay on top).
 let waiting: Request[] = [];
-/** Counts armings and Backs, to order them. */
+// Counts armings and Backs, to order them.
 let counter = 0;
 let listening = false;
-/**
- * Set once a Back has closed something or stepped over a dead entry: a marked entry may then
- * be ahead in history, and Forward may land on it. Cleared by an entry of ours, which drops
- * every entry ahead.
- */
+// Set once a Back has closed something or stepped over a dead entry: a marked entry may then
+// be ahead in history, and Forward may land on it. Cleared by an entry of ours, which drops
+// every entry ahead.
 let marksAhead = false;
-/** The address of the entry last seen. */
+// The address of the entry last seen.
 let lastSeenHref = '';
-/** The whole state of the entry last seen, with the router's own, to copy onto a fragment's entry. */
+// The whole state of the entry last seen, with the router's own, to copy onto a fragment's entry.
 let lastSeenState: unknown = null;
-/** The Navigation API's index of the entry last seen, where the browser has one. */
+// The Navigation API's index of the entry last seen, where the browser has one.
 let lastSeenIndex: number | undefined;
 let nextBase = 0;
-/**
- * Set once per document, so an id `useId` gives again after a reload never matches one left in
- * the reloaded entry's mark.
- */
+// Set once per document, so an id `useId` gives again after a reload never matches one left in
+// the reloaded entry's mark.
 const documentPrefix = Math.random().toString(36).slice(2, 8);
 
 // A page loaded on an overlay's entry (a reload) notes its mark now, before a router rewrites
@@ -82,7 +79,7 @@ function noteLoaded() {
   marksAhead = true;
 }
 
-/** Notes the entry the page is on now, with this mark. */
+// Notes the entry the page is on now, with this mark.
 function see(mark: Mark | null) {
   noteSeenMark(mark);
   lastSeenHref = location.href;
@@ -99,10 +96,8 @@ function navigationApi(): NavigationLike | undefined {
   return (globalThis as { navigation?: NavigationLike }).navigation;
 }
 
-/**
- * The mark of the entry the page is on. A router may rewrite the entry's state without it (the
- * App Router's refresh, the Pages Router's replace): then the mark last seen on this address.
- */
+// The mark of the entry the page is on. A router may rewrite the entry's state without it (the
+// App Router's refresh, the Pages Router's replace): then the mark last seen on this address.
 function currentMark(): Mark | null {
   return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null);
 }
@@ -114,10 +109,8 @@ function stateWith(mark: Mark | null, from: unknown = history.state): Record<str
   return state;
 }
 
-/**
- * Writes the entry, and says whether it took: a browser may refuse (Safari throws after too
- * many calls in a short time), and a refused write must never break opening or closing.
- */
+// Writes the entry, and says whether it took: a browser may refuse (Safari throws after too
+// many calls in a short time), and a refused write must never break opening or closing.
 function write(method: 'pushState' | 'replaceState', state: Record<string, unknown>): boolean {
   try {
     history[method](state, '');
@@ -127,7 +120,7 @@ function write(method: 'pushState' | 'replaceState', state: Record<string, unkno
   }
 }
 
-/** Reports an app's error without stopping the loop that called it. */
+// Reports an app's error without stopping the loop that called it.
 function report(error: unknown) {
   if (typeof reportError === 'function') reportError(error);
   else
@@ -141,12 +134,12 @@ function uniqueBase(): string {
   return `${Date.now().toString(36)}-${nextBase}`;
 }
 
-/** Notes the entry the page is on, before a Back the page isn't told about (the browser's button). */
+// Notes the entry the page is on, before a Back the page isn't told about (the browser's button).
 function noteCurrent() {
   see(currentMark());
 }
 
-/** The address without its fragment. */
+// The address without its fragment.
 function withoutHash(href: string): string {
   const at = href.indexOf('#');
   return at === -1 ? href : href.slice(0, at);
@@ -270,28 +263,24 @@ function userActivation(): UserActivationLike | undefined {
   return (navigator as { userActivation?: UserActivationLike }).userActivation;
 }
 
-/**
- * Set by every step through history, cleared by the next user activation. Chromium's rule
- * against trapping Back (its history manipulation intervention) counts activation since the
- * page was last navigated to, and a `popstate` is such a navigation: an entry added after a Back
- * with no press or key since may mark the app's own entries as ones its Back button skips. So
- * after a Back, a surface that asks first, or opens, waits for a fresh activation before adding
- * its entry. Only where the browser has `navigator.userActivation` (elsewhere it isn't known,
- * and an entry is added at once, as before).
- */
+// Set by every step through history, cleared by the next user activation. Chromium's rule
+// against trapping Back (its history manipulation intervention) counts activation since the
+// page was last navigated to, and a `popstate` is such a navigation: an entry added after a Back
+// with no press or key since may mark the app's own entries as ones its Back button skips. So
+// after a Back, a surface that asks first, or opens, waits for a fresh activation before adding
+// its entry. Only where the browser has `navigator.userActivation` (elsewhere it isn't known,
+// and an entry is added at once, as before).
 let needsFreshActivation = false;
 
-/** Whether the page has had a user activation, since the last step through history (unknown: yes). */
+// Whether the page has had a user activation, since the last step through history (unknown: yes).
 function activated(): boolean {
   const activation = userActivation();
   return activation === undefined || (activation.hasBeenActive && !needsFreshActivation);
 }
 
-/**
- * Whether an event can be a user activation: the browser grants one for a key other than
- * Escape, a mouse's press, and the end of a touch or a pen's press, never a touch's
- * `pointerdown`.
- */
+// Whether an event can be a user activation: the browser grants one for a key other than
+// Escape, a mouse's press, and the end of a touch or a pen's press, never a touch's
+// `pointerdown`.
 function grantsActivation(event: Event): boolean {
   if (event.type === 'keydown') return (event as KeyboardEvent).key !== 'Escape';
   if (event.type === 'pointerdown') return (event as PointerEvent).pointerType === 'mouse';
@@ -301,12 +290,10 @@ function grantsActivation(event: Event): boolean {
 const ACTIVATING = ['pointerdown', 'pointerup', 'mousedown', 'keydown', 'touchend'] as const;
 let watchingActivation = false;
 
-/**
- * Chromium's Back button skips an entry added before the page had a user activation (its rule
- * against trapping Back), so an overlay open from the start (`defaultOpen`) adds its entry at
- * the first press or key instead, and one arming after a Back at the next (`needsFreshActivation`).
- * A touch's `pointerdown` grants no activation, so every event checks again.
- */
+// Chromium's Back button skips an entry added before the page had a user activation (its rule
+// against trapping Back), so an overlay open from the start (`defaultOpen`) adds its entry at
+// the first press or key instead, and one arming after a Back at the next (`needsFreshActivation`).
+// A touch's `pointerdown` grants no activation, so every event checks again.
 function onActivation(event: Event) {
   if (needsFreshActivation && grantsActivation(event) && userActivation()?.isActive !== false)
     needsFreshActivation = false;
@@ -333,7 +320,7 @@ function ready(request: Request): boolean {
   return after === undefined || !armed.some((entry) => entry.order > after);
 }
 
-/** Arms the waiting surfaces that may arm now, oldest first. */
+// Arms the waiting surfaces that may arm now, oldest first.
 function flush() {
   for (const request of [...waiting]) {
     if (!ready(request)) continue;
@@ -343,7 +330,7 @@ function flush() {
   if (waiting.length > 0 && !activated()) watchActivation();
 }
 
-/** Adds the overlay's history entry, or waits until it may (`ready`). */
+// Adds the overlay's history entry, or waits until it may (`ready`).
 function arm(request: Request) {
   startListening();
   if (ready(request)) armNow(request);
@@ -378,7 +365,7 @@ function armNow({ id, onBack, after }: Request) {
   armed = [...armed.filter((entry) => entry.id !== id), { id, onBack, order: after ?? counter }];
 }
 
-/** The overlay closed, or its effect ends: it stops waiting, and an armed one is disarmed. */
+// The overlay closed, or its effect ends: it stops waiting, and an armed one is disarmed.
 function release(id: string) {
   waiting = waiting.filter((entry) => entry.id !== id);
   if (armed.some((entry) => entry.id === id)) disarm(id);
@@ -388,7 +375,7 @@ function release(id: string) {
   if (waiting.length === 0 && !needsFreshActivation) stopWatchingActivation();
 }
 
-/** The overlay closed another way: its entry stays in history, spent. */
+// The overlay closed another way: its entry stays in history, spent.
 function disarm(id: string) {
   armed = armed.filter((entry) => entry.id !== id);
   const current = currentMark();
