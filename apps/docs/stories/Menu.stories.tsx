@@ -19,7 +19,7 @@ import {
   type MenuSubmenuTransition,
   type MenuVariant,
 } from '@windmorph/react';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { AddIcon, DeleteIcon, EditIcon, SearchIcon, SendIcon, StarIcon } from './icons';
 import {
   LAYOUT_OVERRIDES,
@@ -589,6 +589,82 @@ export const Scrolling: Story = {
       </Menu>
     </MenuTrigger>
   ),
+};
+
+/** The person's accounts, for `SwitchAccount`. */
+const ACCOUNTS = {
+  alex: { name: 'Alex', items: ['Profile', 'Settings'] },
+  priya: {
+    name: 'Priya Raman',
+    items: [
+      'Profile of Priya Raman',
+      'Workshop settings and members',
+      'Shared libraries of the workshop',
+      'Billing and invoices for the workshop',
+      'Notifications from every shared library',
+      'Keyboard shortcuts and accessibility',
+      'Download a copy of the workshop data',
+    ],
+  },
+} as const;
+type AccountId = keyof typeof ACCOUNTS;
+
+/** The account an item's words come from, below the menu's props (`swap: 'labels'`). */
+const AccountContext = createContext<AccountId>('alex');
+
+function AccountLabel({ index }: { index: number }) {
+  const account = ACCOUNTS[useContext(AccountContext)];
+  return account.items[index] ?? null;
+}
+
+/**
+ * Switching who the person acts as from the menu: the item's action changes the account, so
+ * the menu's items change in the same update that closes it. `swap: 'items'` passes the new
+ * items to the menu; `'labels'` keeps the items and changes the words they read from the
+ * app's own context. The closing menu shows what it showed when it closed (its items are held
+ * until it has gone), and never makes the page scroll while it fades, whatever its content
+ * becomes.
+ */
+export const SwitchAccount: StoryObj<{ swap: 'items' | 'labels' }> = {
+  args: { swap: 'items' },
+  argTypes: { swap: { control: 'inline-radio', options: ['items', 'labels'] } },
+  render: function SwitchAccountStory({ swap }) {
+    const [account, setAccount] = useState<AccountId>('alex');
+    const other: AccountId = account === 'alex' ? 'priya' : 'alex';
+    const shown = ACCOUNTS[account];
+    const switchTo = `Switch to ${ACCOUNTS[other].name}`;
+    return (
+      <AccountContext value={account}>
+        {/* At the window's right edge in both directions, where the menu grows. */}
+        <div className="ml-auto w-fit">
+          <MenuTrigger>
+            <Button variant="outlined">{shown.name}</Button>
+            <Menu
+              aria-label="Account"
+              onAction={(key) => {
+                if (key === 'switch') setAccount(other);
+              }}
+            >
+              {swap === 'items'
+                ? [
+                    ...shown.items.map((label) => <MenuItem key={label}>{label}</MenuItem>),
+                    <MenuItem key="switch">{switchTo}</MenuItem>,
+                  ]
+                : [
+                    <MenuItem key="first" textValue="First">
+                      <AccountLabel index={0} />
+                    </MenuItem>,
+                    <MenuItem key="second" textValue="Second">
+                      <AccountLabel index={1} />
+                    </MenuItem>,
+                    <MenuItem key="switch">{switchTo}</MenuItem>,
+                  ]}
+            </Menu>
+          </MenuTrigger>
+        </div>
+      </AccountContext>
+    );
+  },
 };
 
 /**
