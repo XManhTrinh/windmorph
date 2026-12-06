@@ -649,6 +649,10 @@ describe('useCloseOnBack', () => {
         expect(location.search).toBe('');
         steps[0]!.cancel();
         await flushed();
+        // The step is over: a surface opened now adds its entry.
+        fireEvent.pointerDown(getByText('open'));
+        act(() => getByText('open').click());
+        expect(mark()).toMatchObject({ open: [expect.any(String)] });
       });
 
       it('a second close while the step is under way asks for no second step', async () => {
@@ -722,6 +726,27 @@ describe('useCloseOnBack', () => {
         expect(index()).toBe(0);
         expect(location.search).toBe('?item=2');
         expect(mark()).toEqual({ base: expect.any(String), open: [] });
+      });
+
+      it('a step the browser began, rejected, then overtaken by a step of the person, ends', async () => {
+        const { steps, travel, index } = fakeNavigation({ waits: true });
+        history.pushState({ page: 'list' }, '', '?list');
+        const { getByText } = render(<Controlled />);
+        act(() => getByText('open').click());
+        act(() => {
+          history.replaceState(null, '', '?item=2');
+          getByText('close').click();
+        });
+        await flushed();
+        steps[0]!.begin();
+        steps[0]!.cancel();
+        await flushed();
+        // The begun step never lands: the person's own step goes elsewhere first.
+        await travel(-2);
+        fireEvent.pointerDown(getByText('open'));
+        act(() => getByText('open').click());
+        expect(index()).toBe(1);
+        expect(mark()).toMatchObject({ open: [expect.any(String)] });
       });
 
       it('a step the browser cancels lets the page open a surface again', async () => {

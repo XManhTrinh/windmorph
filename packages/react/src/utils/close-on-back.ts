@@ -682,8 +682,9 @@ if (typeof window !== 'undefined')
       // is its answer to the step, not the page replacing the overlay's entry).
       for (const id of closing) added.delete(id);
       closing.clear();
-      // Another step (the person's own Back at the same moment) overtook the module's.
-      if (pop && pop.toKey === undefined) endPop();
+      // Another step (the person's own Back at the same moment) overtook the module's: the browser
+      // takes steps in turn, so the module's, not landed first, never will.
+      if (pop) endPop();
     },
     true,
   );
