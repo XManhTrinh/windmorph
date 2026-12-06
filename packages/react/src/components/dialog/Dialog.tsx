@@ -268,11 +268,13 @@ export interface DialogProps
    */
   closedBy?: ClosedBy;
   /**
-   * Back closes the dialog (the browser's Back button, Android's back gesture, the iPhone's
-   * edge swipe) through the same path as Escape, so a dialog that asks before closing asks on
-   * Back too; `false` leaves Back to the page, for a dialog whose open state follows the route.
-   * Off when `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back
-   * on the page, the dialog stays open and `onOpenChange` isn't called.
+   * Back closes the dialog (the browser's Back button, Android's back gesture, the iPhone's edge
+   * swipe) through the same path as Escape, so a dialog that asks before closing asks on Back too;
+   * `false` leaves Back to the page, for a dialog whose open state follows the route. Off when
+   * `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back on the
+   * page, the dialog stays open and `onOpenChange` isn't called. A dialog still open after a Back
+   * (it asked first, or `closedBy="none"`) takes the next Back once its history entry comes back,
+   * at the next press, or key other than Escape; a Back before that leaves the page.
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;

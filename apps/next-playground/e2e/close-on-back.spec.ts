@@ -101,6 +101,25 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('after a Back, Escape on the question grants nothing: the next Back leaves the page', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('checkbox', { name: 'Ask before discarding' }).check();
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      const question = page.getByRole('alertdialog', { name: 'Discard your note?' });
+      await page.goBack();
+      await expect(question).toBeVisible();
+      // Escape closes the question and the note stays, but a key that is Escape is no user
+      // activation, so the note's entry waits, and the next Back leaves the page.
+      await page.keyboard.press('Escape');
+      await expect(question).toBeHidden();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test('a question inside the dialog: Back closes it, and the next Back asks again', async ({
       page,
     }) => {

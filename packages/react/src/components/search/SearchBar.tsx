@@ -141,7 +141,9 @@ interface SearchBarOwnProps extends WrapperRootDOMProps {
   /**
    * Back closes the full-screen view (the browser's Back button, Android's back gesture, the
    * iPhone's edge swipe), through the same path as Escape; `false` leaves Back to the page. The
-   * docked view leaves Back to the page.
+   * docked view leaves Back to the page. A view kept open after a Back takes the next Back once
+   * its history entry comes back, at the next press, or key other than Escape; a Back before
+   * that leaves the page.
    * @default true
    */
   closeOnBack?: boolean;

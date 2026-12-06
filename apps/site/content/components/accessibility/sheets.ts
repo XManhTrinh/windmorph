@@ -35,6 +35,7 @@ export const sheets: ComponentAccessibility = {
       'A standard bottom sheet opens collapsed to its peek height, or expanded with `defaultDetent="expanded"` (`detent` and `onDetentChange` control it). The handle, Escape and the collapse button move it between the two, and the handle\'s name always says which way a press goes.',
       'The scrim is decorative and hidden from assistive tech (`aria-hidden`).',
       'Inside a `SheetTrigger`, the trigger announces whether the sheet is open (`aria-expanded`) and points at it (`aria-controls`).',
+      'Back (the browser\'s Back button, Android\'s back gesture, the iPhone\'s edge swipe) closes a modal sheet instead of leaving the page, through the same `onOpenChange(false)` as Escape; `closeOnBack={false}` leaves Back to the page, and `closedBy="none"` turns it off unless `closeOnBack` is set: with `closedBy="none"`, `closeOnBack` keeps Back on the page, the sheet stays open and `onOpenChange` isn\'t called. A modal sheet still open after a Back (it asked first, or `closedBy="none"`) takes the next Back once its history entry comes back, at the next press, or key other than Escape; a Back before that leaves the page. A standard sheet leaves Back to the page.',
     ],
   },
   focus: [
@@ -55,7 +56,6 @@ export const sheets: ComponentAccessibility = {
     'Under reduced motion modal sheets fade in and out where they rest instead of sliding, and a bottom sheet moves to a new detent at once; a drag still follows the finger or pointer. A modal sheet (bottom or side) dragged past its threshold fades out where it was released, and one let go short of it returns at once. A standard side sheet opens and closes its width at once. The scrim still fades.',
   ],
   consumer: [
-    'Back (the browser\'s Back button, Android\'s back gesture, the iPhone\'s edge swipe) closes a modal sheet instead of leaving the page, through the same `onOpenChange(false)` as Escape; `closeOnBack={false}` leaves Back to the page, and `closedBy="none"` turns it off unless `closeOnBack` is set: with `closedBy="none"`, `closeOnBack` keeps Back on the page, the sheet stays open and `onOpenChange` isn\'t called. A standard sheet leaves Back to the page.',
     'Name every sheet: `aria-label` or `aria-labelledby` on a `BottomSheet`, a `title` (or `aria-label`) on a `SideSheet`.',
     'Pass `labels` to translate the drag handle, close, collapse and back buttons.',
     "Don't make dragging the only way to resize or close a sheet: keep the drag handle, or keep `closeButton` on, so keyboard and switch users can do the same.",

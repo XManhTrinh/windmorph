@@ -97,7 +97,9 @@ interface NavigationRailOwnProps {
   modal?: boolean;
   /**
    * With `modal`, Back collapses the expanded rail (the browser's Back button, Android's back
-   * gesture, the iPhone's edge swipe), as Escape does; `false` leaves Back to the page.
+   * gesture, the iPhone's edge swipe), as Escape does; `false` leaves Back to the page. A rail
+   * kept expanded after a Back takes the next Back once its history entry comes back, at the
+   * next press, or key other than Escape; a Back before that leaves the page.
    * @default true
    */
   closeOnBack?: boolean;

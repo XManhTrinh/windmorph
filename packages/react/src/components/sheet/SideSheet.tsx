@@ -136,9 +136,11 @@ interface SideSheetOwnProps {
   closedBy?: ClosedBy;
   /**
    * Back closes a modal sheet (the browser's Back button, Android's back gesture, the iPhone's edge
-   * swipe), through the same path as Escape; `false` leaves Back to the page. Off when
-   * `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back on
-   * the page, the sheet stays open and `onOpenChange` isn't called.
+   * swipe), through the same path as Escape; `false` leaves Back to the page. Off when `closedBy`
+   * is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back on the page, the sheet
+   * stays open and `onOpenChange` isn't called. A sheet still open after a Back (it asked first, or
+   * `closedBy="none"`) takes the next Back once its history entry comes back, at the next press, or
+   * key other than Escape; a Back before that leaves the page.
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;
