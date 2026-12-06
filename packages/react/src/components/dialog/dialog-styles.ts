@@ -136,14 +136,7 @@ export const dialogStyles = tv({
       // its top edge and would be clipped by this scroller. The margin takes the same 8px off
       // the title's spacing, so nothing moves.
       '-mt-[8px] min-h-0 flex-1 overflow-y-auto pt-[8px] pb-[24px] text-body-medium',
-      // The panel's 24px at the sides is the scroller's own padding (2026-12-05): a scroller's
-      // other axis scrolls too, so a touch target reaching past the content (a 40px icon
-      // button's 48px, 4px each side) scrolled the dialog sideways and lost its outer edge.
-      // The margin takes the 24px back, and `box-content` keeps an app's width on the
-      // content (`w-[320px]`, `w-full`) the text column's, as before. Both read the panel's
-      // `--m3-dialog-content-inset`, which is 0 when an app pads the panel's or the content's
-      // sides itself (`ownPadding`), so its padding keeps the meaning it had before.
-      '-mx-(--m3-dialog-content-inset) box-content px-(--m3-dialog-content-inset)',
+      // Its side padding is the panel's, through `ownPadding` below.
       'text-[color:var(--_md-comp-dialog-supporting-text-color)]',
       // Inside: the scroller reaches the panel's sides, where a ring outside would cross the
       // panel's edge (and leave the window in full screen).
@@ -162,14 +155,20 @@ export const dialogStyles = tv({
     /*
      * An app pads the panel's or the content's sides itself (`classNames.panel` or the
      * content's `className`, read by `padsInline`): the content then takes none of the panel's
-     * padding, so the app's padding means what it did before the content took it over.
+     * padding (the panel's variable is 0, and a padded content has none of its classes), so
+     * the app's padding means what it did before the content took it over.
      */
     ownPadding: {
-      true: {
-        panel: '[--m3-dialog-content-inset:0px]',
-        content: '[--m3-dialog-content-inset:0px]',
+      true: { panel: '[--m3-dialog-content-inset:0px]' },
+      false: {
+        // The panel's 24px at the sides is the scroller's own padding (2026-12-05): a
+        // scroller's other axis scrolls too, so a touch target reaching past the content (a
+        // 40px icon button's 48px, 4px each side) scrolled the dialog sideways and lost its
+        // outer edge. The margin takes the 24px back, and `box-content` keeps an app's width
+        // on the content (`w-[320px]`, `w-full`) the text column's, as before. Both read the
+        // panel's `--m3-dialog-content-inset`, 0 when an app pads the panel's sides.
+        content: '-mx-(--m3-dialog-content-inset) box-content px-(--m3-dialog-content-inset)',
       },
-      false: {},
     },
     hasIcon: {
       true: { title: 'text-center' },

@@ -724,12 +724,19 @@ describe("Dialog content: an app's side padding", () => {
   it("takes the panel's padding when nobody pads the sides", () => {
     render(<PaddedDialog panel="py-4" content="w-[320px] pb-2" />);
     expect(screen.getByTestId('panel')).toHaveClass('[--m3-dialog-content-inset:24px]');
-    expect(screen.getByText('Alex Morgan')).not.toHaveClass('[--m3-dialog-content-inset:0px]');
+    expect(screen.getByText('Alex Morgan')).toHaveClass(
+      '-mx-(--m3-dialog-content-inset)',
+      'box-content',
+      'px-(--m3-dialog-content-inset)',
+    );
   });
 
   it.each(['p-0', 'px-4', 'md:ps-4'])('takes none with %s on the content', (padding) => {
     render(<PaddedDialog content={padding} />);
-    expect(screen.getByText('Alex Morgan')).toHaveClass('[--m3-dialog-content-inset:0px]', padding);
+    const content = screen.getByText('Alex Morgan');
+    expect(content).toHaveClass(padding);
+    expect(content).not.toHaveClass('-mx-(--m3-dialog-content-inset)');
+    expect(content).not.toHaveClass('box-content');
   });
 
   it('takes none with the panel padded', () => {

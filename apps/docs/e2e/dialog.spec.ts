@@ -673,7 +673,12 @@ test.describe('Dialog content edge targets', () => {
  * measured on the dialog before that change.
  */
 test.describe("Dialog content: an app's side padding", () => {
-  const INSETS = { 'content p-0': 24, 'content px-4': 40, 'panel px-4': 16 } as const;
+  const INSETS = {
+    'content p-0': 24,
+    'content px-4': 40,
+    'content w-full px-4': 40,
+    'panel px-4': 16,
+  } as const;
   for (const width of [390, 840]) {
     for (const dir of ['ltr', 'rtl'] as const) {
       for (const [form, inset] of Object.entries(INSETS)) {

@@ -68,13 +68,15 @@ describe('dialogStyles', () => {
       expect(dialogStyles().panel({ ownPadding: true }).split(' ')).not.toContain(
         '[--m3-dialog-content-inset:24px]',
       );
-      expect(dialogStyles().content({ ownPadding: true, class: 'px-4' }).split(' ')).toEqual(
-        expect.arrayContaining([
-          '-mx-(--m3-dialog-content-inset)',
-          '[--m3-dialog-content-inset:0px]',
-          'px-4',
-        ]),
-      );
+      const padded = dialogStyles().content({ ownPadding: true, class: 'w-full px-4' }).split(' ');
+      expect(padded).toEqual(expect.arrayContaining(['w-full', 'px-4']));
+      for (const name of [
+        '-mx-(--m3-dialog-content-inset)',
+        'box-content',
+        'px-(--m3-dialog-content-inset)',
+      ]) {
+        expect(padded).not.toContain(name);
+      }
     });
 
     it("draws its focus ring inside, at the panel's sides", () => {

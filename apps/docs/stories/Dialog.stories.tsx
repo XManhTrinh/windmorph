@@ -608,6 +608,7 @@ type EdgeTargetsForm =
   | 'fixed width'
   | 'content p-0'
   | 'content px-4'
+  | 'content w-full px-4'
   | 'panel px-4';
 
 /** A row with an icon button at each end of the content, whose touch targets reach past it. */
@@ -685,7 +686,7 @@ function EdgeTargetsDialog({ form }: { form: EdgeTargetsForm }) {
 /**
  * Controls at both edges of the content, whose 48px touch targets reach past it (a 40px icon
  * button by 4px, an extra-small button's height by 8px): they never make the dialog scroll
- * sideways, and their outer edges still take a press. The last three pad the content's or the
+ * sideways, and their outer edges still take a press. The last four pad the content's or the
  * panel's sides, which keeps the meaning it had before the content took the panel's padding.
  */
 export const EdgeTargets: Story = {
@@ -697,6 +698,7 @@ export const EdgeTargets: Story = {
       <EdgeTargetsDialog form="fixed width" />
       <EdgeTargetsDialog form="content p-0" />
       <EdgeTargetsDialog form="content px-4" />
+      <EdgeTargetsDialog form="content w-full px-4" />
       <EdgeTargetsDialog form="panel px-4" />
     </div>
   ),
