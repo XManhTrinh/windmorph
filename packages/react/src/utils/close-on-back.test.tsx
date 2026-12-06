@@ -557,6 +557,23 @@ describe('useCloseOnBack', () => {
       expect(location.search).toBe('?tab=3');
     });
 
+    it("Back from a router's push onto a dead entry whose state the router rewrote steps on", async () => {
+      const { travel, index } = fakeNavigation();
+      // A router that writes the entry a Back lands on without the mark, before the module hears it.
+      const router = () => history.replaceState({ router: 'restored' }, '');
+      window.addEventListener('popstate', router);
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      // "Save and go": the dialog closes, and the router pushes the next page.
+      act(() => getByText('close').click());
+      history.pushState({ router: 'done' }, '', '?done');
+      await travel(-1);
+      window.removeEventListener('popstate', router);
+      await settled();
+      expect(history.back).toHaveBeenCalledTimes(1);
+      expect(index()).toBe(0);
+    });
+
     it('a jump of two entries from a dead entry to one at the same address goes no further', async () => {
       const { travel, index } = fakeNavigation();
       history.pushState({ page: 'list' }, '');
