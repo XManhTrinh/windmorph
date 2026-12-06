@@ -497,7 +497,7 @@ function disarm(id: string) {
     queueMicrotask(settle);
   } else {
     const current = currentMark();
-    if (owner(current) === id && !current?.spent) {
+    if (current && owner(current) === id && !current.spent) {
       const mark: Mark = { ...current, spent: true };
       if (write('replaceState', stateWith(mark))) see(mark);
     }
