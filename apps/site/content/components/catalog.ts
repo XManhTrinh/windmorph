@@ -693,7 +693,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Inputs & selection',
     railGroup: 'inputs',
     summary: 'Selects any number of options, with checked, unchecked and indeterminate states.',
-    propsComponents: ['Checkbox'],
+    propsComponents: ['Checkbox', 'CheckboxIndicator'],
     playground: 'full',
     related: ['switch', 'radio-group'],
     whenNotToUse:

@@ -445,6 +445,10 @@ export const INPUTS_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
   },
   checkbox: {
     component: 'Checkbox',
+    notRendered: {
+      CheckboxIndicator:
+        "The box drawn alone, inside an app's own control that is the checkbox; it takes the checkbox's checked, indeterminate, disabled and invalid states, which this preview already shows, and the Indicator only example shows it in rows.",
+    },
     render: (props, update) =>
       createElement(
         CheckboxAny,

@@ -16,6 +16,7 @@ export const checkbox: ComponentAccessibility = {
     notes: [
       'The drawn box, check mark and dash are hidden from assistive tech; the native input carries the state, so forms and labels work as they do natively.',
       '`indeterminate` only changes what is shown and announced; the checked state underneath stays as it was until the user acts.',
+      '`CheckboxIndicator` is the box alone: `aria-hidden`, with no input and no role, so it announces nothing. The element around it must be the checkbox (`role="checkbox"` and `aria-checked`, or an `option` with `aria-selected` in a list box) and carry the name.',
     ],
   },
   focus: [
@@ -34,5 +35,6 @@ export const checkbox: ComponentAccessibility = {
     'For a parent checkbox, set `indeterminate` while some, but not all, of its children are checked, and update it and the children in `onCheckedChange`.',
     'Put related checkboxes under a visible heading or in a `fieldset` with a `legend`, so the group has a name.',
     'Show an error message next to an `invalid` checkbox and link it with `aria-describedby`; the checkbox only shows the error colour.',
+    'With `CheckboxIndicator`, the control around it is yours: give it the role and state, Space to toggle (arrow keys between the options of a list box), a visible focus indicator, a state layer and a target at least 48px tall. Never put the indicator inside a `Checkbox` or another selection control.',
   ],
 };
