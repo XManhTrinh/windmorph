@@ -395,6 +395,64 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it("after a Back, a mouse's pointerup grants nothing, and a touch's or a pen's does", async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    // The release of the mouse's own back button arrives after the step it took.
+    fireEvent.pointerUp(document.body, { pointerType: 'mouse' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerUp(document.body, { pointerType: 'touch' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerUp(document.body, { pointerType: 'pen' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back no surface heard, a surface opening with no press adds no entry until one', () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const before = length();
+    // A step through history while nothing was open: the module wasn't listening for surfaces.
+    fireEvent.popState(window);
+    render(<Surface open onClose={() => {}} />);
+    expect(length()).toBe(before);
+    fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+    expect(length()).toBe(before + 1);
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back no surface heard, the press that opens a surface adds its entry at once', () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const before = length();
+    fireEvent.popState(window);
+    const { getByText } = render(<Controlled />);
+    const opener = getByText('open');
+    fireEvent.mouseDown(opener);
+    act(() => opener.click());
+    expect(length()).toBe(before + 1);
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
   it('after a Back, an event the browser gave no activation adds no entry', async () => {
     const activation = { hasBeenActive: true, isActive: true };
     vi.stubGlobal(

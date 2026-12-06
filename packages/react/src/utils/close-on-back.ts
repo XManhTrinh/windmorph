@@ -146,11 +146,6 @@ function withoutHash(href: string): string {
 }
 
 function onPopState() {
-  // A step through history: the next entry waits for a fresh activation (`needsFreshActivation`).
-  if (userActivation() !== undefined) {
-    needsFreshActivation = true;
-    watchActivation();
-  }
   const mark = readMark();
   const from = lastSeenMark();
   const fromHref = lastSeenHref;
@@ -280,10 +275,12 @@ function activated(): boolean {
 
 // Whether an event can be a user activation: the browser grants one for a key other than
 // Escape, a mouse's press, and the end of a touch or a pen's press, never a touch's
-// `pointerdown`.
+// `pointerdown`, nor a mouse's `pointerup` (the release of the mouse's own back button
+// arrives after the step it took).
 function grantsActivation(event: Event): boolean {
   if (event.type === 'keydown') return (event as KeyboardEvent).key !== 'Escape';
   if (event.type === 'pointerdown') return (event as PointerEvent).pointerType === 'mouse';
+  if (event.type === 'pointerup') return (event as PointerEvent).pointerType !== 'mouse';
   return true;
 }
 
@@ -387,6 +384,16 @@ function disarm(id: string) {
   flush();
   if (armed.length === 0) stopListening();
 }
+
+// Every step through history, from the module's load, even one no surface hears (the module
+// listens to `popstate` only while it has surfaces): the next entry waits for a fresh
+// activation (`needsFreshActivation`), and the press that opens the next surface clears it.
+if (typeof window !== 'undefined')
+  window.addEventListener('popstate', () => {
+    if (userActivation() === undefined) return;
+    needsFreshActivation = true;
+    watchActivation();
+  });
 
 export interface CloseOnBackOptions {
   /** Whether the surface is open. */
