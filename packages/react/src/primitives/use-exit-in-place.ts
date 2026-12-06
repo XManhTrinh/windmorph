@@ -1,15 +1,21 @@
 'use client';
 
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * `value` from the last render while `open`, while `exiting`: a closing overlay shows what it
  * showed when it closed (architecture §3).
  */
 export function useHeldWhileExiting<T>(value: T, exiting: boolean, open: boolean): T {
-  const [held, setHeld] = useState(value);
-  if (open && held !== value) setHeld(value);
-  return exiting ? held : value;
+  // A ref, noted after each open render: state set while rendering rendered the menu twice
+  // whenever its parent rendered with new items (`children` is a new array every time). Read
+  // only while exiting, when nothing writes it, so every render of the exit returns one value.
+  const held = useRef(value);
+  useLayoutEffect(() => {
+    if (open) held.current = value;
+  });
+  // eslint-disable-next-line react-hooks/refs -- see above: the last open render's value
+  return exiting ? held.current : value;
 }
 
 /**

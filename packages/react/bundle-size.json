@@ -2,7 +2,7 @@
   "tolerance": 0.02,
   "budgets": {
     "components/app-bar/TopAppBar": 10150,
-    "components/autocomplete/Autocomplete": 50700,
+    "components/autocomplete/Autocomplete": 49950,
     "components/badge/Badge": 7850,
     "components/button-group/ButtonGroup": 46150,
     "components/button/Button": 25700,
@@ -11,7 +11,7 @@
     "components/checkbox/Checkbox": 13750,
     "components/chip/Chip": 24750,
     "components/chip/ChipSet": 14250,
-    "components/date-picker/DateField": 67900,
+    "components/date-picker/DateField": 67200,
     "components/date-picker/DatePicker": 54250,
     "components/date-picker/PickerDialog": 43450,
     "components/dialog/Dialog": 46550,
@@ -35,8 +35,8 @@
     "components/search/SearchAppBar": 22600,
     "components/search/SearchBar": 19800,
     "components/search/SearchField": 34800,
-    "components/select/option-list": 23600,
-    "components/select/Select": 40750,
+    "components/select/option-list": 22900,
+    "components/select/Select": 40000,
     "components/sheet/BottomSheet": 48250,
     "components/sheet/SheetTrigger": 1250,
     "components/sheet/SideSheet": 46600,
@@ -57,6 +57,6 @@
     "components/list/list-reorder-handle": 27500,
     "components/menu/menu-in-place": 8950,
     "components/time-picker/TimeFieldDialog": 21050,
-    "components/time-picker/TimeFieldList": 16500
+    "components/time-picker/TimeFieldList": 15750
   }
 }

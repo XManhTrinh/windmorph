@@ -24,6 +24,22 @@ describe('useHeldWhileExiting', () => {
     rerender({ value: 'newest', exiting: false, open: true });
     expect(result.current).toBe('newest');
   });
+
+  it('renders once for each render of its parent while open', () => {
+    let renders = 0;
+    const { rerender } = renderHook(
+      ({ value }) => {
+        renders += 1;
+        return useHeldWhileExiting(value, false, true);
+      },
+      { initialProps: { value: ['Profile'] } },
+    );
+    expect(renders).toBe(1);
+    // A new array on each render, as a menu's `children` are.
+    rerender({ value: ['Profile'] });
+    rerender({ value: ['Profile', 'Settings'] });
+    expect(renders).toBe(3);
+  });
 });
 
 const ACCOUNTS = {

@@ -97,6 +97,34 @@ test.describe('A closing popover never makes the page scroll', () => {
     }
   }
 
+  test('menu in a transformed page scrolled down: it fades where it was', async ({ page }) => {
+    // A transformed `body` holds a fixed box: placed in the window's coordinates, it would
+    // land as far up as the page is scrolled.
+    await page.setViewportSize(WINDOW);
+    await openStory(page, 'components-menu--switch-account', {}, { swap: 'labels' });
+    await page.addStyleTag({
+      content: 'body { transform: translateZ(0) } #storybook-root { padding-block: 400px }',
+    });
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.getByRole('button', { name: 'Alex' }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await settle(page);
+    const open = await read(page);
+    const frames = await samplePaintedFrames<Frame>(
+      page,
+      READ,
+      () => page.getByRole('menuitem', { name: /Switch to/ }).click(),
+      900,
+    );
+    const exiting = frames.filter((frame) => frame.box !== null);
+    expect(exiting.length).toBeGreaterThan(0);
+    for (const frame of exiting) {
+      expect(Math.round(frame.box!.top)).toBe(Math.round(open.box!.top));
+      expect(frame.box!.right).toBeLessThanOrEqual(WINDOW.width);
+    }
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  });
+
   test('menu under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const { before, open } = await openAccountMenu(page, 'items');

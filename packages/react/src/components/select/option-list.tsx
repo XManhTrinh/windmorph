@@ -32,7 +32,6 @@ import {
 import { TYPEAHEAD_COLLATION, usePageCollator } from '../../primitives/use-page-collator';
 import { useM3Spring } from '../../motion/use-m3-spring';
 import { Overlay } from '../../primitives/Overlay';
-import { usePinnedWhileExiting } from '../../primitives/use-exit-in-place';
 import { usePresence } from '../../primitives/use-presence';
 import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
@@ -479,9 +478,6 @@ function PopoverBody({
   );
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);
-  // Fixed where it is while it fades, so options changing as it closes never make the page
-  // scroll. Not a non-modal list, which the page can scroll away from as it fades.
-  usePinnedWhileExiting(popoverRef, isExiting, !isNonModal);
   // As wide as the field (Compose's `exposedDropdownSize`), measured when it opens.
   const [width, setWidth] = useState<number>();
   useLayoutEffect(() => {
