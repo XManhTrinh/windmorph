@@ -202,7 +202,7 @@ function revealInRow(row: HTMLElement, focused: Element | null) {
  * or the set itself once it's empty. The stops are read whenever focus enters a stop or a
  * key is pressed, so the removed one's neighbours are known after it has left the DOM.
  */
-function useFocusAfterRemoval(rootRef: { current: HTMLDivElement | null }) {
+function useFocusNextChipAfterRemoval(rootRef: { current: HTMLDivElement | null }) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -299,7 +299,7 @@ export function ChipSet({
   });
   const keyboard = useChipSetKeyboard(selectionMode === 'single');
   const rootRef = useObjectRef(ref);
-  useFocusAfterRemoval(rootRef);
+  useFocusNextChipAfterRemoval(rootRef);
   return (
     <div
       role={selectionMode === 'single' ? 'radiogroup' : 'group'}
