@@ -470,6 +470,92 @@ describe('SnackbarHost beside an open overlay', () => {
     await waitFor(() => expect(rename).toHaveFocus());
   });
 
+  it('never returns focus into a dialog that is still animating out', async () => {
+    const state = new SnackbarHostState();
+    let setOpen: (open: boolean) => void = () => {};
+    function Page() {
+      const [open, setOpenState] = useState(false);
+      setOpen = setOpenState;
+      return (
+        <>
+          <DialogTrigger open={open} onOpenChange={setOpenState}>
+            <Button>Rename</Button>
+            <Dialog aria-label="Rename file">
+              <DialogContent>
+                <input aria-label="Name" autoFocus />
+              </DialogContent>
+            </Dialog>
+          </DialogTrigger>
+          <SnackbarHost state={state} />
+        </>
+      );
+    }
+    render(<Page />);
+    await hostReady();
+    const rename = screen.getByRole('button', { name: 'Rename' });
+    await userEvent.click(rename);
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    await userEvent.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    act(() => setOpen(false));
+    // Escape while the dialog fades out: the field focus came from is still in the page, but
+    // leaving, so focus goes to the dialog's trigger rather than into the closing dialog.
+    await userEvent.keyboard('{Escape}');
+    expect(name.closest('[data-exiting]')).not.toBeNull();
+    expect(rename).toHaveFocus();
+  });
+
+  it('skips an element of the history that won’t take focus', async () => {
+    const state = new SnackbarHostState();
+    let close: () => void = () => {};
+    function Page() {
+      const [open, setOpen] = useState(false);
+      const [toolbar, setToolbar] = useState(true);
+      close = () => {
+        setOpen(false);
+        setToolbar(false);
+      };
+      return (
+        <>
+          <Button>Search</Button>
+          <div style={toolbar ? undefined : { display: 'none' }}>
+            <DialogTrigger open={open} onOpenChange={setOpen}>
+              <Button>Rename</Button>
+              <Dialog aria-label="Rename file" instant>
+                <DialogContent>
+                  <input aria-label="Name" autoFocus />
+                </DialogContent>
+              </Dialog>
+            </DialogTrigger>
+          </div>
+          <SnackbarHost state={state} />
+        </>
+      );
+    }
+    render(<Page />);
+    await hostReady();
+    const search = screen.getByRole('button', { name: 'Search' });
+    act(() => search.focus());
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    await userEvent.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    // The dialog closes and hides the bar holding its trigger: the trigger, the latest element
+    // focused outside the dialog, is still in the page but can't take focus.
+    act(() => close());
+    await waitFor(() => expect(name).not.toBeInTheDocument());
+    await userEvent.keyboard('{Escape}');
+    expect(search).toHaveFocus();
+  });
+
   it('stays announced while a menu is open, and pressing its action leaves the menu open', async () => {
     const state = new SnackbarHostState();
     render(

@@ -226,7 +226,7 @@ export interface SnackbarHostProps extends Omit<ComponentPropsWithRef<'div'>, 'c
  *   When it leaves, focus returns to where it was before it entered the snackbar; if that
  *   element is gone (an undone row was removed, say), to the control that followed it in
  *   the Tab order, or else the one before it; if those are gone too (a dialog closed while
- *   focus was in the snackbar), to the latest element focused before that is still there,
+ *   focus was in the snackbar), to the latest element focused before that still takes focus,
  *   such as the button that opened the dialog.
  *
  * @example
@@ -472,16 +472,20 @@ function canTakeFocusBack(el: HTMLElement | null): el is HTMLElement {
 
 /**
  * Focuses the recorded element, else its next or previous neighbour, else the latest element
- * of `history` (focused outside the host before) that can still take focus. The last one covers
+ * of `history` (focused outside the host before) that still takes focus. The last one covers
  * a modal overlay that closed while focus was in the snackbar: the record was all inside it,
  * and its own focus scope restored nothing, since focus wasn't inside it then. React Aria's
  * restore target isn't in its public API, and the element that opened the overlay is the
  * latest one focused before it, so the history finds it whatever the overlay is.
  */
 function focusFirstAvailable({ target, next, previous }: FocusReturn, history: HTMLElement[]) {
-  const available =
-    [target, next, previous].find(canTakeFocusBack) ?? history.findLast(canTakeFocusBack);
-  // The element may have scrolled out of view while the snackbar had focus; returning
-  // focus never scrolls the page back to it (2026-10-15).
-  available?.focus({ preventScroll: true });
+  // Each candidate in turn, until one takes focus: one that passes the checks may still refuse
+  // it (hidden with `display: none` or `visibility: hidden`), and focus would stay on the page.
+  for (const el of [target, next, previous, ...history.toReversed()]) {
+    if (!canTakeFocusBack(el)) continue;
+    // The element may have scrolled out of view while the snackbar had focus; returning
+    // focus never scrolls the page back to it (2026-10-15).
+    el.focus({ preventScroll: true });
+    if (el.ownerDocument.activeElement === el) return;
+  }
 }
