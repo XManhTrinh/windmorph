@@ -7,6 +7,7 @@ import { InputChip } from '../chip/Chip';
 import { ChipSet } from '../chip/ChipSet';
 import { Dialog, DialogTrigger } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
+import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
 import { BottomSheet } from '../sheet/BottomSheet';
 import { SheetTrigger } from '../sheet/SheetTrigger';
 import { SideSheet } from '../sheet/SideSheet';
@@ -420,4 +421,70 @@ describe('a control that leaves a dialog or bottom sheet with focus', () => {
     await flush();
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
+});
+
+/** Rows whose menu's Remove removes the row, and with it the menu's trigger. */
+function RowsWithMenus() {
+  const [rows, setRows] = useState(['Budget', 'Notes']);
+  return rows.map((row) => (
+    <MenuTrigger key={row}>
+      <IconButton icon={<Star />} aria-label={`More for ${row}`} />
+      <Menu
+        aria-label={row}
+        onAction={() => setRows((all) => all.filter((other) => other !== row))}
+      >
+        <MenuItem key="remove">Remove</MenuItem>
+      </Menu>
+    </MenuTrigger>
+  ));
+}
+
+describe('a trigger that leaves while its menu holds focus', () => {
+  const cases: [string, ReactNode, boolean][] = [
+    [
+      'a dialog',
+      <DialogTrigger key="dialog">
+        <Button>Open</Button>
+        <Dialog role="dialog" aria-label="Files">
+          <IconButton icon={<Star />} aria-label="Help" />
+          <RowsWithMenus />
+        </Dialog>
+      </DialogTrigger>,
+      true,
+    ],
+    [
+      'a standard side sheet',
+      <SideSheet
+        key="side"
+        variant="standard"
+        aria-label="Files"
+        title="Files"
+        closeButton={false}
+        actions={<IconButton icon={<Star />} aria-label="Help" />}
+      >
+        <RowsWithMenus />
+      </SideSheet>,
+      false,
+    ],
+  ];
+  for (const [name, surface, modal] of cases) {
+    it(`hands focus in ${name} to its first control once the menu closes, never to the page`, async () => {
+      render(surface);
+      const user = userEvent.setup();
+      if (modal) {
+        await openWithKeyboard('Open');
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus());
+      }
+      act(() => screen.getByRole('button', { name: 'More for Notes' }).focus());
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Remove' })).toHaveFocus());
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+      expect(screen.queryByRole('button', { name: 'More for Notes' })).toBeNull();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus());
+      await flush();
+      expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+  }
 });
