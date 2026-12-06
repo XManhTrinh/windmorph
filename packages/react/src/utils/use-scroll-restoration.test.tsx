@@ -599,6 +599,27 @@ describe('useScrollRestoration with Back closing overlays', () => {
     expect(pane().scrollTop).toBe(0);
   });
 
+  it('restores the page a dialog left by "Save and go" when Back returns to it', () => {
+    // No Navigation API: the popstate's step is read from the mark last seen.
+    vi.stubGlobal('navigation', undefined);
+    const { rerender } = render(<PaneWithOverlay pageKey="/a" open={false} />);
+    pane().scrollTop = 300;
+    fireEvent.pointerDown(document.body);
+    rerender(<PaneWithOverlay pageKey="/a" open />);
+    // "Save": the dialog closes by its own button, and its entry stays, spent.
+    rerender(<PaneWithOverlay pageKey="/a" open={false} />);
+    const spent = history.state as unknown;
+    // "Go": the router pushes the next page, an entry with no mark.
+    history.pushState(null, '', '/next');
+    rerender(<PaneWithOverlay pageKey="/b" open={false} />);
+    expect(pane().scrollTop).toBe(0);
+    // Back returns to the dialog's spent entry: a step to another page, restored.
+    history.replaceState(spent, '', address);
+    fireEvent.popState(window, { state: spent });
+    rerender(<PaneWithOverlay pageKey="/a" open={false} />);
+    expect(pane().scrollTop).toBe(300);
+  });
+
   it('restores a real page change with an overlay mounted and closed', () => {
     const rerender = onB(false);
     traverse();

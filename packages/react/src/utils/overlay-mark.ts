@@ -28,6 +28,8 @@ export function readMark(state: unknown = history.state): Mark | null {
 // The mark of the entry last seen: `close-on-back.ts` notes each entry it sees, and a page loaded
 // on an overlay's entry (a reload) notes it now, before a router rewrites the entry's state.
 let lastSeen: Mark | null = typeof window === 'undefined' ? null : readMark();
+// The address that mark was seen at.
+let seenAt = typeof window === 'undefined' ? '' : location.href;
 
 export function lastSeenMark(): Mark | null {
   return lastSeen;
@@ -35,6 +37,21 @@ export function lastSeenMark(): Mark | null {
 
 export function noteSeenMark(mark: Mark | null) {
   lastSeen = mark;
+  seenAt = location.href;
+}
+
+const page = (href: string) => href.split('#')[0];
+
+/**
+ * Notes the entry the page is on, if it has moved to another page since the last mark seen
+ * without a step through history (a router's push, after a dialog's "Save and go" left its
+ * entry spent): a Back from there leaves that entry, not the dialog's. A router that rewrites
+ * the state without the mark at the same address (decision 11) keeps the mark seen.
+ */
+export function refreshSeenMark() {
+  if (page(location.href) === page(seenAt)) return;
+  lastSeen = readMark();
+  seenAt = location.href;
 }
 
 /**

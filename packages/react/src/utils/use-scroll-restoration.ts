@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { isOverlayStep } from './overlay-mark';
+import { isOverlayStep, refreshSeenMark } from './overlay-mark';
 import { SCROLL_KEYS } from './use-scroll-keys';
 
 export interface ScrollRestorationOptions {
@@ -241,6 +241,7 @@ export function useScrollRestoration(
       // A held key repeats after back or forward has begun: that isn't setting off anew.
       if (event instanceof KeyboardEvent && event.repeat) return;
       traversing.current = false;
+      refreshSeenMark();
       keep();
     };
     const onTraverse = (event?: Event) => {
@@ -284,7 +285,11 @@ export function useScrollRestoration(
       : previous === null
         ? loadRestores()
         : traversing.current;
-    if (!samePage) traversing.current = false;
+    if (!samePage) {
+      traversing.current = false;
+      // A page reached by a router's push: a Back from it leaves this page's entry.
+      refreshSeenMark();
+    }
     // The page is noted even while the element is left out (a frame that lays some pages out
     // without its pane), so the next page with it is decided against the page just left.
     const page: Shown = samePage
