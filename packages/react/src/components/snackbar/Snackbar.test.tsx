@@ -1,8 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
-import { LIVE_REGION_DELAY } from '../../utils/announce';
+import { LIVE_REGION_DELAY, prepareAnnouncer } from '../../utils/announce';
+import { Button } from '../button/Button';
+import { Dialog, DialogActions, DialogContent, DialogTitle, DialogTrigger } from '../dialog/Dialog';
+import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
+import { useState } from 'react';
 import { Snackbar, SnackbarHost } from './Snackbar';
 import { durationMillis, SnackbarHostState } from './snackbar-state';
 
@@ -369,6 +373,224 @@ describe('SnackbarHost', () => {
   });
 });
 
+/** The element's nearest ancestor (or itself) that an open overlay hid, as `inert` or `aria-hidden`. */
+const hiddenBy = (element: Element) => element.closest('[inert], [aria-hidden="true"]');
+
+describe('SnackbarHost beside an open overlay', () => {
+  it('stays announced and reachable while a modal dialog is open', async () => {
+    const state = new SnackbarHostState();
+    render(
+      <>
+        <Button>Behind</Button>
+        <Dialog defaultOpen>
+          <DialogTitle>Rename file</DialogTitle>
+          <DialogContent>
+            <input aria-label="Name" autoFocus />
+          </DialogContent>
+          <DialogActions>
+            <Button variant="text">Save</Button>
+          </DialogActions>
+        </Dialog>
+        <SnackbarHost state={state} data-testid="host" />
+      </>,
+    );
+    await hostReady();
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    // The page behind the dialog is hidden, so the checks below aren't empty.
+    expect(hiddenBy(screen.getByText('Behind'))).not.toBeNull();
+
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    const host = screen.getByTestId('host');
+    expect(host).toHaveAttribute('aria-live', 'polite');
+    expect(hiddenBy(host)).toBeNull();
+    expect(hiddenBy(screen.getByText('Couldn’t rename the file'))).toBeNull();
+
+    // F6 reaches the action, and the dialog's focus trap lets it stay there.
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    await userEvent.keyboard('{F6}');
+    expect(retry).toHaveFocus();
+    // Escape dismisses only the snackbar; focus goes back into the dialog.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(screen.getByRole('alertdialog', { name: 'Rename file' })).toBeInTheDocument();
+  });
+
+  it("returns focus to the dialog's trigger when the dialog closed while focus was in the snackbar", async () => {
+    const state = new SnackbarHostState();
+    let setOpen: (open: boolean) => void = () => {};
+    function Page() {
+      const [open, setOpenState] = useState(false);
+      setOpen = setOpenState;
+      return (
+        <>
+          <DialogTrigger open={open} onOpenChange={setOpenState}>
+            <Button>Rename</Button>
+            <Dialog aria-label="Rename file">
+              <DialogContent>
+                <Button variant="text">Clear</Button>
+                <input aria-label="Name" autoFocus />
+                <Button variant="text">Save</Button>
+                {Array.from({ length: 10 }, (_, index) => (
+                  <input key={index} aria-label={`Tag ${index + 1}`} />
+                ))}
+              </DialogContent>
+            </Dialog>
+          </DialogTrigger>
+          <SnackbarHost state={state} />
+        </>
+      );
+    }
+    render(<Page />);
+    await hostReady();
+    const rename = screen.getByRole('button', { name: 'Rename' });
+    await userEvent.click(rename);
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    // Focus moves through more controls inside the dialog than the host remembers: the
+    // trigger, hidden behind the dialog, is never the one forgotten.
+    for (let i = 0; i < 11; i++) await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: 'Tag 10' })).toHaveFocus();
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    await userEvent.keyboard('{F6}');
+    expect(retry).toHaveFocus();
+    // The dialog closes (Back, say) while focus is in the snackbar: its focus scope doesn't
+    // restore focus, since focus isn't inside it, and the element focus came from and its
+    // neighbours in the Tab order (Clear and Save) went with the dialog.
+    act(() => setOpen(false));
+    await waitFor(() => expect(name).not.toBeInTheDocument());
+    expect(retry).toHaveFocus();
+    // Escape dismisses the snackbar, and focus goes to the dialog's trigger, not the page.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(rename).toHaveFocus());
+  });
+
+  it('never returns focus into a dialog that is still animating out', async () => {
+    const state = new SnackbarHostState();
+    let setOpen: (open: boolean) => void = () => {};
+    function Page() {
+      const [open, setOpenState] = useState(false);
+      setOpen = setOpenState;
+      return (
+        <>
+          <DialogTrigger open={open} onOpenChange={setOpenState}>
+            <Button>Rename</Button>
+            <Dialog aria-label="Rename file">
+              <DialogContent>
+                <input aria-label="Name" autoFocus />
+              </DialogContent>
+            </Dialog>
+          </DialogTrigger>
+          <SnackbarHost state={state} />
+        </>
+      );
+    }
+    render(<Page />);
+    await hostReady();
+    const rename = screen.getByRole('button', { name: 'Rename' });
+    await userEvent.click(rename);
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    await userEvent.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    act(() => setOpen(false));
+    // Escape while the dialog fades out: the field focus came from is still in the page, but
+    // leaving, so focus goes to the dialog's trigger rather than into the closing dialog.
+    await userEvent.keyboard('{Escape}');
+    expect(name.closest('[data-exiting]')).not.toBeNull();
+    expect(rename).toHaveFocus();
+  });
+
+  it('skips an element of the history that won’t take focus', async () => {
+    const state = new SnackbarHostState();
+    let close: () => void = () => {};
+    function Page() {
+      const [open, setOpen] = useState(false);
+      const [toolbar, setToolbar] = useState(true);
+      close = () => {
+        setOpen(false);
+        setToolbar(false);
+      };
+      return (
+        <>
+          <Button>Search</Button>
+          <div style={toolbar ? undefined : { display: 'none' }}>
+            <DialogTrigger open={open} onOpenChange={setOpen}>
+              <Button>Rename</Button>
+              <Dialog aria-label="Rename file" instant>
+                <DialogContent>
+                  <input aria-label="Name" autoFocus />
+                </DialogContent>
+              </Dialog>
+            </DialogTrigger>
+          </div>
+          <SnackbarHost state={state} />
+        </>
+      );
+    }
+    render(<Page />);
+    await hostReady();
+    const search = screen.getByRole('button', { name: 'Search' });
+    act(() => search.focus());
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    await userEvent.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    // The dialog closes and hides the bar holding its trigger: the trigger, the latest element
+    // focused outside the dialog, is still in the page but can't take focus.
+    act(() => close());
+    await waitFor(() => expect(name).not.toBeInTheDocument());
+    await userEvent.keyboard('{Escape}');
+    expect(search).toHaveFocus();
+  });
+
+  it('stays announced while a menu is open, and pressing its action leaves the menu open', async () => {
+    const state = new SnackbarHostState();
+    render(
+      <>
+        <MenuTrigger>
+          <Button>View</Button>
+          <Menu
+            aria-label="View"
+            selectionMode="multiple"
+            onSelectionChange={() =>
+              void state.showSnackbar({ message: 'Couldn’t save the view', actionLabel: 'Retry' })
+            }
+          >
+            <MenuItem key="sizes">Show sizes</MenuItem>
+            <MenuItem key="dates">Show dates</MenuItem>
+          </Menu>
+        </MenuTrigger>
+        <SnackbarHost state={state} data-testid="host" />
+      </>,
+    );
+    await hostReady();
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    const menu = await screen.findByRole('menu', { name: 'View' });
+    expect(hiddenBy(screen.getByText('View', { selector: 'button *, button' }))).not.toBeNull();
+
+    await userEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Show sizes' }));
+    const host = screen.getByTestId('host');
+    expect(hiddenBy(host)).toBeNull();
+    expect(host).toHaveTextContent('Couldn’t save the view');
+    // A press on the snackbar isn't a press outside the menu.
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.getByRole('menu', { name: 'View' })).toBeInTheDocument();
+  });
+});
+
 describe('Snackbar without a host', () => {
   const announcer = () => document.querySelector('[data-windmorph-announcer]');
   // Earlier tests' snackbars announced into the page's region; start with none.
@@ -401,5 +623,42 @@ describe('Snackbar without a host', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('The announcer beside an open overlay', () => {
+  const announcer = () => document.querySelector('[data-windmorph-announcer]');
+  beforeEach(() => announcer()?.remove());
+
+  function OpenDialog({ children }: { children?: React.ReactNode }) {
+    return (
+      <>
+        <Button>Behind</Button>
+        <Dialog defaultOpen aria-label="Upload">
+          <DialogContent>{children ?? <input aria-label="File" autoFocus />}</DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  it('is never hidden when it was created before the overlay opened', async () => {
+    prepareAnnouncer();
+    render(<OpenDialog />);
+    await screen.findByRole('textbox', { name: 'File' });
+    expect(hiddenBy(screen.getByText('Behind'))).not.toBeNull();
+    expect(hiddenBy(announcer()!)).toBeNull();
+  });
+
+  it('is never hidden when it is created while the overlay is open', async () => {
+    render(<OpenDialog />);
+    await screen.findByRole('textbox', { name: 'File' });
+    expect(announcer()).toBeNull();
+    // A snackbar shown without a host, mounted beside the open dialog, creates the region.
+    render(<Snackbar>File uploaded</Snackbar>);
+    // The overlay's watcher runs after the region goes in.
+    await act(() => new Promise((resolve) => setTimeout(resolve, LIVE_REGION_DELAY + 20)));
+    const region = announcer()!;
+    expect(hiddenBy(region)).toBeNull();
+    expect(region).toHaveTextContent('File uploaded');
   });
 });

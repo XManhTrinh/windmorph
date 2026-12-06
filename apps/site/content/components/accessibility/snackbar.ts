@@ -26,11 +26,13 @@ export const snackbar: ComponentAccessibility = {
       "Each new message is announced politely, without moving focus. The host's region goes on the page empty and snackbars follow a moment later, so one shown at launch is announced too.",
       'A `Snackbar` rendered without a host announces its message politely itself, when it appears and when the message changes.',
       'A snackbar that is leaving, or waiting behind another, is `inert`.',
+      "An open menu, popover or modal dialog never hides the host (it carries React Aria's top-layer marker, `data-react-aria-top-layer`, as React Aria's toasts do), so a snackbar shown while one is open is still announced. The region a snackbar without a host announces through carries it too.",
     ],
   },
   focus: [
     "A snackbar never takes focus by itself and doesn't trap it: Tab moves in and out freely.",
-    'When a snackbar leaves with focus inside it, focus returns to where it was before it entered the snackbar. If that element has gone (an undone row was removed, say), focus moves to the control that followed it in the Tab order, or else the one before it, rather than falling to the page.',
+    "While a modal dialog is open, Tab stays inside the dialog, as a modal's focus should. F6 is the snackbar's way in: it reaches the action over the dialog, Tab from there goes back into the dialog, and Escape or the snackbar leaving returns focus there. Pressing the action leaves an open menu or dialog open.",
+    'When a snackbar leaves with focus inside it, focus returns to where it was before it entered the snackbar. If that element has gone (an undone row was removed, say), focus moves to the control that followed it in the Tab order, or else the one before it, and if those have gone too (a dialog that closed while focus was in the snackbar), to the latest element focused before that is still there, such as the button that opened the dialog, rather than falling to the page.',
     'The action and dismiss buttons show their own focus rings on keyboard focus.',
     "The auto-dismiss timer (4s `short`, 10s `long`) pauses while the pointer or focus is on the snackbar, so someone reading it or reaching for it doesn't lose the message (WCAG 2.2.1). Snackbars with an action never time out.",
   ],
@@ -43,6 +45,7 @@ export const snackbar: ComponentAccessibility = {
   consumer: [
     'On the web, use an auto-dismissing snackbar (no action) only alongside inline feedback for the same event, such as a Save button that changes to Saved: the snackbar may be gone before someone reads it. Or give it an action, and it stays until acted on or dismissed.',
     'Document the focus shortcut (F6) where your app lists its shortcuts.',
+    "Mount the host once at your app's root, outside your dialogs and menus. It's on the snackbar layer, `z-(--md-sys-z-snackbar)`, so it shows and can be pressed above a dialog's scrim; a `z-*` class of yours replaces it.",
     "Don't put a `Snackbar` in a live region of your own; the host, or the snackbar itself, already announces it.",
     "Translate the dismiss button's name with `labels.dismiss`.",
   ],

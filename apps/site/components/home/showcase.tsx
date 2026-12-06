@@ -60,7 +60,7 @@ function Inputs() {
 function Feedback() {
   const snackbar = useSnackbarHostState();
   return (
-    <div className="relative flex min-h-[220px] flex-col gap-6 overflow-hidden rounded-corner-large bg-surface-container p-4">
+    <div className="relative isolate flex min-h-[220px] flex-col gap-6 overflow-hidden rounded-corner-large bg-surface-container p-4">
       <Button
         variant="filled"
         onPress={() =>

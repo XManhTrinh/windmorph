@@ -20,6 +20,10 @@ function liveRegion() {
   element.setAttribute('aria-live', 'polite');
   element.setAttribute('aria-relevant', 'additions');
   element.dataset.windmorphAnnouncer = '';
+  // React Aria's top-layer marker: an open menu, popover or modal hides the rest of the page
+  // (inert or aria-hidden), and a hidden region announces nothing. Set before the region goes
+  // in, since it's often created while an overlay is open.
+  element.dataset.reactAriaTopLayer = '';
   // Visually hidden, as Tailwind's `sr-only` (this element lives outside the React tree).
   Object.assign(element.style, {
     position: 'absolute',

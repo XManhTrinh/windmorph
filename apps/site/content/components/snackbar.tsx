@@ -86,6 +86,13 @@ export async function SnackbarBody(): Promise<ComponentDoc> {
             its height; the host&apos;s own 12px padding is the gap), and above a navigation bar add
             the bar&apos;s height. Move the host back down when the FAB hides.
           </p>
+          <p className="text-body-large text-on-surface-variant">
+            The host is on the snackbar layer, <InlineCode>z-(--md-sys-z-snackbar)</InlineCode>,
+            above dialogs, sheets and menus, so a snackbar stays in view over a dialog&apos;s scrim;
+            a <InlineCode>z-*</InlineCode> class replaces it. Placed{' '}
+            <InlineCode>absolute</InlineCode> inside a container, give the container{' '}
+            <InlineCode>isolate</InlineCode> to keep the layer inside it.
+          </p>
         </section>
       </>
     ),
