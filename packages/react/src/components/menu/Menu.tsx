@@ -171,8 +171,8 @@ export interface MenuItemProps {
    * setting beside a menu's actions: a `menuitemcheckbox` drawn as M3's selected item with
    * its check while on, whatever the menu's or its group's `selectionMode`, and never part of
    * their selection. A press, Enter or Space toggles it and the menu stays open. Not with
-   * `href` or `render`, nor as the item of a `SubmenuTrigger`. Left out, the item is as
-   * before.
+   * `href` or `render`, nor as the item of a `SubmenuTrigger`. Left out, the item is an action
+   * or a choice, as the menu's or its group's `selectionMode` makes it.
    */
   control?: 'checkbox';
   /** Whether an item with `control` is on (controlled). */
