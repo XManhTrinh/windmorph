@@ -319,6 +319,128 @@ for (const route of ['/back', '/pages-back']) {
       });
     }
 
+    // Closed by its own button, Escape or a press outside, a surface takes its entry away, so
+    // what the page then does to its entry lands on the page's own, and one Back leaves the page
+    // as before the open (2026-12-06).
+    const surfaces = [
+      { name: 'dialog', open: 'Write a note', role: 'dialog', label: 'New note', done: 'Cancel' },
+      { name: 'sheet', open: 'Show comments', role: 'dialog', label: 'Comments', done: 'Done' },
+    ] as const;
+    for (const surface of surfaces) {
+      for (const close of ['its button', 'Escape', 'a press outside'] as const) {
+        for (const write of ['nothing', 'a replace', 'a push'] as const) {
+          test(`a ${surface.name} closed by ${close}, then ${write}: one Back leaves the page`, async ({
+            page,
+          }) => {
+            await arrive(page);
+            const start = await page.evaluate(entryIndex);
+            await page.getByRole('button', { name: surface.open }).click();
+            const shown = page.getByRole(surface.role, { name: surface.label });
+            await expect(shown).toBeVisible();
+            await page.waitForFunction((from) => {
+              const index = (
+                window as unknown as { navigation: { currentEntry: { index: number } } }
+              ).navigation.currentEntry.index;
+              return index === from + 1;
+            }, start);
+            if (close === 'its button')
+              await shown.getByRole('button', { name: surface.done }).click();
+            else if (close === 'Escape') await page.keyboard.press('Escape');
+            else await page.mouse.click(4, 4);
+            await expect(shown).toBeHidden();
+            // Closed by its own controls, the entry stays, spent, while nothing has replaced it:
+            // a step back now would cancel a router's navigation still loading.
+            if (write === 'a replace') {
+              await page.getByRole('button', { name: 'Next item, replacing the entry' }).click();
+              await expect(page).toHaveURL(/\?item=2$/);
+              // The replace landed on the closed surface's entry: it's taken away, and the
+              // address and state go onto the page's own.
+              await page.waitForFunction(
+                (from) =>
+                  (window as unknown as { navigation: { currentEntry: { index: number } } })
+                    .navigation.currentEntry.index === from && location.search === '?item=2',
+                start,
+              );
+            } else if (write === 'a push') {
+              await page.getByRole('button', { name: 'Next item, adding an entry' }).click();
+              await expect(page).toHaveURL(/\?item=2$/);
+              await page.goBack();
+              await expect(page).not.toHaveURL(/\?item=2$/);
+              expect(new URL(page.url()).pathname).toBe(route);
+              await expect(shown).toBeHidden();
+            }
+            await page.goBack();
+            await expect(page).toHaveURL(/\/$/);
+          });
+        }
+      }
+    }
+
+    test('the page writing its entry just after a close lands on its own entry', async ({
+      page,
+    }) => {
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Close and move on' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await expect(page).toHaveURL(/\?item=2$/);
+      await page.waitForFunction(
+        (from) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index === from && location.search === '?item=2',
+        start,
+      );
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test("the router's replace from a dialog's action reaches the page's own entry", async ({
+      page,
+    }) => {
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Delete and leave' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      // The replace took the page's own entry: the dialog's is gone from under it.
+      await page.waitForFunction(
+        (from) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index === from,
+        start,
+      );
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('a panel that follows the address, closed by its button, never opens again on Back', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Open the notes panel' }).click();
+      await expect(page).toHaveURL(/\?panel=notes$/);
+      const panel = dialog(page, 'Notes panel');
+      await expect(panel).toBeVisible();
+      await page.getByRole('button', { name: 'Close the panel' }).click();
+      await expect(panel).toBeHidden();
+      await expect(page).not.toHaveURL(/panel=/);
+      await page.waitForFunction(
+        () =>
+          ((history.state as { __windmorphOverlay?: { open: string[] } } | null)?.__windmorphOverlay
+            ?.open.length ?? 0) === 0 && !location.search.includes('panel'),
+      );
+      // Back goes to the entry the app's own push left under the panel's address: the page
+      // without the panel (the app's replace took that entry too), never the panel again.
+      await page.goBack();
+      await expect(panel).toBeHidden();
+      await expect(page).not.toHaveURL(/panel=/);
+    });
+
     test('reloaded on the dialog entry, the dialog opened again closes on Back', async ({
       page,
     }) => {
