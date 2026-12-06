@@ -1,7 +1,8 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isOverlayStep, resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
+import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
+import { isOverlayStep } from './overlay-mark';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 
 function Surface({
@@ -589,11 +590,31 @@ describe('useCloseOnBack', () => {
     );
     vi.resetModules();
     const fresh = await import('./close-on-back');
+    const freshMark = await import('./overlay-mark');
     // The Pages Router replaces the state as it starts, without the mark.
     history.replaceState({ page: 'home' }, '');
-    expect(fresh.isOverlayStep('navigate')).toBe(false);
-    expect(fresh.isOverlayStep('popstate')).toBe(true);
+    expect(freshMark.isOverlayStep('navigate')).toBe(false);
+    expect(freshMark.isOverlayStep('popstate')).toBe(true);
     fresh.resetCloseOnBackForTests();
+  });
+
+  it('scroll restoration reads the marks without loading the history code', async () => {
+    history.replaceState(
+      { page: 'home', __windmorphOverlay: { base: 'loaded', open: ['old'] } },
+      '',
+    );
+    vi.resetModules();
+    vi.doMock('./close-on-back', () => {
+      throw new Error('use-scroll-restoration loaded close-on-back');
+    });
+    const restoration = await import('./use-scroll-restoration');
+    expect(restoration.useScrollRestoration).toBeTypeOf('function');
+    // The page loaded on an overlay's entry: the mark is noted all the same.
+    const freshMark = await import('./overlay-mark');
+    history.replaceState({ page: 'home' }, '');
+    expect(freshMark.isOverlayStep('popstate')).toBe(true);
+    vi.doUnmock('./close-on-back');
+    freshMark.noteSeenMark(null);
   });
 
   it('tells scroll restoration a step leaves an overlay entry', () => {

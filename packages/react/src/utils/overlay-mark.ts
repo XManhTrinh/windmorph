@@ -1,0 +1,52 @@
+// The mark `useCloseOnBack` keeps in `history.state` (docs/plans/close-on-back.md), on its own so
+// `useScrollRestoration` can tell a Back that closes a dialog from a step to another page without
+// loading the history code. Internal notes are line comments: the build keeps doc comments, and
+// they would count in the size of every component that imports this.
+
+// Where the marks live in `history.state`.
+export const STATE_KEY = '__windmorphOverlay';
+
+export interface Mark {
+  /** The entry the overlays were opened on, shared by the entries above it. */
+  base: string;
+  /** The overlays open on this entry, oldest first. */
+  open: readonly string[];
+  /** Overlays closed by other means than Back, whose entry is still in history. */
+  spent?: boolean;
+}
+
+export function readMark(state: unknown = history.state): Mark | null {
+  if (!state || typeof state !== 'object') return null;
+  const mark = (state as Record<string, unknown>)[STATE_KEY];
+  if (!mark || typeof mark !== 'object') return null;
+  const { base, open, spent } = mark as Partial<Mark>;
+  return typeof base === 'string' && Array.isArray(open)
+    ? { base, open, spent: spent === true }
+    : null;
+}
+
+// The mark of the entry last seen: `close-on-back.ts` notes each entry it sees, and a page loaded
+// on an overlay's entry (a reload) notes it now, before a router rewrites the entry's state.
+let lastSeen: Mark | null = typeof window === 'undefined' ? null : readMark();
+
+export function lastSeenMark(): Mark | null {
+  return lastSeen;
+}
+
+export function noteSeenMark(mark: Mark | null) {
+  lastSeen = mark;
+}
+
+/**
+ * Whether the step through history under way leaves an overlay's entry (Back closing a dialog,
+ * or the extra step past a spent one), rather than going to another page: `useScrollRestoration`
+ * passes over such steps. Read in a `navigate` listener (the entry being left is still current)
+ * or a capturing `popstate` one (before `close-on-back.ts` notes the new entry). It reads only the
+ * entry being left, so a jump of several entries from an overlay's entry to another page
+ * (`history.go(-2)`, or the Back button's list) is passed over too: that page keeps the
+ * position it has rather than the one kept for it.
+ */
+export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
+  const from = when === 'navigate' ? readMark() : lastSeen;
+  return (from?.open.length ?? 0) > 0;
+}

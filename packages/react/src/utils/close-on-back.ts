@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 import { useCloseWatcher } from './close-watcher';
+import { lastSeenMark, noteSeenMark, readMark, STATE_KEY, type Mark } from './overlay-mark';
 
 /*
  * Back closes the overlay on top (docs/plans/close-on-back.md).
@@ -22,18 +23,6 @@ import { useCloseWatcher } from './close-watcher';
  * A non-modal surface (a menu, a popup list) adds no entry: a CloseWatcher, where the browser
  * has one, turns Android's back gesture into a close request for it (`close-watcher.ts`).
  */
-
-/** Where the marks live in `history.state`. */
-const STATE_KEY = '__windmorphOverlay';
-
-interface Mark {
-  /** The entry the overlays were opened on, shared by the entries above it. */
-  base: string;
-  /** The overlays open on this entry, oldest first. */
-  open: readonly string[];
-  /** Overlays closed by other means than Back, whose entry is still in history. */
-  spent?: boolean;
-}
 
 /** What a Back that took the surface's entry calls, with the step's number. */
 type OnBack = (step: number) => void;
@@ -68,8 +57,6 @@ let listening = false;
  * every entry ahead.
  */
 let marksAhead = false;
-/** The mark of the entry last seen, to tell which way a `popstate` went without the Navigation API. */
-let lastSeen: Mark | null = null;
 /** The address of the entry last seen. */
 let lastSeenHref = '';
 /** The whole state of the entry last seen, with the router's own, to copy onto a fragment's entry. */
@@ -95,19 +82,9 @@ function noteLoaded() {
   marksAhead = true;
 }
 
-function readMark(state: unknown = history.state): Mark | null {
-  if (!state || typeof state !== 'object') return null;
-  const mark = (state as Record<string, unknown>)[STATE_KEY];
-  if (!mark || typeof mark !== 'object') return null;
-  const { base, open, spent } = mark as Partial<Mark>;
-  return typeof base === 'string' && Array.isArray(open)
-    ? { base, open, spent: spent === true }
-    : null;
-}
-
 /** Notes the entry the page is on now, with this mark. */
 function see(mark: Mark | null) {
-  lastSeen = mark;
+  noteSeenMark(mark);
   lastSeenHref = location.href;
   lastSeenState = history.state;
   lastSeenIndex = navigationApi()?.currentEntry?.index;
@@ -127,7 +104,7 @@ function navigationApi(): NavigationLike | undefined {
  * App Router's refresh, the Pages Router's replace): then the mark last seen on this address.
  */
 function currentMark(): Mark | null {
-  return readMark() ?? (location.href === lastSeenHref ? lastSeen : null);
+  return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null);
 }
 
 function stateWith(mark: Mark | null, from: unknown = history.state): Record<string, unknown> {
@@ -182,7 +159,7 @@ function onPopState() {
     watchActivation();
   }
   const mark = readMark();
-  const from = lastSeen;
+  const from = lastSeenMark();
   const fromHref = lastSeenHref;
   const fromIndex = lastSeenIndex;
   // A link to a fragment (or `location.hash` set) inside an open surface adds an entry with no
@@ -271,7 +248,7 @@ function stopListening() {
   // While the page is on an overlay's entry (a dead one, its surface closed another way), or
   // one may be ahead of it, keep listening, so a Back leaving it still goes the extra step.
   if (marksAhead || waiting.length > 0) return;
-  if ((readMark()?.open.length ?? 0) > 0 || (lastSeen?.open.length ?? 0) > 0) return;
+  if ((readMark()?.open.length ?? 0) > 0 || (lastSeenMark()?.open.length ?? 0) > 0) return;
   removeListeners();
 }
 
@@ -478,7 +455,7 @@ export function useCloseOnBack({
     // Router does on Back), and what this module saw on the way in still stands.
     const mark = readMark();
     if (mark) see(mark);
-    if ((lastSeen?.open.length ?? 0) > 0 || marksAhead) startListening();
+    if ((lastSeenMark()?.open.length ?? 0) > 0 || marksAhead) startListening();
   }, [modal, enabled]);
   const onCloseRef = useRef(onClose);
   // Read when Back comes, since an app may turn `closedBy="none"` on only while an action runs.
@@ -520,27 +497,13 @@ export function useCloseOnBack({
   useCloseWatcher({ open: active && !modal, onClose: requestClose });
 }
 
-/**
- * Whether the step through history under way leaves an overlay's entry (Back closing a dialog,
- * or the extra step past a spent one), rather than going to another page: `useScrollRestoration`
- * passes over such steps. Read in a `navigate` listener (the entry being left is still current)
- * or a capturing `popstate` one (before this module notes the new entry). It reads only the
- * entry being left, so a jump of several entries from an overlay's entry to another page
- * (`history.go(-2)`, or the Back button's list) is passed over too: that page keeps the
- * position it has rather than the one kept for it.
- */
-export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
-  const from = when === 'navigate' ? readMark() : lastSeen;
-  return (from?.open.length ?? 0) > 0;
-}
-
 /** For tests: forgets every overlay the module knows of. */
 export function resetCloseOnBackForTests() {
   armed = [];
   waiting = [];
   counter = 0;
   marksAhead = false;
-  lastSeen = null;
+  noteSeenMark(null);
   lastSeenHref = '';
   lastSeenState = null;
   lastSeenIndex = undefined;

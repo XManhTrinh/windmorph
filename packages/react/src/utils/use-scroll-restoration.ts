@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { isOverlayStep } from './close-on-back';
+import { isOverlayStep } from './overlay-mark';
 import { SCROLL_KEYS } from './use-scroll-keys';
 
 export interface ScrollRestorationOptions {
