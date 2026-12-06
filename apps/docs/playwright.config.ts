@@ -30,7 +30,8 @@ export default defineConfig({
   // files per request, so a reused server never serves a previous build's asset list.
   webServer: {
     command: `sirv storybook-static --host 127.0.0.1 --port ${PORT} --quiet --dev`,
-    port: PORT,
+    // The address the tests use: a server on `localhost` alone (another checkout's) isn't it.
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
   },
 });
