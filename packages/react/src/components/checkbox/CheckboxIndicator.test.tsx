@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../../../test/axe';
+import { cn } from '../../utils/cn';
+import { checkboxStyles } from './checkbox-styles';
 import { CheckboxIndicator } from './CheckboxIndicator';
 
 describe('CheckboxIndicator', () => {
@@ -18,6 +20,17 @@ describe('CheckboxIndicator', () => {
     expect(root.querySelector('[data-slot="box"] svg')).not.toBeNull();
     await userEvent.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it("draws Checkbox's box: the recipe's classes, joined without the recipe", () => {
+    const { container } = render(<CheckboxIndicator />);
+    const slots = checkboxStyles();
+    const box = container.querySelector('[data-slot="box"]')!;
+    expect(box.getAttribute('class')).toBe(slots.box());
+    expect(box.querySelector('svg')!.getAttribute('class')).toBe(slots.icon());
+    const [check, dash] = box.querySelectorAll('path');
+    expect(check!.getAttribute('class')).toBe(cn(slots.mark(), slots.check()));
+    expect(dash!.getAttribute('class')).toBe(cn(slots.mark(), slots.dash()));
   });
 
   it('carries the state its box draws, the dash winning over the check', () => {

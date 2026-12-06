@@ -191,9 +191,7 @@ export function Checkbox({
       className={className}
       classNames={classNames}
       style={style}
-      indicator={
-        <CheckboxBox styles={styles} className={classNames?.box} iconClassName={classNames?.icon} />
-      }
+      indicator={<CheckboxBox className={classNames?.box} iconClassName={classNames?.icon} />}
     >
       {children}
     </SelectionControl>

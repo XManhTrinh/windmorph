@@ -13,7 +13,8 @@
  *   and buttons only while pending. DateField loads the modal date picker it opens on compact
  *   windows only there,
  * - `List` draws its checkboxes, radio buttons and switches from the small modules it shares
- *   with those controls, not from the controls' own modules,
+ *   with those controls, not from the controls' own modules, and `CheckboxIndicator` draws its
+ *   box without the selection controls' recipe or tailwind-variants,
  * - the static shape outlines (`materialShapeMask` and the precomputed `<name>Shape`
  *   constants) never import the shape engine, so drawing a static shape costs only its outline,
  * - both stylesheets carry the component tokens (`generated/components.css`).
@@ -125,6 +126,18 @@ for (const control of [
 ]) {
   if (moduleClosure(`${root}dist`, 'components/list/List.js').includes(control))
     errors.push(`components/list/List.js imports ${control}; import its drawn parts' module`);
+}
+
+/** `CheckboxIndicator` is a drawing: its box's classes, not the controls' recipes. */
+for (const heavy of [
+  'components/checkbox/checkbox-styles.js',
+  'primitives/selection-control-styles.js',
+  'utils/tv.js',
+]) {
+  if (moduleClosure(`${root}dist`, 'components/checkbox/CheckboxIndicator.js').includes(heavy))
+    errors.push(
+      `components/checkbox/CheckboxIndicator.js imports ${heavy}; draw from checkbox-box-slots`,
+    );
 }
 
 /** Static outlines are precomputed: they never load the shape engine. */
