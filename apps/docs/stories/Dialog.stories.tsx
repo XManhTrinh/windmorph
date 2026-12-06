@@ -12,6 +12,9 @@ import {
   DialogTrigger,
   Fab,
   IconButton,
+  Menu,
+  MenuItem,
+  MenuTrigger,
   Radio,
   RadioGroup,
   Select,
@@ -1029,3 +1032,44 @@ function BackupSetup() {
  * control (the header's close button) without its tooltip, and one Escape closes the dialog.
  */
 export const Steps: Story = { render: () => <BackupSetup /> };
+
+function SharedWith() {
+  const [people, setPeople] = useState(['Alex', 'Sam', 'Priya']);
+  return (
+    <DialogTrigger onOpenChange={() => setPeople(['Alex', 'Sam', 'Priya'])}>
+      <Button variant="tonal">Shared with</Button>
+      <Dialog role="dialog" data-testid="dialog">
+        <DialogTitle>Shared with</DialogTitle>
+        <DialogContent>
+          <ul className="flex flex-col gap-2">
+            {people.map((person) => (
+              <li key={person} className="flex items-center justify-between gap-4">
+                {person}
+                <MenuTrigger>
+                  <IconButton icon={<EditIcon />} aria-label={`Options for ${person}`} />
+                  <Menu
+                    aria-label={person}
+                    onAction={() => setPeople((all) => all.filter((other) => other !== person))}
+                  >
+                    <MenuItem key="remove">Remove</MenuItem>
+                  </Menu>
+                </MenuTrigger>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="text" slot="close">
+            Done
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </DialogTrigger>
+  );
+}
+
+/**
+ * A row's menu removes the row and its own trigger: once the menu closes, focus moves to the
+ * dialog's first control without its tooltip, never to the page.
+ */
+export const RowMenus: Story = { render: () => <SharedWith /> };

@@ -916,4 +916,29 @@ test.describe('Dialog focus after a control leaves', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   });
+
+  test("a row's menu that removes its own trigger hands focus to the first control once it closes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-dialog--row-menus');
+    await page.getByRole('button', { name: 'Shared with' }).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByTestId('dialog');
+    await settle(page);
+    await dialog.getByRole('button', { name: 'Options for Sam' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Remove' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('button', { name: 'Options for Sam' })).toHaveCount(0);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    // The menu returns focus to its trigger, which left with the row: without the dialog,
+    // focus falls to the page.
+    const first = dialog.getByRole('button', { name: 'Options for Alex' });
+    await expect(first).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
 });
