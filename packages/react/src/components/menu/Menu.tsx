@@ -129,7 +129,10 @@ export interface MenuItemProps {
   textValue?: string;
   /** Icon before the label. */
   leadingIcon?: ReactNode;
-  /** Icon shown while selected (defaults to a check in selectable menus). */
+  /**
+   * Icon shown while selected (defaults to a check in selectable menus and on an item with
+   * `control`).
+   */
   selectedIcon?: ReactNode;
   /** Second line of text (supporting text), read as part of the item's name after the label. */
   description?: ReactNode;
