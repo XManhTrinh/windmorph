@@ -351,6 +351,11 @@ export {
   type CheckboxClassNames,
   type CheckboxProps,
 } from './components/checkbox/Checkbox';
+export {
+  CheckboxIndicator,
+  type CheckboxIndicatorClassNames,
+  type CheckboxIndicatorProps,
+} from './components/checkbox/CheckboxIndicator';
 export { checkboxStyles, type CheckboxStyleProps } from './components/checkbox/checkbox-styles';
 export { checkboxTokenSet } from './components/checkbox/checkbox-tokens';
 export {
