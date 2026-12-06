@@ -34,6 +34,16 @@ test.describe('Arrow keys in a right-to-left region of a left-to-right page', ()
     await expect.poll(() => focusedName(page)).toBe('Search');
   });
 
+  test('list: ArrowLeft reaches a row’s trailing switch', async ({ page }) => {
+    await openStory(page, 'components-list--interactive', { dir: 'rtl' });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('row', { name: /Sent/ })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('switch', { name: 'Notify for sent mail' })).toBeFocused();
+  });
+
   test('slider: ArrowLeft raises the value', async ({ page }) => {
     await openStory(page, 'components-slider--variants', { dir: 'rtl' });
     const slider = page.getByRole('slider').first();
