@@ -110,6 +110,34 @@ export const RELEASES: Release[] = [
           </>,
         ],
       },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            Back closes <InlineCode>ConfirmDialog</InlineCode> (through{' '}
+            <InlineCode>onCancel</InlineCode>), <InlineCode>MediaViewer</InlineCode>,{' '}
+            <InlineCode>ImageCropDialog</InlineCode> and <InlineCode>Popover</InlineCode>;
+            Android&apos;s back gesture closes a non-modal popover,{' '}
+            <InlineCode>ReactionPicker</InlineCode>&apos;s row, the video settings panel and the
+            docked emoji panel. While an action is <InlineCode>pending</InlineCode>, Back does
+            nothing.
+          </>,
+          <>
+            <InlineCode>MediaUploadGrid</InlineCode> takes videos, a waiting state,{' '}
+            <InlineCode>statusText</InlineCode> and <InlineCode>onAction</InlineCode> to open a
+            tile.
+          </>,
+          <>
+            A lifted <InlineCode>ReorderList</InlineCode> row is M3&apos;s dragged list item, on{' '}
+            <InlineCode>surface</InlineCode>;{' '}
+            <InlineCode>{'draggedColor="tertiary-container"'}</InlineCode> keeps the old fill.
+          </>,
+          <>
+            <InlineCode>VideoPlayer</InlineCode>&apos;s keys work inside a dialog, and message
+            fields hidden with their container keep their height.
+          </>,
+        ],
+      },
     ],
   },
   {
