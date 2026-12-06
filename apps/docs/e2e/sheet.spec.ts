@@ -1441,6 +1441,25 @@ test.describe('Side sheet closeButton', () => {
     await expect(sheet).toBeHidden();
   });
 
+  test('a standard sheet keeps focus after its contextual close, without the tooltip', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual', {}, { variant: 'standard' });
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    const clear = sheet.getByRole('button', { name: 'Clear selection' });
+    await page.getByRole('button', { name: 'Open files' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(clear).toBeFocused();
+    await page.keyboard.press('Escape');
+    // Without the sheet moving it, focus would drop to the page as the button leaves.
+    await page.keyboard.press('Enter');
+    const close = sheet.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+  });
+
   test('an action that ends selection mode hands focus to the first control, without its tooltip', async ({
     page,
   }) => {
