@@ -92,6 +92,28 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('closed, then opened again over a push: the address replaced while open keeps it open', async ({
+      page,
+    }) => {
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.getByRole('button', { name: 'Next item, adding an entry' }).click();
+      await expect(page).toHaveURL(/\?item=2$/);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      await expect(dialog(page, 'New note')).toBeVisible();
+      // The page's entry, the push, and the dialog's own: nothing stepped back off it.
+      expect(await page.evaluate(entryIndex)).toBe(start + 3);
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+
     test('the address replaced while open, then Cancel: one Back leaves the page', async ({
       page,
     }) => {
