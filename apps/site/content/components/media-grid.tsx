@@ -11,6 +11,7 @@ const MediaGridViewer = lazyExample('media-grid/media-grid-viewer', 'MediaGridVi
 const MediaGridColumns = lazyExample('media-grid/media-grid-columns', 'MediaGridColumns');
 const MediaGridSources = lazyExample('media-grid/media-grid-sources', 'MediaGridSources');
 const MediaGridFailed = lazyExample('media-grid/media-grid-failed', 'MediaGridFailed');
+const MediaGridVideos = lazyExample('media-grid/media-grid-videos', 'MediaGridVideos');
 
 /** MediaGrid page body: purpose, example, behaviour and tokens. */
 export async function MediaGridBody(): Promise<ComponentDoc> {
@@ -25,6 +26,9 @@ export async function MediaGridBody(): Promise<ComponentDoc> {
 
   const failed = await readExampleSource('media-grid/media-grid-failed.tsx');
   const failedHtml = await highlightSource(failed);
+
+  const videos = await readExampleSource('media-grid/media-grid-videos.tsx');
+  const videosHtml = await highlightSource(videos);
   return {
     overview: (
       <>
@@ -64,6 +68,14 @@ export async function MediaGridBody(): Promise<ComponentDoc> {
           >
             <MediaGridFailed />
           </ExampleViewer>
+          <ExampleViewer
+            title="Photos and videos"
+            code={videos}
+            html={videosHtml}
+            fileName="media-grid-videos.tsx"
+          >
+            <MediaGridVideos />
+          </ExampleViewer>
         </section>
       </>
     ),
@@ -74,9 +86,9 @@ export async function MediaGridBody(): Promise<ComponentDoc> {
             Purpose
           </h2>
           <p className="text-body-large text-on-surface-variant">
-            Square photo tiles: a row that scrolls sideways on compact windows and a grid from
-            medium windows up, such as a profile&apos;s photos or a listing&apos;s gallery. Pressing
-            a tile tells the app which, and passes the tile, so it can open{' '}
+            Square photo and video tiles: a row that scrolls sideways on compact windows and a grid
+            from medium windows up, such as a profile&apos;s photos or a listing&apos;s gallery.
+            Pressing a tile tells the app which, and passes the tile, so it can open{' '}
             <InlineCode>MediaViewer</InlineCode> there, growing out of the tile (its{' '}
             <InlineCode>origin</InlineCode>), with what it wants around it. It is{' '}
             <strong className="text-on-surface">not an M3 component</strong>, so it comes from{' '}
@@ -98,6 +110,18 @@ export async function MediaGridBody(): Promise<ComponentDoc> {
               outer corners are rounded and inner corners square.
             </li>
             <li>Images load lazily and fill their square tiles.</li>
+            <li>
+              An item with <InlineCode>{"kind: 'video'"}</InlineCode> is a video tile: its{' '}
+              <InlineCode>src</InlineCode> is the poster, shown with a play mark in the middle and,
+              with <InlineCode>duration</InlineCode> in seconds, its length in a{' '}
+              <InlineCode>DurationTag</InlineCode>; the grid never loads the video. Its name says
+              it&apos;s a video and how long it runs (&quot;Beach at noon, video, 1 minute, 24
+              seconds&quot;, <InlineCode>labels.video</InlineCode>, or the{' '}
+              <InlineCode>LabelsProvider</InlineCode>&apos;s <InlineCode>MediaGrid</InlineCode>{' '}
+              words). A video whose poster can&apos;t be loaded keeps its square with the play mark
+              alone. Open it in <InlineCode>MediaViewer</InlineCode>, which plays videos, from{' '}
+              <InlineCode>onAction</InlineCode>.
+            </li>
             <li>
               An item&apos;s <InlineCode>srcSet</InlineCode> in widths lets each tile load the
               smallest file that fills it. The grid says how wide a tile shows (
@@ -141,8 +165,13 @@ export async function MediaGridBody(): Promise<ComponentDoc> {
             Set the tokens below on a grid or any ancestor. Style the parts with{' '}
             <InlineCode>classNames</InlineCode> (<InlineCode>root</InlineCode>,{' '}
             <InlineCode>item</InlineCode>, <InlineCode>tile</InlineCode>,{' '}
-            <InlineCode>image</InlineCode>, and <InlineCode>fallback</InlineCode> for the
-            placeholder of a photo that can&apos;t be loaded).
+            <InlineCode>image</InlineCode>, <InlineCode>fallback</InlineCode> for the placeholder of
+            a photo that can&apos;t be loaded, and a video tile&apos;s{' '}
+            <InlineCode>playMark</InlineCode> and <InlineCode>duration</InlineCode>);{' '}
+            <InlineCode>playIcon</InlineCode> replaces the play mark&apos;s icon. A video tile
+            carries <InlineCode>data-kind=&quot;video&quot;</InlineCode>. The play mark&apos;s size
+            is the shared <InlineCode>--wm-on-media-play-mark-size</InlineCode> and{' '}
+            <InlineCode>-icon-size</InlineCode>, on the Video player page.
           </p>
           <TokenTable set={mediaGridTokenSet} caption="Media grid tokens" />
         </section>

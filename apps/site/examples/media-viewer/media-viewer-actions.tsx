@@ -16,6 +16,11 @@ const LABELS_FR: MediaViewerLabels = {
   position: (current, total) => `Photo ${current} sur ${total}`,
   description: 'Afficher toute la description',
   error: 'Impossible d’afficher cette photo.',
+  video: (alt) => `Vidéo : ${alt}`,
+  play: 'Lire',
+  loading: 'Chargement de la vidéo',
+  videoError: 'Impossible de lire cette vidéo.',
+  retry: 'Réessayer',
 };
 
 /**

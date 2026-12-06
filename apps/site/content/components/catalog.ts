@@ -1093,7 +1093,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Containment & overlays',
     railGroup: 'containment',
     summary:
-      'Square photo tiles, a sideways row on compact windows and a grid from medium up; a press on a tile reports it (`onAction`), for the app to open the viewer. Not an M3 component (@windmorph/react-pro).',
+      'Square photo and video tiles, a sideways row on compact windows and a grid from medium up; a press on a tile reports it (`onAction`), for the app to open the viewer. Not an M3 component (@windmorph/react-pro).',
     propsComponents: ['MediaGrid'],
     types: ['MediaGridItem'],
     playground: 'full',
@@ -1101,7 +1101,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     related: ['media-viewer', 'media-upload-grid', 'carousel'],
     whenNotToUse:
       'For one large swipeable set use a Carousel; for photos being uploaded, the Media upload grid.',
-    keywords: ['photos', 'gallery', 'grid', 'thumbnails', 'images', 'tiles', 'album'],
+    keywords: ['photos', 'videos', 'gallery', 'grid', 'thumbnails', 'images', 'tiles', 'album'],
   },
   {
     slug: 'media-viewer',
@@ -1109,12 +1109,12 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Containment & overlays',
     railGroup: 'containment',
     summary:
-      'A full-screen viewer for a set of photos: swipe between them, zoom, and read each caption and position. Not an M3 component (@windmorph/react-pro).',
+      'A full-screen viewer for a set of photos and videos: swipe between them, zoom photos, play videos, and read each caption and position. Not an M3 component (@windmorph/react-pro).',
     propsComponents: ['MediaViewer'],
-    types: ['MediaViewerItem'],
+    types: ['MediaViewerItem', 'MediaViewerVideo'],
     playground: 'full',
     pro: true,
-    related: ['carousel', 'dialog', 'image-crop'],
+    related: ['carousel', 'dialog', 'image-crop', 'video-player'],
     whenNotToUse:
       'To browse items inline on the page, use a Carousel; to frame a photo before upload, an Image crop.',
     keywords: [
@@ -1128,6 +1128,8 @@ export const COMPONENT_META: ComponentMeta[] = [
       'pinch',
       'swipe',
       'photos',
+      'videos',
+      'video viewer',
       'container transform',
     ],
   },
