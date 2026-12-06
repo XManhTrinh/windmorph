@@ -156,6 +156,30 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('a push while open, the dialog closed by its button, then a sheet: Back closes the sheet alone', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Add the draft to the history' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('button', { name: 'Formatting help' }).click();
+      await expect(dialog(page, 'Formatting help')).toBeVisible();
+      await page.goBack();
+      await expect(dialog(page, 'Formatting help')).toBeHidden();
+      // The note closed by its button on the page's own entry, which was never the note's.
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('button', { name: 'Show comments' }).click();
+      await expect(page.getByRole('dialog', { name: 'Comments' })).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('dialog', { name: 'Comments' })).toBeHidden();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\?draft=1$/);
+    });
+
     test('the address replaced while open, then Cancel: one Back leaves the page', async ({
       page,
     }) => {
