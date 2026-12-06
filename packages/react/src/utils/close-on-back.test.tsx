@@ -405,6 +405,124 @@ describe('useCloseOnBack', () => {
       expect(getByTestId('state').textContent).toBe('open');
     });
 
+    it("a write at another address answering a Back onto a closed dialog's entry takes nothing away", async () => {
+      const { traverseTo } = fakeNavigation();
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => getByText('close').click());
+      await settled();
+      history.pushState({ page: 'next' }, '', '?next');
+      await back();
+      // The router shows the page again and writes its own address for it.
+      history.replaceState({ page: 'home', restored: true }, '', '?restored');
+      await settled();
+      expect(traverseTo).not.toHaveBeenCalled();
+    });
+
+    it('a press notes the replaced address for the surface on top only', async () => {
+      const { traverseTo } = fakeNavigation();
+      function Pair() {
+        const [outer, setOuter] = useState(true);
+        const [inner, setInner] = useState(false);
+        useCloseOnBack({ open: outer, onClose: () => setOuter(false) });
+        return (
+          <>
+            <button onClick={() => setInner(true)}>inner</button>
+            <button onClick={() => setOuter(false)}>close outer</button>
+            <Nest open={inner} onClose={() => setInner(false)} />
+          </>
+        );
+      }
+      const { getByText } = render(<Pair />);
+      act(() => getByText('inner').click());
+      // The page replaces the inner surface's entry, then a press, then Back closes the inner one.
+      history.replaceState(history.state, '', '?draft=1');
+      fireEvent.pointerDown(getByText('close outer'));
+      await back();
+      expect(location.search).toBe('');
+      // The outer surface's entry keeps its own address: its close takes nothing away.
+      act(() => getByText('close outer').click());
+      await settled();
+      expect(traverseTo).not.toHaveBeenCalled();
+    });
+
+    it('a surface opening while the step is under way adds its entry where it lands', async () => {
+      const { index } = fakeNavigation();
+      function Pair() {
+        const [first, setFirst] = useState(true);
+        const [second, setSecond] = useState(false);
+        return (
+          <>
+            <button
+              onClick={() => {
+                history.replaceState(null, '', '?list');
+                setFirst(false);
+              }}
+            >
+              close first
+            </button>
+            <button onClick={() => setSecond(true)}>open second</button>
+            <Nest open={first} onClose={() => setFirst(false)} />
+            <Nest open={second} onClose={() => setSecond(false)} />
+          </>
+        );
+      }
+      const { getByText } = render(<Pair />);
+      expect(index()).toBe(1);
+      act(() => getByText('close first').click());
+      // The step is asked for, but hasn't landed: the second surface adds nothing yet, which
+      // the browser would put above the entry the step leaves.
+      await act(() => Promise.resolve());
+      const pushes = vi.mocked(history.pushState).mock.calls.length;
+      act(() => getByText('open second').click());
+      expect(vi.mocked(history.pushState).mock.calls.length).toBe(pushes);
+      await settled();
+      // Off the first surface's entry, then the second's on top of the page's own.
+      expect(index()).toBe(1);
+      expect(mark()).toMatchObject({ open: [expect.any(String)] });
+      await back();
+      expect(location.search).toBe('?list');
+      expect(index()).toBe(0);
+    });
+
+    it("the page's push racing the step is made again where it lands", async () => {
+      const { traverseTo, index } = fakeNavigation();
+      const take = traverseTo.getMockImplementation()!;
+      traverseTo.mockImplementation((key: string) => {
+        // The page moves on as the step is asked for, before it commits.
+        history.pushState({ page: 'next' }, '', '?next');
+        return take(key);
+      });
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => {
+        history.replaceState(null, '', '?list');
+        getByText('close').click();
+      });
+      await settled();
+      expect(location.search).toBe('?next');
+      expect(index()).toBe(1);
+    });
+
+    it("a router's write after the step is taken isn't made again where it lands", async () => {
+      const { traverseTo } = fakeNavigation();
+      const take = traverseTo.getMockImplementation()!;
+      traverseTo.mockImplementation((key: string) => {
+        const step = take(key);
+        // A router that heard the step first writes the state it shows for it.
+        history.replaceState({ router: true }, '', location.pathname);
+        return step;
+      });
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => {
+        history.replaceState(null, '', '?list');
+        getByText('close').click();
+      });
+      await settled();
+      expect(location.search).toBe('?list');
+    });
+
     it("the address changed in place after Escape lands on the page's entry", async () => {
       const { index } = fakeNavigation();
       const { getByText } = render(<Controlled />);
@@ -461,6 +579,20 @@ describe('useCloseOnBack', () => {
       expect(index()).toBe(1);
       expect(location.search).toBe('');
     });
+  });
+
+  it('without the Navigation API, an address replaced in an earlier press leaves the entry spent', async () => {
+    const go = vi.spyOn(history, 'back');
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    // A draft kept in the address, the state (and its mark) kept.
+    history.replaceState(history.state, '', '?draft=1');
+    fireEvent.pointerDown(getByText('close'));
+    act(() => getByText('close').click());
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(mark()).toMatchObject({ spent: true });
+    history.replaceState(history.state, '', location.pathname);
   });
 
   it('a surface that asks first stays open and takes the next Back too', async () => {
