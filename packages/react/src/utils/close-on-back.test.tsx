@@ -263,7 +263,13 @@ describe('useCloseOnBack', () => {
 
   describe('with the Navigation API', () => {
     /** A Navigation API over jsdom's history: entry keys that stay through a replace. */
-    function fakeNavigation() {
+    /**
+     * A Navigation API over jsdom's history: entry keys that stay through a replace. With
+     * `waits`, a `traverseTo` waits for the test: `take()` moves the page, `commit()` and
+     * `cancel()` settle its promise, in any order, so a write, a person's step or a late
+     * rejection can come between them.
+     */
+    function fakeNavigation({ waits = false } = {}) {
       let keys = ['start'];
       let index = 0;
       let next = 0;
@@ -290,13 +296,37 @@ describe('useCloseOnBack', () => {
         tell('traverse');
         go(-1);
       });
-      const traverseTo = vi.fn((key: string) => {
-        const to = keys.indexOf(key);
-        const delta = to - index;
-        index = to;
+      // Moves the page by a number of entries, and waits for the browser's `popstate`.
+      const travel = async (delta: number) => {
+        const before = history.state as unknown;
+        index += delta;
         tell('traverse');
         go(delta);
-        return { committed: Promise.resolve(), finished: Promise.resolve() };
+        await waitFor(() => expect(history.state).not.toBe(before));
+      };
+      const steps: {
+        key: string;
+        take: () => Promise<void>;
+        commit: () => void;
+        cancel: () => void;
+      }[] = [];
+      const traverseTo = vi.fn((key: string) => {
+        if (!waits) {
+          const to = keys.indexOf(key);
+          const delta = to - index;
+          index = to;
+          tell('traverse');
+          go(delta);
+          return { committed: Promise.resolve(), finished: Promise.resolve() };
+        }
+        let commit = () => {};
+        let cancel = () => {};
+        const committed = new Promise<void>((resolve, reject) => {
+          commit = resolve;
+          cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
+        });
+        steps.push({ key, take: () => travel(keys.indexOf(key) - index), commit, cancel });
+        return { committed, finished: committed };
       });
       vi.stubGlobal('navigation', {
         get currentEntry() {
@@ -309,7 +339,7 @@ describe('useCloseOnBack', () => {
         removeEventListener: (_type: string, listener: (event: Event) => void) =>
           listeners.delete(listener),
       });
-      return { traverseTo, index: () => index };
+      return { traverseTo, index: () => index, steps, travel };
     }
 
     afterEach(() => {
@@ -525,6 +555,109 @@ describe('useCloseOnBack', () => {
       await back();
       expect(getByTestId('state').textContent).toBe(' ');
       expect(location.search).toBe('?tab=3');
+    });
+
+    describe('with steps that wait', () => {
+      /** Lets the module's queued work (a microtask) and React's effects run. */
+      const flushed = () => act(async () => {});
+
+      /** An outer and an inner surface, each closed by its own button. */
+      function Pair() {
+        const [outer, setOuter] = useState(true);
+        const [inner, setInner] = useState(true);
+        return (
+          <>
+            <button onClick={() => setOuter(false)}>close outer</button>
+            <button onClick={() => setInner(false)}>close inner</button>
+            <Nest open={outer} onClose={() => setOuter(false)} />
+            <Nest open={inner} onClose={() => setInner(false)} />
+          </>
+        );
+      }
+
+      it("a person's own step overtaking the module's is no landing: the router hears it as it is", async () => {
+        const { traverseTo, steps, travel } = fakeNavigation({ waits: true });
+        history.pushState({ page: 'list' }, '', '?list');
+        const { getByText } = render(<Controlled />);
+        act(() => getByText('open').click());
+        act(() => {
+          history.replaceState(null, '', '?item=2');
+          getByText('close').click();
+        });
+        await flushed();
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        const router = vi.fn();
+        window.addEventListener('popstate', router);
+        // Two entries back, past the one the module's step is going to.
+        await travel(-2);
+        window.removeEventListener('popstate', router);
+        expect(router).toHaveBeenCalledTimes(1);
+        expect((router.mock.calls[0]![0] as PopStateEvent).state).toMatchObject({ page: 'home' });
+        expect(location.search).toBe('');
+        steps[0]!.cancel();
+        await flushed();
+      });
+
+      it('a second close while the step is under way asks for no second step', async () => {
+        const { traverseTo, steps } = fakeNavigation({ waits: true });
+        const { getByText } = render(<Pair />);
+        act(() => {
+          history.replaceState(null, '', '?item=2');
+          getByText('close inner').click();
+        });
+        await flushed();
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        act(() => getByText('close outer').click());
+        await flushed();
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        await steps[0]!.take();
+        steps[0]!.commit();
+        await flushed();
+        expect(location.search).toBe('?item=2');
+      });
+
+      it("a step's late rejection, after it landed, leaves the next step alone", async () => {
+        const { traverseTo, steps } = fakeNavigation({ waits: true });
+        const router = vi.fn();
+        const { getByText } = render(<Pair />);
+        // Both close in one press, with the address replaced: two entries to take away.
+        act(() => {
+          history.replaceState(null, '', '?item=2');
+          getByText('close inner').click();
+          getByText('close outer').click();
+        });
+        await flushed();
+        await steps[0]!.take();
+        expect(traverseTo).toHaveBeenCalledTimes(2);
+        steps[0]!.cancel();
+        await flushed();
+        expect(traverseTo).toHaveBeenCalledTimes(2);
+        window.addEventListener('popstate', router);
+        await steps[1]!.take();
+        steps[1]!.commit();
+        await flushed();
+        window.removeEventListener('popstate', router);
+        // Its landing is the module's: the router hears only where the page is now.
+        expect(router).toHaveBeenCalledTimes(1);
+        expect(location.search).toBe('?item=2');
+        expect(mark()).toEqual({ base: expect.any(String), open: [] });
+      });
+
+      it('a step the browser cancels lets the page open a surface again', async () => {
+        const { steps, index } = fakeNavigation({ waits: true });
+        const { getByText } = render(<Controlled />);
+        act(() => getByText('open').click());
+        act(() => {
+          history.replaceState(null, '', '?item=2');
+          getByText('close').click();
+        });
+        await flushed();
+        steps[0]!.cancel();
+        await flushed();
+        fireEvent.pointerDown(getByText('open'));
+        act(() => getByText('open').click());
+        expect(index()).toBe(2);
+      });
     });
 
     it('never steps onto an entry of another document: the replaced entry stays', async () => {
@@ -850,6 +983,31 @@ describe('useCloseOnBack', () => {
     expect(go).not.toHaveBeenCalled();
     expect(location.search).toBe('?tab=2');
     history.replaceState(history.state, '', location.pathname);
+  });
+
+  it("without the Navigation API, a person's step overtaking the module's ends it: the next surface opens", async () => {
+    // The module's step never arrives (the person's own overtook it).
+    vi.spyOn(history, 'back').mockImplementation(() => {});
+    history.pushState({ page: 'list' }, '');
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => {
+      history.replaceState(history.state, '', '?item=2');
+      getByText('close').click();
+    });
+    await settled();
+    expect(history.back).toHaveBeenCalledTimes(1);
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    history.go(-2);
+    await act(async () => {
+      await popped;
+    });
+    expect(mark()).toBeUndefined();
+    fireEvent.pointerDown(getByText('open'));
+    act(() => getByText('open').click());
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
   });
 
   it('a surface that asks first stays open and takes the next Back too', async () => {

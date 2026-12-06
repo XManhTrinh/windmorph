@@ -595,7 +595,8 @@ function noteWrite(event: Event) {
     });
     return;
   }
-  // `settle` tells whether the entry replaced is a closed overlay's.
+  // `settle` tells whether the entry replaced is a closed overlay's (with none closed, a shortcut:
+  // it would find nothing).
   if (type === 'replace' && closing.size > 0) queueMicrotask(settle);
 }
 
