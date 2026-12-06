@@ -54,7 +54,7 @@ Compose's `CheckableDropdownMenuItem(checked, onCheckedChange, …)` (the Materi
 |---|---|---|
 | `control` | `'checkbox'` | Makes the item an on/off setting of its own: `menuitemcheckbox` with `aria-checked`, whatever the menu's or its group's `selectionMode`, drawn as the menu's checked item (the check and the selected fill and corners). Left out, the item is as before. |
 | `checked` | `boolean` | On (controlled). |
-| `defaultChecked` | `boolean` | On at first (uncontrolled). Like a menu's uncontrolled `defaultSelectedKeys`, it lasts while the menu is open: a closed menu renders nothing (`MenuOverlay` returns `null` once its presence ends), so its items, and their state, unmount. An app that keeps the setting passes `checked`; the TSDoc says so. |
+| `defaultChecked` | `boolean` | On at first (uncontrolled). Like a menu's uncontrolled `defaultSelectedKeys`, it lasts while the item shows: a closed menu renders nothing (`MenuOverlay` returns `null` once its presence ends), and a closed submenu, or a submenu page gone back from, unmounts its items too, so their state goes with them (round 2 of the audit: the TSDoc said "while the menu is open", which a submenu's item outlived). An app that keeps the setting passes `checked`; the TSDoc and the Menu page say so. |
 | `onCheckedChange` | `(checked: boolean) => void` | Called with the new state on a press, Enter or Space, before the menu's `onAction`. |
 
 - **How it turns on (decision 5):** `control="checkbox"`, as `ListItem`'s `control` does; `checked` alone does nothing, so an item never changes role because a prop happened to be passed.
@@ -83,14 +83,14 @@ M3's selected item, as a `multiple` menu's checked item: the selected container 
 
 ## Tests (built)
 
-- **Unit (`menu-checkable-item.test.tsx`):** the role and `aria-checked` beside `menuitem` actions; `data-checked`, `data-selected`, the 12px class and the check when on; press, Enter and Space toggle with the menu open (the trigger's `aria-expanded`), `onCheckedChange` then `onAction` once per toggle, and an action beside it still closes; controlled, controlled without an update, and uncontrolled; a `single` menu's choice and a `single` group's choice survive a toggle with no `onSelectionChange`; a `multiple` group's `'all'` and a `multiple` menu's `'all'` (select-all, then an item unchecked) never report its key or turn it on; disabled; `afterSelect="back"`; named by label then description, nothing focusable inside, label-in-name and axe off and on; development errors for a link and a submenu's item. Each fails without its part of the change.
-- **Browser (`apps/docs/e2e/menu.spec.ts`):** the story's screenshot with the setting on, and a press keeps the menu open and toggles `aria-checked`; the computed-style baseline of the new story.
-- **Story:** `Components/Menu` gains "With a setting" (actions beside a checkable item).
+- **Unit (`menu-checkable-item.test.tsx`):** the role and `aria-checked` beside `menuitem` actions; `data-checked`, `data-selected`, the 12px class and the check when on; press, Enter and Space toggle with the menu open (the trigger's `aria-expanded`), `onCheckedChange` then `onAction` once per toggle, and an action beside it still closes; controlled, controlled without an update, and uncontrolled; a `single` menu's choice and a `single` group's choice survive a toggle with no `onSelectionChange`; a `multiple` group's `'all'`, a `multiple` menu's `'all'` (select-all, then an item unchecked) and a plain group's items in a `multiple` menu never report its key or turn it on; `checked` without `control` leaves an item a plain action; an uncontrolled item starts again from `defaultChecked` when its submenu opens again; disabled; `afterSelect="back"`; named by label then description, nothing focusable inside, label-in-name and axe off and on; development errors for a link and a submenu's item. Each fails without its part of the change.
+- **Browser (`apps/docs/e2e/menu.spec.ts`):** the story's screenshot with the setting on, its 12px corners, and a press and Space toggle `aria-checked` with the menu kept open while an action closes it; the same in a bottom sheet (the story's `presentation` arg); the computed-style baseline of the new story.
+- **Story:** `Components/Menu` gains "With a setting" (actions beside a checkable item), with `variant`, `layout` and `presentation` args.
 
 ## Docs site
 
 - The Menu page: an example ("An on/off setting"), the new props in its API table, and the Accessibility tab's roles (`menuitemcheckbox`) and keys (Enter and Space keep the menu open).
-- The catalog's Menu `keywords` gain "toggle", "setting", "checkable".
+- The catalog's Menu `keywords` gain "toggle", "on/off setting", "checkable item".
 
 ## Size
 
