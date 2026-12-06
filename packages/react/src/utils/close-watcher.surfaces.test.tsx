@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Autocomplete } from '../components/autocomplete/Autocomplete';
 import { DateField } from '../components/date-picker/DateField';
+import { FabMenu, FabMenuItem } from '../components/fab-menu/FabMenu';
 import { TimeField } from '../components/time-picker/TimeField';
 import { Button } from '../components/button/Button';
 import { Menu, MenuItem } from '../components/menu/Menu';
@@ -38,7 +39,27 @@ type Surface = {
   isOpen: () => boolean;
 };
 
+const fabMenu = (presentation: 'list' | 'menu'): Surface => ({
+  render: (closeOnBack) => (
+    <FabMenu
+      icon={<svg />}
+      aria-label="Create"
+      presentation={presentation}
+      closeOnBack={closeOnBack}
+    >
+      <FabMenuItem>Reply</FabMenuItem>
+      <FabMenuItem>Archive</FabMenuItem>
+    </FabMenu>
+  ),
+  open: () => userEvent.click(screen.getByRole('button', { name: 'Create' })),
+  isOpen: () =>
+    screen.getByRole('button', { name: 'Create', hidden: true }).getAttribute('aria-expanded') ===
+    'true',
+});
+
 const surfaces: Record<string, Surface> = {
+  'FabMenu (list)': fabMenu('list'),
+  'FabMenu (menu)': fabMenu('menu'),
   Menu: {
     render: (closeOnBack) => (
       <MenuTrigger>
