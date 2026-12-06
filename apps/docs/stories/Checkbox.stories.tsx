@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Checkbox } from '@windmorph/react';
+import { Checkbox, CheckboxIndicator } from '@windmorph/react';
 import { useState } from 'react';
 import { DensityColumns } from './density-columns';
 import {
@@ -118,5 +118,101 @@ export const Density: Story = {
         </>
       )}
     </DensityColumns>
+  ),
+};
+
+/**
+ * `CheckboxIndicator`: the box drawn alone, with no input, for a control that is itself the
+ * checkbox. Unchecked, checked and indeterminate, each enabled, invalid and disabled.
+ */
+export const Indicator: Story = {
+  render: () => (
+    <div className="grid grid-cols-3 gap-x-8 gap-y-4" data-testid="indicators">
+      {(['enabled', 'invalid', 'disabled'] as const).map((kind) => (
+        <div key={kind} className="flex flex-col items-start gap-4 p-1">
+          {[{}, { checked: true }, { indeterminate: true }].map((state, index) => (
+            <CheckboxIndicator
+              key={index}
+              {...state}
+              invalid={kind === 'invalid'}
+              disabled={kind === 'disabled'}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** A row that is itself the checkbox: it owns the role, the state, the keys and the focus ring. */
+function CheckboxRow({
+  label,
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <div
+      role="checkbox"
+      aria-checked={checked}
+      tabIndex={0}
+      onClick={() => onCheckedChange(!checked)}
+      onKeyDown={(event) => {
+        if (event.key !== ' ') return;
+        event.preventDefault();
+        onCheckedChange(!checked);
+      }}
+      className="flex min-h-[56px] cursor-pointer items-center gap-4 rounded-corner-medium px-4 text-body-large text-on-surface outline-hidden select-none hover:bg-on-surface/8 focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-secondary"
+    >
+      <CheckboxIndicator checked={checked} />
+      {label}
+    </div>
+  );
+}
+
+/** Rows that are checkboxes, each drawing the box with `CheckboxIndicator`. */
+export const IndicatorRows: Story = {
+  render: function IndicatorRowsStory() {
+    const reports = ['Weekly report', 'Monthly summary', 'Release notes'];
+    const [checked, setChecked] = useState<string[]>(['Monthly summary']);
+    return (
+      <div
+        role="group"
+        aria-label="Reports"
+        className="flex w-[328px] flex-col p-[4px]"
+        data-testid="rows"
+      >
+        {reports.map((report) => (
+          <CheckboxRow
+            key={report}
+            label={report}
+            checked={checked.includes(report)}
+            onCheckedChange={(value) =>
+              setChecked((list) => (value ? [...list, report] : list.filter((r) => r !== report)))
+            }
+          />
+        ))}
+      </div>
+    );
+  },
+};
+
+/** Layout safety (architecture §10) for `CheckboxIndicator`'s root. */
+export const IndicatorLayoutOverride: StoryObj<{
+  override: LayoutOverrideName;
+  transformedAncestor: boolean;
+}> = {
+  args: { override: 'none', transformedAncestor: false },
+  argTypes: { override: { control: 'select', options: LAYOUT_OVERRIDE_NAMES } },
+  render: ({ override, transformedAncestor }) => (
+    <div
+      className={transformedAncestor ? 'translate-x-2' : undefined}
+      style={{ minHeight: 200, padding: 16 }}
+    >
+      <CheckboxIndicator checked data-testid="target" className={LAYOUT_OVERRIDES[override]} />
+    </div>
   ),
 };

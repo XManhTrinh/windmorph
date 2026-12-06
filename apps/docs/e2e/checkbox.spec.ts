@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MODES, THEMES, shotWithMargin } from './shots';
 import { openStory } from './story';
 import { tabTo } from './keyboard';
+import { OVERRIDES } from './layout-safety';
 
 const dashOffset = (path: Locator) =>
   path.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
@@ -166,4 +167,100 @@ test.describe('Checkbox layout safety', () => {
       });
     }
   }
+});
+
+test.describe('CheckboxIndicator', () => {
+  for (const theme of THEMES) {
+    for (const mode of MODES) {
+      test(`states · ${theme} · ${mode}`, async ({ page }) => {
+        await openStory(page, 'components-checkbox--indicator', { theme, mode });
+        await expect(page.getByTestId('indicators')).toHaveScreenshot(
+          `indicator-${theme}-${mode}.png`,
+        );
+      });
+    }
+  }
+
+  test("draws Checkbox's 18px box with its 2px outline, and nothing to focus", async ({ page }) => {
+    await openStory(page, 'components-checkbox--indicator');
+    const boxes = page.locator('[data-slot="box"]');
+    await expect(boxes).toHaveCount(9);
+    const box = boxes.first();
+    expect((await box.boundingBox())!.width).toBe(18);
+    expect(await box.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
+    expect(await borderColor(box)).toBe(await role(page, 'on-surface-variant'));
+    expect(await boxes.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      await role(page, 'primary'),
+    );
+    await expect(page.locator('#storybook-root input, #storybook-root [tabindex]')).toHaveCount(0);
+  });
+
+  test('a token set on the root repaints the box, as on a Checkbox', async ({ page }) => {
+    await openStory(page, 'components-checkbox--indicator');
+    const root = page.locator('[data-checked][data-tokens~="md-comp-checkbox"]').first();
+    await root.evaluate((el) =>
+      (el as HTMLElement).style.setProperty(
+        '--md-comp-checkbox-selected-container-color',
+        'rgb(1, 2, 3)',
+      ),
+    );
+    const box = root.locator('[data-slot="box"]');
+    await expect
+      .poll(() => box.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(1, 2, 3)');
+  });
+
+  // The box's own check is positioned inside it, as in a Checkbox, so this runs the override
+  // matrix as `Checkbox layout safety` does, not `layoutSafetySuite` (which forbids any
+  // positioned descendant).
+  test.describe('layout safety', () => {
+    for (const override of OVERRIDES) {
+      for (const transformedAncestor of [false, true]) {
+        for (const dir of ['ltr', 'rtl'] as const) {
+          test(`${override}${transformedAncestor ? ' · transformed ancestor' : ''} · ${dir}`, async ({
+            page,
+          }) => {
+            await openStory(
+              page,
+              'components-checkbox--indicator-layout-override',
+              { dir },
+              { override, transformedAncestor },
+            );
+            const box = page.getByTestId('target').locator('[data-slot="box"]');
+            const size = await box.evaluate((el) => [
+              (el as HTMLElement).offsetWidth,
+              (el as HTMLElement).offsetHeight,
+            ]);
+            expect(size).toEqual([18, 18]);
+            const icon = await box
+              .locator('svg')
+              .evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).position]);
+            expect(icon[1]).toBe('absolute');
+            expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+              await role(page, 'primary'),
+            );
+          });
+        }
+      }
+    }
+  });
+
+  test('a row that is the checkbox is one tab stop, and its box draws the check', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-checkbox--indicator-rows');
+    const row = page.getByRole('checkbox', { name: 'Weekly report' });
+    await expect(page.getByRole('checkbox')).toHaveCount(3);
+    const check = row.locator('svg path').first();
+    expect(await dashOffset(check)).toBe(1);
+    await page.keyboard.press('Tab');
+    await expect(row).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(row).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => dashOffset(check)).toBeCloseTo(0, 1);
+    // The next Tab goes to the next row: nothing inside a row takes focus.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('checkbox', { name: 'Monthly summary' })).toBeFocused();
+    await expect(page.getByTestId('rows')).toHaveScreenshot('indicator-rows.png');
+  });
 });

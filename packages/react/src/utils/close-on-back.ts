@@ -3,7 +3,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 import { useCloseWatcher } from './close-watcher';
-import { lastSeenMark, noteSeenMark, readMark, STATE_KEY, type Mark } from './overlay-mark';
+import {
+  lastSeenMark,
+  noteOwnStep,
+  noteSeenMark,
+  readMark,
+  STATE_KEY,
+  type Mark,
+} from './overlay-mark';
 
 /*
  * Back closes the overlay on top (docs/plans/close-on-back.md).
@@ -13,12 +20,14 @@ import { lastSeenMark, noteSeenMark, readMark, STATE_KEY, type Mark } from './ov
  * and the surface closes. The browser's Back button, Android's back gesture and the iPhone's
  * edge swipe are all that one step.
  *
- * Closing another way (a button, Escape, the app) never moves through history: a router
- * running a navigation of its own (a dialog's "Save", then a new page) would have it cancelled
- * by a step back, since a back or forward step takes priority over a navigation still loading.
- * The entry is marked spent instead, and a Back that leaves a spent entry goes one step further,
- * so it's never a press that does nothing. A navigation started meanwhile leaves the spent
- * entry under the new page, where Back first returns to the page the dialog was on.
+ * Closing another way (a button, Escape, the app) never moves through history while the entry is
+ * untouched: a router running a navigation of its own (a dialog's "Save", then a new page) would
+ * have it cancelled by a step back, since a back or forward step takes priority over a
+ * navigation still loading. The entry is marked spent instead, and a Back that leaves a spent
+ * entry goes one step further, so it's never a press that does nothing. An entry the page
+ * replaces in the press that closes the surface, or after the close (a router's replace from the
+ * dialog's action, the address changed in place), is taken away, and what the page wrote goes
+ * onto its own entry; one replaced in an earlier press is the surface's own (`noteCurrent`).
  *
  * A non-modal surface (a menu, a popup list) adds no entry: a CloseWatcher, where the browser
  * has one, turns Android's back gesture into a close request for it (`close-watcher.ts`).
@@ -63,6 +72,44 @@ let lastSeenState: unknown = null;
 // The Navigation API's index of the entry last seen, where the browser has one.
 let lastSeenIndex: number | undefined;
 let nextBase = 0;
+// Overlays closed another way than Back whose entry is still in history, waiting for their step
+// off it (`settle`): the one on top of the entry the page is on goes first.
+let closing = new Set<string>();
+// The step under way off a closed overlay's entry, until its `popstate` lands.
+let popping: Pop | null = null;
+// Set around the module's own history writes, so a write the page makes is told from them.
+let writing = false;
+// Set while the module tells the routers where the page is after its own step (`land`).
+let resyncing = false;
+// The entry each overlay added: its mark, and its key where the browser has the Navigation API
+// (a key stays through `replaceState`, so a page's replace of the entry is still that entry).
+const added = new Map<string, { mark: Mark; key?: string; href: string }>();
+
+interface Pop {
+  // The overlay whose entry is being left.
+  id: string;
+  // The mark of the entry it lands on.
+  to: Mark;
+  // That entry's key, where the browser has the Navigation API.
+  toKey?: string;
+  // The state of the entry left, with the router's newest (a refresh may have rewritten it).
+  state: unknown;
+  // The address of the entry left: the page may have moved it (a replace from the dialog's action).
+  href: string;
+  // The page's own writes while the step was under way, made again once it lands.
+  writes: Write[];
+  // Set once the browser has taken the step: a write after it is a router's answer to it.
+  taken?: boolean;
+  // Set once the browser has begun the step (its `navigate` event): it lands, even if its promise
+  // is rejected after that (Firefox, for a write while it runs).
+  started?: boolean;
+}
+
+interface Write {
+  method: 'pushState' | 'replaceState';
+  state: unknown;
+  href: string;
+}
 // Set once per document, so an id `useId` gives again after a reload never matches one left in
 // the reloaded entry's mark.
 const documentPrefix = Math.random().toString(36).slice(2, 8);
@@ -87,9 +134,19 @@ function see(mark: Mark | null) {
   lastSeenIndex = navigationApi()?.currentEntry?.index;
 }
 
+interface NavigationEntryLike {
+  index: number;
+  key: string;
+  sameDocument: boolean;
+}
+
 interface NavigationLike {
   canGoForward?: boolean;
-  currentEntry?: { index: number } | null;
+  currentEntry?: NavigationEntryLike | null;
+  entries?: () => NavigationEntryLike[];
+  traverseTo?: (key: string) => { committed: Promise<unknown>; finished?: Promise<unknown> };
+  addEventListener?: (type: string, listener: (event: Event) => void) => void;
+  removeEventListener?: (type: string, listener: (event: Event) => void) => void;
 }
 
 function navigationApi(): NavigationLike | undefined {
@@ -97,9 +154,15 @@ function navigationApi(): NavigationLike | undefined {
 }
 
 // The mark of the entry the page is on. A router may rewrite the entry's state without it (the
-// App Router's refresh, the Pages Router's replace): then the mark last seen on this address.
+// App Router's refresh, the Pages Router's replace): then the mark last seen on this address, or,
+// at another address (a router's replace from inside the dialog), the mark its overlay's entry
+// was given, found by its Navigation API key, which stays through a replace.
 function currentMark(): Mark | null {
-  return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null);
+  const key = navigationApi()?.currentEntry?.key;
+  let kept: Mark | null = null;
+  for (const record of added.values())
+    if (key !== undefined && record.key === key) kept = record.mark;
+  return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null) ?? kept;
 }
 
 function stateWith(mark: Mark | null, from: unknown = history.state): Record<string, unknown> {
@@ -111,12 +174,15 @@ function stateWith(mark: Mark | null, from: unknown = history.state): Record<str
 
 // Writes the entry, and says whether it took: a browser may refuse (Safari throws after too
 // many calls in a short time), and a refused write must never break opening or closing.
-function write(method: 'pushState' | 'replaceState', state: Record<string, unknown>): boolean {
+function write(method: 'pushState' | 'replaceState', state: unknown, href?: string): boolean {
+  writing = true;
   try {
-    history[method](state, '');
+    history[method](state, '', href);
     return true;
   } catch {
     return false;
+  } finally {
+    writing = false;
   }
 }
 
@@ -134,9 +200,26 @@ function uniqueBase(): string {
   return `${Date.now().toString(36)}-${nextBase}`;
 }
 
-// Notes the entry the page is on, before a Back the page isn't told about (the browser's button).
+// The overlay whose entry this is: the one on top of its mark, unless it is the page's own.
+function owner(mark: Mark | null | undefined): string | undefined {
+  return mark?.page ? undefined : mark?.open.at(-1);
+}
+
+// Notes the entry the page is on, before a Back the page isn't told about (the browser's button),
+// as a press or key starts something new. An address the page gave an open overlay's entry before
+// it is that entry's own from now on: a close in this press or key leaves the entry spent rather
+// than stepping off it, since the close may start a navigation (a draft kept in the address, then
+// "Save and go"), which a step would cancel in a router that hears it (decision 22).
 function noteCurrent() {
-  see(currentMark());
+  const mark = currentMark();
+  see(mark);
+  const key = navigationApi()?.currentEntry?.key;
+  const top = owner(mark);
+  for (const { id } of armed) {
+    const record = added.get(id);
+    if (record && (key === undefined ? id === top : record.key === key))
+      record.href = location.href;
+  }
 }
 
 // The address without its fragment.
@@ -175,6 +258,7 @@ function onPopState() {
   // Every armed overlay whose entry is gone closes, the newest first.
   const gone = armed.filter((entry) => !open.has(entry.id)).reverse();
   armed = armed.filter((entry) => open.has(entry.id));
+  for (const entry of gone) added.delete(entry.id);
   counter += 1;
   const step = counter;
   // Each in its own try: an app's handler that throws doesn't keep the others open.
@@ -191,11 +275,15 @@ function onPopState() {
   // Only backwards through one page's own entries, never across pages.
   const wasLive = from?.open.at(-1) !== undefined && liveBefore.has(from.open.at(-1)!);
   // The entry landed on is the same page's, nearer its start: one with a shorter mark of the
-  // same page, or, where a router replaced its state (the Pages Router does on Back), the same
-  // address with no mark at all.
+  // same page, or, where a router replaced its state (the Pages Router does on Back), the entry
+  // one step below where the Navigation API tells (the one the overlay was opened on, whose
+  // address the page may have replaced since), or one at the same address with no mark. Not a
+  // jump of several entries, nor a Forward: the index last seen may be older than the entry left
+  // (a router's push since), never newer, so either is a step from further than it says.
+  const stepsBack = index !== undefined && fromIndex !== undefined ? fromIndex - index : undefined;
   const samePageBefore = mark
     ? mark.base === from?.base && mark.open.length < from.open.length
-    : location.href === fromHref;
+    : stepsBack === 1 || (location.href === fromHref && (stepsBack ?? 0) === 0);
   if (gone.length === 0 && from !== null && from.open.length > 0 && !wasLive && samePageBefore) {
     marksAhead = true;
     history.back();
@@ -235,7 +323,7 @@ function startListening() {
 function stopListening() {
   // While the page is on an overlay's entry (a dead one, its surface closed another way), or
   // one may be ahead of it, keep listening, so a Back leaving it still goes the extra step.
-  if (marksAhead || waiting.length > 0) return;
+  if (marksAhead || waiting.length > 0 || closing.size > 0 || popping) return;
   if ((readMark()?.open.length ?? 0) > 0 || (lastSeenMark()?.open.length ?? 0) > 0) return;
   removeListeners();
 }
@@ -313,7 +401,8 @@ function stopWatchingActivation() {
 }
 
 function ready(request: Request): boolean {
-  if (!activated()) return false;
+  // A step off a closed overlay's entry is under way: the entry is added where it lands.
+  if (popping || !activated()) return false;
   const { after } = request;
   return after === undefined || !armed.some((entry) => entry.order > after);
 }
@@ -339,7 +428,19 @@ function arm(request: Request) {
 }
 
 function armNow({ id, onBack, after }: Request) {
-  const current = currentMark();
+  // An entry of the page's own with surfaces still open over it (a router's push from inside a
+  // dialog, or its replace where the browser has no Navigation API): they're open on it, so a
+  // Back to it from the surface arming now closes that one alone.
+  const top = armed.at(-1);
+  const current =
+    currentMark() ??
+    (top
+      ? {
+          base: added.get(top.id)?.mark.base ?? uniqueBase(),
+          open: armed.map((entry) => entry.id),
+          page: true,
+        }
+      : null);
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   if (current && !readMark()) write('replaceState', stateWith(current));
@@ -349,6 +450,8 @@ function armNow({ id, onBack, after }: Request) {
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
     if (!write('replaceState', stateWith(mark))) return;
     see(mark);
+    closing.delete(current.open.at(-1)!);
+    added.delete(current.open.at(-1)!);
   } else {
     const base = current?.base ?? uniqueBase();
     if (!current) write('replaceState', stateWith({ base, open: [] }));
@@ -357,6 +460,14 @@ function armNow({ id, onBack, after }: Request) {
     see(mark);
     marksAhead = false;
   }
+  // Open again (its old entry left under a push of the page's): it's no closed overlay now.
+  closing.delete(id);
+  added.set(id, {
+    mark: currentMark()!,
+    key: navigationApi()?.currentEntry?.key,
+    href: location.href,
+  });
+  watchWrites();
   // One armed again after a Back keeps that Back's number, so others waiting on the same Back
   // aren't held behind it.
   if (after === undefined) counter += 1;
@@ -373,27 +484,210 @@ function release(id: string) {
   if (waiting.length === 0 && !needsFreshActivation) stopWatchingActivation();
 }
 
-// The overlay closed another way: its entry stays in history, spent.
+// The overlay closed another way. Its entry stays, marked spent, and the next Back steps over
+// it: a step back now would reach the router, which drops a navigation still loading for it (a
+// dialog's "Save", then a new page). But an entry the page has replaced (a router's replace from
+// the dialog's action, the address changed in place), in the closing press or after it, is no use
+// to anyone: the module steps back off it and carries the page's address and state onto the
+// page's own entry (`settle`).
 function disarm(id: string) {
   armed = armed.filter((entry) => entry.id !== id);
-  const current = currentMark();
-  if (current?.open.at(-1) === id) {
-    const mark: Mark = { ...current, spent: true };
-    if (write('replaceState', stateWith(mark))) see(mark);
+  closing.add(id);
+  if (replacedHere() !== undefined) {
+    queueMicrotask(settle);
+  } else {
+    const current = currentMark();
+    if (current && owner(current) === id && !current.spent) {
+      const mark: Mark = { ...current, spent: true };
+      if (write('replaceState', stateWith(mark))) see(mark);
+    }
   }
   flush();
   if (armed.length === 0) stopListening();
 }
 
+// The closed overlay whose entry the page is on, if the page has replaced it with another address.
+// A rewrite at the same address (a router's refresh, decision 11) isn't one: a close that also
+// starts a navigation would have it cancelled by the step, so that entry stays spent. The entry is
+// the overlay's by its Navigation API key where the browser has one (a key stays through a
+// replace, at another address or without the mark); elsewhere by the mark on top (or the mark last
+// seen at its address, decision 11), but not on a fragment's entry, which holds the same mark.
+function replacedHere(): string | undefined {
+  const key = navigationApi()?.currentEntry?.key;
+  const top = key === undefined ? owner(currentMark()) : undefined;
+  for (const id of closing) {
+    const record = added.get(id);
+    if (!record || record.href === location.href) continue;
+    if (
+      key === undefined
+        ? id === top && withoutHash(record.href) !== withoutHash(location.href)
+        : record.key === key
+    )
+      return id;
+  }
+  return undefined;
+}
+
+// Steps back off the entry the page is on, if a closed overlay added it and the page has replaced
+// it since, and carries what the page wrote (its address and state) onto the entry it lands on,
+// the page's own. A surface still open above a closed one keeps both.
+function settle() {
+  if (popping) return;
+  const id = replacedHere();
+  const record = id === undefined ? undefined : added.get(id);
+  if (id === undefined || !record) {
+    if (armed.length === 0) stopListening();
+    return;
+  }
+  const to: Mark = { base: record.mark.base, open: record.mark.open.slice(0, -1) };
+  const left = { state: history.state, href: location.href };
+  // The step leaves an overlay's entry, whatever its state says now: scroll restoration passes
+  // over it.
+  noteOwnStep(true);
+  const navigation = navigationApi();
+  const here = navigation?.currentEntry;
+  if (here && navigation?.traverseTo && navigation.entries) {
+    // Where the Navigation API tells, only to the entry below in the same document, and with a
+    // promise that says whether the step happened (a write of the page's can cancel it).
+    const below = navigation.entries()[here.index - 1];
+    if (!below?.sameDocument) {
+      noteOwnStep(false);
+      closing.delete(id);
+      return;
+    }
+    popping = { id, to, toKey: below.key, ...left, writes: [] };
+    const step = navigation.traverseTo(below.key);
+    step.finished?.catch(() => {});
+    step.committed.catch(() => {
+      // Cancelled (a navigation to another page) before the browser began it: the entry stays.
+      if (popping?.toKey !== below.key || popping.started) return;
+      endPop();
+      closing.delete(id);
+      flush();
+      settle();
+    });
+  } else {
+    popping = { id, to, ...left, writes: [] };
+    history.back();
+  }
+  startListening();
+  marksAhead = true;
+}
+
+// Writes of the page's own, through the Navigation API: a replace of a closed overlay's entry
+// takes the entry away now (`settle`; an open one's is read from its address as it closes), and
+// one while a step is under way is made again once it lands (browsers that still take the step
+// take it from where it was asked). Kept for the document's life once added, as the `popstate`
+// listener below: one check for each navigation.
+let watchingWrites = false;
+
+function watchWrites() {
+  const navigation = navigationApi();
+  if (watchingWrites || !navigation?.addEventListener) return;
+  watchingWrites = true;
+  navigation.addEventListener('currententrychange', noteWrite);
+  navigation.addEventListener('navigate', noteWrite);
+}
+
+function noteWrite(event: Event) {
+  const type = (event as Event & { navigationType?: string }).navigationType;
+  if (event.type === 'navigate') {
+    const to = (event as Event & { destination?: { key?: string } }).destination?.key;
+    if (popping && type === 'traverse' && to === popping.toKey) popping.started = true;
+    return;
+  }
+  if (popping && type === 'traverse') popping.taken = true;
+  if (writing || (type !== 'push' && type !== 'replace')) return;
+  if (popping) {
+    if (popping.taken) return;
+    popping.writes.push({
+      method: type === 'push' ? 'pushState' : 'replaceState',
+      state: history.state,
+      href: location.href,
+    });
+    return;
+  }
+  // `settle` tells whether the entry replaced is a closed overlay's (with none closed, a shortcut:
+  // it would find nothing).
+  if (type === 'replace' && closing.size > 0) queueMicrotask(settle);
+}
+
+function endPop() {
+  popping = null;
+  noteOwnStep(false);
+}
+
+// Whether a `popstate` is the landing of the module's own step.
+function isLanding(pop: Pop): boolean {
+  const key = navigationApi()?.currentEntry?.key;
+  if (pop.toKey !== undefined && key !== undefined) return key === pop.toKey;
+  const mark = readMark();
+  return mark !== null && mark.base === pop.to.base && mark.open.join() === pop.to.open.join();
+}
+
+// The module's own step off a closed overlay's entry landed.
+function land(pop: Pop) {
+  endPop();
+  closing.delete(pop.id);
+  added.delete(pop.id);
+  // The entry landed on keeps its own mark (spent, if its overlay closed too; the page's own),
+  // and takes the router's state from the one left: the router never heard the step, and a
+  // refresh may have rewritten that state since.
+  const landed = readMark() ?? pop.to;
+  write('replaceState', stateWith(landed, pop.state), pop.href);
+  see(landed);
+  for (const { method, state, href } of pop.writes) {
+    // The page's own writes, made again where it is now; a push to another page carries no mark.
+    const mark = method === 'replaceState' ? landed : null;
+    if (write(method, stateWith(mark, state), href)) see(mark);
+  }
+  if (pop.writes.length > 0) marksAhead = true;
+  // Tells the router where the page is now: it may have heard the step as a Back to the state
+  // the entry landed on held (a listener added before the module's runs first), and its own
+  // `popstate` handler restores the state carried here instead.
+  noteOwnStep(true);
+  resyncing = true;
+  try {
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+  } finally {
+    resyncing = false;
+    noteOwnStep(false);
+  }
+  flush();
+  settle();
+}
+
 // Every step through history, from the module's load, even one no surface hears (the module
 // listens to `popstate` only while it has surfaces): the next entry waits for a fresh
 // activation (`needsFreshActivation`), and the press that opens the next surface clears it.
+// It listens in the capture phase, before any router: the module's own step off a closed
+// overlay's entry stops there (`land`), so no router hears it as a Back.
 if (typeof window !== 'undefined')
-  window.addEventListener('popstate', () => {
-    if (userActivation() === undefined) return;
-    needsFreshActivation = true;
-    watchActivation();
-  });
+  window.addEventListener(
+    'popstate',
+    (event) => {
+      if (userActivation() !== undefined) {
+        needsFreshActivation = true;
+        watchActivation();
+      }
+      if (resyncing) return;
+      const pop = popping;
+      if (pop && isLanding(pop)) {
+        event.stopImmediatePropagation();
+        land(pop);
+        return;
+      }
+      // A step of the person's own: an entry a closed overlay left is a dead one from now on,
+      // which the next Back steps over (a router writes the entry it lands on, and that write
+      // is its answer to the step, not the page replacing the overlay's entry).
+      for (const id of closing) added.delete(id);
+      closing.clear();
+      // Another step (the person's own Back at the same moment) overtook the module's: the browser
+      // takes steps in turn, so the module's, not landed first, never will.
+      if (pop) endPop();
+    },
+    true,
+  );
 
 export interface CloseOnBackOptions {
   /** Whether the surface is open. */
@@ -461,13 +755,13 @@ export function useCloseOnBack({
     onCloseRef.current = onClose;
     holdRef.current = closedBy === 'none';
   });
-  /** Closes the surface, unless the person may not close it: then Back only keeps the page. */
+  // Closes the surface, unless the person may not close it: then Back only keeps the page.
   const requestClose = () => {
     if (!holdRef.current) onCloseRef.current();
   };
   // Bumped when Back took the entry: a surface still open afterwards (it asked first) adds it again.
   const [backs, setBacks] = useState(0);
-  /** The Back that took the entry, until the surface arms again or closes. */
+  // The Back that took the entry, until the surface arms again or closes.
   const takenAt = useRef<number | undefined>(undefined);
   const active = open && enabled;
 
@@ -498,6 +792,14 @@ export function useCloseOnBack({
 export function resetCloseOnBackForTests() {
   armed = [];
   waiting = [];
+  closing = new Set();
+  added.clear();
+  if (watchingWrites) {
+    navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
+    navigationApi()?.removeEventListener?.('navigate', noteWrite);
+  }
+  watchingWrites = false;
+  endPop();
   counter = 0;
   marksAhead = false;
   noteSeenMark(null);

@@ -1,5 +1,6 @@
 import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { layoutSafetySuite, OVERRIDES } from './layout-safety';
+import { sampleMotion } from './motion-frames';
 import { MODES } from './shots';
 import { openStory } from './story';
 
@@ -960,18 +961,37 @@ test.describe('Sheets never show a gap at their edge when the spring overshoots'
     );
   }
 
+  // The entry's transition is paused and stepped frame by frame, rather than sampled on the
+  // page's own frames: on a loaded machine a fixed wait could end, or a dropped frame fall,
+  // before the overshoot's peak, and the overshoot was then never seen.
   test('a bottom sheet opening', async ({ page }) => {
     await openStory(page, 'components-sheet--bottom');
-    const frames = await gaps(page, 'bottom', () =>
-      page.getByRole('button', { name: 'Open sheet' }).click(),
+    await page
+      .getByRole('button', { name: 'Open sheet' })
+      .evaluate((button) => button.setAttribute('data-e2e-open', ''));
+    const frames = await sampleMotion(page, {
+      act: { click: '[data-e2e-open]' },
+      started: '[role="dialog"]',
+      transition: 'translate',
+      parts: { panel: '[role="dialog"]' },
+      duration: 900,
+    });
+    const innerHeight = await page.evaluate(() => window.innerHeight);
+    const gapsAt = frames.map(
+      ({ parts }) => innerHeight - (parts.panel!.top + parts.panel!.height),
     );
     // The overshoot really lifts the panel off the edge…
-    expect(Math.max(...frames.map((f) => f.gap))).toBeGreaterThan(0.5);
-    // …and the bleed always covers the gap.
-    for (const frame of frames.filter((f) => f.gap > 0)) {
-      expect(frame.bleed).toBeGreaterThanOrEqual(frame.gap);
-      expect(frame.same).toBe(true);
-    }
+    expect(Math.max(...gapsAt), gapsAt.join(' ')).toBeGreaterThan(0.5);
+    // …and the bleed, in the panel's colour, covers the widest gap.
+    const bleed = await page.getByRole('dialog').evaluate((panel) => {
+      const after = getComputedStyle(panel, '::after');
+      return {
+        height: Number.parseFloat(after.height) || 0,
+        same: after.backgroundColor === getComputedStyle(panel).backgroundColor,
+      };
+    });
+    expect(bleed.height).toBeGreaterThanOrEqual(Math.max(...gapsAt));
+    expect(bleed.same).toBe(true);
   });
 
   test('a modal side sheet opening', async ({ page }) => {
@@ -1357,4 +1377,169 @@ test.describe('Start-edge side sheet', () => {
     await page.getByRole('button', { name: 'Hide details' }).click();
     await expect.poll(async () => (await rect(page.getByTestId('sheet'))).width).toBe(0);
   });
+});
+
+test.describe('Side sheet closeButton', () => {
+  for (const mode of MODES) {
+    test(`a contextual header shows one close icon · ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width: 800, height: 600 });
+      await openStory(page, 'components-sheet--side-contextual', { mode });
+      await page.getByRole('button', { name: 'Open files' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Files' });
+      await settle(page);
+      await expect(sheet.getByRole('heading', { name: '2 selected' })).toBeVisible();
+      await expect(sheet.getByRole('button', { name: 'Close' })).toHaveCount(0);
+      // M3: focus lands on the first icon button, the contextual bar's close.
+      await expect(sheet.getByRole('button', { name: 'Clear selection' })).toBeFocused();
+      await expect(page).toHaveScreenshot(`side-contextual-${mode}.png`);
+    });
+  }
+
+  test("clearing the selection brings back the sheet's own close, and Escape still closes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    await sheet.getByRole('button', { name: 'Clear selection' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Files' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeVisible();
+    await sheet.getByRole('option', { name: 'Notes.txt' }).click();
+    await expect(sheet.getByRole('button', { name: 'Close' })).toHaveCount(0);
+    // In the list, Escape first clears the selection (the list box's own), then closes the sheet.
+    await page.keyboard.press('Escape');
+    await expect(sheet.getByRole('heading', { name: 'Files' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('opened from the keyboard, its first icon button takes focus without its tooltip, so one Escape closes it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    const clear = sheet.getByRole('button', { name: 'Clear selection' });
+    await expect(clear).toBeFocused();
+    // Still keyboard focus: the ring shows.
+    await expect(clear).toHaveAttribute('data-focus-visible', 'true');
+    expect(await clear.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    // Give a tooltip that wrongly opened time to load and show.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('a contextual close pressed from the keyboard keeps focus in the sheet', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    const clear = sheet.getByRole('button', { name: 'Clear selection' });
+    await expect(clear).toBeFocused();
+    // The pressed button leaves with the contextual header; focus must not fall to the page.
+    await page.keyboard.press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeVisible();
+    // Focus moves to the sheet's own close button as it comes back, never to the page, and the
+    // sheet moved it, not the person: no tooltip, so the first Escape closes the sheet.
+    const close = sheet.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await expect(close).toHaveAttribute('data-focus-visible', 'true');
+    // Give a tooltip that wrongly opened time to load and show.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('a standard sheet keeps focus after its contextual close, without the tooltip', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual', {}, { variant: 'standard' });
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    const clear = sheet.getByRole('button', { name: 'Clear selection' });
+    await page.getByRole('button', { name: 'Open files' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(clear).toBeFocused();
+    await page.keyboard.press('Escape');
+    // Without the sheet moving it, focus would drop to the page as the button leaves.
+    await page.keyboard.press('Enter');
+    const close = sheet.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+  });
+
+  test('an action that ends selection mode hands focus to the first control, without its tooltip', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    await expect(sheet.getByRole('button', { name: 'Clear selection' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const remove = sheet.getByRole('button', { name: 'Delete' });
+    await expect(remove).toBeFocused();
+    // The person moved there: its tooltip shows, and Escape dismisses it.
+    await expect(page.getByRole('tooltip')).toHaveText('Delete');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+});
+
+test.describe('Bottom sheet focus after a control leaves', () => {
+  for (const variant of ['modal', 'standard'] as const) {
+    test(`a pressed control that leaves hands focus to the handle, never the page · ${variant}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 412, height: 800 });
+      await openStory(page, 'components-sheet--bottom-steps', {}, { variant });
+      if (variant === 'modal') {
+        await page.getByRole('button', { name: 'Pair headphones' }).click();
+        await settle(page);
+      }
+      const sheet = page.getByTestId('sheet');
+      await sheet.getByRole('button', { name: 'Pair' }).focus();
+      // Where focus is at the first frame after the press (Enter presses on key up): React Aria's
+      // focus scope would only move it from the page within that frame (a modal sheet), or never
+      // (a standard one).
+      await page.evaluate(() => {
+        document.addEventListener(
+          'keyup',
+          () =>
+            requestAnimationFrame(() => {
+              (window as unknown as { focusAtFrame: string }).focusAtFrame =
+                document.activeElement?.tagName ?? '';
+            }),
+          { capture: true, once: true },
+        );
+      });
+      await page.keyboard.press('Enter');
+      await expect(sheet.getByText('Paired. Audio plays here now.')).toBeVisible();
+      // The drag handle, the sheet's first control.
+      const handle = sheet.getByRole('button').first();
+      await expect(handle).toBeFocused();
+      expect(
+        await page.evaluate(() => (window as unknown as { focusAtFrame: string }).focusAtFrame),
+      ).not.toBe('BODY');
+    });
+  }
 });

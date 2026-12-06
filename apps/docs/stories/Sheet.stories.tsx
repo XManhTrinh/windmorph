@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   BottomSheet,
   Button,
+  IconButton,
   List,
   ListItem,
   SheetTrigger,
@@ -10,7 +11,7 @@ import {
   type BottomSheetDetent,
 } from '@windmorph/react';
 import { useState } from 'react';
-import { DeleteIcon, EditIcon, SendIcon, StarIcon } from './icons';
+import { CloseIcon, DeleteIcon, EditIcon, SendIcon, StarIcon } from './icons';
 import {
   LAYOUT_OVERRIDES,
   LAYOUT_OVERRIDE_NAMES,
@@ -132,6 +133,51 @@ export const BottomStandard: Story = {
 };
 
 /**
+ * A control that leaves with focus: Pair is replaced by the paired device, so focus moves to
+ * the sheet's first control (its drag handle) rather than to the page. `variant` shows the same
+ * content in a standard sheet over the page.
+ */
+export const BottomSteps: StoryObj<{ variant: 'modal' | 'standard' }> = {
+  args: { variant: 'modal' },
+  argTypes: { variant: { control: 'inline-radio', options: ['modal', 'standard'] } },
+  render: function StepsStory({ variant }) {
+    const [paired, setPaired] = useState(false);
+    const sheet = (
+      <BottomSheet
+        variant={variant}
+        aria-label="Headphones"
+        defaultDetent="expanded"
+        onOpenChange={() => setPaired(false)}
+        classNames={variant === 'standard' ? { container: 'absolute' } : undefined}
+        data-testid="sheet"
+      >
+        <div className="flex flex-col items-start gap-4 px-6 pb-6">
+          <p className="text-title-medium">Headphones</p>
+          {paired ? (
+            <p className="text-body-large">Paired. Audio plays here now.</p>
+          ) : (
+            <Button onPress={() => setPaired(true)}>Pair</Button>
+          )}
+        </div>
+      </BottomSheet>
+    );
+    return variant === 'standard' ? (
+      <div className="relative h-[600px] w-[412px] overflow-hidden border border-outline-variant">
+        <div className="p-6">
+          <Button variant="tonal">Main content</Button>
+        </div>
+        {sheet}
+      </div>
+    ) : (
+      <SheetTrigger>
+        <Button>Pair headphones</Button>
+        {sheet}
+      </SheetTrigger>
+    );
+  },
+};
+
+/**
  * A standard bottom sheet's detents. `defaultDetent="expanded"` opens it fully raised, and
  * its handle (a press, Enter or Space, or a drag) or Escape collapses it to its peek.
  * `controlled` passes `detent` from the page, whose button raises and lowers it too.
@@ -243,6 +289,74 @@ export const Side: StoryObj<{
       </SideSheet>
     </SheetTrigger>
   ),
+};
+
+/**
+ * A contextual header in selection mode (M3's contextual top bar): the leading close clears the
+ * selection, the title counts it and the actions act on it, with `closeButton={false}` so only
+ * one close icon shows. Clearing the selection brings back the sheet's own header. `variant`
+ * shows the same header on a standard sheet beside the content.
+ */
+export const SideContextual: StoryObj<{ selected: number; variant: 'modal' | 'standard' }> = {
+  args: { selected: 2, variant: 'modal' },
+  argTypes: { variant: { control: 'inline-radio', options: ['modal', 'standard'] } },
+  render: function ContextualStory({ selected: initial, variant }) {
+    const files = ['Budget.xlsx', 'Notes.txt', 'Plan.pdf', 'Photo.jpg'];
+    const [selected, setSelected] = useState<Set<string | number> | 'all'>(
+      new Set(files.slice(0, initial)),
+    );
+    const count = selected === 'all' ? files.length : selected.size;
+    const selecting = count > 0;
+    const sheet = (
+      <SideSheet
+        variant={variant}
+        aria-label="Files"
+        title={selecting ? `${count} selected` : 'Files'}
+        closeButton={!selecting}
+        {...(selecting
+          ? {
+              onBack: () => setSelected(new Set()),
+              backIcon: <CloseIcon />,
+              labels: { back: 'Clear selection' },
+              actions: (
+                <IconButton
+                  variant="standard"
+                  icon={<DeleteIcon />}
+                  aria-label="Delete"
+                  onPress={() => setSelected(new Set())}
+                />
+              ),
+            }
+          : {})}
+        data-testid="sheet"
+      >
+        <List
+          aria-label="Files"
+          selectionMode="multiple"
+          selectedKeys={selected}
+          onSelectionChange={setSelected}
+        >
+          {files.map((file) => (
+            <ListItem key={file}>{file}</ListItem>
+          ))}
+        </List>
+      </SideSheet>
+    );
+    // A standard sheet sits beside the content, open.
+    return variant === 'standard' ? (
+      <div className="flex h-[480px] w-full">
+        <div className="flex-1 p-4">
+          <Button>Open files</Button>
+        </div>
+        {sheet}
+      </div>
+    ) : (
+      <SheetTrigger>
+        <Button>Open files</Button>
+        {sheet}
+      </SheetTrigger>
+    );
+  },
 };
 
 /**

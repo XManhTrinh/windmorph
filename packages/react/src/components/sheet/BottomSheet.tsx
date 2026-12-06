@@ -34,6 +34,7 @@ import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { useFirstFocus } from '../../utils/use-first-focus';
+import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useThemeScope } from '../../theme/context';
 import { IconButton } from '../icon-button/IconButton';
@@ -629,6 +630,10 @@ function BottomSheetPanel({
     event.stopPropagation();
     setDetent('lower');
   };
+
+  // A control that leaves with focus hands it to the first control (in a standard sheet, rather
+  // than dropping it to the page), without its tooltip.
+  useFocusAfterRemoval(panelRef, state.isOpen && !isExiting);
 
   const handleRef = useRef<HTMLDivElement>(null);
   usePeekInert(

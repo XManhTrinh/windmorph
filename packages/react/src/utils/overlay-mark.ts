@@ -13,15 +13,17 @@ export interface Mark {
   open: readonly string[];
   /** Overlays closed by other means than Back, whose entry is still in history. */
   spent?: boolean;
+  /** The page's own entry, the overlays listed open over it (a router's push from inside one). */
+  page?: boolean;
 }
 
 export function readMark(state: unknown = history.state): Mark | null {
   if (!state || typeof state !== 'object') return null;
   const mark = (state as Record<string, unknown>)[STATE_KEY];
   if (!mark || typeof mark !== 'object') return null;
-  const { base, open, spent } = mark as Partial<Mark>;
+  const { base, open, spent, page } = mark as Partial<Mark>;
   return typeof base === 'string' && Array.isArray(open)
-    ? { base, open, spent: spent === true }
+    ? { base, open, ...(spent === true && { spent }), ...(page === true && { page }) }
     : null;
 }
 
@@ -38,6 +40,13 @@ export function lastSeenMark(): Mark | null {
 export function noteSeenMark(mark: Mark | null) {
   lastSeen = mark;
   seenAt = location.href;
+}
+
+// Set while `close-on-back.ts` steps back off a closed overlay's entry, a step of its own.
+let ownStep = false;
+
+export function noteOwnStep(on: boolean) {
+  ownStep = on;
 }
 
 const page = (href: string) => href.split('#')[0];
@@ -64,6 +73,8 @@ export function refreshSeenMark() {
  * position it has rather than the one kept for it.
  */
 export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
+  if (ownStep) return true;
   const from = when === 'navigate' ? readMark() : lastSeen;
-  return (from?.open.length ?? 0) > 0;
+  // The page's own entry, a dialog open over it, is a page of its own.
+  return !from?.page && (from?.open.length ?? 0) > 0;
 }

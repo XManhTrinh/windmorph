@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Children,
   useContext,
   useId,
   useLayoutEffect,
@@ -30,6 +31,7 @@ import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
 import { useFirstFocus } from '../../utils/use-first-focus';
+import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
 import { BackIcon, CloseIcon } from './sheet-icons';
@@ -58,7 +60,7 @@ export interface SideSheetClassNames {
   title?: string;
   /** The end of the header: `actions` and the close button. */
   headerActions?: string;
-  /** The close button. */
+  /** The close button (left out with `closeButton={false}`). */
   close?: string;
   /** The scrollable content area. */
   content?: string;
@@ -99,10 +101,10 @@ interface SideSheetOwnProps {
   edge?: 'start' | 'end';
   /**
    * Whether a touch or pen swipe toward the sheet's edge closes a modal sheet (past half its
-   * width, or a fling). The close button, Escape and the scrim still close it either way, and
-   * a mouse drag never moves it. Off when `closedBy` is `"none"`; a standard sheet ignores
-   * it. To keep the sheet open after a swipe (unsaved changes), control `open` and leave it
-   * `true`: the sheet springs back.
+   * width, or a fling). The close button (or the header's own), Escape and the scrim still
+   * close it either way, and a mouse drag never moves it. Off when `closedBy` is `"none"`; a
+   * standard sheet ignores it. To keep the sheet open after a swipe (unsaved changes), control
+   * `open` and leave it `true`: the sheet springs back.
    * @default true
    */
   swipeable?: boolean;
@@ -144,6 +146,16 @@ interface SideSheetOwnProps {
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;
+  /**
+   * Shows the header's close button. `false` leaves it out while the header holds a close
+   * affordance of the app's own, such as a contextual bar's "Clear selection" in selection
+   * mode (M3 requires one in every side sheet), so two close icons never show. Escape, the
+   * scrim, a swipe and Back still close a modal sheet as `closedBy` and `closeOnBack`
+   * allow; a standard sheet, or a modal one with `closedBy="none"`, then closes only through
+   * the app. As `BottomSheet`'s `closeButton`.
+   * @default true
+   */
+  closeButton?: boolean;
   /** Replaces the close button's icon. */
   closeIcon?: ReactElement;
   /** Replaces the back button's icon. */
@@ -192,7 +204,8 @@ export type SideSheetProps = SideSheetOwnProps &
  * M3 side sheet: supplementary content at the end edge of the window (`edge="start"` for the
  * other). A modal sheet slides in over a scrim as a dialog (Escape, a press outside or a
  * touch swipe toward its edge closes it); a standard sheet sits in the layout as a non-modal
- * dialog and opens and closes its width. Both always show a close button, as M3 requires.
+ * dialog and opens and closes its width. Both show a close button, as M3 requires a close
+ * affordance; `closeButton={false}` leaves it out while the app's header shows its own.
  *
  * @example
  * <SheetTrigger>
@@ -252,6 +265,7 @@ type BodyProps = Pick<
   | 'actions'
   | 'footer'
   | 'children'
+  | 'closeButton'
   | 'closeIcon'
   | 'backIcon'
   | 'labels'
@@ -270,6 +284,7 @@ function SheetBody({
   actions,
   footer,
   children,
+  closeButton = true,
   closeIcon,
   backIcon,
   labels: labelsProp,
@@ -282,6 +297,11 @@ function SheetBody({
   const renderProps = { close };
   const render = (slot: SideSheetOwnProps['children']) =>
     typeof slot === 'function' ? slot(renderProps) : slot;
+  const headerActions = render(actions);
+  // Without the close button, an empty end would still take the header's gap (actions that
+  // render nothing: `false`, `true`, an empty string or a list of those).
+  const hasHeaderActions =
+    closeButton || Children.toArray(headerActions).some((child) => child !== '');
   return (
     <>
       <div className={styles.header({ class: classNames?.header })}>
@@ -300,17 +320,21 @@ function SheetBody({
             {title}
           </h2>
         )}
-        <div className={styles.headerActions({ class: classNames?.headerActions })}>
-          <DensityZeroButtons>{render(actions)}</DensityZeroButtons>
-          <IconButton
-            variant="standard"
-            density={0}
-            icon={closeIcon ?? <CloseIcon />}
-            aria-label={labels.close}
-            onPress={close}
-            className={classNames?.close}
-          />
-        </div>
+        {hasHeaderActions && (
+          <div className={styles.headerActions({ class: classNames?.headerActions })}>
+            <DensityZeroButtons>{headerActions}</DensityZeroButtons>
+            {closeButton && (
+              <IconButton
+                variant="standard"
+                density={0}
+                icon={closeIcon ?? <CloseIcon />}
+                aria-label={labels.close}
+                onPress={close}
+                className={classNames?.close}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div ref={contentRef} className={styles.content({ class: classNames?.content })}>
         {render(children)}
@@ -328,6 +352,7 @@ const BODY_KEYS = [
   'actions',
   'footer',
   'children',
+  'closeButton',
   'closeIcon',
   'backIcon',
   'labels',
@@ -412,6 +437,8 @@ function ModalSideSheet({
   );
   // M3: focus lands on the first (non-disabled) icon button, as in a Dialog, not the panel.
   useFirstFocus(panelRef);
+  // A control that leaves with focus (the contextual bar's close) hands it to the first control.
+  useFocusAfterRemoval(panelRef, !isExiting);
   const exiting = isExiting || undefined;
   return (
     <>
@@ -506,6 +533,9 @@ function StandardSideSheet({
     observer.observe(frame);
     return () => observer.disconnect();
   }, []);
+  // A control that leaves with focus (the contextual bar's close) hands it to the first control,
+  // rather than dropping it to the page.
+  useFocusAfterRemoval(rootRef, state.isOpen);
   // Focus that came from outside returns there when the sheet closes with focus inside (its
   // close button, Escape in content, or the app closing it): the closed sheet is `inert`, and
   // focus would otherwise drop to the page.

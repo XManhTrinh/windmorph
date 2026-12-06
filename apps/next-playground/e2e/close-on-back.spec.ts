@@ -74,6 +74,125 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('the address replaced while open, then "Save and go": the navigation lands', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Save and go' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      await page.goBack();
+      await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('closed, then opened again over a push: the address replaced while open keeps it open', async ({
+      page,
+    }) => {
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.getByRole('button', { name: 'Next item, adding an entry' }).click();
+      await expect(page).toHaveURL(/\?item=2$/);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      await expect(dialog(page, 'New note')).toBeVisible();
+      // The page's entry, the push, and the dialog's own: nothing stepped back off it.
+      expect(await page.evaluate(entryIndex)).toBe(start + 3);
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+
+    test('the address replaced while open, then a dialog over it: Back closes the top one only', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      await page.getByRole('button', { name: 'Formatting help' }).click();
+      await expect(dialog(page, 'Formatting help')).toBeVisible();
+      await page.goBack();
+      await expect(dialog(page, 'Formatting help')).toBeHidden();
+      await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Buy bread');
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+
+    test('a push while open, then a dialog over it: Back closes the top one only', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Add the draft to the history' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('textbox', { name: 'Note' }).fill('Buy bread');
+      await page.getByRole('button', { name: 'Formatting help' }).click();
+      await expect(dialog(page, 'Formatting help')).toBeVisible();
+      await page.goBack();
+      await expect(dialog(page, 'Formatting help')).toBeHidden();
+      await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Buy bread');
+      // Back off the page's own entry: the note stays open on its own.
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\?draft=1$/);
+      await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Buy bread');
+      await page.goBack();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('a push while open, the dialog closed by its button, then a sheet: Back closes the sheet alone', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Add the draft to the history' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('button', { name: 'Formatting help' }).click();
+      await expect(dialog(page, 'Formatting help')).toBeVisible();
+      await page.goBack();
+      await expect(dialog(page, 'Formatting help')).toBeHidden();
+      // The note closed by its button on the page's own entry, which was never the note's.
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('button', { name: 'Show comments' }).click();
+      await expect(page.getByRole('dialog', { name: 'Comments' })).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('dialog', { name: 'Comments' })).toBeHidden();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\?draft=1$/);
+    });
+
+    test('the address replaced while open, then Cancel: one Back leaves the page', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test('a dialog that asks first asks on Back, and asks again on the next Back', async ({
       page,
     }) => {
@@ -298,6 +417,23 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('the router rewriting the entry\'s state, then "Save and go": the navigation lands', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      const marked = await page.evaluate(() => history.state as unknown);
+      await page.getByRole('button', { name: 'Refresh data' }).click();
+      await page.waitForFunction(
+        (before) => JSON.stringify(history.state) !== JSON.stringify(before),
+        marked,
+      );
+      // The same address: the entry stays spent, and no step cancels the router's navigation.
+      await page.getByRole('button', { name: 'Save and go' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+    });
+
     for (const close of ['Back', 'Cancel'] as const) {
       test(`the router rewriting the entry's state, then ${close}`, async ({ page }) => {
         await arrive(page);
@@ -318,6 +454,128 @@ for (const route of ['/back', '/pages-back']) {
         await expect(page).toHaveURL(/\/$/);
       });
     }
+
+    // Closed by its own button, Escape or a press outside, a surface takes its entry away, so
+    // what the page then does to its entry lands on the page's own, and one Back leaves the page
+    // as before the open (2026-12-06).
+    const surfaces = [
+      { name: 'dialog', open: 'Write a note', role: 'dialog', label: 'New note', done: 'Cancel' },
+      { name: 'sheet', open: 'Show comments', role: 'dialog', label: 'Comments', done: 'Done' },
+    ] as const;
+    for (const surface of surfaces) {
+      for (const close of ['its button', 'Escape', 'a press outside'] as const) {
+        for (const write of ['nothing', 'a replace', 'a push'] as const) {
+          test(`a ${surface.name} closed by ${close}, then ${write}: one Back leaves the page`, async ({
+            page,
+          }) => {
+            await arrive(page);
+            const start = await page.evaluate(entryIndex);
+            await page.getByRole('button', { name: surface.open }).click();
+            const shown = page.getByRole(surface.role, { name: surface.label });
+            await expect(shown).toBeVisible();
+            await page.waitForFunction((from) => {
+              const index = (
+                window as unknown as { navigation: { currentEntry: { index: number } } }
+              ).navigation.currentEntry.index;
+              return index === from + 1;
+            }, start);
+            if (close === 'its button')
+              await shown.getByRole('button', { name: surface.done }).click();
+            else if (close === 'Escape') await page.keyboard.press('Escape');
+            else await page.mouse.click(4, 4);
+            await expect(shown).toBeHidden();
+            // Closed by its own controls, the entry stays, spent, while nothing has replaced it:
+            // a step back now would cancel a router's navigation still loading.
+            if (write === 'a replace') {
+              await page.getByRole('button', { name: 'Next item, replacing the entry' }).click();
+              await expect(page).toHaveURL(/\?item=2$/);
+              // The replace landed on the closed surface's entry: it's taken away, and the
+              // address and state go onto the page's own.
+              await page.waitForFunction(
+                (from) =>
+                  (window as unknown as { navigation: { currentEntry: { index: number } } })
+                    .navigation.currentEntry.index === from && location.search === '?item=2',
+                start,
+              );
+            } else if (write === 'a push') {
+              await page.getByRole('button', { name: 'Next item, adding an entry' }).click();
+              await expect(page).toHaveURL(/\?item=2$/);
+              await page.goBack();
+              await expect(page).not.toHaveURL(/\?item=2$/);
+              expect(new URL(page.url()).pathname).toBe(route);
+              await expect(shown).toBeHidden();
+            }
+            await page.goBack();
+            await expect(page).toHaveURL(/\/$/);
+          });
+        }
+      }
+    }
+
+    test('the page writing its entry just after a close lands on its own entry', async ({
+      page,
+    }) => {
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Close and move on' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      await expect(page).toHaveURL(/\?item=2$/);
+      await page.waitForFunction(
+        (from) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index === from && location.search === '?item=2',
+        start,
+      );
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test("the router's replace from a dialog's action reaches the page's own entry", async ({
+      page,
+    }) => {
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Delete and leave' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      // The replace took the page's own entry: the dialog's is gone from under it.
+      await page.waitForFunction(
+        (from) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index === from,
+        start,
+      );
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    test('a panel that follows the address, closed by its button, never opens again on Back', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Open the notes panel' }).click();
+      await expect(page).toHaveURL(/\?panel=notes$/);
+      const panel = dialog(page, 'Notes panel');
+      await expect(panel).toBeVisible();
+      await page.getByRole('button', { name: 'Close the panel' }).click();
+      await expect(panel).toBeHidden();
+      await expect(page).not.toHaveURL(/panel=/);
+      await page.waitForFunction(
+        () =>
+          ((history.state as { __windmorphOverlay?: { open: string[] } } | null)?.__windmorphOverlay
+            ?.open.length ?? 0) === 0 && !location.search.includes('panel'),
+      );
+      // Back goes to the entry the app's own push left under the panel's address: the page
+      // without the panel (the app's replace took that entry too), never the panel again.
+      await page.goBack();
+      await expect(panel).toBeHidden();
+      await expect(page).not.toHaveURL(/panel=/);
+    });
 
     test('reloaded on the dialog entry, the dialog opened again closes on Back', async ({
       page,

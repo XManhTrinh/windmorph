@@ -41,7 +41,8 @@ type RenamedAriaProps =
   | 'isInvalid'
   | 'children'
   // Left out: the deprecated `validationState` (`invalid` replaces it) and React Aria's
-  // `excludeFromTabOrder` (`tabIndex={-1}` covers the rare case).
+  // `excludeFromTabOrder`: a checkbox that isn't a tab stop of its own sits inside a larger
+  // control that is the checkbox, which draws `CheckboxIndicator` instead of a second input.
   | 'validationState'
   | 'excludeFromTabOrder';
 
@@ -190,9 +191,7 @@ export function Checkbox({
       className={className}
       classNames={classNames}
       style={style}
-      indicator={
-        <CheckboxBox styles={styles} className={classNames?.box} iconClassName={classNames?.icon} />
-      }
+      indicator={<CheckboxBox className={classNames?.box} iconClassName={classNames?.icon} />}
     >
       {children}
     </SelectionControl>

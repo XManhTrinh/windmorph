@@ -1147,3 +1147,118 @@ describe('SideSheet', () => {
     });
   });
 });
+
+describe('SideSheet closeButton', () => {
+  /** A contextual header in selection mode: the app's own close affordance and actions. */
+  function SelectionSheet({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+    const [selected, setSelected] = useState(2);
+    const selecting = selected > 0;
+    return (
+      <SideSheet
+        aria-label="Files"
+        defaultOpen
+        onOpenChange={onOpenChange}
+        onBack={selecting ? () => setSelected(0) : undefined}
+        labels={{ back: 'Clear selection' }}
+        title={selecting ? `${selected} selected` : 'Files'}
+        closeButton={!selecting}
+        actions={selecting ? <Button variant="text">Delete</Button> : undefined}
+      >
+        Content
+      </SideSheet>
+    );
+  }
+
+  it('leaves the close button out, so a contextual header shows one close affordance', async () => {
+    const { baseElement } = render(<SelectionSheet />);
+    const dialog = screen.getByRole('dialog', { name: 'Files' });
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(dialog).not.toHaveAttribute('closebutton');
+    expect(dialog).not.toHaveAttribute('closeButton');
+    expect(screen.getByRole('heading', { name: '2 selected' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' }).parentElement).toHaveClass('ms-auto');
+    // M3: focus lands on the first icon button, now the app's own.
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveFocus(),
+    );
+    expect(await axeViolations(baseElement)).toEqual([]);
+    // Leaving selection mode brings the sheet's own close button back.
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.getByRole('heading', { name: 'Files' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('still closes a modal sheet on Escape and a press on the scrim', async () => {
+    const onOpenChange = vi.fn();
+    const { baseElement, unmount } = render(<SelectionSheet onOpenChange={onOpenChange} />);
+    await userEvent.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    unmount();
+    onOpenChange.mockClear();
+    render(<SelectionSheet onOpenChange={onOpenChange} />);
+    const underlay = baseElement.querySelector('.fixed.inset-0.z-\\(--md-sys-z-sheet\\)')!;
+    fireEvent.pointerDown(underlay, { button: 0, pointerId: 1 });
+    fireEvent.pointerUp(underlay, { button: 0, pointerId: 1 });
+    fireEvent.click(underlay);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('drops the empty end of the header, and focus still lands in the panel', async () => {
+    render(
+      <SideSheet title="Details" defaultOpen closeButton={false}>
+        Content
+      </SideSheet>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Details' });
+    const header = screen.getByRole('heading', { name: 'Details' }).parentElement!;
+    expect(header.children).toHaveLength(1);
+    expect(dialog.querySelector('.ms-auto')).toBeNull();
+    await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  });
+
+  it('counts actions that render nothing as no actions', () => {
+    render(
+      <SideSheet title="Details" defaultOpen closeButton={false} actions={[true, false, '']}>
+        Content
+      </SideSheet>,
+    );
+    const header = screen.getByRole('heading', { name: 'Details' }).parentElement!;
+    expect(header.children).toHaveLength(1);
+  });
+
+  it('hides an end that an action component left empty, so it takes no gap', () => {
+    const Nothing = () => null;
+    render(
+      <SideSheet title="Details" defaultOpen closeButton={false} actions={<Nothing />}>
+        Content
+      </SideSheet>,
+    );
+    const header = screen.getByRole('heading', { name: 'Details' }).parentElement!;
+    const end = header.lastElementChild!;
+    expect(end).toBeEmptyDOMElement();
+    // jsdom has no stylesheet: the class that hides it while `:empty` (measured in a browser).
+    expect(end).toHaveClass('empty:hidden');
+  });
+
+  it("hands a standard sheet's close to the app's own header control", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <SideSheet
+        variant="standard"
+        title="Details"
+        closeButton={false}
+        onOpenChange={onOpenChange}
+        actions={({ close }) => (
+          <Button variant="text" onPress={close}>
+            Done
+          </Button>
+        )}
+      >
+        Content
+      </SideSheet>,
+    );
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});

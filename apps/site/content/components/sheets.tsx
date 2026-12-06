@@ -13,6 +13,7 @@ const SheetSide = lazyExample('sheets/sheet-side', 'SheetSide');
 const SheetStandard = lazyExample('sheets/sheet-standard', 'SheetStandard');
 const SheetSideLevels = lazyExample('sheets/sheet-side-levels', 'SheetSideLevels');
 const SheetSideEdge = lazyExample('sheets/sheet-side-edge', 'SheetSideEdge');
+const SheetSideContextual = lazyExample('sheets/sheet-side-contextual', 'SheetSideContextual');
 
 /** Sheets page body: modal and standard bottom sheets, modal and standard side sheets. */
 export async function SheetsBody(): Promise<ComponentDoc> {
@@ -35,6 +36,8 @@ export async function SheetsBody(): Promise<ComponentDoc> {
   const bottomDetentsHtml = await highlightSource(bottomDetents);
   const sideEdge = await readExampleSource('sheets/sheet-side-edge.tsx');
   const sideEdgeHtml = await highlightSource(sideEdge);
+  const sideContextual = await readExampleSource('sheets/sheet-side-contextual.tsx');
+  const sideContextualHtml = await highlightSource(sideContextual);
 
   return {
     tokens: [bottomSheetTokenSet, sideSheetTokenSet],
@@ -93,6 +96,14 @@ export async function SheetsBody(): Promise<ComponentDoc> {
             <SheetSideLevels />
           </ExampleViewer>
           <ExampleViewer
+            title="Contextual header in selection mode"
+            code={sideContextual}
+            html={sideContextualHtml}
+            fileName="sheet-side-contextual.tsx"
+          >
+            <SheetSideContextual />
+          </ExampleViewer>
+          <ExampleViewer
             title="Standard side sheet"
             code={standard}
             html={standardHtml}
@@ -124,6 +135,25 @@ export async function SheetsBody(): Promise<ComponentDoc> {
             standard side sheet sits in the layout and opens and closes its width. Every sheet needs
             a name (<InlineCode>aria-label</InlineCode>, <InlineCode>aria-labelledby</InlineCode>,
             or a side sheet&apos;s <InlineCode>title</InlineCode>).
+          </p>
+        </section>
+        <section className="flex flex-col gap-3">
+          <h2 id="contextual-header" className="text-headline-small text-on-surface">
+            Contextual header
+          </h2>
+          <p className="text-body-large text-on-surface-variant">
+            M3 requires a close affordance in every side sheet, so a side sheet shows a close
+            button. When its header becomes a contextual bar in selection mode (a leading close that
+            clears the selection, the count as the title, actions for the selection), the bar&apos;s
+            close is that affordance: pass <InlineCode>closeButton=&#123;false&#125;</InlineCode>{' '}
+            while it shows, so two close icons never stand side by side, and build the bar from{' '}
+            <InlineCode>onBack</InlineCode> with <InlineCode>backIcon</InlineCode> and{' '}
+            <InlineCode>labels.back</InlineCode>, <InlineCode>title</InlineCode> and{' '}
+            <InlineCode>actions</InlineCode>. Name the sheet with{' '}
+            <InlineCode>aria-label</InlineCode> so its name doesn&apos;t change with the count.
+            Escape, the scrim, a swipe and Back still close a modal sheet; a standard sheet, or a
+            modal one with <InlineCode>closedBy=&quot;none&quot;</InlineCode>, then closes only
+            through your controls, so keep one in the header.
           </p>
         </section>
         <section className="flex flex-col gap-3">
