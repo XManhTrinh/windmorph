@@ -122,7 +122,7 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               The video code loads only when the items hold a video, and the player only once a
-              video is open or beside it, so a viewer of photos alone stays as small as before.
+              video is open or beside it, so a viewer of photos alone grows by under a kilobyte.
               Until the player is in, the slide shows the poster with Play (a press is remembered
               and starts the video once it arrives), then a loading indicator; if it can&apos;t be
               loaded, the slide says so (<InlineCode>labels.videoError</InlineCode>) with Try again.

@@ -28,14 +28,9 @@ export const mediaViewer: ComponentAccessibility = {
       keys: ['Enter', 'Space'],
       action: 'Press the focused control, or expand and collapse a cut caption.',
     },
-    {
-      keys: ['Space', 'K', 'Arrow Left', 'Arrow Right', 'Arrow Up', 'Arrow Down', 'M', 'F', 'C'],
-      action:
-        "The player's own keys: play and pause, seek, the volume, mute, full screen and captions. Every key there is the player's, Home and End included; the viewer takes them back once focus leaves the player.",
-      where: 'Inside a video player',
-    },
   ],
   keyboardNotes: [
+    "With focus inside a video's player, every key is the player's own, Home and End included (the {@link VideoPlayer} page lists them); the viewer's keys work again once focus leaves the player, and Tab moves on to Previous and Next.",
     'In right-to-left layouts Arrow Left and Arrow Right swap, so Arrow Left shows the next item.',
     'Hold Shift while panning to move four times as far (48px a press, 192px with Shift).',
     "The viewer's keys are ignored when Alt, Ctrl or ⌘ is held, and inside text fields or content portalled from `actions`, such as an open menu.",
@@ -59,7 +54,6 @@ export const mediaViewer: ComponentAccessibility = {
   focus: [
     'When it opens, focus moves to its first control (Close), as in any core dialog, and Tab and Shift + Tab stay inside it until it closes. When it closes, focus returns to the element that had it, usually the thumbnail that opened it.',
     "When the item changes while focus is inside a video's player, or the part of a video's slide that held it goes (Play on the poster, the loading indicator, Try again), focus moves to the viewer, never to the page.",
-    'Opening on a video, focus goes to the first control as on a photo, so the arrow keys work at once; the player shows its controls on pointer movement or when Tab reaches them.',
     'Previous and Next disappear at the first and last photo. Pressing one to get there moves focus to the other; otherwise focus falls back to the viewer, so the keys keep working.',
     'When the focused zoom button becomes disabled, focus moves to the other zoom button after a press, or to the viewer after a key.',
     "Every control shows M3's focus indicator on keyboard focus.",
