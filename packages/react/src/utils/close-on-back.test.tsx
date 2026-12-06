@@ -374,6 +374,47 @@ describe('useCloseOnBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it('after a Back, a touch or pen pointerdown grants nothing, and a mouse one does', async () => {
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        userActivation: { hasBeenActive: true, isActive: true },
+      }),
+    );
+    const { getByText } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    // The browser grants an activation at the end of a touch or a pen's press, never its start.
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerDown(document.body, { pointerType: 'pen' });
+    expect(mark()).toMatchObject({ open: [] });
+    fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
+  it('after a Back, an event the browser gave no activation adds no entry', async () => {
+    const activation = { hasBeenActive: true, isActive: true };
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), { userActivation: activation }),
+    );
+    const { getByText } = render(<Controlled askFirst />);
+    act(() => getByText('open').click());
+    await back();
+    expect(mark()).toMatchObject({ open: [] });
+    // A key the browser didn't count (`isActive` still false as it arrives) changes nothing.
+    activation.isActive = false;
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(mark()).toMatchObject({ open: [] });
+    activation.isActive = true;
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    vi.unstubAllGlobals();
+  });
+
   it('after a Back closed a surface, the press that opens one again adds its entry at once', async () => {
     vi.stubGlobal(
       'navigator',
