@@ -37,6 +37,8 @@ import {
   type TriggerContextValue,
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { useCloseOnBack } from '../../utils/close-on-back';
+import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
@@ -247,7 +249,10 @@ export interface DialogProps
   open?: boolean;
   /** Initial open state when uncontrolled, when not inside a `DialogTrigger`. @default false */
   defaultOpen?: boolean;
-  /** Called when the dialog opens or closes. */
+  /**
+   * Called when the dialog opens or closes, inside a `DialogTrigger` too (beside the trigger's
+   * own), so a component built on the dialog hears every way it closes.
+   */
   onOpenChange?: (open: boolean) => void;
   /**
    * Basic dialogs are alert dialogs on the web (the spec): they need a decision, are
@@ -262,6 +267,17 @@ export interface DialogProps
    * @default "closerequest" for an alertdialog, "any" otherwise
    */
   closedBy?: ClosedBy;
+  /**
+   * Back closes the dialog (the browser's Back button, Android's back gesture, the iPhone's edge
+   * swipe) through the same path as Escape, so a dialog that asks before closing asks on Back too;
+   * `false` leaves Back to the page, for a dialog whose open state follows the route. Off when
+   * `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back on the
+   * page, the dialog stays open and `onOpenChange` isn't called. A dialog still open after a Back
+   * (it asked first, or `closedBy="none"`) takes the next Back once its history entry comes back,
+   * at the next press, or key other than Escape; a Back before that leaves the page.
+   * @default true, or false when closedBy is "none"
+   */
+  closeOnBack?: boolean;
   /** Icon above the title (which is then centred). Decorative. Not shown in full screen. */
   icon?: ReactNode;
   /**
@@ -373,6 +389,7 @@ export function Dialog({
   const trigger = useContext(DialogTriggerContext);
   const ownState = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const state = trigger?.state ?? ownState;
+  useTriggerOpenChange(trigger?.state.isOpen, onOpenChange);
   const { isPresent, isExiting, exitProps } = usePresence(state.isOpen, 'opacity', !props.instant);
   const onClosedRef = useRef(onClosed);
   useLayoutEffect(() => {
@@ -383,6 +400,14 @@ export function Dialog({
     if (wasPresent.current && !isPresent) onClosedRef.current?.();
     wasPresent.current = isPresent;
   }, [isPresent]);
+  // Back closes the dialog (docs/plans/close-on-back.md); called here, where the dialog is
+  // mounted while closed too, so a page that arrives on a dialog's history entry listens.
+  useCloseOnBack({
+    open: state.isOpen && !isExiting,
+    onClose: state.close,
+    enabled: props.closeOnBack,
+    closedBy: dialogDefaults(props).closedBy,
+  });
   const usesOrigin = origin !== undefined && (props.fullScreen ?? 'never') !== 'never';
   // The origin is measured before the dialog is in the document (a layout effect, then a
   // synchronous re-render before paint), so the dialog's first style already starts on the
@@ -412,6 +437,25 @@ export function Dialog({
   );
 }
 
+/**
+ * The role and `closedBy` a dialog has when its props leave them out: a basic dialog is an
+ * alert dialog, closed only by a close request, and a full-screen one a dialog closed any way.
+ */
+function dialogDefaults({
+  role,
+  closedBy,
+  fullScreen = 'never',
+}: Pick<DialogProps, 'role' | 'closedBy' | 'fullScreen'>): {
+  role: 'dialog' | 'alertdialog';
+  closedBy: ClosedBy;
+} {
+  const resolved = role ?? (fullScreen === 'never' ? 'alertdialog' : 'dialog');
+  return {
+    role: resolved,
+    closedBy: closedBy ?? (resolved === 'alertdialog' ? 'closerequest' : 'any'),
+  };
+}
+
 function DialogModal({
   state,
   isExiting,
@@ -420,6 +464,7 @@ function DialogModal({
   originBox,
   role: roleProp,
   closedBy,
+  closeOnBack: _closeOnBack,
   icon,
   fullScreen = 'never',
   placement = 'center',
@@ -439,7 +484,11 @@ function DialogModal({
   triggerOverlayProps?: { id?: string };
   originBox: OriginBox | null;
 }) {
-  const role = roleProp ?? (fullScreen === 'never' ? 'alertdialog' : 'dialog');
+  const { role, closedBy: effectiveClosedBy } = dialogDefaults({
+    role: roleProp,
+    closedBy,
+    fullScreen,
+  });
   const panelRef = useObjectRef(ref as Ref<HTMLDivElement>);
   const motionRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
@@ -447,10 +496,7 @@ function DialogModal({
   const [hasContent, setHasContent] = useState(false);
   const [headerAction, setHeaderAction] = useState(false);
   const { modalProps, underlayProps } = useModalOverlay(
-    closedByOverlayOptions(
-      closedBy ?? (role === 'alertdialog' ? 'closerequest' : 'any'),
-      isExiting,
-    ),
+    closedByOverlayOptions(effectiveClosedBy, isExiting),
     state,
     panelRef,
   );

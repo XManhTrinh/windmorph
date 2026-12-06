@@ -37,6 +37,7 @@ export const autocomplete: ComponentAccessibility = {
     states:
       'Expanded or collapsed (`aria-expanded`), the highlighted option (`aria-activedescendant`), selected and disabled options, and invalid and required on the input.',
     notes: [
+      "Android's back gesture closes the open list, while the browser's Back button still goes back; `closeOnBack={false}` leaves the gesture to the page.",
       "When the menu opens or the matches change, the number of options is announced; on Apple devices the highlighted option and a new choice are announced too. These live-region messages are React Aria's own, in the app's locale.",
       'An empty list shows a `status` that is announced: "No results" (`labels.noResults`). While `loading`, the list ends in a `progressbar` named "Loading options" (`labels.loading`).',
       'While the menu is open, only the input and the menu are exposed to assistive tech; close it with Escape to reach the chips.',

@@ -27,6 +27,8 @@ export interface TimeFieldListProps {
   /** The list's name. */
   label: string;
   density?: Density | undefined;
+  /** The field's `closeOnBack`: Android's back gesture closes the list. */
+  closeOnBack: boolean;
   classNames?: { list?: string | undefined; option?: string | undefined } | undefined;
 }
 
@@ -54,6 +56,7 @@ export function TimeFieldList({
   hourCycle,
   label,
   density,
+  closeOnBack,
   classNames,
 }: TimeFieldListProps) {
   const locale = usePageLocale();
@@ -123,6 +126,7 @@ export function TimeFieldList({
       popoverRef={popoverRef}
       onPressOutside={state.close}
       density={density}
+      closeOnBack={closeOnBack}
     >
       <OptionList
         // A time is always chosen once one is, so Escape closes the list instead of clearing it.

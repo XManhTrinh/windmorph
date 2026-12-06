@@ -102,8 +102,8 @@ export const CONTAINMENT_M3_SPEC: Record<string, ComponentSpecData> = {
           { compose: 'properties.dismissOnClickOutside', windmorph: 'closedBy="any"' },
           {
             compose: 'properties.dismissOnBackPress',
-            windmorph: 'closedBy',
-            note: '`none` keeps Escape, the web back gesture, from closing it',
+            windmorph: 'closeOnBack',
+            note: "Back (the browser's button, Android's back gesture, the iPhone's edge swipe) closes it; `closedBy` sets Escape and a press outside",
           },
         ],
       },
