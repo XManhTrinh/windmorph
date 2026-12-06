@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { firstTabbable } from './focus';
+import { focusInitially } from './initial-focus';
 
 /** A dialog's scrolling region is focusable for the keyboard, but it isn't a control. */
 const isScroller = (el: HTMLElement) => el.hasAttribute('data-scrollable');
@@ -15,7 +16,8 @@ function focusInside(panel: HTMLElement, pick: (first: HTMLElement) => HTMLEleme
   const active = panel.ownerDocument.activeElement;
   if (active !== panel && active instanceof HTMLElement && panel.contains(active)) return;
   const first = firstTabbable(panel, isScroller);
-  (first ? pick(first) : panel).focus();
+  // Its tooltip stays closed: the surface moved focus there, not the person.
+  focusInitially(first ? pick(first) : panel);
 }
 
 /**

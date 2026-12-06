@@ -49,6 +49,7 @@ import {
   TooltipTrigger,
   useInTooltipTrigger,
   useTouchLongPress,
+  withoutInitialFocus,
   type RichContextValue,
   type TooltipContextValue,
   type TooltipTriggerProps,
@@ -329,7 +330,7 @@ function TransientRichTrigger({
     disabled,
   );
   const triggerValue = useTriggerProps({
-    ...(mergeProps(triggerProps, longPressProps) as TriggerContextValue),
+    ...(mergeProps(withoutInitialFocus(triggerProps), longPressProps) as TriggerContextValue),
     ref: triggerRef,
   });
   const [trigger, ...tooltip] = Children.toArray(children);

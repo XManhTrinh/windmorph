@@ -15,6 +15,7 @@ import {
   useMemo,
   useRef,
   type DOMAttributes,
+  type FocusEvent,
   type ReactNode,
 } from 'react';
 import { mergeProps, useLongPress, useTooltipTrigger } from 'react-aria';
@@ -25,6 +26,7 @@ import {
   useTriggerProps,
   type TriggerContextValue,
 } from '../../primitives/TriggerContext';
+import { isInitialFocus } from '../../utils/initial-focus';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
 
 export {
@@ -75,6 +77,21 @@ export function useTouchLongPress(
   });
   // Only the pointer side: its keyboard handling would compete with the trigger's own.
   return { onPointerDown: longPressProps.onPointerDown };
+}
+
+/**
+ * React Aria's trigger props, minus the tooltip on a surface's initial focus
+ * (`focusInitially`): React Aria opens it on any keyboard-modality focus.
+ */
+export function withoutInitialFocus<T extends DOMAttributes<HTMLElement>>(triggerProps: T): T {
+  const { onFocus } = triggerProps;
+  if (!onFocus) return triggerProps;
+  return {
+    ...triggerProps,
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      if (!isInitialFocus(event.currentTarget)) onFocus(event);
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ Plain */
@@ -148,7 +165,7 @@ export function TooltipTrigger({
     disabled,
   );
   const triggerValue = useTriggerProps({
-    ...(mergeProps(triggerProps, longPressProps) as TriggerContextValue),
+    ...(mergeProps(withoutInitialFocus(triggerProps), longPressProps) as TriggerContextValue),
     ref: triggerRef,
   });
   const [trigger, ...tooltip] = Children.toArray(children);

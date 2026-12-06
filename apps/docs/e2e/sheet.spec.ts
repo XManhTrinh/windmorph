@@ -1395,6 +1395,27 @@ test.describe('Side sheet closeButton', () => {
     await expect(sheet).toBeHidden();
   });
 
+  test('opened from the keyboard, its first icon button takes focus without its tooltip, so one Escape closes it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await openStory(page, 'components-sheet--side-contextual');
+    await page.getByRole('button', { name: 'Open files' }).focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Files' });
+    await settle(page);
+    const clear = sheet.getByRole('button', { name: 'Clear selection' });
+    await expect(clear).toBeFocused();
+    // Still keyboard focus: the ring shows.
+    await expect(clear).toHaveAttribute('data-focus-visible', 'true');
+    expect(await clear.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    // Give a tooltip that wrongly opened time to load and show.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
   test('a contextual close pressed from the keyboard keeps focus in the sheet', async ({
     page,
   }) => {
