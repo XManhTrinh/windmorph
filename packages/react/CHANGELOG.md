@@ -2,6 +2,19 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.20 — 2026-12-06
+
+### Added
+
+- Back (the browser's button, Android's back gesture, the iPhone's edge swipe) closes the dialog, modal sheet, picker dialog, modal navigation rail or full-screen search view on top instead of leaving the page, through the same `onOpenChange(false)` as Escape; menus and select lists close on Android's back gesture. `closeOnBack={false}` leaves Back to the page, on the menus, `FabMenu`, `Select`, `Autocomplete`, `DateField` and `TimeField` too. A surface still open after a Back (it asked first) takes the next Back once its history entry comes back, at the next press, or key other than Escape; a Back before that leaves the page. A dialog whose open state follows the route: `closeOnBack={false}`. With `closedBy="none"`, `closeOnBack` keeps Back on the page: the surface stays open and `onOpenChange` isn't called. `useCloseOnBack` and `closeOnBackEnabled` in `@windmorph/react/primitives` give an app's own overlays the same. ([#154](https://github.com/XManhTrinh/windmorph/pull/154))
+
+### Fixed
+
+- A control whose touch target reaches past a basic dialog's content (a 40px icon button at its edge) no longer scrolls the dialog sideways, and its whole target takes a press; the content now holds the dialog's 24px side padding itself, so a height set on `DialogContent` no longer includes its top and bottom padding, while a width still sets the text's, and side padding an app sets with padding classes in the content's `className` or `classNames.panel` (`px-4`, `p-0`) lays out as before; side padding from an inline `style` or the app's own CSS now sets the text's inset directly, where it used to add to the 24px (add 24px to keep the old inset). The scrolling content's focus ring is drawn inside it. A menu embedded in a sheet or shown in place no longer scrolls sideways at its dividers. ([#157](https://github.com/XManhTrinh/windmorph/pull/157))
+- A closing `Menu` shows the items it showed when it closed, and a closing menu stays inside the window, so the page never scrolls while it fades. ([#156](https://github.com/XManhTrinh/windmorph/pull/156))
+- An open menu, popover or modal dialog no longer hides `SnackbarHost`, or the region that announces a snackbar shown without a host, from screen readers: a snackbar shown meanwhile is announced, F6 reaches its action and pressing it leaves the overlay open. The host is now on the snackbar layer, `z-(--md-sys-z-snackbar)`, above a dialog's scrim (a `z-*` class of yours still replaces it; a host placed `absolute` inside a container now paints above the page's sticky headers too, unless the container has `isolate`). Presses beside a snackbar now go through the host's row to what's under it. When a dialog closes while focus is in a snackbar, Escape or the snackbar leaving now returns focus to the button that opened the dialog, not the page. ([#155](https://github.com/XManhTrinh/windmorph/pull/155))
+- A `Dialog` in a `DialogTrigger`, and a modal `BottomSheet` or `SideSheet` in a `SheetTrigger`, calls its own `onOpenChange` as the trigger opens and closes it, so a component built on it hears Cancel, Escape and Back. A handler passed to both the trigger and its `Dialog` or sheet now runs twice for each change. ([#154](https://github.com/XManhTrinh/windmorph/pull/154))
+
 ## 0.2.19 — 2026-12-03
 
 ### Added
