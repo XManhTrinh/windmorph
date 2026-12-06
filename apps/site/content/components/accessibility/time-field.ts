@@ -18,7 +18,10 @@ export const timeField: ComponentAccessibility = {
     role: 'A `textbox` and a `button`, opening a `dialog` with the time picker, or docked a `listbox` of times as `option`s, the field’s one selected.',
     name: 'The field from `label`, and the button from `labels`.',
     states: 'Invalid, required, read only or disabled, as set.',
-    notes: ['An error is linked to the field, and the format shows as its placeholder.'],
+    notes: [
+      'An error is linked to the field, and the format shows as its placeholder.',
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the picker dialog instead of leaving the page, as Escape does. The docked list closes on Android's back gesture, while the browser's Back button still goes back. `closeOnBack={false}` leaves both to the page.",
+    ],
   },
   focus: [
     'After a keyboard or mouse press on the clock, focus returns to the text box. After a touch it returns to the clock button, so the on-screen keyboard doesn’t rise.',

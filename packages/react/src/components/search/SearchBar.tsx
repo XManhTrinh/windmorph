@@ -22,6 +22,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import {
   pickDescriptionAria,
@@ -138,6 +139,15 @@ interface SearchBarOwnProps extends WrapperRootDOMProps {
   /** Called when the search view expands or collapses. */
   onExpandedChange?: (expanded: boolean) => void;
   /**
+   * Back closes the full-screen view (the browser's Back button, Android's back gesture, the
+   * iPhone's edge swipe), through the same path as Escape; `false` leaves Back to the page. The
+   * docked view leaves Back to the page. A view kept open after a Back takes the next Back once
+   * its history entry comes back, at the next press, or key other than Escape; a Back before
+   * that leaves the page.
+   * @default true
+   */
+  closeOnBack?: boolean;
+  /**
    * How the bar expands: `docked`, a dropdown below it over a scrim; `full-screen`, a view
    * that fills the window; `auto`, full screen on compact windows (below 600px wide) and
    * docked on larger ones, as M3 recommends ("Full-screen layout: Default for compact
@@ -237,6 +247,7 @@ export function SearchBar(props: SearchBarProps) {
     expanded,
     defaultExpanded,
     onExpandedChange,
+    closeOnBack = true,
     view: requestedView = 'auto',
     placeholder,
     leadingIcon,
@@ -275,6 +286,12 @@ export function SearchBar(props: SearchBarProps) {
     state.isOpen,
     reduceMotion ? 'opacity' : '--m3-search-progress',
   );
+  // Back closes the full-screen view, which covers the page (docs/plans/close-on-back.md).
+  useCloseOnBack({
+    open: view === 'full-screen' && state.isOpen && !isExiting,
+    onClose: state.close,
+    enabled: closeOnBack,
+  });
 
   // As the view starts leaving, focus goes back at once to what had it when the view opened
   // (WAI-ARIA: a closing dialog returns focus to what opened it), not when the view unmounts

@@ -30,6 +30,7 @@ import type { IconTransition } from '../../primitives/icon-faces-styles';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { cn } from '../../utils/cn';
+import { useCloseWatcher } from '../../utils/close-watcher';
 import { Menu, MenuItem, MenuTrigger, type MenuItemProps } from '../menu/Menu';
 import type { FabElevation } from '../fab/fab-styles';
 import { FabTooltip } from '../fab/FabTooltip';
@@ -142,6 +143,13 @@ interface FabMenuOwnProps {
    * change to replay it. @default false
    */
   appear?: boolean;
+  /**
+   * Android's back gesture closes the open menu (through a CloseWatcher, where the browser has
+   * one), as Escape does; `false` leaves the gesture to the page. The menu adds no history
+   * entry, so the browser's Back button goes back either way. Reaches the `Menu` with
+   * `presentation="menu"`. @default true
+   */
+  closeOnBack?: boolean;
   /** Two to six `FabMenuItem` elements, top to bottom. */
   children: ReactNode;
   /** Classes for each part, by slot. */
@@ -169,8 +177,8 @@ const ITEM_SELECTOR = '[data-fab-menu-item]:not([inert])';
  *
  * The button is named by `aria-label`, which it shows in a tooltip while closed, and reports
  * `aria-expanded`. Tab or ↓ moves from the button to the top item; ↑ / ↓ move between
- * items and back to the button. Escape, an outside press, focus leaving the menu or
- * choosing an item closes it. With `presentation="menu"` the
+ * items and back to the button. Escape, Android's back gesture (`closeOnBack`), an outside
+ * press, focus leaving the menu or choosing an item closes it. With `presentation="menu"` the
  * button opens a standard `Menu` instead, with menu semantics and keyboard support.
  *
  * @example
@@ -193,6 +201,7 @@ export function FabMenu({
   tooltip = true,
   visible = true,
   appear = false,
+  closeOnBack = true,
   children,
   classNames,
   className,
@@ -254,6 +263,9 @@ export function FabMenu({
   };
 
   useInteractOutside({ ref: rootRef, onInteractOutside: close, isDisabled: !isOpen || isMenu });
+  // Android's back gesture closes the list, as Escape does (a CloseWatcher, where the browser
+  // has one); the menu presentation's `Menu` takes it itself.
+  useCloseWatcher({ open: isOpen && !isMenu && closeOnBack, onClose: close });
 
   // Tabbing out of the open menu closes it, as an outside press does, so the open list never
   // covers what takes focus next (M3: don't obscure the focus indicator; 2026-10-15). Focus
@@ -378,6 +390,7 @@ export function FabMenu({
           <Menu
             placement="top-end"
             offset={4}
+            closeOnBack={closeOnBack}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             classNames={{ panel: styles.menu({ class: classNames?.menu }) }}

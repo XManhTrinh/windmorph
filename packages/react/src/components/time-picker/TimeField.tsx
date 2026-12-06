@@ -112,6 +112,15 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
   defaultOpen?: boolean;
   /** Called when the picker opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Back closes the open picker, as Escape does: the dialog on Back (the browser's Back button,
+   * Android's back gesture, the iPhone's edge swipe), and the docked list on Android's back
+   * gesture (through a CloseWatcher, where the browser has one). `false` leaves Back to the
+   * page. The docked list adds no history entry, so the browser's Back button goes back either
+   * way.
+   * @default true
+   */
+  closeOnBack?: boolean;
   /** Helper text below the field. */
   supportingText?: ReactNode;
   /** Marks the field invalid, with `errorMessage` below it. */
@@ -224,6 +233,7 @@ function TimeFieldInner({
   open,
   defaultOpen,
   onOpenChange,
+  closeOnBack = true,
   supportingText,
   invalid: invalidProp,
   errorMessage,
@@ -423,6 +433,7 @@ function TimeFieldInner({
           hourCycle={hourCycle}
           label={labels.title}
           density={density}
+          closeOnBack={closeOnBack}
           classNames={{ list, option }}
         />
       ) : (
@@ -431,6 +442,7 @@ function TimeFieldInner({
           onOpenChange={overlay.setOpen}
           value={value}
           onCommit={accept}
+          closeOnBack={closeOnBack}
           hourCycle={hourCycle}
           labels={labels}
           className={picker}

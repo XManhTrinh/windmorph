@@ -51,6 +51,7 @@ export const timePicker: ComponentAccessibility = {
     states:
       'The chosen number is pressed (`aria-pressed`). AM and PM are checked or not (`aria-checked`). A typed value out of range marks its input `aria-invalid`.',
     notes: [
+      "In a `PickerDialog`, Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the dialog instead of leaving the page, as Escape does. A docked time field's list closes on Android's back gesture, while the browser's Back button still goes back.",
       'The ":" between hour and minute, the face fading out, the numbers drawn again under the handle and the input mode\'s visible labels are hidden from assistive tech (`aria-hidden`).',
       'A screen reader activating a dial number (a click with no pointer behind it) chooses it, as Enter does.',
     ],

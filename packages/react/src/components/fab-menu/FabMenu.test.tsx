@@ -553,4 +553,25 @@ describe('FabMenu', () => {
       /inside a FabMenu/,
     );
   });
+  it("Android's back gesture closes the list and puts focus back on the button", () => {
+    const watchers: { onclose: (() => void) | null }[] = [];
+    const scope = globalThis as { CloseWatcher?: unknown };
+    scope.CloseWatcher = class {
+      onclose: (() => void) | null = null;
+      destroy = vi.fn();
+      constructor() {
+        watchers.push(this);
+      }
+    };
+    onTestFinished(() => {
+      delete scope.CloseWatcher;
+    });
+    render(<Menu />);
+    fireEvent.click(toggle());
+    settle();
+    act(() => item('Reply').focus());
+    act(() => watchers.at(-1)!.onclose?.());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle()).toHaveFocus();
+  });
 });

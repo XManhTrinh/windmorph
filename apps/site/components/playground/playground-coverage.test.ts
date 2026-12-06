@@ -44,6 +44,8 @@ function isExempt(prop: PropsRecord): boolean {
     name === 'labels' ||
     // An app's own link element: which link opens the page, not how it looks.
     (name === 'render' && type.startsWith('ReactElement')) ||
+    // What Back does (`closeOnBack`): the history of the page, which a preview can't show.
+    name === 'closeOnBack' ||
     // Accessibility names and ids.
     name.startsWith('aria-') ||
     name === 'id' ||
