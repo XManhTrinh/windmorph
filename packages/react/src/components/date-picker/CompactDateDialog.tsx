@@ -13,6 +13,8 @@ export interface CompactDateDialogProps {
   onOpenChange: (open: boolean) => void;
   value: CalendarDate | null;
   onCommit: (date: CalendarDate | null) => void;
+  /** The field's `closeOnBack`, for the dialog. */
+  closeOnBack: boolean;
   min: DateValue | undefined;
   max: DateValue | undefined;
   isDateUnavailable: ((date: DateValue) => boolean) | undefined;
@@ -34,6 +36,7 @@ export function CompactDateDialog({
   onOpenChange,
   value,
   onCommit,
+  closeOnBack,
   min,
   max,
   isDateUnavailable,
@@ -58,6 +61,7 @@ export function CompactDateDialog({
       open={open}
       onOpenChange={onOpenChange}
       onConfirm={confirm}
+      closeOnBack={closeOnBack}
       fullScreen="compact"
       {...(classNames.calendar && { classNames: { panel: classNames.calendar } })}
       dismissButton={

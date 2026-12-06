@@ -45,6 +45,7 @@ export const search: ComponentAccessibility = {
     name: "The input and the view are both named by the bar's `aria-label` or `aria-labelledby`, which the types require. The placeholder is not the name. The bar's `aria-describedby`, `aria-details` and `aria-description` describe both inputs (before an `inputProps['aria-describedby']`).",
     states: 'Expanded or collapsed (`aria-expanded` on the collapsed input).',
     notes: [
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the full-screen view instead of leaving the page, as Escape does; `closeOnBack={false}` leaves Back to the page. The docked view leaves Back to the page.",
       'While the view is open, the collapsed input is `inert` and `aria-hidden`, so only one input is reachable.',
       '`resultsAnnouncement` ("5 results") is read by a polite live region (`role="status"`) inside the view when the view opens and whenever it changes, as M3 asks.',
     ],

@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // run while a developer's own `next dev` (which holds the `.next` dev lock) is open.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   experimental: {
+    // No upgrade notes in an AGENTS.md file, written by `next dev` and `next build` otherwise.
+    agentUpgrade: false,
     // Rewrites imports from the libraries' entry files to the modules that define them, so a
     // server component that imports one export (a token set, say) doesn't put every client
     // component the entry re-exports into the page's bundle.

@@ -31,6 +31,7 @@ export const navigationRail: ComponentAccessibility = {
     states:
       'The current destination has `aria-current="page"`. A disabled item is announced as disabled.',
     notes: [
+      "With `modal`, Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) collapses the expanded rail instead of leaving the page, as Escape does; `closeOnBack={false}` leaves Back to the page. An inline rail leaves Back to the page.",
       'Icons, the active indicator and the state layer are hidden from assistive tech (`aria-hidden`).',
       'A `badge` describes its item (`aria-describedby`), read after the name: its text, its `label`, or `badgeLabel` ("3 new messages"). A small (dot) badge reads "New notification".',
       'While the modal rail is open, the rest of the page is hidden from assistive tech.',

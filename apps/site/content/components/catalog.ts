@@ -2275,6 +2275,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'cookie12SidedShape',
       'defineComponentTokens',
       'componentTokensCss',
+      'closeOnBackEnabled',
     ],
     hooks: [
       'useM3SpringValue',
@@ -2286,6 +2287,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'useReorder',
       'useSliderTouchTrack',
       'useScrollRestoration',
+      'useCloseOnBack',
       'useScrollKeys',
       'useLabels',
       'useRevealEntering',

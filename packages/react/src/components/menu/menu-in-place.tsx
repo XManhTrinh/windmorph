@@ -88,6 +88,8 @@ function usePageDirection(level: number, open: boolean): 'forward' | 'back' | un
 export type MenuSheetProps = MenuShownProps & {
   trigger: MenuTriggerContextValue;
   transition: MenuSubmenuTransition;
+  /** Back closes the sheet (the menu's `closeOnBack`). */
+  closeOnBack: boolean;
 };
 
 /**
@@ -106,6 +108,7 @@ export function MenuSheet({
   labels: labelsProp,
   backIcon,
   transition,
+  closeOnBack,
   className,
   style,
   ...props
@@ -132,6 +135,7 @@ export function MenuSheet({
       // at half the window, a short phone left its last items off-screen, where the arrow
       // keys could still move focus.
       skipPartiallyExpanded
+      closeOnBack={closeOnBack}
       open={trigger.state.isOpen}
       onOpenChange={(open) => (open ? trigger.state.open() : trigger.state.close())}
       className={className}

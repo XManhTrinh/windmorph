@@ -12,3 +12,12 @@ export function closedByOverlayOptions(closedBy: ClosedBy, isExiting: boolean) {
     isKeyboardDismissDisabled: closedBy === 'none',
   };
 }
+
+/**
+ * Whether Back takes part for a surface with this `closeOnBack` and `closedBy`: as set, or,
+ * left out, unless `closedBy` is `"none"` (the person may not close it). The one rule every
+ * surface follows; `useCloseOnBack` applies it itself (docs/plans/close-on-back.md).
+ */
+export function closeOnBackEnabled(closeOnBack: boolean | undefined, closedBy: ClosedBy = 'any') {
+  return closeOnBack ?? closedBy !== 'none';
+}

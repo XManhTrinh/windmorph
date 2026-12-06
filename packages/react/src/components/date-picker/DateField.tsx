@@ -143,6 +143,15 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   defaultOpen?: boolean;
   /** Called when the dropdown calendar opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Back closes the open calendar, as Escape does: Android's back gesture closes the dropdown
+   * calendar (through a CloseWatcher, where the browser has one), and on compact windows Back
+   * (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the
+   * full-screen picker dialog. `false` leaves Back to the page. The dropdown adds no history
+   * entry, so the browser's Back button goes back either way.
+   * @default true
+   */
+  closeOnBack?: boolean;
   /** Helper text below the field. @default the locale's format, such as "MM/DD/YYYY" in en-US */
   supportingText?: ReactNode;
   /** Marks the field invalid, with `errorMessage` below it. */
@@ -242,6 +251,7 @@ function DateFieldInner({
   open,
   defaultOpen,
   onOpenChange,
+  closeOnBack = true,
   supportingText,
   invalid: invalidProp,
   errorMessage,
@@ -363,6 +373,7 @@ function DateFieldInner({
             onOpenChange={overlay.setOpen}
             value={value}
             onCommit={setValue}
+            closeOnBack={closeOnBack}
             min={min}
             max={max}
             isDateUnavailable={isDateUnavailable}
@@ -372,7 +383,12 @@ function DateFieldInner({
           />
         )
       ) : (
-        <OptionPopover state={overlay} triggerRef={fieldRef} popoverRef={popoverRef}>
+        <OptionPopover
+          state={overlay}
+          triggerRef={fieldRef}
+          popoverRef={popoverRef}
+          closeOnBack={closeOnBack}
+        >
           <DockedCalendar
             value={value}
             onCommit={(date) => {
