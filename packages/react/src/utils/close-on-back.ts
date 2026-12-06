@@ -417,7 +417,15 @@ function arm(request: Request) {
 }
 
 function armNow({ id, onBack, after }: Request) {
-  const current = currentMark();
+  // An entry of the page's own with surfaces still open over it (a router's push from inside a
+  // dialog, or its replace where the browser has no Navigation API): they're open on it, so a
+  // Back to it from the surface arming now closes that one alone.
+  const top = armed.at(-1);
+  const current =
+    currentMark() ??
+    (top
+      ? { base: added.get(top.id)?.mark.base ?? uniqueBase(), open: armed.map((entry) => entry.id) }
+      : null);
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   if (current && !readMark()) write('replaceState', stateWith(current));

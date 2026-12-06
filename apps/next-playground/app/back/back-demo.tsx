@@ -166,6 +166,13 @@ export function BackDemo({
           </Button>
           <Button
             variant="text"
+            // The router's push while the dialog stays open: an entry of the page's own above it.
+            onPress={() => navigate(`${location.pathname}?draft=1`)}
+          >
+            Add the draft to the history
+          </Button>
+          <Button
+            variant="text"
             onPress={() => {
               // The record is gone: the router replaces the address as the dialog closes.
               close();

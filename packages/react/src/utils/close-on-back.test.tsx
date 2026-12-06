@@ -445,6 +445,16 @@ describe('useCloseOnBack', () => {
       expect(getByTestId('state').textContent).toBe(' ');
     });
 
+    it("a dialog opened over the page's push from inside another closes alone on Back", async () => {
+      fakeNavigation();
+      const { getByText, getByTestId } = render(<OverPair />);
+      history.pushState({ router: 'tab' }, '', '?tab=2');
+      fireEvent.pointerDown(getByText('inner'));
+      act(() => getByText('inner').click());
+      await back();
+      expect(getByTestId('state').textContent).toBe('outer ');
+    });
+
     it('never steps onto an entry of another document: the replaced entry stays', async () => {
       const { traverseTo } = fakeNavigation();
       // The page was loaded anew on the entry the surface opened on (a reload): the entry below
@@ -688,6 +698,40 @@ describe('useCloseOnBack', () => {
     expect(mark()).toMatchObject({ spent: true });
     history.replaceState(history.state, '', location.pathname);
   });
+
+  /** Two surfaces, the inner one opened over the outer one with a press. */
+  function OverPair() {
+    const [outer, setOuter] = useState(true);
+    const [inner, setInner] = useState(false);
+    return (
+      <>
+        <button onClick={() => setInner(true)}>inner</button>
+        <span data-testid="state">{`${outer ? 'outer' : ''} ${inner ? 'inner' : ''}`}</span>
+        <Nest open={outer} onClose={() => setOuter(false)} />
+        <Nest open={inner} onClose={() => setInner(false)} />
+      </>
+    );
+  }
+
+  for (const write of ['replaceState', 'pushState'] as const) {
+    it(`a dialog opened over the page's ${write} of its own, while one stays open, closes alone on Back`, async () => {
+      const { getByText, getByTestId } = render(<OverPair />);
+      // A router's write from inside the open dialog: another address, a state of its own.
+      history[write]({ router: 'draft' }, '', '?draft=1');
+      fireEvent.pointerDown(getByText('inner'));
+      act(() => getByText('inner').click());
+      await back();
+      expect(getByTestId('state').textContent).toBe('outer ');
+      if (write === 'pushState') {
+        // Back off the page's own entry returns to the outer surface's, which stays open.
+        await back();
+        expect(getByTestId('state').textContent).toBe('outer ');
+      }
+      await back();
+      expect(getByTestId('state').textContent).toBe(' ');
+      expect(location.search).toBe('');
+    });
+  }
 
   it('a surface that asks first stays open and takes the next Back too', async () => {
     const onBack = vi.fn();
