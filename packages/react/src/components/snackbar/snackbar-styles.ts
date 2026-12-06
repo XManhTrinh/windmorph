@@ -56,9 +56,11 @@ export const snackbarStyles = tv({
 /** Variant definitions for {@link SnackbarHost}. */
 export const snackbarHostStyles = tv({
   slots: {
-    // Only the snackbars take presses: the row around one (the host spans the window when it's
-    // fixed to an edge) lets them through to the page, or to an open overlay's scrim.
-    root: 'pointer-events-none grid justify-items-center',
+    // The snackbar layer, above dialogs, sheets and menus, as a dialog's full-window layer
+    // carries the dialog layer; an app's `z-*` replaces it. Only the snackbars take presses:
+    // the row around one (the host spans the window when it's fixed to an edge) lets them
+    // through to the page, or to an open overlay's scrim.
+    root: 'pointer-events-none z-(--md-sys-z-snackbar) grid justify-items-center',
     item: [
       'col-start-1 row-start-1 flex w-full justify-center p-[12px] opacity-100 *:pointer-events-auto',
       '[clip-path:inset(-32px)] starting:[clip-path:inset(100%_-32px_-32px_-32px)] data-exiting:[clip-path:inset(100%_-32px_-32px_-32px)]',

@@ -112,8 +112,8 @@ export const Host: Story = {
 /**
  * A snackbar shown while a menu or a modal dialog is open: the host is never hidden by the
  * overlay, so the snackbar is announced, F6 reaches its action and pressing it leaves the
- * overlay open. The host sits on the snackbar layer (`z-(--md-sys-z-snackbar)`), above the
- * dialog's scrim.
+ * overlay open. The host sits on the snackbar layer (`z-(--md-sys-z-snackbar)`, its default),
+ * above the dialog's scrim.
  */
 export const OverOverlays: Story = {
   render: function OverOverlaysStory() {
@@ -163,11 +163,7 @@ export const OverOverlays: Story = {
         <p className="text-body-medium" data-testid="retries">
           Retries: {retries}
         </p>
-        <SnackbarHost
-          state={snackbar}
-          data-testid="host"
-          className="fixed inset-x-0 bottom-0 z-(--md-sys-z-snackbar)"
-        />
+        <SnackbarHost state={snackbar} data-testid="host" className="fixed inset-x-0 bottom-0" />
       </div>
     );
   },

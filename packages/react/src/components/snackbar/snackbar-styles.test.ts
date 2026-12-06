@@ -29,3 +29,21 @@ describe('snackbar styles', () => {
     expect(await uncompiledClasses(classes)).toEqual([]);
   });
 });
+
+describe('snackbar host styles', () => {
+  const host = snackbarHostStyles();
+  const classes = (value: string) => value.split(' ');
+
+  it('lets presses through the host and its rows, and only the snackbars take them', () => {
+    expect(classes(host.root())).toContain('pointer-events-none');
+    expect(classes(host.item())).toContain('*:pointer-events-auto');
+    expect(classes(host.item())).not.toContain('pointer-events-none');
+  });
+
+  it("puts the host on the snackbar layer, which an app's z-index replaces", () => {
+    expect(classes(host.root())).toContain('z-(--md-sys-z-snackbar)');
+    const overridden = classes(host.root({ class: 'z-40' }));
+    expect(overridden).toContain('z-40');
+    expect(overridden).not.toContain('z-(--md-sys-z-snackbar)');
+  });
+});
