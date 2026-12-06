@@ -94,7 +94,7 @@ M3's selected item, as a `multiple` menu's checked item: the selected container 
 
 ## Size
 
-`Menu`'s budget was 46,300 bytes gzipped (`bundle-size.json`; the 44,750 first quoted here was older); the measured cost is in the release's `bundle-size.json` change. No switch drawing ships, so decision 3 (on demand over 0.5 kB) waits with A.
+`Menu`'s budget was 46,300 bytes gzipped (`bundle-size.json`; the 44,750 first quoted here was older); measured with this change, `Menu` grows from 46,287 to 46,984 bytes (+0.7 kB, the item's toggle state, its selection-free manager and the development errors), and `FabMenu` and `ButtonGroup`'s overflow menu by the same; their budgets move to 47,000, 57,400 and 42,900. No switch drawing ships, so decision 3 (on demand over 0.5 kB) waits with A.
 
 ## Changeset
 
