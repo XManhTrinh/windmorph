@@ -18,6 +18,7 @@ export const confirmDialog: ComponentAccessibility = {
     states:
       'While the action runs the acting button says so in its name ("Remove, Loading", from `labels.pending` or the core Button\'s word) and stays focusable; Cancel is disabled.',
     notes: [
+      "Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) backs out as Escape does, calling `onCancel`, instead of leaving the page: the dialog adds one history entry while it's open, inside a core `DialogTrigger` too. While the action runs, Back does nothing and the page stays; the entry comes back at the next press or key. `closeOnBack={false}` leaves Back to the page.",
       'A failure (`error`) is an `alert`, announced once as it appears, and again if a retry fails the same way.',
       'The `icon` above the title and the scrim are decorative and hidden from assistive tech (`aria-hidden`).',
       "With `destructive` the label still names the action, so the colour isn't the only sign.",

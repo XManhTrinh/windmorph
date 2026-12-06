@@ -74,10 +74,10 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
             Purpose
           </h2>
           <p className="text-body-large text-on-surface-variant">
-            The photos someone is adding to a post, listing or product: a square thumbnail for each,
-            with its upload progress or the reason it failed, a remove button, an optional menu, and
-            an &quot;Add photos&quot; tile. Files dropped on the grid are added too, and photos
-            reorder by dragging. It is{' '}
+            The photos and videos someone is adding to a post, listing or product: a square
+            thumbnail for each, with its upload progress or the reason it failed, a remove button,
+            an optional menu, and an &quot;Add photos&quot; tile. Files dropped on the grid are
+            added too, and tiles reorder by dragging. It is{' '}
             <strong className="text-on-surface">not an M3 component</strong>: it comes from{' '}
             <InlineCode>@windmorph/react-pro</InlineCode>, built on React Aria&apos;s grid list drag
             and drop and the library&apos;s File trigger, Icon buttons, Menu and progress
@@ -135,7 +135,30 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
               <InlineCode>{"status: 'uploading'"}</InlineCode> and report{' '}
               <InlineCode>progress</InlineCode> from 0 to 1. Without a progress value a loading
               indicator shows. On failure, set <InlineCode>{"status: 'error'"}</InlineCode> and a
-              short <InlineCode>error</InlineCode>.
+              short <InlineCode>error</InlineCode>. A file waiting its turn takes{' '}
+              <InlineCode>{"status: 'queued'"}</InlineCode>: the photo at full strength with a quiet
+              &quot;Waiting&quot; chip and no progress. <InlineCode>statusText</InlineCode> gives a
+              tile its own words for its state (&quot;Processing&quot; while the server converts a
+              video), shown and announced in place of the default ones.
+            </li>
+            <li>
+              A video is an item with <InlineCode>{"kind: 'video'"}</InlineCode>: its{' '}
+              <InlineCode>previewUrl</InlineCode> is a frame you made (a{' '}
+              <InlineCode>&lt;canvas&gt;</InlineCode> grab of the chosen file, or the server&apos;s
+              poster), since the grid never loads the video, and an empty string shows the
+              tile&apos;s surface with a video icon until you have one. It shows a play mark and,
+              with <InlineCode>duration</InlineCode> in seconds, its length in a{' '}
+              <InlineCode>DurationTag</InlineCode>; its name says it&apos;s a video and how long it
+              runs (<InlineCode>labels.video</InlineCode>). Name videos in{' '}
+              <InlineCode>labels.add</InlineCode> and <InlineCode>labels.dropHere</InlineCode> too
+              when <InlineCode>accept</InlineCode> takes them (&quot;Add photos or videos&quot;).
+            </li>
+            <li>
+              <InlineCode>onAction(key)</InlineCode> opens a tile on a press, Enter or Space: to
+              watch a video or trim it before posting. A drag or a long press still reorders and
+              never calls it. With <InlineCode>onReorder</InlineCode> too, Enter opens the tile, so
+              Alt + Enter (Option + Enter on Apple devices) picks it up from the keyboard, and the
+              tile says so to keyboard users (<InlineCode>labels.dragHint</InlineCode>).
             </li>
             <li>
               <InlineCode>onReorder(keys)</InlineCode> gets every key in the new order. A
@@ -175,7 +198,14 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
               <InlineCode>--wm-media-upload-grid-control-container</InlineCode> and{' '}
               <InlineCode>-content</InlineCode>), progress on a circle of the same, and errors on an{' '}
               <InlineCode>error-container</InlineCode> strip. The add tile is{' '}
-              <InlineCode>secondary-container</InlineCode>.
+              <InlineCode>secondary-container</InlineCode>. A waiting tile&apos;s chip, and an
+              uploading tile&apos;s own words, sit on{' '}
+              <InlineCode>surface-container-highest</InlineCode> (
+              <InlineCode>--wm-media-upload-grid-queued-container</InlineCode> and{' '}
+              <InlineCode>-content</InlineCode>); a video&apos;s play mark is the on-media container
+              (<InlineCode>--wm-media-upload-grid-play-mark-size</InlineCode>, at most 40% of the
+              tile, and <InlineCode>-icon-size</InlineCode>), and its length the{' '}
+              <InlineCode>DurationTag</InlineCode>&apos;s own look.
             </li>
             <li>
               A dragged photo dims, and a <InlineCode>primary</InlineCode> bar marks where it lands.
@@ -196,9 +226,12 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
               <InlineCode>image</InlineCode> and <InlineCode>status</InlineCode>, the{' '}
               <InlineCode>remove</InlineCode>, <InlineCode>retry</InlineCode> and{' '}
               <InlineCode>actions</InlineCode> buttons, the <InlineCode>add</InlineCode> tile and
-              the <InlineCode>drop</InlineCode> overlay. <InlineCode>removeIcon</InlineCode>,{' '}
-              <InlineCode>retryIcon</InlineCode>, <InlineCode>actionsIcon</InlineCode> and{' '}
-              <InlineCode>addIcon</InlineCode> replace the icons.
+              the <InlineCode>drop</InlineCode> overlay, and a video&apos;s{' '}
+              <InlineCode>playMark</InlineCode> and <InlineCode>duration</InlineCode>.{' '}
+              <InlineCode>removeIcon</InlineCode>, <InlineCode>retryIcon</InlineCode>,{' '}
+              <InlineCode>actionsIcon</InlineCode>, <InlineCode>addIcon</InlineCode>,{' '}
+              <InlineCode>playIcon</InlineCode> and <InlineCode>videoIcon</InlineCode> (a video with
+              no poster yet) replace the icons.
             </li>
             <li>
               Set the tokens below on the grid (<InlineCode>className</InlineCode>) or any ancestor;

@@ -378,6 +378,12 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
               step on the fast spatial spring.
             </li>
             <li>
+              A field hidden with its container (<InlineCode>display: none</InlineCode> on a
+              dialog&apos;s other step or a hidden tab) keeps its height and shows again at it, from
+              the first frame; text changed while hidden takes its new height at once. Only the
+              field&apos;s own changes move it.
+            </li>
+            <li>
               The springs follow the motion scheme. Under reduced motion, shapes and heights change
               at once and nothing scales or shakes, but the fades stay on their effects timing: the
               rows, Send, its icon and the loading indicator still fade in and out.

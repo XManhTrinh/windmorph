@@ -303,6 +303,16 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['media-upload-grid/media-upload-grid-disabled'],
       },
     ],
+    extensions: [
+      {
+        item: 'Videos and a waiting state',
+        note: "A video (`kind: 'video'`) shows your poster with a play mark and its length, and the grid never loads the video; `status: 'queued'` shows a quiet Waiting chip, and `statusText` a tile's own words for its state.",
+      },
+      {
+        item: 'Opening a tile',
+        note: 'With `onAction`, a press, Enter or Space opens a tile; a drag still reorders, and Alt + Enter (Option + Enter on Apple devices) picks it up from the keyboard.',
+      },
+    ],
   },
   'phone-field': {
     covers: [

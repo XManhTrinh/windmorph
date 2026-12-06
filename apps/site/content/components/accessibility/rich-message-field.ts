@@ -96,7 +96,7 @@ export const richMessageField: ComponentAccessibility = {
     'Each suggestion is a full-width row, 44px tall at density 0.',
   ],
   motion: [
-    "Growing and shrinking by a line slide on the field's spring, as in {@link MessageField}; getting shorter eases without overshoot. Under reduced motion the height changes at once.",
+    "Growing and shrinking by a line slide on the field's spring, as in {@link MessageField}; getting shorter eases without overshoot. Under reduced motion the height changes at once. A field hidden with its container (`display: none`) shows again at its height, never growing back.",
     "Under reduced motion `autoFocus` and the app's `focus()` bring the field into view at once instead of gliding. Nothing moves or scales, but the fades stay on their effects timing: the field's rows, Send, its icon, the loading indicator and the link dialog still fade, as in {@link MessageField}.",
     'A suggestion list opens and closes as the core menu does, so under reduced motion it loses its movement, and its pressed ripple appears at full size without growing.',
   ],

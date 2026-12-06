@@ -52,6 +52,7 @@ export const reactionPicker: ComponentAccessibility = {
     notes: [
       "The icons, and the name shown above the active option on the core's plain tooltip surface, are hidden from assistive tech (`aria-hidden`); the option's name already says it.",
       'In the row, the picked reaction is pressed (`aria-pressed="true"`) as well as filled with `secondary-container`.',
+      "Android's back gesture closes the open row, as Escape does, while the browser's Back button still goes back: the row adds no history entry. `closeOnBack={false}` leaves the gesture to the page.",
     ],
   },
   focus: [

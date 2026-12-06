@@ -14,29 +14,42 @@ export const mediaUploadGrid: ComponentAccessibility = {
       where: 'Between tiles',
     },
     {
-      keys: ['Enter'],
-      action: 'Opens the file picker.',
+      keys: ['Enter', 'Space'],
+      action: 'Opens the file picker; Space as it comes back up, as on a button.',
       where: 'On the add tile',
     },
     {
       keys: ['Enter'],
       action:
-        'Picks the photo up to move it (with `onReorder`). The arrow keys then move between the places it can go, Enter drops it there and Escape cancels.',
-      where: 'On a photo',
+        'Picks the tile up to move it (with `onReorder` and no `onAction`). The arrow keys then move between the places it can go, Enter drops it there and Escape cancels.',
+      where: 'On a photo or video',
+    },
+    {
+      keys: ['Enter', 'Space'],
+      action: 'Opens the tile (with `onAction`); Space as it comes back up.',
+      where: 'On a photo or video',
+    },
+    {
+      keys: ['Alt + Enter'],
+      action:
+        'Picks the tile up to move it when Enter opens it (`onAction` with `onReorder`); Option + Enter on Apple devices.',
+      where: 'On a photo or video',
     },
   ],
   keyboardNotes: [
     'In right-to-left layouts Arrow Left and Arrow Right follow the reading direction.',
     'The corner buttons and the action menu keep their own keys, as any {@link IconButton} and {@link Menu} do.',
+    'A held Space never scrolls the page, and a Space that went down elsewhere opens nothing.',
   ],
   screenReader: {
-    role: "A `grid` of rows, one per tile, with the add tile last. Each photo's buttons are inside its row.",
-    name: 'The grid is named by your `aria-label` or `aria-labelledby`. Each photo is named by its `alt`, the add tile by `labels.add` ("Add photos"). The buttons are named `labels.remove` ("Remove Lake at dusk"), `labels.actions` ("Options for Lake at dusk") and `labels.retry` ("Retry"), and show that name as the icon button\'s own tooltip on hover and keyboard focus, without reading it twice.',
+    role: "A `grid` of rows, one per tile, with the add tile last. Each tile's buttons are inside its row.",
+    name: 'The grid is named by your `aria-label` or `aria-labelledby`. Each photo is named by its `alt`, a video by `labels.video` with its length in words ("Beach at noon, video, 2 minutes"), the add tile by `labels.add` ("Add photos"). The buttons are named `labels.remove` ("Remove Lake at dusk"), `labels.actions` ("Options for Lake at dusk") and `labels.retry` ("Retry"), and show that name as the icon button\'s own tooltip on hover and keyboard focus, without reading it twice.',
     states:
-      'Each photo is described by its state: "Uploading, 40%" (`labels.uploading`), or "Couldn\'t upload. Too large" (`labels.failed` and the item\'s `error`). The progress indicator is named by the same words. While `disabled`, every button and the add tile are disabled.',
+      'A tile that isn\'t uploaded yet says its state in its name, through `labels.withStatus(name, status, reason)`, so each language sets its own order and punctuation: "Lake at dusk, Waiting" (`labels.queued`), "Lake at dusk, Uploading, 40%" (`labels.uploading`), or "Lake at dusk, Couldn\'t upload. Too large" (`labels.failed` and the item\'s `error`); a tile\'s `statusText` stands in for the state\'s words. The progress indicator is named by the same words. While `disabled`, every button and the add tile are disabled.',
     notes: [
       'Moving a photo is React Aria\'s drag and drop: each step is announced, and the places it can go are read as "Insert between … and …".',
-      'The thumbnails are decorative (`alt=""`): the tile carries the name. The error strip on a photo is hidden, since the description already says it, and so is the "Drop photos to add them" overlay.',
+      'With `onAction` and `onReorder`, a tile is described by `labels.dragHint` ("Press Alt + Enter to start dragging.", "Option" on Apple devices) only while the keyboard is in use, from one hidden node beside the grid, so it is read once and never as the cell\'s text. A touch screen reader has no Alt key: it moves a tile from `itemActions`.',
+      'The thumbnails are decorative (`alt=""`), and so are a video\'s play mark and length: the tile carries the name. The error strip on a photo is hidden, since the description already says it, and so is the "Drop photos to add them" overlay.',
       'Every word comes from `labels`.',
     ],
   },
@@ -56,11 +69,12 @@ export const mediaUploadGrid: ComponentAccessibility = {
   ],
   consumer: [
     "Name the grid with `aria-label` or `aria-labelledby`, and give every photo an `alt`: it names the tile and its buttons, so it can't be empty.",
-    'Pass `labels` from your translations; `uploading`, `remove` and `actions` are functions, so the words can go in any order.',
+    'Pass `labels` from your translations, or set them once for the app with a {@link LabelsProvider}; `uploading`, `remove`, `actions`, `video` and `withStatus` are functions, so the words can go in any order. Translate `queued` and `dragHint` too, and name videos in `add` and `dropHere` when `accept` takes them.',
+    'With `onAction`, give keyboard and touch screen reader users a way to reorder that needs no drag: a Move earlier and Move later entry in `itemActions`.',
     'Pass `onReorder` only when the order matters, and set `disabled` while the post is being sent.',
     'Give a failed photo an `error` that says why ("Too large (max 10 MB)") and pass `onRetry` when trying again can help.',
     'The grid announces nothing when it refuses files (off `accept`, or past `maxItems`): handle `onFilePick` (or `onFileReject`) and say why in words a screen reader hears too, such as a snackbar or a status line, once for the whole pick or drop.',
     'In forced-colours mode tiles, the drop bars and the drop outline use system colours; keep `classNames` overrides from removing them.',
-    'Give custom icons (`removeIcon`, `retryIcon`, `actionsIcon`, `addIcon`) no name of their own: the buttons are named by `labels`.',
+    'Give custom icons (`removeIcon`, `retryIcon`, `actionsIcon`, `addIcon`, `playIcon`, `videoIcon`) no name of their own: the buttons and tiles are named by `labels`.',
   ],
 };

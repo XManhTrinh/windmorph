@@ -52,6 +52,7 @@ export const reorderList: ComponentAccessibility = {
     "Keep the order in state and give `onReorder`'s keys back; to refuse a move, give the old order back.",
     'With `moveMenu={false}`, put a menu on every row that moves it through `useReorderListItem()`.',
     'Translate `labels` (`handle`, `handleTip`, `handleDescription`, `moveUp`, `moveDown`, `moveToTop`, `moveToBottom`, `moved`, `cancelled`), or set them once for the app with a `LabelsProvider`.',
+    "On a container other than `surface`, set `--wm-reorder-list-dragged-container-color` to it and `--wm-reorder-list-dragged-content-color` and `--wm-reorder-list-dragged-supporting-color` to match, so the lifted row's text and handle keep 4.5:1.",
     'In forced-colours mode the dragged row and the drop zone take a `CanvasText` border.',
   ],
 };
