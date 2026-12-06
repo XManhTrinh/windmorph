@@ -7,6 +7,7 @@ import { InputChip } from '../chip/Chip';
 import { ChipSet } from '../chip/ChipSet';
 import { Dialog, DialogTrigger } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
+import { BottomSheet } from '../sheet/BottomSheet';
 import { SheetTrigger } from '../sheet/SheetTrigger';
 import { SideSheet } from '../sheet/SideSheet';
 import { RichTooltip, RichTooltipTrigger, Tooltip, TooltipTrigger } from './Tooltip';
@@ -316,5 +317,77 @@ describe('a control that leaves a side sheet with focus', () => {
     const share = screen.getByRole('button', { name: 'Share' });
     expect(share).toHaveFocus();
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Share with your team');
+  });
+});
+
+/** A step whose button leaves when pressed, as a wizard's Next replaced by the next step's. */
+function Steps() {
+  const [step, setStep] = useState(1);
+  return step === 1 ? <Button onPress={() => setStep(2)}>Next</Button> : <p>Step 2</p>;
+}
+
+describe('a control that leaves a dialog or bottom sheet with focus', () => {
+  const modal: [string, ReactNode][] = [
+    [
+      'a dialog',
+      <DialogTrigger key="dialog">
+        <Button>Open</Button>
+        <Dialog role="dialog" aria-label="Setup">
+          <IconButton icon={<Star />} aria-label="Help" />
+          <Steps />
+        </Dialog>
+      </DialogTrigger>,
+    ],
+    [
+      'a modal bottom sheet',
+      <SheetTrigger key="bottom">
+        <Button>Open</Button>
+        <BottomSheet aria-label="Setup" dragHandle={false}>
+          <IconButton icon={<Star />} aria-label="Help" />
+          <Steps />
+        </BottomSheet>
+      </SheetTrigger>,
+    ],
+  ];
+  for (const [name, surface] of modal) {
+    it(`hands focus in ${name} to its first control without its tooltip, so one Escape closes it`, async () => {
+      render(surface);
+      const user = await openWithKeyboard('Open');
+      const dialog = await screen.findByRole('dialog');
+      const help = screen.getByRole('button', { name: 'Help' });
+      await waitFor(() => expect(help).toHaveFocus());
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByText('Step 2')).toBeInTheDocument();
+      // At once, not React Aria's scope a frame later as keyboard focus, which opens the tooltip.
+      expect(help).toHaveFocus();
+      await flush();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      expect(help).toHaveAttribute('data-focus-visible');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    });
+  }
+
+  it('keeps focus in a standard bottom sheet rather than dropping it to the page', async () => {
+    render(
+      <BottomSheet
+        variant="standard"
+        aria-label="Setup"
+        dragHandle={false}
+        defaultDetent="expanded"
+      >
+        <IconButton icon={<Star />} aria-label="Help" />
+        <Steps />
+      </BottomSheet>,
+    );
+    const user = userEvent.setup();
+    act(() => screen.getByRole('button', { name: 'Next' }).focus());
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('Step 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus();
+    await flush();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
