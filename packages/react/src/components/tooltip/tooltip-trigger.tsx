@@ -10,6 +10,7 @@
 
 import {
   Children,
+  isValidElement,
   useContext,
   useEffect,
   useMemo,
@@ -83,7 +84,7 @@ export function useTouchLongPress(
  * React Aria's trigger props, minus the tooltip on a surface's initial focus
  * (`focusInitially`): React Aria opens it on any keyboard-modality focus.
  */
-export function withoutInitialFocus<T extends DOMAttributes<HTMLElement>>(triggerProps: T): T {
+function withoutInitialFocus<T extends DOMAttributes<HTMLElement>>(triggerProps: T): T {
   const { onFocus } = triggerProps;
   if (!onFocus) return triggerProps;
   return {
@@ -164,17 +165,28 @@ export function TooltipTrigger({
     () => state.close(),
     disabled,
   );
+  const [trigger, ...tooltip] = Children.toArray(children);
   const triggerValue = useTriggerProps({
-    ...(mergeProps(withoutInitialFocus(triggerProps), longPressProps) as TriggerContextValue),
+    // A tooltip that only repeats the trigger's name (an icon button's label) stays closed on a
+    // dialog's or sheet's initial focus, so it never takes the Escape that should close the
+    // surface; a tooltip that describes its trigger still opens, for its description.
+    ...(mergeProps(
+      repeatsName(trigger) ? withoutInitialFocus(triggerProps) : triggerProps,
+      longPressProps,
+    ) as TriggerContextValue),
     ref: triggerRef,
   });
-  const [trigger, ...tooltip] = Children.toArray(children);
   return (
     <TooltipContext value={{ state, triggerRef, tooltipProps, placement, offset }}>
       <TriggerContext value={triggerValue}>{trigger}</TriggerContext>
       {tooltip}
     </TooltipContext>
   );
+}
+
+/** Whether a trigger is a built-in tooltip's, which repeats its name ({@link WithoutDescription}). */
+function repeatsName(trigger: ReturnType<typeof Children.toArray>[number] | undefined): boolean {
+  return isValidElement(trigger) && trigger.type === WithoutDescription;
 }
 
 /* ------------------------------------------------------------------- Both */

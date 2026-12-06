@@ -7,8 +7,7 @@ import { Dialog, DialogTrigger } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
 import { SheetTrigger } from '../sheet/SheetTrigger';
 import { SideSheet } from '../sheet/SideSheet';
-// Loaded up front, so a tooltip that opens shows within the flush below.
-import './Tooltip';
+import { RichTooltip, RichTooltipTrigger, Tooltip, TooltipTrigger } from './Tooltip';
 
 const Star = () => <svg data-testid="star" />;
 
@@ -72,5 +71,39 @@ describe("a surface's initial focus on an icon button", () => {
     await user.tab();
     expect(close).toHaveFocus();
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Close');
+  });
+
+  it('still opens a tooltip that describes the first control, for its description', async () => {
+    for (const [name, trigger] of [
+      [
+        'plain',
+        <TooltipTrigger key="plain">
+          <IconButton icon={<Star />} aria-label="Share" tooltip={false} />
+          <Tooltip>Share with your team</Tooltip>
+        </TooltipTrigger>,
+      ],
+      [
+        'rich',
+        <RichTooltipTrigger key="rich">
+          <IconButton icon={<Star />} aria-label="Share" tooltip={false} />
+          <RichTooltip title="Share">Share with your team</RichTooltip>
+        </RichTooltipTrigger>,
+      ],
+    ] as const) {
+      const { unmount } = render(
+        <DialogTrigger>
+          <Button>Open</Button>
+          <Dialog role="dialog" aria-label="Files">
+            {trigger}
+          </Dialog>
+        </DialogTrigger>,
+      );
+      await openWithKeyboard('Open');
+      const share = await screen.findByRole('button', { name: 'Share' });
+      await waitFor(() => expect(share).toHaveFocus());
+      expect(await screen.findByRole('tooltip'), name).toHaveTextContent('Share with your team');
+      expect(share).toHaveAccessibleDescription(expect.stringContaining('Share with your team'));
+      unmount();
+    }
   });
 });
