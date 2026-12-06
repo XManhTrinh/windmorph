@@ -190,9 +190,20 @@ function uniqueBase(): string {
   return `${Date.now().toString(36)}-${nextBase}`;
 }
 
-// Notes the entry the page is on, before a Back the page isn't told about (the browser's button).
+// Notes the entry the page is on, before a Back the page isn't told about (the browser's button),
+// as a press or key starts something new. An address the page gave an open overlay's entry before
+// it is that entry's own from now on: a close in this press or key leaves the entry spent rather
+// than stepping off it, since the close may start a navigation (a draft kept in the address, then
+// "Save and go"), which a step would cancel in a router that hears it (decision 22).
 function noteCurrent() {
   see(currentMark());
+  const key = navigationApi()?.currentEntry?.key;
+  const top = currentMark()?.open.at(-1);
+  for (const { id } of armed) {
+    const record = added.get(id);
+    if (record && (key === undefined ? id === top : record.key === key))
+      record.href = location.href;
+  }
 }
 
 // The address without its fragment.
@@ -249,10 +260,11 @@ function onPopState() {
   const wasLive = from?.open.at(-1) !== undefined && liveBefore.has(from.open.at(-1)!);
   // The entry landed on is the same page's, nearer its start: one with a shorter mark of the
   // same page, or, where a router replaced its state (the Pages Router does on Back), the same
-  // address with no mark at all.
+  // address with no mark at all, or, where the Navigation API tells, the entry one step below
+  // (the one the overlay was opened on, whose address the page may have replaced since).
   const samePageBefore = mark
     ? mark.base === from?.base && mark.open.length < from.open.length
-    : location.href === fromHref;
+    : location.href === fromHref || (back && index === fromIndex - 1);
   if (gone.length === 0 && from !== null && from.open.length > 0 && !wasLive && samePageBefore) {
     marksAhead = true;
     history.back();
@@ -451,7 +463,11 @@ function disarm(id: string) {
   if (replacedHere() !== undefined) {
     queueMicrotask(settle);
   } else {
-    const current = currentMark();
+    // The entry by its key keeps its overlay's mark, though the page wrote a state without it.
+    const record = added.get(id);
+    const key = navigationApi()?.currentEntry?.key;
+    const current =
+      currentMark() ?? (key !== undefined && record?.key === key ? record.mark : null);
     if (current?.open.at(-1) === id && !current.spent) {
       const mark: Mark = { ...current, spent: true };
       if (write('replaceState', stateWith(mark))) see(mark);

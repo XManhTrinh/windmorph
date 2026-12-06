@@ -357,6 +357,40 @@ describe('useCloseOnBack', () => {
       expect(isOverlayStep('navigate')).toBe(false);
     });
 
+    it('an address replaced in an earlier press, then a close: the entry stays, spent', async () => {
+      const { traverseTo } = fakeNavigation();
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      // A draft kept in the address while the dialog stays open.
+      history.replaceState(null, '', '?draft=1');
+      // The next press closes it, and may start a navigation a step back would cancel.
+      fireEvent.pointerDown(getByText('close'));
+      act(() => getByText('close').click());
+      await settled();
+      expect(traverseTo).not.toHaveBeenCalled();
+      expect(location.search).toBe('?draft=1');
+      expect(mark()).toMatchObject({ spent: true });
+    });
+
+    it('then Back onto the entry it was opened on, its state rewritten by a router, steps on', async () => {
+      fakeNavigation();
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      history.replaceState(null, '', '?draft=1');
+      fireEvent.pointerDown(getByText('close'));
+      act(() => getByText('close').click());
+      await settled();
+      // A router that rewrites the state of the entry a Back lands on, without the mark.
+      const rewrite = () => history.replaceState({ router: true }, '');
+      window.addEventListener('popstate', rewrite, true);
+      const go = vi.mocked(history.back);
+      go.mockClear();
+      await back();
+      window.removeEventListener('popstate', rewrite, true);
+      // The Back, then the step on past the page's own entry, whose address the draft replaced.
+      await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    });
+
     it("the address changed in place after Escape lands on the page's entry", async () => {
       const { index } = fakeNavigation();
       const { getByText } = render(<Controlled />);
