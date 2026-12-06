@@ -25,8 +25,9 @@ import {
  * have it cancelled by a step back, since a back or forward step takes priority over a
  * navigation still loading. The entry is marked spent instead, and a Back that leaves a spent
  * entry goes one step further, so it's never a press that does nothing. An entry the page
- * replaces, before the close or after it (a router's replace from the dialog's action, the
- * address changed in place), is taken away, and what the page wrote goes onto its own entry.
+ * replaces in the press that closes the surface, or after the close (a router's replace from the
+ * dialog's action, the address changed in place), is taken away, and what the page wrote goes
+ * onto its own entry; one replaced in an earlier press is the surface's own (`noteCurrent`).
  *
  * A non-modal surface (a menu, a popup list) adds no entry: a CloseWatcher, where the browser
  * has one, turns Android's back gesture into a close request for it (`close-watcher.ts`).
@@ -456,7 +457,7 @@ function release(id: string) {
 // The overlay closed another way. Its entry stays, marked spent, and the next Back steps over
 // it: a step back now would reach the router, which drops a navigation still loading for it (a
 // dialog's "Save", then a new page). But an entry the page has replaced (a router's replace from
-// the dialog's action, the address changed in place), before the close or after it, is no use
+// the dialog's action, the address changed in place), in the closing press or after it, is no use
 // to anyone: the module steps back off it and carries the page's address and state onto the
 // page's own entry (`settle`).
 function disarm(id: string) {
