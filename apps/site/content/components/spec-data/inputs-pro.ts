@@ -280,12 +280,12 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['media-upload-grid/media-upload-grid-row'],
       },
       {
-        name: 'Upload progress, error and retry',
+        name: 'Upload progress, error and retry (`retryable`)',
         kind: 'configuration',
         examples: ['media-upload-grid/media-upload-grid-composer'],
       },
       {
-        name: 'Reordering and a menu per photo',
+        name: 'Sorting by drag, the other tiles sliding aside, and a menu per photo',
         kind: 'configuration',
         examples: ['media-upload-grid/media-upload-grid-composer'],
       },
@@ -303,7 +303,7 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['media-upload-grid/media-upload-grid-disabled'],
       },
       {
-        name: 'Videos and opening a tile (`onAction`)',
+        name: 'Videos, and opening a tile in the viewer (`onAction` with the tile)',
         kind: 'configuration',
         examples: ['media-upload-grid/media-upload-grid-video'],
       },
@@ -315,7 +315,11 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
       },
       {
         item: 'Opening a tile',
-        note: 'With `onAction`, a press, Enter or Space opens a tile; a drag still reorders, and Alt + Enter (Option + Enter on Apple devices) picks it up from the keyboard.',
+        note: "With `onAction`, a press, Enter or Space opens a tile, and the tile is handed on for the viewer's `origin`; a drag still reorders, and Alt + Enter (Option + Enter on Apple devices) picks it up from the keyboard.",
+      },
+      {
+        item: 'Making room while a photo is dragged',
+        note: "The other tiles slide aside to open the place the photo will land, for mouse, touch and keyboard drags, and the photo under the pointer is drawn at M3's dragged elevation; `onReorder` gets exactly the order shown.",
       },
     ],
   },

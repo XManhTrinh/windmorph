@@ -1,21 +1,47 @@
 'use client';
 
-import { MediaUploadGrid, type MediaUploadItem } from '@windmorph/react-pro';
+import {
+  MediaUploadGrid,
+  MediaViewer,
+  type MediaUploadItem,
+  type MediaViewerMedia,
+} from '@windmorph/react-pro';
 import { useState } from 'react';
 import { SAMPLE_PHOTOS } from './sample-photos';
 
+/** What each uploaded video plays; a chosen file's would be its object URL. */
+const SOURCES: Record<string, string> = { tour: '/media/bento/bento-dark.mp4' };
+
+/** An uploaded tile as the viewer shows it: a video's `previewUrl` is its poster. */
+function toViewerItem(item: MediaUploadItem): MediaViewerMedia {
+  return item.kind === 'video'
+    ? {
+        kind: 'video',
+        key: item.key,
+        source: SOURCES[item.key]!,
+        poster: { src: item.previewUrl },
+        alt: item.alt,
+        width: 1152,
+        height: 720,
+        duration: item.duration,
+      }
+    : { key: item.key, src: item.previewUrl, alt: item.alt, width: 400, height: 300 };
+}
+
 /**
  * Videos beside a photo: a poster the app made, with a play mark and the length; a video
- * whose poster isn't ready yet, still processing on the server; and a tile that opens.
+ * whose poster isn't ready yet, still processing on the server; and tiles that open.
+ * `onAction` hands on the pressed tile too, so the viewer grows out of it (`origin`) and
+ * plays the video there.
  */
 export function MediaUploadGridVideo() {
   const [items, setItems] = useState<MediaUploadItem[]>([
     {
-      key: 'lake',
+      key: 'tour',
       kind: 'video',
-      previewUrl: SAMPLE_PHOTOS[2]!.url,
-      alt: 'Lake at dusk',
-      duration: 42,
+      previewUrl: '/media/bento/bento-dark.jpg',
+      alt: 'A tour of the components',
+      duration: 18,
       status: 'done',
     },
     {
@@ -34,8 +60,10 @@ export function MediaUploadGridVideo() {
       statusText: 'Processing',
     },
   ]);
-  const [opened, setOpened] = useState<string | null>(null);
-  const openedItem = items.find((item) => item.key === opened);
+  const [note, setNote] = useState('Press a tile to open it.');
+  const [open, setOpen] = useState<{ index: number; origin?: Element } | null>(null);
+  // Only what has finished uploading can be watched.
+  const ready = items.filter((item) => item.status === 'done');
 
   return (
     <div className="flex w-full max-w-[480px] flex-col gap-2">
@@ -44,12 +72,27 @@ export function MediaUploadGridVideo() {
         items={items}
         accept={['image/*', 'video/*']}
         maxItems={6}
-        onAction={setOpened}
+        labels={{ add: 'Add photos or videos', dropHere: 'Drop photos or videos to add them' }}
+        onAction={(key, tile) => {
+          const index = ready.findIndex((item) => item.key === key);
+          if (index === -1) setNote('That video is still processing.');
+          else setOpen({ index, origin: tile });
+        }}
         onRemove={(key) => setItems((current) => current.filter((item) => item.key !== key))}
       />
       <p className="text-body-medium text-on-surface-variant" aria-live="polite">
-        {openedItem ? `Opened ${openedItem.alt}` : 'Press a tile to open it.'}
+        {note}
       </p>
+      <MediaViewer
+        aria-label="Your post"
+        items={ready.map(toViewerItem)}
+        open={open !== null}
+        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
+        index={open?.index ?? 0}
+        // Another item has no tile here to close into, so the viewer closes as a dialog does.
+        onIndexChange={(index) => setOpen((current) => current && { index })}
+        origin={open?.origin}
+      />
     </div>
   );
 }

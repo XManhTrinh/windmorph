@@ -188,6 +188,11 @@ export const CONTAINMENT_PRO_SPEC: Record<string, ComponentSpecData> = {
         kind: 'use case',
         examples: ['media-grid/media-grid-failed'],
       },
+      {
+        name: 'Video tiles: a poster with a play mark and its length (`kind`, `duration`)',
+        kind: 'configuration',
+        examples: ['media-grid/media-grid-videos'],
+      },
     ],
   },
   'media-viewer': {
@@ -216,6 +221,11 @@ export const CONTAINMENT_PRO_SPEC: Record<string, ComponentSpecData> = {
         name: 'Translated words (`labels`)',
         kind: 'configuration',
         examples: ['media-viewer/media-viewer-actions'],
+      },
+      {
+        name: 'Photos and videos, played one at a time (`MediaViewerVideo`, `playerProps`, `autoPlay`)',
+        kind: 'use case',
+        examples: ['media-viewer/media-viewer-videos'],
       },
     ],
   },

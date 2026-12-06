@@ -22,7 +22,9 @@ function leftOut(rejected: FileRejection[]) {
 
 /**
  * A post composer's photos. New files "upload" with progress (a timer stands in for the
- * server); the failed one uploads again on Retry. Drag to reorder, or use the menu.
+ * server); the one whose connection dropped uploads again on Retry, while the one too large
+ * has no Retry (`retryable: false`). Drag to reorder: the other photos slide aside to show
+ * where it will land. Or use the menu.
  * `onFilePick` gets each pick or drop whole: it adds the photos that fit and, from the same
  * call, says once under the grid what was left out (off `accept`, or past `maxItems`).
  */
@@ -48,6 +50,15 @@ export function MediaUploadGridComposer() {
       alt: SAMPLE_PHOTOS[2]!.alt,
       status: 'error',
       error: 'Connection lost',
+    },
+    {
+      key: 'sample-3',
+      previewUrl: SAMPLE_PHOTOS[3]!.url,
+      alt: SAMPLE_PHOTOS[3]!.alt,
+      status: 'error',
+      error: 'Too large (max 10 MB)',
+      // Trying again can't help: no Retry, only the reason, Remove and the menu.
+      retryable: false,
     },
   ]);
 

@@ -21,10 +21,11 @@ export const mediaGrid: ComponentAccessibility = {
   ],
   screenReader: {
     role: 'A `list` (`ul`) of list items, each holding a `button`.',
-    name: 'The list is named by its required `aria-label` ("Photos"); each tile by its photo\'s `alt`.',
+    name: 'The list is named by its required `aria-label` ("Photos"); each tile by its photo\'s `alt`, and a video tile by `labels.video` with its length in words ("Beach at noon, video, 1 minute, 24 seconds").',
     states: 'None. Screen readers read the number of items from the list.',
     notes: [
       'Only the first `max` photos are rendered, so the count is of the tiles shown.',
+      "A video tile's poster, play mark and visible clock are hidden from assistive tech; its name says the length in words instead.",
       "A tile whose photo can't be loaded is still a button named by its `alt`, and still calls `onAction`. Its placeholder icon is hidden from assistive tech, and the failure is not announced on the tile.",
     ],
   },
@@ -39,7 +40,8 @@ export const mediaGrid: ComponentAccessibility = {
     "Each tile shows the core's state layer over its photo (hover, focus) and the press ripple. Under reduced motion the ripple appears at full size without growing.",
   ],
   consumer: [
-    "Name the list with `aria-label`, and give every photo an `alt` that says what it shows: it is the tile's only name.",
+    "Name the list with `aria-label`, and give every photo and video an `alt` that says what it shows: it is the tile's only name.",
+    'Give a video its `duration`, so its name says how long it runs, and translate `labels.video` (or set it once with a {@link LabelsProvider}).',
     'Open something useful from `onAction`, such as {@link MediaViewer} on that photo, so pressing a tile always does something.',
     'When `max` hides photos, offer a way to reach the rest, such as a "See all photos" link.',
     "A failed photo's tile still calls `onAction`: open something that says the photo can't be shown, as {@link MediaViewer} does, or offer another try.",

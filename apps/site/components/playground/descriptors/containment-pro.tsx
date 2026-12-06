@@ -364,6 +364,8 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
         'How wide a tile shows, for photos with a `srcSet` in widths: the preview\'s photos have one source each, so it would look the same. The "Photos stored at several widths" example shows it.',
       fallbackIcon:
         "The icon of a tile whose photo can't be loaded: the preview's photos all load. The \"A photo that can't be loaded\" example shows the state.",
+      playIcon:
+        'The play mark\'s icon on a video tile: the preview\'s tiles are photos. The "Photos and videos" example shows video tiles.',
     },
   },
   'media-viewer': {
@@ -440,6 +442,12 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
       open: 'open',
       onOpenChange: 'setOpen',
       'aria-label': '"Photos"',
+    },
+    notControlled: {
+      autoPlay:
+        'Whether the video the viewer opens on starts by itself: the preview\'s items are photos. The "Photos and videos" example opens on videos.',
+      playIcon:
+        "The play mark's icon on a video's poster: the preview's items are photos. The \"Photos and videos\" example shows it.",
     },
   },
   'shaped-icon': {
