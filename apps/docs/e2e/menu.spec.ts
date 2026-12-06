@@ -108,6 +108,31 @@ test.describe('Menu visual regression', () => {
     );
   });
 
+  test('a setting beside actions: a press toggles it and keeps the menu open', async ({ page }) => {
+    await openStory(page, 'components-menu--with-a-setting');
+    const trigger = page.getByRole('button', { name: 'Account' });
+    await trigger.click();
+    const menu = page.getByRole('menu', { name: 'Account' });
+    const setting = menu.getByRole('menuitemcheckbox', { name: /^Active status/ });
+    await expect(menu.getByRole('menuitem')).toHaveCount(2);
+    await expect(setting).toHaveAttribute('aria-checked', 'true');
+    await settle(page);
+    await expect(menu).toHaveScreenshot('with-a-setting.png');
+    // On: M3's selected item, 12px corners and the check.
+    expect(await setting.evaluate((item) => getComputedStyle(item).borderTopLeftRadius)).toBe(
+      '12px',
+    );
+    await setting.click();
+    await expect(setting).toHaveAttribute('aria-checked', 'false');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    // Space toggles it back from the keyboard and the menu stays open; an action closes it.
+    await page.keyboard.press(' ');
+    await expect(setting).toHaveAttribute('aria-checked', 'true');
+    await expect(menu).toBeVisible();
+    await menu.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(menu).toBeHidden();
+  });
+
   test('single selection', async ({ page }) => {
     await openStory(page, 'components-menu--single-selection');
     await page.getByRole('button', { name: /Sort by/ }).click();

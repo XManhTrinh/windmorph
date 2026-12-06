@@ -199,6 +199,44 @@ export const ChoicesBesideActions: Story = {
 };
 
 /**
+ * One on/off setting beside actions: `control="checkbox"` makes the item a checkbox item with a
+ * state of its own (`checked`, `onCheckedChange`), drawn as M3's selected item with its check.
+ * A press, Enter or Space toggles it and keeps the menu open; the actions still close it.
+ */
+export const WithASetting: Story = {
+  args: { variant: 'standard', layout: 'divider' },
+  argTypes: {
+    variant: { control: 'inline-radio', options: ['standard', 'vibrant'] },
+    layout: { control: 'inline-radio', options: ['divider', 'gap'] },
+  },
+  render: function SettingStory({ variant, layout }) {
+    const [active, setActive] = useState(true);
+    return (
+      <MenuTrigger>
+        <Button variant="tonal">Account</Button>
+        <Menu variant={variant} layout={layout} aria-label="Account">
+          <MenuGroup aria-label="Profile">
+            <MenuItem key="profile">Profile</MenuItem>
+            <MenuItem
+              key="active"
+              control="checkbox"
+              checked={active}
+              onCheckedChange={setActive}
+              description="Others see when you're online"
+            >
+              Active status
+            </MenuItem>
+          </MenuGroup>
+          <MenuGroup aria-label="Session">
+            <MenuItem key="sign-out">Sign out</MenuItem>
+          </MenuGroup>
+        </Menu>
+      </MenuTrigger>
+    );
+  },
+};
+
+/**
  * Items with `href` are real links with the item's look and keys: following one closes the
  * menu, a modified click or the browser's link menu opens it in a new tab, and `download`
  * saves the file. A plain click goes through the app's own link (`render`, or `LinkProvider`).
