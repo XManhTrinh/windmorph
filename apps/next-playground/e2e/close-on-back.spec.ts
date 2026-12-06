@@ -298,6 +298,23 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('the router rewriting the entry\'s state, then "Save and go": the navigation lands', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      const marked = await page.evaluate(() => history.state as unknown);
+      await page.getByRole('button', { name: 'Refresh data' }).click();
+      await page.waitForFunction(
+        (before) => JSON.stringify(history.state) !== JSON.stringify(before),
+        marked,
+      );
+      // The same address: the entry stays spent, and no step cancels the router's navigation.
+      await page.getByRole('button', { name: 'Save and go' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+    });
+
     for (const close of ['Back', 'Cancel'] as const) {
       test(`the router rewriting the entry's state, then ${close}`, async ({ page }) => {
         await arrive(page);
