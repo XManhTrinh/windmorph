@@ -34,6 +34,113 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.20',
+    date: '2026-12-06',
+    summary: (
+      <>
+        Back closes what is open: a dialog, a sheet, a full-screen search or a menu closes on the
+        browser&apos;s Back and Android&apos;s back gesture, and the page stays. With Windmorph Pro,
+        update both packages together (Pro 0.2.28 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Back',
+        items: [
+          <>
+            Dialogs, bottom and side sheets, picker dialogs, the modal navigation rail and the
+            full-screen search view add one history entry while open, so Back closes them instead of
+            leaving the page. A dialog that asks before closing asks on Back too.
+          </>,
+          <>
+            Menus, Select, Autocomplete, the docked date and time lists and the FAB menu close on
+            Android&apos;s back gesture.
+          </>,
+          <>
+            <InlineCode>{'closeOnBack={false}'}</InlineCode> on each leaves Back to the page. With{' '}
+            <InlineCode>{'closedBy="none"'}</InlineCode> and <InlineCode>closeOnBack</InlineCode>,
+            Back keeps the surface open and the page where it is.
+          </>,
+          <>
+            <InlineCode>useCloseOnBack</InlineCode> and <InlineCode>closeOnBackEnabled</InlineCode>{' '}
+            in the primitives do the same for surfaces of your own.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            A touch target at the edge of a dialog&apos;s content no longer scrolls the dialog
+            sideways.
+          </>,
+          <>
+            A snackbar is announced and its action can be pressed while a menu, popover or modal
+            dialog is open, and the snackbar host sits above dialogs by default.
+          </>,
+          <>
+            A menu that closes while its items change never makes the page scroll: it keeps what it
+            showed and stays inside the window as it fades.
+          </>,
+          <>
+            A dialog or sheet opened by its trigger calls its own{' '}
+            <InlineCode>onOpenChange</InlineCode> when it opens and closes.
+          </>,
+        ],
+      },
+      {
+        title: 'Before you update',
+        items: [
+          <>
+            A dialog whose open state follows the address, such as a route shown as a modal, should
+            take <InlineCode>{'closeOnBack={false}'}</InlineCode>.
+          </>,
+          <>
+            A handler passed to both <InlineCode>DialogTrigger</InlineCode> and its{' '}
+            <InlineCode>Dialog</InlineCode> now runs twice for each change.
+          </>,
+          <>
+            Side padding given to <InlineCode>DialogContent</InlineCode> by an inline style or your
+            own CSS now sets the text&apos;s inset directly: add 24px to keep the old one. Padding
+            classes keep their meaning.
+          </>,
+          <>
+            A snackbar host placed inside a frame of your own needs <InlineCode>isolate</InlineCode>{' '}
+            on that frame to stay below the frame&apos;s neighbours.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            Back closes <InlineCode>ConfirmDialog</InlineCode> (through{' '}
+            <InlineCode>onCancel</InlineCode>), <InlineCode>MediaViewer</InlineCode>,{' '}
+            <InlineCode>ImageCropDialog</InlineCode> and <InlineCode>Popover</InlineCode>;
+            Android&apos;s back gesture closes a non-modal popover,{' '}
+            <InlineCode>ReactionPicker</InlineCode>&apos;s row, the video settings panel and the
+            docked emoji panel. While an action is <InlineCode>pending</InlineCode>, Back does
+            nothing.
+          </>,
+          <>
+            <InlineCode>MediaUploadGrid</InlineCode> takes videos, a waiting state,{' '}
+            <InlineCode>statusText</InlineCode> and <InlineCode>onAction</InlineCode> to open a
+            tile.
+          </>,
+          <>
+            A lifted <InlineCode>ReorderList</InlineCode> row is M3&apos;s dragged list item, on{' '}
+            <InlineCode>surface</InlineCode>;{' '}
+            <InlineCode>{'draggedColor="tertiary-container"'}</InlineCode> keeps the old fill.
+          </>,
+          <>
+            <InlineCode>VideoPlayer</InlineCode>&apos;s keys work inside a dialog, and message
+            fields hidden with their container keep their height.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.19',
     date: '2026-12-03',
     summary: (
