@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { LIVE_REGION_DELAY, prepareAnnouncer } from '../../utils/announce';
 import { Button } from '../button/Button';
-import { Dialog, DialogActions, DialogContent, DialogTitle } from '../dialog/Dialog';
+import { Dialog, DialogActions, DialogContent, DialogTitle, DialogTrigger } from '../dialog/Dialog';
 import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
+import { useState } from 'react';
 import { Snackbar, SnackbarHost } from './Snackbar';
 import { durationMillis, SnackbarHostState } from './snackbar-state';
 
@@ -415,6 +416,51 @@ describe('SnackbarHost beside an open overlay', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(name).toHaveFocus());
     expect(screen.getByRole('alertdialog', { name: 'Rename file' })).toBeInTheDocument();
+  });
+
+  it("returns focus to the dialog's trigger when the dialog closed while focus was in the snackbar", async () => {
+    const state = new SnackbarHostState();
+    let setOpen: (open: boolean) => void = () => {};
+    function Page() {
+      const [open, setOpenState] = useState(false);
+      setOpen = setOpenState;
+      return (
+        <>
+          <DialogTrigger open={open} onOpenChange={setOpenState}>
+            <Button>Rename</Button>
+            <Dialog aria-label="Rename file">
+              <DialogContent>
+                <Button variant="text">Clear</Button>
+                <input aria-label="Name" autoFocus />
+                <Button variant="text">Save</Button>
+              </DialogContent>
+            </Dialog>
+          </DialogTrigger>
+          <SnackbarHost state={state} />
+        </>
+      );
+    }
+    render(<Page />);
+    await hostReady();
+    const rename = screen.getByRole('button', { name: 'Rename' });
+    await userEvent.click(rename);
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    act(() => {
+      void state.showSnackbar({ message: 'Couldn’t rename the file', actionLabel: 'Retry' });
+    });
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    await userEvent.keyboard('{F6}');
+    expect(retry).toHaveFocus();
+    // The dialog closes (Back, say) while focus is in the snackbar: its focus scope doesn't
+    // restore focus, since focus isn't inside it, and the element focus came from and its
+    // neighbours in the Tab order (Clear and Save) went with the dialog.
+    act(() => setOpen(false));
+    await waitFor(() => expect(name).not.toBeInTheDocument());
+    expect(retry).toHaveFocus();
+    // Escape dismisses the snackbar, and focus goes to the dialog's trigger, not the page.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(rename).toHaveFocus());
   });
 
   it('stays announced while a menu is open, and pressing its action leaves the menu open', async () => {

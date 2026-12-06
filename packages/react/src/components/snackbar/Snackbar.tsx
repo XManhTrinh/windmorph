@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type ComponentPropsWithRef,
   type KeyboardEvent,
+  type RefObject,
 } from 'react';
 import { useObjectRef } from 'react-aria';
 import { useLabels } from '../labels/use-labels';
@@ -218,16 +219,19 @@ export interface SnackbarHostProps extends Omit<ComponentPropsWithRef<'div'>, 'c
  * - An open menu, popover or modal never hides the host (it carries React Aria's top-layer
  *   marker, as React Aria's toasts do): a snackbar shown meanwhile is announced, `focusShortcut`
  *   reaches its action, and pressing it doesn't close the overlay. Tab stays inside a modal.
- *   The host sets no `z-index` of its own: `z-(--md-sys-z-snackbar)` puts it above dialogs,
- *   sheets and menus, so it stays in view (and can be pressed) over a scrim.
+ * - The host is on the snackbar layer, `z-(--md-sys-z-snackbar)`, above dialogs, sheets and
+ *   menus, so it stays in view (and can be pressed) over a scrim; a `z-*` class replaces it.
+ *   Only the snackbars take presses: the rest of the host lets them through.
  * - `focusShortcut` (F6) moves focus to a snackbar with actions; Escape dismisses it.
  *   When it leaves, focus returns to where it was before it entered the snackbar; if that
  *   element is gone (an undone row was removed, say), to the control that followed it in
- *   the Tab order, or else the one before it.
+ *   the Tab order, or else the one before it; if those are gone too (a dialog closed while
+ *   focus was in the snackbar), to the latest element focused before that is still there,
+ *   such as the button that opened the dialog.
  *
  * @example
  * const snackbar = useSnackbarHostState();
- * <SnackbarHost state={snackbar} className="fixed inset-x-0 bottom-0 z-(--md-sys-z-snackbar)" />
+ * <SnackbarHost state={snackbar} className="fixed inset-x-0 bottom-0" />
  * snackbar.showSnackbar({ message: 'Saved' });
  */
 export function SnackbarHost({
@@ -271,6 +275,23 @@ export function SnackbarHost({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [focusShortcut, current, rootRef]);
 
+  // The elements focused outside the host, newest last, kept from the host's first render:
+  // when a snackbar leaves and the element focus came from has gone with its neighbours (a
+  // dialog that closed while focus was in the snackbar), focus goes back to the latest of
+  // these still in the page, such as the button that opened the dialog.
+  const focusHistory = useRef<HTMLElement[]>([]);
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || rootRef.current?.contains(target)) return;
+      const history = focusHistory.current.filter((el) => el !== target && el.isConnected);
+      history.push(target);
+      focusHistory.current = history.slice(-FOCUS_HISTORY_LENGTH);
+    };
+    document.addEventListener('focusin', onFocusIn, true);
+    return () => document.removeEventListener('focusin', onFocusIn, true);
+  }, [rootRef]);
+
   const styles = snackbarHostStyles();
   return (
     <div
@@ -296,6 +317,7 @@ export function SnackbarHost({
               : undefined
           }
           onExited={() => setItems((all) => all.filter((item) => item !== data))}
+          focusHistory={focusHistory}
           className={styles.item()}
         >
           {snackbar ? (
@@ -323,6 +345,7 @@ function HostItem({
   visible,
   shortcut,
   onExited,
+  focusHistory,
   className,
   children,
 }: {
@@ -330,6 +353,7 @@ function HostItem({
   visible: boolean;
   shortcut: string | undefined;
   onExited: () => void;
+  focusHistory: RefObject<HTMLElement[]>;
   className: string;
   children: React.ReactNode;
 }) {
@@ -346,8 +370,8 @@ function HostItem({
     focusInside.current = false;
     const record = returnTo.current;
     returnTo.current = null;
-    if (record) focusFirstAvailable(record);
-  }, [visible]);
+    if (record) focusFirstAvailable(record, focusHistory.current);
+  }, [visible, focusHistory]);
 
   useEffect(() => {
     if (!isPresent) onExited();
@@ -422,10 +446,30 @@ function focusReturn(target: HTMLElement, snackbar: Element): FocusReturn {
   return { target, next, previous };
 }
 
-function focusFirstAvailable({ target, next, previous }: FocusReturn) {
-  const available = [target, next, previous].find(
-    (el) => el?.isConnected && !el.closest('[inert]') && !el.matches(':disabled'),
+/** How many of the elements focused outside a host it remembers, as a last fallback. */
+const FOCUS_HISTORY_LENGTH = 8;
+
+/** Whether focus can go back to `el`: still in the page, not hidden, disabled or leaving. */
+function canTakeFocusBack(el: HTMLElement | null): el is HTMLElement {
+  return (
+    el !== null &&
+    el.isConnected &&
+    !el.closest('[inert], [data-exiting]') &&
+    !el.matches(':disabled')
   );
+}
+
+/**
+ * Focuses the recorded element, else its next or previous neighbour, else the latest element
+ * of `history` (focused outside the host before) that can still take focus. The last one covers
+ * a modal overlay that closed while focus was in the snackbar: the record was all inside it,
+ * and its own focus scope restored nothing, since focus wasn't inside it then. React Aria's
+ * restore target isn't in its public API, and the element that opened the overlay is the
+ * latest one focused before it, so the history finds it whatever the overlay is.
+ */
+function focusFirstAvailable({ target, next, previous }: FocusReturn, history: HTMLElement[]) {
+  const available =
+    [target, next, previous].find(canTakeFocusBack) ?? history.findLast(canTakeFocusBack);
   // The element may have scrolled out of view while the snackbar had focus; returning
   // focus never scrolls the page back to it (2026-10-15).
   available?.focus({ preventScroll: true });

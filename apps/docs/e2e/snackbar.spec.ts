@@ -289,4 +289,31 @@ test.describe('SnackbarHost over an open overlay', () => {
     await page.keyboard.press('Escape');
     await expect(rename).toBeFocused();
   });
+
+  test('the dialog closes while focus is in the snackbar: Escape returns focus to its trigger', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-snackbar--over-overlays');
+    const host = page.getByTestId('host');
+    const rename = page.getByRole('button', { name: 'Rename' });
+    await rename.click();
+    const dialog = page.getByRole('alertdialog', { name: 'Rename file' });
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    const retry = host.getByRole('button', { name: 'Retry' });
+    await expect(retry).toBeVisible();
+    await page.keyboard.press('F6');
+    await expect(retry).toBeFocused();
+    // Closed without moving focus (as Back, or a screen reader's activation, does): the
+    // dialog's focus scope restores nothing, since focus isn't inside it.
+    await dialog
+      .getByRole('button', { name: 'Cancel' })
+      .evaluate((el) => (el as HTMLElement).click());
+    await expect(dialog).toHaveCount(0);
+    await expect(retry).toBeFocused();
+    // Everything recorded as focus entered the snackbar went with the dialog; focus goes to
+    // the button that opened it, never to the page.
+    await page.keyboard.press('Escape');
+    await expect(host.getByText('Couldn’t rename the file')).toHaveCount(0);
+    await expect(rename).toBeFocused();
+  });
 });
