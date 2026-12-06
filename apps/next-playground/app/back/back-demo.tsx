@@ -8,7 +8,9 @@ import {
   DialogTitle,
   TextField,
 } from '@windmorph/react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+
+const noSubscription = () => () => {};
 
 /**
  * Back closes the dialog on top (docs/plans/close-on-back.md): a draft in a dialog, "Save and
@@ -32,6 +34,13 @@ export function BackDemo({
   const [nestedOpen, setNestedOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [closedCount, setClosedCount] = useState(0);
+  // Set once the page has hydrated (and every effect of the first render has run), so a test
+  // can wait for it instead of a fixed time.
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   const close = () => {
     setOpen(false);
@@ -65,7 +74,7 @@ export function BackDemo({
   );
 
   return (
-    <main className="flex flex-col items-start gap-4 p-8">
+    <main className="flex flex-col items-start gap-4 p-8" data-hydrated={hydrated || undefined}>
       <h1 className="text-headline-medium">Back closes dialogs</h1>
       <p data-testid="closed-count">Closed {closedCount}</p>
       <label className="flex items-center gap-2">

@@ -4,12 +4,22 @@ import { expect, test, type Page } from '@playwright/test';
 // arrives from the home page, so Back has a page to go to.
 for (const route of ['/back', '/pages-back']) {
   test.describe(`Back closes dialogs · ${route}`, () => {
+    /** The page has hydrated and its effects have run, so it hears presses and `popstate`. */
+    const hydrated = (page: Page) => expect(page.locator('main[data-hydrated]')).toBeAttached();
     const arrive = async (page: Page) => {
       await page.goto('/');
       await page.goto(route);
       await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
+      await hydrated(page);
     };
     const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
+    /** The entry the page is on holds an open overlay (a live one or a spent one). */
+    const onOverlayEntry = (page: Page) =>
+      page.waitForFunction(
+        () =>
+          ((history.state as { __windmorphOverlay?: { open: string[] } } | null)?.__windmorphOverlay
+            ?.open.length ?? 0) > 0,
+      );
 
     test('Back closes the dialog and stays on the page', async ({ page }) => {
       await arrive(page);
@@ -58,7 +68,6 @@ for (const route of ['/back', '/pages-back']) {
       await page.getByRole('button', { name: 'Write a note' }).click();
       await page.getByRole('button', { name: 'Save and go' }).click();
       await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
-      await page.waitForTimeout(500);
       await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
       await page.goBack();
       await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
@@ -179,7 +188,14 @@ for (const route of ['/back', '/pages-back']) {
         location.hash = 'note-end';
       });
       await expect(page).toHaveURL(/#note-end$/);
-      await page.waitForTimeout(300);
+      // The fragment's entry (null state as it's added) took the dialog's mark: its `popstate`
+      // was heard.
+      await page.waitForFunction(
+        () =>
+          location.hash === '#note-end' &&
+          ((history.state as { __windmorphOverlay?: { open: string[] } } | null)?.__windmorphOverlay
+            ?.open.length ?? 0) > 0,
+      );
       await expect(dialog(page, 'New note')).toBeVisible();
       await page.goBack();
       await page.goBack();
@@ -196,7 +212,8 @@ for (const route of ['/back', '/pages-back']) {
       await page.goBack();
       await expect(dialog(page, 'New note')).toBeHidden();
       await page.goForward();
-      await page.waitForTimeout(300);
+      // Forward landed on the dialog's spent entry, and the dialog stays closed.
+      await onOverlayEntry(page);
       await expect(dialog(page, 'New note')).toBeHidden();
       expect(new URL(page.url()).pathname).toBe(route);
       await page.goBack();
@@ -210,14 +227,14 @@ for (const route of ['/back', '/pages-back']) {
       await page.getByRole('button', { name: 'Write a note' }).click();
       await page.getByRole('button', { name: 'Save and go' }).click();
       await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
-      await page.waitForTimeout(500);
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
       await page.goBack();
       await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
       await page.goBack();
       await expect(page).toHaveURL(/\/$/);
       await page.goForward();
       await expect(page.getByRole('heading', { name: 'Back closes dialogs' })).toBeVisible();
-      await page.waitForTimeout(300);
+      await hydrated(page);
       await page.goForward();
       if (route === '/pages-back') {
         // The Pages Router rewrote the dead entry's state without its mark on the way back, so
@@ -248,7 +265,8 @@ for (const route of ['/back', '/pages-back']) {
       await page.getByRole('button', { name: 'Formatting help' }).click();
       await page.goBack();
       await expect(dialog(page, 'Formatting help')).toBeHidden();
-      await page.waitForTimeout(300);
+      // The note is no longer hidden behind the closing dialog.
+      await expect(page.getByRole('button', { name: 'Formatting help' })).toBeVisible();
       await page.getByRole('button', { name: 'Formatting help' }).click();
       await expect(dialog(page, 'Formatting help')).toBeVisible();
       await page.goBack();
@@ -269,7 +287,7 @@ for (const route of ['/back', '/pages-back']) {
       await page.getByRole('button', { name: 'Formatting help' }).click();
       await page.goBack();
       await expect(dialog(page, 'Formatting help')).toBeHidden();
-      await page.waitForTimeout(300);
+      await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
       await page.getByRole('button', { name: 'Cancel' }).click();
       await expect(dialog(page, 'New note')).toBeHidden();
       await page.goBack();
@@ -280,8 +298,13 @@ for (const route of ['/back', '/pages-back']) {
       test(`the router rewriting the entry's state, then ${close}`, async ({ page }) => {
         await arrive(page);
         await page.getByRole('button', { name: 'Write a note' }).click();
+        const marked = await page.evaluate(() => history.state as unknown);
         await page.getByRole('button', { name: 'Refresh data' }).click();
-        await page.waitForTimeout(500);
+        // The router rewrote the entry's state.
+        await page.waitForFunction(
+          (before) => JSON.stringify(history.state) !== JSON.stringify(before),
+          marked,
+        );
         await expect(dialog(page, 'New note')).toBeVisible();
         if (close === 'Back') await page.goBack();
         else await page.getByRole('button', { name: 'Cancel' }).click();
