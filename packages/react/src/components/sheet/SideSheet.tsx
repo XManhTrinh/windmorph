@@ -58,7 +58,7 @@ export interface SideSheetClassNames {
   title?: string;
   /** The end of the header: `actions` and the close button. */
   headerActions?: string;
-  /** The close button. */
+  /** The close button (left out with `closeButton={false}`). */
   close?: string;
   /** The scrollable content area. */
   content?: string;
@@ -144,6 +144,16 @@ interface SideSheetOwnProps {
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;
+  /**
+   * Shows the header's close button. `false` leaves it out while the header holds a close
+   * affordance of the app's own, such as a contextual bar's "Clear selection" in selection
+   * mode (M3 requires one in every side sheet), so two close icons never show. Escape, the
+   * scrim, a swipe and Back still close a modal sheet as `closedBy` and `closeOnBack`
+   * allow; a standard sheet, or a modal one with `closedBy="none"`, then closes only through
+   * the app. As `BottomSheet`'s `closeButton`.
+   * @default true
+   */
+  closeButton?: boolean;
   /** Replaces the close button's icon. */
   closeIcon?: ReactElement;
   /** Replaces the back button's icon. */
@@ -192,7 +202,8 @@ export type SideSheetProps = SideSheetOwnProps &
  * M3 side sheet: supplementary content at the end edge of the window (`edge="start"` for the
  * other). A modal sheet slides in over a scrim as a dialog (Escape, a press outside or a
  * touch swipe toward its edge closes it); a standard sheet sits in the layout as a non-modal
- * dialog and opens and closes its width. Both always show a close button, as M3 requires.
+ * dialog and opens and closes its width. Both show a close button, as M3 requires a close
+ * affordance; `closeButton={false}` leaves it out while the app's header shows its own.
  *
  * @example
  * <SheetTrigger>
@@ -252,6 +263,7 @@ type BodyProps = Pick<
   | 'actions'
   | 'footer'
   | 'children'
+  | 'closeButton'
   | 'closeIcon'
   | 'backIcon'
   | 'labels'
@@ -270,6 +282,7 @@ function SheetBody({
   actions,
   footer,
   children,
+  closeButton = true,
   closeIcon,
   backIcon,
   labels: labelsProp,
@@ -282,6 +295,10 @@ function SheetBody({
   const renderProps = { close };
   const render = (slot: SideSheetOwnProps['children']) =>
     typeof slot === 'function' ? slot(renderProps) : slot;
+  const headerActions = render(actions);
+  // Without the close button, an empty end would still take the header's gap.
+  const hasHeaderActions =
+    closeButton || (headerActions != null && headerActions !== false && headerActions !== '');
   return (
     <>
       <div className={styles.header({ class: classNames?.header })}>
@@ -300,17 +317,21 @@ function SheetBody({
             {title}
           </h2>
         )}
-        <div className={styles.headerActions({ class: classNames?.headerActions })}>
-          <DensityZeroButtons>{render(actions)}</DensityZeroButtons>
-          <IconButton
-            variant="standard"
-            density={0}
-            icon={closeIcon ?? <CloseIcon />}
-            aria-label={labels.close}
-            onPress={close}
-            className={classNames?.close}
-          />
-        </div>
+        {hasHeaderActions && (
+          <div className={styles.headerActions({ class: classNames?.headerActions })}>
+            <DensityZeroButtons>{headerActions}</DensityZeroButtons>
+            {closeButton && (
+              <IconButton
+                variant="standard"
+                density={0}
+                icon={closeIcon ?? <CloseIcon />}
+                aria-label={labels.close}
+                onPress={close}
+                className={classNames?.close}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div ref={contentRef} className={styles.content({ class: classNames?.content })}>
         {render(children)}
@@ -328,6 +349,7 @@ const BODY_KEYS = [
   'actions',
   'footer',
   'children',
+  'closeButton',
   'closeIcon',
   'backIcon',
   'labels',
