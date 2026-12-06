@@ -83,8 +83,6 @@ let resyncing = false;
 // The entry each overlay added: its mark, and its key where the browser has the Navigation API
 // (a key stays through `replaceState`, so a page's replace of the entry is still that entry).
 const added = new Map<string, { mark: Mark; key?: string; href: string }>();
-// Overlays whose entry the page replaced (seen through the Navigation API) while they were open.
-const replaced = new Set<string>();
 
 interface Pop {
   // The overlay whose entry is being left.
@@ -233,10 +231,7 @@ function onPopState() {
   // Every armed overlay whose entry is gone closes, the newest first.
   const gone = armed.filter((entry) => !open.has(entry.id)).reverse();
   armed = armed.filter((entry) => open.has(entry.id));
-  for (const entry of gone) {
-    added.delete(entry.id);
-    replaced.delete(entry.id);
-  }
+  for (const entry of gone) added.delete(entry.id);
   counter += 1;
   const step = counter;
   // Each in its own try: an app's handler that throws doesn't keep the others open.
@@ -453,7 +448,7 @@ function release(id: string) {
 function disarm(id: string) {
   armed = armed.filter((entry) => entry.id !== id);
   closing.add(id);
-  if (isReplaced(id)) {
+  if (replacedHere() !== undefined) {
     queueMicrotask(settle);
   } else {
     const current = currentMark();
@@ -466,53 +461,26 @@ function disarm(id: string) {
   if (armed.length === 0) stopListening();
 }
 
-// Whether the page replaced the overlay's entry, the one it's on, with another address. A rewrite
-// at the same address (a router's refresh, decision 11) isn't one: a close that also starts a
-// navigation would have it cancelled by the step, so that entry stays spent.
-function isReplaced(id: string): boolean {
-  const record = added.get(id);
-  if (!record || closedHere(id) !== id) return false;
-  return replaced.has(id) || location.href !== record.href;
-}
-
-// The closed overlay whose entry the page is on, if any (or, given an id, an open one too): where
-// the browser has the Navigation API, the entry it added, by key, so one the page replaced at
-// another address or without the mark is still it; elsewhere the entry whose mark (or the mark
-// last seen at its address, decision 11) has it on top, but not a fragment's entry.
-function closedHere(id?: string): string | undefined {
+// The closed overlay whose entry the page is on, if the page has replaced it with another address.
+// A rewrite at the same address (a router's refresh, decision 11) isn't one: a close that also
+// starts a navigation would have it cancelled by the step, so that entry stays spent. The entry is
+// the overlay's by its Navigation API key where the browser has one (a key stays through a
+// replace, at another address or without the mark); elsewhere by the mark on top (or the mark last
+// seen at its address, decision 11), but not on a fragment's entry, which holds the same mark.
+function replacedHere(): string | undefined {
   const key = navigationApi()?.currentEntry?.key;
-  const candidates = id === undefined ? closing : [id];
-  if (key !== undefined) {
-    for (const each of candidates) if (added.get(each)?.key === key) return each;
-    return undefined;
-  }
-  const top = currentMark()?.open.at(-1);
-  if (top === undefined || !(id === undefined ? closing.has(top) : top === id)) return undefined;
-  const record = added.get(top);
-  if (
-    record &&
-    withoutHash(record.href) === withoutHash(location.href) &&
-    record.href !== location.href
-  )
-    return undefined;
-  return top;
-}
-
-// Forgets closed overlays whose entry has left history (a push of the page's dropped it).
-function pruneClosing() {
-  const keys = navigationApi()
-    ?.entries?.()
-    .map((entry) => entry.key);
-  const open = currentMark()?.open ?? [];
+  const top = key === undefined ? currentMark()?.open.at(-1) : undefined;
   for (const id of closing) {
-    const key = added.get(id)?.key;
-    const gone = keys && key !== undefined ? !keys.includes(key) : !open.includes(id);
-    if (gone) {
-      closing.delete(id);
-      added.delete(id);
-      replaced.delete(id);
-    }
+    const record = added.get(id);
+    if (!record || record.href === location.href) continue;
+    if (
+      key === undefined
+        ? id === top && withoutHash(record.href) !== withoutHash(location.href)
+        : record.key === key
+    )
+      return id;
   }
+  return undefined;
 }
 
 // Steps back off the entry the page is on, if a closed overlay added it and the page has replaced
@@ -520,10 +488,9 @@ function pruneClosing() {
 // the page's own. A surface still open above a closed one keeps both.
 function settle() {
   if (popping) return;
-  pruneClosing();
-  const id = closedHere();
+  const id = replacedHere();
   const record = id === undefined ? undefined : added.get(id);
-  if (id === undefined || !record || !isReplaced(id)) {
+  if (id === undefined || !record) {
     if (armed.length === 0) stopListening();
     return;
   }
@@ -562,10 +529,11 @@ function settle() {
   marksAhead = true;
 }
 
-// Writes of the page's own, through the Navigation API: a replace of an open overlay's entry is
-// noted for its close, one of a closed overlay's entry takes the entry away now (`settle`), and
+// Writes of the page's own, through the Navigation API: a replace of a closed overlay's entry
+// takes the entry away now (`settle`; an open one's is read from its address as it closes), and
 // one while a step is under way is made again once it lands (browsers that still take the step
-// take it from where it was asked).
+// take it from where it was asked). Kept for the document's life once added, as the `popstate`
+// listener below: one check for each navigation.
 let watchingWrites = false;
 
 function watchWrites() {
@@ -588,13 +556,8 @@ function noteWrite(event: Event) {
     });
     return;
   }
-  if (type !== 'replace') return;
-  const key = navigationApi()?.currentEntry?.key;
-  for (const [id, record] of added) {
-    if (record.key !== key || location.href === record.href) continue;
-    replaced.add(id);
-    if (closing.has(id)) queueMicrotask(settle);
-  }
+  // `settle` tells whether the entry replaced is a closed overlay's.
+  if (type === 'replace' && closing.size > 0) queueMicrotask(settle);
 }
 
 function endPop() {
@@ -607,12 +570,7 @@ function isLanding(pop: Pop): boolean {
   const key = navigationApi()?.currentEntry?.key;
   if (pop.toKey !== undefined && key !== undefined) return key === pop.toKey;
   const mark = readMark();
-  return (
-    mark !== null &&
-    mark.base === pop.to.base &&
-    mark.open.length === pop.to.open.length &&
-    mark.open.every((id, at) => id === pop.to.open[at])
-  );
+  return mark !== null && mark.base === pop.to.base && mark.open.join() === pop.to.open.join();
 }
 
 // The module's own step off a closed overlay's entry landed.
@@ -620,7 +578,6 @@ function land(pop: Pop) {
   endPop();
   closing.delete(pop.id);
   added.delete(pop.id);
-  replaced.delete(pop.id);
   // The entry landed on keeps its own mark (spent, if its overlay closed too), and takes the
   // router's state from the one left: the router never heard the step, and a refresh may have
   // rewritten that state since.
@@ -674,7 +631,6 @@ if (typeof window !== 'undefined')
       // is its answer to the step, not the page replacing the overlay's entry).
       for (const id of closing) added.delete(id);
       closing.clear();
-      replaced.clear();
       // Another step (the person's own Back at the same moment) overtook the module's.
       if (pop && pop.toKey === undefined) endPop();
     },
@@ -747,13 +703,13 @@ export function useCloseOnBack({
     onCloseRef.current = onClose;
     holdRef.current = closedBy === 'none';
   });
-  /** Closes the surface, unless the person may not close it: then Back only keeps the page. */
+  // Closes the surface, unless the person may not close it: then Back only keeps the page.
   const requestClose = () => {
     if (!holdRef.current) onCloseRef.current();
   };
   // Bumped when Back took the entry: a surface still open afterwards (it asked first) adds it again.
   const [backs, setBacks] = useState(0);
-  /** The Back that took the entry, until the surface arms again or closes. */
+  // The Back that took the entry, until the surface arms again or closes.
   const takenAt = useRef<number | undefined>(undefined);
   const active = open && enabled;
 
@@ -786,7 +742,6 @@ export function resetCloseOnBackForTests() {
   waiting = [];
   closing = new Set();
   added.clear();
-  replaced.clear();
   if (watchingWrites) navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
   watchingWrites = false;
   endPop();
