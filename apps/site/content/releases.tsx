@@ -34,6 +34,80 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.21',
+    date: '2026-12-06',
+    summary: (
+      <>
+        A menu item can hold an on/off setting, <InlineCode>CheckboxIndicator</InlineCode> draws a
+        checkbox for a row that is itself the checkbox, and Back after a page changes its address no
+        longer leaves an extra step. With Windmorph Pro, update both packages together (Pro 0.2.29
+        or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'New',
+        items: [
+          <>
+            <InlineCode>{'MenuItem control="checkbox"'}</InlineCode>, with{' '}
+            <InlineCode>checked</InlineCode>, <InlineCode>defaultChecked</InlineCode> and{' '}
+            <InlineCode>onCheckedChange</InlineCode>: one setting beside a menu&apos;s actions, with
+            its check, that keeps the menu open and stays out of the menu&apos;s selection.
+          </>,
+          <>
+            <InlineCode>CheckboxIndicator</InlineCode>: the checkbox&apos;s box alone, hidden from
+            screen readers, for a card or row that is itself the checkbox.
+          </>,
+          <>
+            <InlineCode>{'SideSheet closeButton={false}'}</InlineCode> leaves out the header&apos;s
+            close while a header of your own shows one, such as a selection-mode bar.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            A page that replaces or pushes its address from a dialog or sheet, or after one closes
+            (a router&apos;s <InlineCode>replace</InlineCode>,{' '}
+            <InlineCode>history.replaceState</InlineCode>, a close that takes its own query off the
+            address), no longer leaves a stale history entry: Back leaves the page as it would with
+            no dialog, and a second dialog over the first closes alone on Back, keeping what was
+            typed in the first.
+          </>,
+          <>
+            A dialog or sheet opened from the keyboard no longer shows its first icon button&apos;s
+            tooltip, so the first Escape closes it. When the focused control inside one goes away,
+            focus moves to its first control instead of the page.
+          </>,
+          <>
+            In Safari, arrow keys in a right-to-left region of a left-to-right page go the right way
+            in tabs, menus, lists, toolbars, sliders and the date and time fields.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            <InlineCode>MediaUploadGrid</InlineCode> reorders by drag: the other tiles slide aside
+            as you move, the keyboard moves tiles with an Alt-key hint, worded by{' '}
+            <InlineCode>labels.dragHint</InlineCode> and <InlineCode>labels.altKey</InlineCode>, and{' '}
+            <InlineCode>retryable</InlineCode> shows Retry on a failed tile.
+          </>,
+          <>
+            <InlineCode>MediaViewer</InlineCode> shows videos beside photos, with the video player
+            loaded on demand, <InlineCode>playerProps</InlineCode>,{' '}
+            <InlineCode>autoPlay</InlineCode> and <InlineCode>playIcon</InlineCode>;{' '}
+            <InlineCode>MediaGrid</InlineCode> draws video tiles, and{' '}
+            <InlineCode>MediaUploadGrid</InlineCode>&apos;s <InlineCode>onAction</InlineCode> hands
+            on the tile.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.20',
     date: '2026-12-06',
     summary: (
