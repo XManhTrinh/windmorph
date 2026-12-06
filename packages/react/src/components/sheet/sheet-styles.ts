@@ -168,7 +168,9 @@ export const sideSheetStyles = tv({
     header:
       'flex min-h-[72px] shrink-0 items-center gap-[12px] ps-[24px] pe-[12px] pt-[12px] pb-[12px]',
     title: 'min-w-0 flex-1 text-title-large font-brand text-on-surface-variant',
-    headerActions: 'ms-auto flex shrink-0 items-center gap-[12px]',
+    // Hidden while empty (`actions` whose component renders nothing, without the close button), so
+    // it takes no gap.
+    headerActions: 'ms-auto flex shrink-0 items-center gap-[12px] empty:hidden',
     // m3.material.io: "Side sheets cannot scroll horizontally."
     content:
       'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ps-[24px] pe-[24px]',

@@ -1226,6 +1226,20 @@ describe('SideSheet closeButton', () => {
     expect(header.children).toHaveLength(1);
   });
 
+  it('hides an end that an action component left empty, so it takes no gap', () => {
+    const Nothing = () => null;
+    render(
+      <SideSheet title="Details" defaultOpen closeButton={false} actions={<Nothing />}>
+        Content
+      </SideSheet>,
+    );
+    const header = screen.getByRole('heading', { name: 'Details' }).parentElement!;
+    const end = header.lastElementChild!;
+    expect(end).toBeEmptyDOMElement();
+    // jsdom has no stylesheet: the class that hides it while `:empty` (measured in a browser).
+    expect(end).toHaveClass('empty:hidden');
+  });
+
   it("hands a standard sheet's close to the app's own header control", async () => {
     const onOpenChange = vi.fn();
     render(
