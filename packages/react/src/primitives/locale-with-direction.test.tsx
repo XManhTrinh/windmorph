@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { I18nProvider, useLocale } from 'react-aria';
 import { useNumberFieldState } from 'react-stately';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomDirectionLocale } from './DomDirectionLocale';
 import { localeWithDirection } from './locale-with-direction';
 import { usePageNumberFormatter } from './use-page-number-formatter';
@@ -61,6 +61,59 @@ describe('localeWithDirection', () => {
   it('falls back to a locale of the direction when the locale can’t be read', () => {
     expect(localeWithDirection('not a locale', 'rtl')).toBe('ar');
     expect(localeWithDirection('not a locale', 'ltr')).toBe('en-US');
+  });
+});
+
+/**
+ * WebKit's reading of a locale's direction (2026-12-06): its language's own data, so a locale is
+ * right to left only in its language's own right-to-left script (`en-Arab-US` and `ar-Latn` are
+ * both left to right). Chromium, Firefox and Node read the script.
+ */
+function readsLanguage(this: Intl.Locale) {
+  const own = new Intl.Locale(this.language).maximize().script;
+  const rtl = own !== undefined && own === this.script && ['Arab', 'Hebr'].includes(own);
+  return { direction: rtl ? 'rtl' : 'ltr' };
+}
+
+describe('localeWithDirection in an engine that reads the direction from the language', () => {
+  beforeEach(() => {
+    const locale = Intl.Locale.prototype as Intl.Locale & { getTextInfo?: () => unknown };
+    expect(typeof locale.getTextInfo).toBe('function');
+    vi.spyOn(locale as Required<typeof locale>, 'getTextInfo').mockImplementation(readsLanguage);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  // Locales no other test here asks for: the tags are cached per locale and direction.
+  it('gives a right-to-left region the script without the language, which reads right to left', () => {
+    expect(localeWithDirection('de-DE', 'rtl')).toBe('und-Arab-DE');
+    expect(directionOf('und-Arab-DE')).toBe('rtl');
+    // The locale's own keywords stay.
+    expect(localeWithDirection('fr-FR-u-hc-h12', 'rtl')).toBe('und-Arab-FR-u-hc-h12');
+    expect(directionOf('und-Arab-FR-u-hc-h12')).toBe('rtl');
+  });
+
+  it('keeps the language where the engine reads the tag in its direction', () => {
+    expect(localeWithDirection('he-IL', 'ltr')).toBe('he-Latn-IL');
+    expect(directionOf('he-Latn-IL')).toBe('ltr');
+  });
+
+  it('gives an it-IT page’s right-to-left region React Aria’s right-to-left direction', () => {
+    render(
+      <I18nProvider locale="it-IT">
+        <DomDirectionLocale>
+          {(ref) => (
+            <div ref={ref} dir="rtl" style={{ direction: 'rtl' }}>
+              <Probe />
+            </div>
+          )}
+        </DomDirectionLocale>
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('probe')).toHaveAttribute('data-direction', 'rtl');
+    // The components' own numbers stay the page's.
+    expect(screen.getByTestId('probe')).toHaveTextContent(
+      new Intl.NumberFormat('it-IT').format(1234.5),
+    );
   });
 });
 
