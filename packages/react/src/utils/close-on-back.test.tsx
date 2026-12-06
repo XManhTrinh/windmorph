@@ -455,6 +455,78 @@ describe('useCloseOnBack', () => {
       expect(getByTestId('state').textContent).toBe('outer ');
     });
 
+    it("a dialog on the page's push, the one below closed by its button, closes alone on Back", async () => {
+      fakeNavigation();
+      function Trio() {
+        const [outer, setOuter] = useState(true);
+        const [inner, setInner] = useState(false);
+        return (
+          <>
+            <button onClick={() => setInner(true)}>inner</button>
+            <button onClick={() => setOuter(false)}>close outer</button>
+            <span data-testid="state">{`${outer ? 'outer' : ''} ${inner ? 'inner' : ''}`}</span>
+            <Nest open={outer} onClose={() => setOuter(false)} />
+            <Nest open={inner} onClose={() => setInner(false)} />
+          </>
+        );
+      }
+      const { getByText, getByTestId } = render(<Trio />);
+      // A router's push from inside the outer dialog, then a dialog over it, closed by Back.
+      history.pushState({ router: 'tab' }, '', '?tab=2');
+      fireEvent.pointerDown(getByText('inner'));
+      act(() => getByText('inner').click());
+      await back();
+      fireEvent.pointerDown(getByText('close outer'));
+      act(() => getByText('close outer').click());
+      await settled();
+      expect(location.search).toBe('?tab=2');
+      // The page's entry was never the outer dialog's: one opened on it now adds its own, and Back
+      // takes that alone, the page staying where it is.
+      fireEvent.pointerDown(getByText('inner'));
+      act(() => getByText('inner').click());
+      await back();
+      expect(getByTestId('state').textContent).toBe(' ');
+      expect(location.search).toBe('?tab=2');
+    });
+
+    it("the page's push keeps being the page's through a step that carries a replace onto it", async () => {
+      fakeNavigation();
+      function Trio() {
+        const [outer, setOuter] = useState(true);
+        const [inner, setInner] = useState(false);
+        return (
+          <>
+            <button onClick={() => setInner(true)}>inner</button>
+            <button onClick={() => setInner(false)}>close inner</button>
+            <button onClick={() => setOuter(false)}>close outer</button>
+            <span data-testid="state">{`${outer ? 'outer' : ''} ${inner ? 'inner' : ''}`}</span>
+            <Nest open={outer} onClose={() => setOuter(false)} />
+            <Nest open={inner} onClose={() => setInner(false)} />
+          </>
+        );
+      }
+      const { getByText, getByTestId } = render(<Trio />);
+      history.pushState({ router: 'tab' }, '', '?tab=2');
+      fireEvent.pointerDown(getByText('inner'));
+      act(() => getByText('inner').click());
+      fireEvent.pointerDown(getByText('close inner'));
+      act(() => {
+        getByText('close inner').click();
+        history.replaceState({ router: 'tab3' }, '', '?tab=3');
+      });
+      await settled();
+      expect(location.search).toBe('?tab=3');
+      expect(getByTestId('state').textContent).toBe('outer ');
+      fireEvent.pointerDown(getByText('close outer'));
+      act(() => getByText('close outer').click());
+      await settled();
+      fireEvent.pointerDown(getByText('inner'));
+      act(() => getByText('inner').click());
+      await back();
+      expect(getByTestId('state').textContent).toBe(' ');
+      expect(location.search).toBe('?tab=3');
+    });
+
     it('never steps onto an entry of another document: the replaced entry stays', async () => {
       const { traverseTo } = fakeNavigation();
       // The page was loaded anew on the entry the surface opened on (a reload): the entry below
@@ -732,6 +804,53 @@ describe('useCloseOnBack', () => {
       expect(location.search).toBe('');
     });
   }
+
+  /** Two surfaces with buttons: open the inner one, close the outer one. */
+  function OuterClosable() {
+    const [outer, setOuter] = useState(true);
+    const [inner, setInner] = useState(false);
+    return (
+      <>
+        <button onClick={() => setInner(true)}>inner</button>
+        <button onClick={() => setOuter(false)}>close outer</button>
+        <span data-testid="state">{`${outer ? 'outer' : ''} ${inner ? 'inner' : ''}`}</span>
+        <Nest open={outer} onClose={() => setOuter(false)} />
+        <Nest open={inner} onClose={() => setInner(false)} />
+      </>
+    );
+  }
+
+  it("without the Navigation API, a dialog on the page's push, the one below closed by its button, closes alone on Back", async () => {
+    const { getByText, getByTestId } = render(<OuterClosable />);
+    history.pushState({ router: 'tab' }, '', '?tab=2');
+    fireEvent.pointerDown(getByText('inner'));
+    act(() => getByText('inner').click());
+    await back();
+    fireEvent.pointerDown(getByText('close outer'));
+    act(() => getByText('close outer').click());
+    await settled();
+    fireEvent.pointerDown(getByText('inner'));
+    act(() => getByText('inner').click());
+    await back();
+    expect(getByTestId('state').textContent).toBe(' ');
+    expect(location.search).toBe('?tab=2');
+    history.replaceState(history.state, '', location.pathname);
+  });
+
+  it("without the Navigation API, a dialog closed from code on the page's push takes nothing away", async () => {
+    const { getByText, getByTestId } = render(<OuterClosable />);
+    history.pushState({ router: 'tab' }, '', '?tab=2');
+    fireEvent.pointerDown(getByText('inner'));
+    act(() => getByText('inner').click());
+    await back();
+    expect(getByTestId('state').textContent).toBe('outer ');
+    const go = vi.spyOn(history, 'back');
+    act(() => getByText('close outer').click());
+    await settled();
+    expect(go).not.toHaveBeenCalled();
+    expect(location.search).toBe('?tab=2');
+    history.replaceState(history.state, '', location.pathname);
+  });
 
   it('a surface that asks first stays open and takes the next Back too', async () => {
     const onBack = vi.fn();

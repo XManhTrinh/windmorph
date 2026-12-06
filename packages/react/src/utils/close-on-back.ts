@@ -197,6 +197,11 @@ function uniqueBase(): string {
   return `${Date.now().toString(36)}-${nextBase}`;
 }
 
+// The overlay whose entry this is: the one on top of its mark, unless it is the page's own.
+function owner(mark: Mark | null | undefined): string | undefined {
+  return mark?.page ? undefined : mark?.open.at(-1);
+}
+
 // Notes the entry the page is on, before a Back the page isn't told about (the browser's button),
 // as a press or key starts something new. An address the page gave an open overlay's entry before
 // it is that entry's own from now on: a close in this press or key leaves the entry spent rather
@@ -206,7 +211,7 @@ function noteCurrent() {
   const mark = currentMark();
   see(mark);
   const key = navigationApi()?.currentEntry?.key;
-  const top = mark?.open.at(-1);
+  const top = owner(mark);
   for (const { id } of armed) {
     const record = added.get(id);
     if (record && (key === undefined ? id === top : record.key === key))
@@ -424,12 +429,16 @@ function armNow({ id, onBack, after }: Request) {
   const current =
     currentMark() ??
     (top
-      ? { base: added.get(top.id)?.mark.base ?? uniqueBase(), open: armed.map((entry) => entry.id) }
+      ? {
+          base: added.get(top.id)?.mark.base ?? uniqueBase(),
+          open: armed.map((entry) => entry.id),
+          page: true,
+        }
       : null);
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   if (current && !readMark()) write('replaceState', stateWith(current));
-  if (current?.spent && current.open.at(-1)) {
+  if (current?.spent && owner(current)) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
@@ -482,7 +491,7 @@ function disarm(id: string) {
     queueMicrotask(settle);
   } else {
     const current = currentMark();
-    if (current?.open.at(-1) === id && !current.spent) {
+    if (owner(current) === id && !current?.spent) {
       const mark: Mark = { ...current, spent: true };
       if (write('replaceState', stateWith(mark))) see(mark);
     }
@@ -499,7 +508,7 @@ function disarm(id: string) {
 // seen at its address, decision 11), but not on a fragment's entry, which holds the same mark.
 function replacedHere(): string | undefined {
   const key = navigationApi()?.currentEntry?.key;
-  const top = key === undefined ? currentMark()?.open.at(-1) : undefined;
+  const top = key === undefined ? owner(currentMark()) : undefined;
   for (const id of closing) {
     const record = added.get(id);
     if (!record || record.href === location.href) continue;
@@ -608,11 +617,10 @@ function land(pop: Pop) {
   endPop();
   closing.delete(pop.id);
   added.delete(pop.id);
-  // The entry landed on keeps its own mark (spent, if its overlay closed too), and takes the
-  // router's state from the one left: the router never heard the step, and a refresh may have
-  // rewritten that state since.
-  const found = readMark() ?? pop.to;
-  const landed: Mark = found.spent ? found : { base: found.base, open: found.open };
+  // The entry landed on keeps its own mark (spent, if its overlay closed too; the page's own),
+  // and takes the router's state from the one left: the router never heard the step, and a
+  // refresh may have rewritten that state since.
+  const landed = readMark() ?? pop.to;
   write('replaceState', stateWith(landed, pop.state), pop.href);
   see(landed);
   for (const { method, state, href } of pop.writes) {

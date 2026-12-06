@@ -13,15 +13,17 @@ export interface Mark {
   open: readonly string[];
   /** Overlays closed by other means than Back, whose entry is still in history. */
   spent?: boolean;
+  /** The page's own entry, the overlays listed open over it (a router's push from inside one). */
+  page?: boolean;
 }
 
 export function readMark(state: unknown = history.state): Mark | null {
   if (!state || typeof state !== 'object') return null;
   const mark = (state as Record<string, unknown>)[STATE_KEY];
   if (!mark || typeof mark !== 'object') return null;
-  const { base, open, spent } = mark as Partial<Mark>;
+  const { base, open, spent, page } = mark as Partial<Mark>;
   return typeof base === 'string' && Array.isArray(open)
-    ? { base, open, spent: spent === true }
+    ? { base, open, ...(spent === true && { spent }), ...(page === true && { page }) }
     : null;
 }
 
