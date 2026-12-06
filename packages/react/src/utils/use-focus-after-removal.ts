@@ -23,9 +23,9 @@ function popupOf(el: Element): Element | null {
  * control through React Aria's focus scope, a frame later, as keyboard focus that opens its
  * tooltip (a modal one).
  *
- * A trigger that leaves while its popup holds focus (a row's menu whose Remove removes the row)
- * counts once the popup closes: focus would return to the trigger, which is gone, and fall to
- * the page.
+ * A trigger that leaves while its popup holds focus (a row's menu whose Remove removes the row
+ * and closes the menu) counts too: focus going into the popup its `aria-controls` names doesn't
+ * end the watch.
  *
  * The check runs after the mutation observers (a control a child removes through its own state
  * counts too), so a part that recovers its own focus first (a chip set moving to the next chip)
@@ -43,17 +43,6 @@ export function useFocusAfterRemoval(
     if (!enabled || !panel || typeof MutationObserver === 'undefined') return;
     const doc = panel.ownerDocument;
     let focused: Element | null = panel.contains(doc.activeElement) ? doc.activeElement : null;
-    /** The popup that held focus when its trigger left, until it closes or focus moves on. */
-    let popup: Element | null = null;
-    const pageObserver = new MutationObserver(() => queueMicrotask(afterPopup));
-    const stopWatching = () => {
-      popup = null;
-      pageObserver.disconnect();
-      doc.removeEventListener('focusin', onPageFocus, true);
-    };
-    const onPageFocus = (event: FocusEvent) => {
-      if (popup && !(event.target instanceof Node && popup.contains(event.target))) stopWatching();
-    };
     const onFocusIn = (event: FocusEvent) => {
       focused = event.target instanceof Element ? event.target : null;
     };
@@ -73,28 +62,10 @@ export function useFocusAfterRemoval(
     };
     const restore = () => {
       if (!focused || focused.isConnected || !panel.isConnected) return;
-      const lost = focused;
       focused = null;
       const active = doc.activeElement;
-      if (!active || active === doc.body) {
-        focusInside(panel, pick);
-        return;
-      }
-      // Focus is in the gone trigger's popup: once the popup closes, focus goes back to the
-      // trigger and falls to the page.
-      const open = popupOf(lost);
-      if (open?.contains(active)) {
-        popup = open;
-        pageObserver.observe(doc.body, { childList: true, subtree: true });
-        doc.addEventListener('focusin', onPageFocus, true);
-      }
-    };
-    // The popup has closed: focus went back to its trigger, which is gone, so it fell to the page.
-    const afterPopup = () => {
-      if (!popup || popup.isConnected) return;
-      stopWatching();
-      const active = doc.activeElement;
-      if (panel.isConnected && (!active || active === doc.body)) focusInside(panel, pick);
+      if (active && active !== doc.body) return;
+      focusInside(panel, pick);
     };
     // After every observer's callback for this change, so a part's own recovery runs first.
     const observer = new MutationObserver(() => queueMicrotask(restore));
@@ -105,7 +76,6 @@ export function useFocusAfterRemoval(
       panel.removeEventListener('focusin', onFocusIn);
       panel.removeEventListener('focusout', onFocusOut);
       observer.disconnect();
-      stopWatching();
     };
   }, [panelRef, enabled, pick]);
 }
