@@ -557,6 +557,33 @@ describe('useCloseOnBack', () => {
       expect(location.search).toBe('?tab=3');
     });
 
+    it('a jump of two entries from a dead entry to one at the same address goes no further', async () => {
+      const { travel, index } = fakeNavigation();
+      history.pushState({ page: 'list' }, '');
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => getByText('close').click());
+      // The Back button's list, two entries back: past the page's own entry below the dead one.
+      await travel(-2);
+      await settled();
+      expect(history.back).not.toHaveBeenCalled();
+      expect(index()).toBe(0);
+    });
+
+    it("Forward from a dead entry onto the page's push at the same address stays there", async () => {
+      const { travel, index } = fakeNavigation();
+      const { getByText } = render(<Controlled />);
+      act(() => getByText('open').click());
+      act(() => getByText('close').click());
+      // The page's push after the close, at the same address, then Back onto the dead entry.
+      history.pushState({ page: 'tab' }, '');
+      await travel(-1);
+      await travel(1);
+      await settled();
+      expect(history.back).not.toHaveBeenCalled();
+      expect(index()).toBe(2);
+    });
+
     describe('with steps that wait', () => {
       /** Lets the module's queued work (a microtask) and React's effects run. */
       const flushed = () => act(async () => {});

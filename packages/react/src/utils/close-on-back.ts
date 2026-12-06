@@ -272,12 +272,14 @@ function onPopState() {
   // Only backwards through one page's own entries, never across pages.
   const wasLive = from?.open.at(-1) !== undefined && liveBefore.has(from.open.at(-1)!);
   // The entry landed on is the same page's, nearer its start: one with a shorter mark of the
-  // same page, or, where a router replaced its state (the Pages Router does on Back), the same
-  // address with no mark at all, or, where the Navigation API tells, the entry one step below
-  // (the one the overlay was opened on, whose address the page may have replaced since).
+  // same page, or, where a router replaced its state (the Pages Router does on Back), the entry
+  // one step below where the Navigation API tells (the one the overlay was opened on, whose
+  // address the page may have replaced since), elsewhere one at the same address with no mark.
   const samePageBefore = mark
     ? mark.base === from?.base && mark.open.length < from.open.length
-    : location.href === fromHref || (back && index === fromIndex - 1);
+    : index !== undefined && fromIndex !== undefined
+      ? index === fromIndex - 1
+      : location.href === fromHref;
   if (gone.length === 0 && from !== null && from.open.length > 0 && !wasLive && samePageBefore) {
     marksAhead = true;
     history.back();
