@@ -178,8 +178,9 @@ export interface MenuItemProps {
   /** Whether an item with `control` is on (controlled). */
   checked?: boolean;
   /**
-   * Whether an item with `control` starts on (uncontrolled). A closed menu unmounts its
-   * items, so this state lasts while the menu is open: to keep a setting, pass `checked`.
+   * Whether an item with `control` starts on (uncontrolled). A menu or submenu unmounts its
+   * items as it closes (a submenu's page too, as it goes back), so this state lasts while the
+   * item shows: to keep a setting, pass `checked`.
    */
   defaultChecked?: boolean;
   /**

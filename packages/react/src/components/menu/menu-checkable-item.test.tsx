@@ -325,6 +325,42 @@ describe('MenuItem on/off settings (control="checkbox")', () => {
     await closed();
   });
 
+  it.each(['replace', 'popover'] as const)(
+    'starts again from defaultChecked when its submenu opens again (%s)',
+    async (submenuPresentation) => {
+      render(
+        <MenuTrigger>
+          <Button>Settings</Button>
+          <Menu aria-label="Settings" submenuPresentation={submenuPresentation}>
+            <SubmenuTrigger openDelay={0}>
+              <MenuItem key="status">Status</MenuItem>
+              <Menu>
+                <MenuItem key="active" control="checkbox" defaultChecked={false}>
+                  Active status
+                </MenuItem>
+              </Menu>
+            </SubmenuTrigger>
+          </Menu>
+        </MenuTrigger>,
+      );
+      const openStatus = async () => {
+        screen.getByRole('menuitem', { name: 'Status' }).focus();
+        await userEvent.keyboard('{ArrowRight}');
+        await screen.findByRole('menu', { name: /^Status/ });
+      };
+      await openMenu('Settings');
+      await openStatus();
+      await userEvent.click(setting());
+      expect(setting()).toHaveAttribute('aria-checked', 'true');
+      // The submenu's items unmount as it closes, the root menu still open: the TSDoc says so.
+      setting().focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitFor(() => expect(screen.queryByRole('menu', { name: /^Status/ })).toBeNull());
+      await openStatus();
+      expect(setting()).toHaveAttribute('aria-checked', 'false');
+    },
+  );
+
   it('takes focus but never toggles while disabled', async () => {
     const onCheckedChange = vi.fn();
     render(<AccountMenu disabledKeys={['active']} item={{ onCheckedChange }} />);

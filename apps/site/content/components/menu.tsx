@@ -232,8 +232,9 @@ export async function MenuBody(): Promise<ComponentDoc> {
             own, in any menu: drawn as M3&apos;s selected item with its check, toggled by a press,
             Enter or Space with the menu kept open, and never part of the menu&apos;s or its
             group&apos;s selection. The menu&apos;s <InlineCode>onAction</InlineCode> still runs
-            with its key, after <InlineCode>onCheckedChange</InlineCode>. A closed menu unmounts its
-            items, so keep the setting in your state and pass <InlineCode>checked</InlineCode>.
+            with its key, after <InlineCode>onCheckedChange</InlineCode>. A menu or submenu unmounts
+            its items as it closes, so keep the setting in your state and pass{' '}
+            <InlineCode>checked</InlineCode>.
           </p>
           <p className="text-body-large text-on-surface-variant">
             For choices that belong together, use a <InlineCode>MenuGroup</InlineCode> with a{' '}
