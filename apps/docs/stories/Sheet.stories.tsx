@@ -133,6 +133,51 @@ export const BottomStandard: Story = {
 };
 
 /**
+ * A control that leaves with focus: Pair is replaced by the paired device, so focus moves to
+ * the sheet's first control (its drag handle) rather than to the page. `variant` shows the same
+ * content in a standard sheet over the page.
+ */
+export const BottomSteps: StoryObj<{ variant: 'modal' | 'standard' }> = {
+  args: { variant: 'modal' },
+  argTypes: { variant: { control: 'inline-radio', options: ['modal', 'standard'] } },
+  render: function StepsStory({ variant }) {
+    const [paired, setPaired] = useState(false);
+    const sheet = (
+      <BottomSheet
+        variant={variant}
+        aria-label="Headphones"
+        defaultDetent="expanded"
+        onOpenChange={() => setPaired(false)}
+        classNames={variant === 'standard' ? { container: 'absolute' } : undefined}
+        data-testid="sheet"
+      >
+        <div className="flex flex-col items-start gap-4 px-6 pb-6">
+          <p className="text-title-medium">Headphones</p>
+          {paired ? (
+            <p className="text-body-large">Paired. Audio plays here now.</p>
+          ) : (
+            <Button onPress={() => setPaired(true)}>Pair</Button>
+          )}
+        </div>
+      </BottomSheet>
+    );
+    return variant === 'standard' ? (
+      <div className="relative h-[600px] w-[412px] overflow-hidden border border-outline-variant">
+        <div className="p-6">
+          <Button variant="tonal">Main content</Button>
+        </div>
+        {sheet}
+      </div>
+    ) : (
+      <SheetTrigger>
+        <Button>Pair headphones</Button>
+        {sheet}
+      </SheetTrigger>
+    );
+  },
+};
+
+/**
  * A standard bottom sheet's detents. `defaultDetent="expanded"` opens it fully raised, and
  * its handle (a press, Enter or Space, or a drag) or Escape collapses it to its peek.
  * `controlled` passes `detent` from the page, whose button raises and lowers it too.

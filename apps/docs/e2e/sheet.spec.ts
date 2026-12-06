@@ -1484,3 +1484,42 @@ test.describe('Side sheet closeButton', () => {
     await expect(sheet).toBeHidden();
   });
 });
+
+test.describe('Bottom sheet focus after a control leaves', () => {
+  for (const variant of ['modal', 'standard'] as const) {
+    test(`a pressed control that leaves hands focus to the handle, never the page · ${variant}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 412, height: 800 });
+      await openStory(page, 'components-sheet--bottom-steps', {}, { variant });
+      if (variant === 'modal') {
+        await page.getByRole('button', { name: 'Pair headphones' }).click();
+        await settle(page);
+      }
+      const sheet = page.getByTestId('sheet');
+      await sheet.getByRole('button', { name: 'Pair' }).focus();
+      // Where focus is at the first frame after the press (Enter presses on key up): React Aria's
+      // focus scope would only move it from the page within that frame (a modal sheet), or never
+      // (a standard one).
+      await page.evaluate(() => {
+        document.addEventListener(
+          'keyup',
+          () =>
+            requestAnimationFrame(() => {
+              (window as unknown as { focusAtFrame: string }).focusAtFrame =
+                document.activeElement?.tagName ?? '';
+            }),
+          { capture: true, once: true },
+        );
+      });
+      await page.keyboard.press('Enter');
+      await expect(sheet.getByText('Paired. Audio plays here now.')).toBeVisible();
+      // The drag handle, the sheet's first control.
+      const handle = sheet.getByRole('button').first();
+      await expect(handle).toBeFocused();
+      expect(
+        await page.evaluate(() => (window as unknown as { focusAtFrame: string }).focusAtFrame),
+      ).not.toBe('BODY');
+    });
+  }
+});
