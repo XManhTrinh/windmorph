@@ -18,7 +18,7 @@ export default defineConfig({
     },
     {
       // Back closes dialogs in Firefox and WebKit too, against the production build: their own
-      // history and Navigation API timing (Firefox cancels a step for a write made during it,
+      // history and Navigation API timing (Firefox rejects a step's promise for a write made during it, and takes the step,
       // docs/plans/close-on-back.md decision 22). The browsers' own Back buttons are still
       // checked by hand.
       name: 'firefox',
