@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Button } from '../button/Button';
+import { InputChip } from '../chip/Chip';
+import { ChipSet } from '../chip/ChipSet';
 import { Dialog, DialogTrigger } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
 import { SheetTrigger } from '../sheet/SheetTrigger';
@@ -226,6 +228,73 @@ describe('a control that leaves a side sheet with focus', () => {
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull();
     expect(outside).toHaveFocus();
+  });
+
+  it('leaves focus the person took off a standard sheet on the page when its control leaves later', async () => {
+    function Later() {
+      const [selecting, setSelecting] = useState(true);
+      return (
+        <>
+          <Button onPress={() => setSelecting(false)}>Done selecting</Button>
+          <SideSheet
+            variant="standard"
+            aria-label="Files"
+            title={selecting ? '2 selected' : 'Files'}
+            closeButton={!selecting}
+            onBack={selecting ? () => setSelecting(false) : undefined}
+            labels={{ back: 'Clear selection' }}
+          >
+            Content
+          </SideSheet>
+        </>
+      );
+    }
+    render(<Later />);
+    const clear = screen.getByRole('button', { name: 'Clear selection' });
+    act(() => clear.focus());
+    // A press on the page beside the sheet: focus goes to the page, not to another control.
+    act(() => clear.blur());
+    await act(async () => {});
+    expect(document.body).toHaveFocus();
+    act(() => screen.getByRole('button', { name: 'Done selecting' }).click());
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull();
+    await act(async () => {});
+    expect(document.body).toHaveFocus();
+  });
+
+  it("leaves a part's own recovery alone: a chip set mounted later moves to the next chip", async () => {
+    function Recipients() {
+      const [names, setNames] = useState(['Alex', 'Sam']);
+      return (
+        <ChipSet aria-label="Recipients">
+          {names.map((name) => (
+            <InputChip
+              key={name}
+              onRemove={() => setNames((all) => all.filter((other) => other !== name))}
+            >
+              {name}
+            </InputChip>
+          ))}
+        </ChipSet>
+      );
+    }
+    function Later() {
+      const [shown, setShown] = useState(false);
+      return (
+        <SideSheet variant="standard" aria-label="Files" title="Files">
+          <Button onPress={() => setShown(true)}>Add recipients</Button>
+          {shown && <Recipients />}
+        </SideSheet>
+      );
+    }
+    render(<Later />);
+    const user = userEvent.setup();
+    act(() => screen.getByRole('button', { name: 'Add recipients' }).click());
+    act(() => screen.getByRole('button', { name: 'Remove Alex' }).focus());
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Sam' })).toHaveFocus());
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Remove Sam' })).toHaveFocus();
   });
 
   it('still opens a tooltip that describes the new first control', async () => {

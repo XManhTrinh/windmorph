@@ -3,19 +3,29 @@
 import { useEffect, type RefObject } from 'react';
 import { focusInside } from './use-first-focus';
 
+const first = (el: HTMLElement) => el;
+
 /**
  * Keeps focus in a surface when the control holding it leaves the page, such as a side sheet's
- * contextual close, which leaves with the contextual header it clears: focus moves to the
- * surface's first control, without its tooltip (`focusInitially`), since the surface
- * moved it, not the person, and the first Escape should close the surface. Focus would
- * otherwise drop to the page (a standard sheet) or reach that control through React Aria's
- * focus scope, a frame later, as keyboard focus that opens its tooltip (a modal one).
+ * contextual close, which leaves with the contextual header it clears, or a dialog's step that
+ * replaces its buttons: focus moves to the surface's first control (or, through `pick`, the one
+ * its initial focus would take: a dialog's least destructive action), without its tooltip
+ * (`focusInitially`), since the surface moved it, not the person, and the first Escape should
+ * close the surface. Focus would otherwise drop to the page (a standard sheet) or reach that
+ * control through React Aria's focus scope, a frame later, as keyboard focus that opens its
+ * tooltip (a modal one).
  *
- * The check runs in a mutation observer, so a control a child removes through its own state
- * counts too, and it runs before React Aria's frame. Focus that has moved somewhere real (a
- * menu or dialog opened from the surface, outside it) stays.
+ * The check runs after the mutation observers (a control a child removes through its own state
+ * counts too), so a part that recovers its own focus first (a chip set moving to the next chip)
+ * keeps it, and before React Aria's frame. Focus that has moved somewhere real (a menu or dialog
+ * opened from the surface, outside it), or that the person took off the surface (a press on
+ * the page beside a standard sheet), stays.
  */
-export function useFocusAfterRemoval(panelRef: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useFocusAfterRemoval(
+  panelRef: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  pick: (first: HTMLElement) => HTMLElement = first,
+) {
   useEffect(() => {
     const panel = panelRef.current;
     if (!enabled || !panel || typeof MutationObserver === 'undefined') return;
@@ -24,18 +34,30 @@ export function useFocusAfterRemoval(panelRef: RefObject<HTMLElement | null>, en
     const onFocusIn = (event: FocusEvent) => {
       focused = event.target instanceof Element ? event.target : null;
     };
-    const observer = new MutationObserver(() => {
+    // Focus leaving an element that stays on the page was moved by the person, not a removal
+    // (some browsers fire focusout on a removed element too, which is still the removal's).
+    const onFocusOut = (event: FocusEvent) => {
+      const { target } = event;
+      queueMicrotask(() => {
+        if (target === focused && target instanceof Element && target.isConnected) focused = null;
+      });
+    };
+    const restore = () => {
       if (!focused || focused.isConnected || !panel.isConnected) return;
       focused = null;
       const active = doc.activeElement;
       if (active && active !== doc.body) return;
-      focusInside(panel, (first) => first);
-    });
+      focusInside(panel, pick);
+    };
+    // After every observer's callback for this change, so a part's own recovery runs first.
+    const observer = new MutationObserver(() => queueMicrotask(restore));
     panel.addEventListener('focusin', onFocusIn);
+    panel.addEventListener('focusout', onFocusOut);
     observer.observe(panel, { childList: true, subtree: true });
     return () => {
       panel.removeEventListener('focusin', onFocusIn);
+      panel.removeEventListener('focusout', onFocusOut);
       observer.disconnect();
     };
-  }, [panelRef, enabled]);
+  }, [panelRef, enabled, pick]);
 }
