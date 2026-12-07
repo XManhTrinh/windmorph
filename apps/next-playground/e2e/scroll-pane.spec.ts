@@ -110,6 +110,54 @@ test.describe('A pane that scrolls by itself', () => {
     throw new Error('No press came before hydration in five tries: slow the CPU down further.');
   });
 
+  test('a reloaded page scrolled before hydration stays where the person put it', async ({
+    context,
+  }) => {
+    // As above, the CPU slowed down so the scroll comes before hydration; a try where hydration
+    // came first proves nothing.
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const page = await context.newPage();
+      await page.goto('/scroll-pane/one');
+      await page.evaluate(() =>
+        sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/scroll-pane/one': 1000 })),
+      );
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 60 });
+      await page.reload({ waitUntil: 'commit' });
+      const pane = page.getByTestId('pane');
+      const scrolledEarly = await pane.evaluate(
+        (element) =>
+          new Promise<boolean>((resolve) => {
+            const scroll = () => {
+              if (element.scrollHeight < element.clientHeight + 1000) {
+                requestAnimationFrame(scroll);
+                return;
+              }
+              element.scrollTop = 400;
+              // React marks each element it has hydrated.
+              resolve(!Object.keys(element).some((key) => key.startsWith('__reactFiber')));
+            };
+            scroll();
+          }),
+      );
+      if (!scrolledEarly) {
+        await page.close();
+        continue;
+      }
+      // Once hydrated, the hook keeps the page's position where the person put it, and leaves
+      // the pane there: a restore would have moved it to 1000 and held it.
+      await expect
+        .poll(() => page.evaluate(() => sessionStorage.getItem('windmorph-scroll')), {
+          timeout: 15_000,
+        })
+        .toBe(JSON.stringify({ '/scroll-pane/one': 400 }));
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      expect(await pane.evaluate((element) => Math.round(element.scrollTop))).toBe(400);
+      return;
+    }
+    throw new Error('No scroll came before hydration in five tries: slow the CPU down further.');
+  });
+
   test('the scroll keys reach it while nothing has focus', async ({ page }) => {
     await page.goto('/scroll-pane/one');
     const pane = page.getByTestId('pane');

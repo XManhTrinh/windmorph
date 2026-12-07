@@ -38,6 +38,14 @@ const loadedBy = (type: string) =>
 const stored = (): Record<string, number> =>
   JSON.parse(sessionStorage.getItem('windmorph-scroll') ?? '{}') as Record<string, number>;
 
+/** The server's HTML for a page, its element at `top` before hydration; returns its container. */
+function serverPage(pageKey: string, top: number) {
+  const container = document.body.appendChild(document.createElement('div'));
+  container.innerHTML = renderToString(<Pane pageKey={pageKey} />);
+  container.querySelector('main')!.scrollTop = top;
+  return container;
+}
+
 /** Page `/a` back through history at 300, its position held; returns `rerender`. */
 function restoredA(holdFor?: number) {
   const { rerender } = render(<Pane pageKey="/a" holdFor={holdFor} />);
@@ -88,11 +96,9 @@ describe('useScrollRestoration', () => {
   });
 
   it('keeps the position of a page left by a press made before it listened, as before hydration', () => {
-    // The server's page: the person scrolls it and presses a link before hydration, when the
-    // hook hears nothing.
-    const container = document.body.appendChild(document.createElement('div'));
-    container.innerHTML = renderToString(<Pane pageKey="/a" />);
-    container.querySelector('main')!.scrollTop = 1218;
+    // The person scrolls the server's page and presses a link before hydration, when the hook
+    // hears nothing.
+    const container = serverPage('/a', 1218);
     fireEvent.pointerDown(document.body);
     // React hydrates, then delivers the press: the router goes to the next page.
     const { rerender } = render(<Pane pageKey="/a" />, { container, hydrate: true });
@@ -102,6 +108,28 @@ describe('useScrollRestoration', () => {
     traverse();
     rerender(<Pane pageKey="/a" />);
     expect(pane().scrollTop).toBe(1218);
+  });
+
+  it('leaves a reloaded page where the person scrolled it before hydration', () => {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    loadedBy('reload');
+    // The person scrolls the server's page before the hook could hear it.
+    render(<Pane pageKey="/a" />, { container: serverPage('/a', 120), hydrate: true });
+    expect(pane().scrollTop).toBe(120);
+    expect(stored()['/a']).toBe(120);
+    // Nothing is held, so a scroll that goes on after hydration isn't fought.
+    pane().scrollTop = 160;
+    frame();
+    expect(pane().scrollTop).toBe(160);
+  });
+
+  it('still restores a reloaded page moved before hydration by its address fragment', () => {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    history.replaceState(null, '', '#details');
+    loadedBy('reload');
+    // The browser took the server's page to the fragment's target, before the restore.
+    render(<Pane pageKey="/a" />, { container: serverPage('/a', 120), hydrate: true });
+    expect(pane().scrollTop).toBe(300);
   });
 
   it('takes a position when the person sets off, never from a scroll after the page changed', () => {

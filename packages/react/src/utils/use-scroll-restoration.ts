@@ -177,15 +177,16 @@ interface Shown {
  *
  * - A position is kept for each `pageKey`, in `sessionStorage`, so a reload restores it too.
  * - A page's position is taken when the person sets off: a press, a key, or back and forward.
- *   It is taken as the hook starts listening too, so a link pressed on the server's page before
- *   hydration, which React delivers once it has hydrated, still leaves the page's position
- *   kept. Never from a scroll after the page changed, since a router can scroll the element to
- *   the new page's top first; and never while a restored position is still being held, nor
+ *   It is also taken as the hook starts listening, for a link pressed on the server's page
+ *   before hydration: React delivers that press once it has hydrated, before the hook could
+ *   hear it. Never from a scroll after the page changed, since a router can scroll the element
+ *   to the new page's top first; and never while a restored position is still being held, nor
  *   after a hold that ended short of it until the person scrolls, since content still arriving
  *   can leave the page short of its position.
  * - Going back or forward (the Navigation API's `navigate` event, or `popstate` where it's
  *   missing) restores the page's position and holds it for `holdFor` ms while content arrives;
- *   the hold ends the moment the person scrolls.
+ *   the hold ends the moment the person scrolls. A reloaded page the person scrolled before
+ *   hydration stays where they put it.
  * - A new page starts at its top: every other change of `pageKey`, one of the query alone too.
  * - The element can be left out on some pages (a frame that lays them out without its pane),
  *   arrive after the page has changed, or be replaced, while the component that calls the hook
@@ -312,6 +313,18 @@ export function useScrollRestoration(
       return;
     }
     if (page.settled) return;
+    // The page a document was loaded with can be scrolled before hydration, when nothing here
+    // hears it: moved from its top, it is where the person put it, and isn't moved back or held
+    // against a scroll still going. Unless the address has a fragment: the browser took the
+    // page to its target then, and the kept position wins over it, as a browser's own does.
+    const element = ref.current;
+    if (previous === null && element && !location.hash) {
+      const now = element.scrollTop;
+      if (now !== 0 && now !== top) {
+        page.settled = true;
+        return;
+      }
+    }
     holding.current = pageKey;
     const release = () => {
       if (holding.current === pageKey) holding.current = null;
