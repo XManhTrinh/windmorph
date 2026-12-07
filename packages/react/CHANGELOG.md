@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.23 — 2026-12-07
+
+### Fixed
+
+- A replace that loads a new document while a modal surface with `closeOnBack` is open (a router's replace that ends as a full page load) no longer leaves the page it left under the new one, where Back stopped at an address that may be gone. Where the browser has the Navigation API, the load is made from the page's own entry. In Firefox and in browsers without the Navigation API the entry still stays: `closeOnBack`'s docs say to turn it off on a dialog whose action may leave by a full page load. ([#170](https://github.com/XManhTrinh/windmorph/pull/170))
+
 ## 0.2.22 — 2026-12-07
 
 ### Fixed
