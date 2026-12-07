@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 /**
  * `/scroll-pane/[page]`: a pane that scrolls by itself on the App Router, with
@@ -41,121 +41,6 @@ test.describe('A pane that scrolls by itself', () => {
     await pane.hover();
     await page.mouse.wheel(0, 200);
     await expect.poll(top).toBe(1100);
-  });
-
-  test('a page left by a press made before hydration keeps its position', async ({ context }) => {
-    // The CPU slowed down, so the press comes before hydration ends: React hydrates and then
-    // delivers it, and the router changes the page in the same document, but the hook wasn't
-    // listening yet. This page is light, so it takes 60× (at 20× hydration won every try on a
-    // fast laptop). Each try records whether its press came before hydration and the page
-    // changed in place; a try where hydration won the race proves nothing, so up to five are
-    // made.
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      const page = await context.newPage();
-      await page.addInitScript(() => {
-        const marks = window as { pressedEarly?: boolean };
-        addEventListener(
-          'pointerdown',
-          () => {
-            const pane = document.querySelector('[data-testid="pane"]');
-            // React marks each element it has hydrated.
-            marks.pressedEarly =
-              pane !== null && !Object.keys(pane).some((key) => key.startsWith('__reactFiber'));
-          },
-          { capture: true, once: true },
-        );
-      });
-      const cdp = await context.newCDPSession(page);
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 60 });
-      await page.goto('/scroll-pane/one', { waitUntil: 'commit' });
-      const pane = page.getByTestId('pane');
-      const link = pane.getByRole('link', { name: 'To page two from paragraph 36' });
-      // The server's page is laid out: the pane scrolls by itself.
-      await pane.evaluate(
-        (element) =>
-          new Promise<void>((resolve) => {
-            const check = () =>
-              element.scrollHeight > element.clientHeight + 300
-                ? resolve()
-                : requestAnimationFrame(check);
-            check();
-          }),
-      );
-      await link.evaluate((element) => {
-        element.scrollIntoView({ block: 'center' });
-        (window as { sameDocument?: boolean }).sameDocument = true;
-      });
-      const left = await pane.evaluate((element) => Math.round(element.scrollTop));
-      expect(left).toBeGreaterThan(300);
-      await link.click();
-      await expect(pane.getByRole('heading', { name: 'Page two' })).toBeVisible();
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      const raced = await page.evaluate(() => {
-        const marks = window as { pressedEarly?: boolean; sameDocument?: boolean };
-        return marks.pressedEarly === true && marks.sameDocument === true;
-      });
-      if (!raced) {
-        await page.close();
-        continue;
-      }
-      const kept = await page.evaluate(
-        () => JSON.parse(sessionStorage.getItem('windmorph-scroll') ?? '{}') as object,
-      );
-      expect(kept).toMatchObject({ '/scroll-pane/one': left });
-      await page.goBack();
-      await expect(pane.getByRole('heading', { name: 'Page one' })).toBeAttached();
-      await expect.poll(() => pane.evaluate((element) => Math.round(element.scrollTop))).toBe(left);
-      return;
-    }
-    throw new Error('No press came before hydration in five tries: slow the CPU down further.');
-  });
-
-  test('a reloaded page scrolled before hydration stays where the person put it', async ({
-    context,
-  }) => {
-    // As above, the CPU slowed down so the scroll comes before hydration; a try where hydration
-    // came first proves nothing.
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      const page = await context.newPage();
-      await page.goto('/scroll-pane/one');
-      await page.evaluate(() =>
-        sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/scroll-pane/one': 1000 })),
-      );
-      const cdp = await context.newCDPSession(page);
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 60 });
-      await page.reload({ waitUntil: 'commit' });
-      const pane = page.getByTestId('pane');
-      const scrolledEarly = await pane.evaluate(
-        (element) =>
-          new Promise<boolean>((resolve) => {
-            const scroll = () => {
-              if (element.scrollHeight < element.clientHeight + 1000) {
-                requestAnimationFrame(scroll);
-                return;
-              }
-              element.scrollTop = 400;
-              // React marks each element it has hydrated.
-              resolve(!Object.keys(element).some((key) => key.startsWith('__reactFiber')));
-            };
-            scroll();
-          }),
-      );
-      if (!scrolledEarly) {
-        await page.close();
-        continue;
-      }
-      // Once hydrated, the hook keeps the page's position where the person put it, and leaves
-      // the pane there: a restore would have moved it to 1000 and held it.
-      await expect
-        .poll(() => page.evaluate(() => sessionStorage.getItem('windmorph-scroll')), {
-          timeout: 15_000,
-        })
-        .toBe(JSON.stringify({ '/scroll-pane/one': 400 }));
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      expect(await pane.evaluate((element) => Math.round(element.scrollTop))).toBe(400);
-      return;
-    }
-    throw new Error('No scroll came before hydration in five tries: slow the CPU down further.');
   });
 
   test('the scroll keys reach it while nothing has focus', async ({ page }) => {
@@ -227,5 +112,118 @@ test.describe('A pane that scrolls by itself', () => {
     await expect.poll(() => side.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
     expect(await pane.evaluate((el) => el.scrollTop)).toBe(0);
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  });
+});
+
+/**
+ * The person acts on the server's page before React has hydrated it, so before the hook runs:
+ * the CPU is slowed down to make that happen. The page is light, so it takes 60× (at 20×
+ * hydration came first on every try on a fast laptop).
+ */
+test.describe('A pane that scrolls by itself, before hydration', () => {
+  /** The name React gives the property it marks each hydrated element with (an internal one). */
+  const HYDRATED = '__reactFiber';
+
+  /**
+   * Runs `attempt` on a new page until one reports that it acted before hydration: a try where
+   * hydration came first anyway proves nothing. `slow` sets the CPU slowdown, 1 for none.
+   */
+  async function beforeHydration(
+    context: BrowserContext,
+    what: string,
+    attempt: (page: Page, slow: (rate: number) => Promise<unknown>) => Promise<boolean>,
+  ) {
+    for (let tries = 0; tries < 5; tries++) {
+      const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      const slow = (rate: number) => cdp.send('Emulation.setCPUThrottlingRate', { rate });
+      if (await attempt(page, slow)) return;
+      await page.close();
+    }
+    throw new Error(`No ${what} came before hydration in five tries: slow the CPU down further.`);
+  }
+
+  /** Waits until the server's page is laid out, with more than `room` px for the pane to scroll. */
+  const laidOut = (pane: Locator, room: number) =>
+    pane.evaluate(
+      (element, room) =>
+        new Promise<void>((resolve) => {
+          const check = () =>
+            element.scrollHeight - element.clientHeight > room
+              ? resolve()
+              : requestAnimationFrame(check);
+          check();
+        }),
+      room,
+    );
+
+  const kept = (page: Page) => page.evaluate(() => sessionStorage.getItem('windmorph-scroll'));
+
+  test('a page left by a press made then keeps its position', async ({ context }) => {
+    // React hydrates and then delivers the press, and the router changes the page in the same
+    // document, but the hook wasn't listening yet.
+    await beforeHydration(context, 'press', async (page, slow) => {
+      await page.addInitScript((mark) => {
+        addEventListener(
+          'pointerdown',
+          () => {
+            const pane = document.querySelector('[data-testid="pane"]');
+            (window as { pressedEarly?: boolean }).pressedEarly =
+              pane !== null && !Object.keys(pane).some((key) => key.startsWith(mark));
+          },
+          { capture: true, once: true },
+        );
+      }, HYDRATED);
+      await slow(60);
+      await page.goto('/scroll-pane/one', { waitUntil: 'commit' });
+      const pane = page.getByTestId('pane');
+      const link = pane.getByRole('link', { name: 'To page two from paragraph 36' });
+      await laidOut(pane, 300);
+      await link.evaluate((element) => {
+        element.scrollIntoView({ block: 'center' });
+        // Gone if the page changes by loading a new document.
+        (window as { sameDocument?: boolean }).sameDocument = true;
+      });
+      const left = await pane.evaluate((element) => Math.round(element.scrollTop));
+      expect(left).toBeGreaterThan(300);
+      await link.click();
+      await expect(pane.getByRole('heading', { name: 'Page two' })).toBeVisible();
+      await slow(1);
+      const raced = await page.evaluate(() => {
+        const marks = window as { pressedEarly?: boolean; sameDocument?: boolean };
+        return marks.pressedEarly === true && marks.sameDocument === true;
+      });
+      if (!raced) return false;
+      expect(JSON.parse((await kept(page)) ?? '{}')).toMatchObject({ '/scroll-pane/one': left });
+      await page.goBack();
+      await expect(pane.getByRole('heading', { name: 'Page one' })).toBeAttached();
+      await expect.poll(() => pane.evaluate((element) => Math.round(element.scrollTop))).toBe(left);
+      return true;
+    });
+  });
+
+  test('a reloaded page scrolled then stays where the person put it', async ({ context }) => {
+    // The restore would move the pane to its kept 1000 and hold it there.
+    await beforeHydration(context, 'scroll', async (page, slow) => {
+      await page.goto('/scroll-pane/one');
+      // Kept for the reloaded document, after the hook wrote where the first one was left.
+      await page.addInitScript(() =>
+        sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/scroll-pane/one': 1000 })),
+      );
+      await slow(60);
+      await page.reload({ waitUntil: 'commit' });
+      const pane = page.getByTestId('pane');
+      await laidOut(pane, 1000);
+      const scrolledEarly = await pane.evaluate((element, mark) => {
+        element.scrollTop = 400;
+        return !Object.keys(element).some((key) => key.startsWith(mark));
+      }, HYDRATED);
+      if (!scrolledEarly) return false;
+      // Once it runs, the hook keeps the page's position from where the person put it.
+      await expect.poll(() => kept(page), { timeout: 15_000 }).toBe('{"/scroll-pane/one":400}');
+      await slow(1);
+      expect(await pane.evaluate((element) => Math.round(element.scrollTop))).toBe(400);
+      return true;
+    });
   });
 });
