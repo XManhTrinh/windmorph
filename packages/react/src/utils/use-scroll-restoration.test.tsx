@@ -123,6 +123,43 @@ describe('useScrollRestoration', () => {
     expect(pane().scrollTop).toBe(160);
   });
 
+  it('holds a reloaded page that is already at its position, give or take a fraction', () => {
+    // Kept from a zoomed page, where positions have fractions; the element is a fraction off.
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300.4 }));
+    loadedBy('reload');
+    render(<Pane pageKey="/a" />, { container: serverPage('/a', 300), hydrate: true });
+    pane().scrollTop = 0;
+    frame();
+    expect(pane().scrollTop).toBe(300.4);
+  });
+
+  /** Reloaded page `/a`, kept at 300, hydrated inside `event` on the server's page at its top. */
+  function hydratedInside(event: Event) {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    loadedBy('reload');
+    const container = serverPage('/a', 0);
+    // React hydrates at once inside a press or key on the server's page, then delivers it.
+    const hydrate = () => render(<Pane pageKey="/a" />, { container, hydrate: true });
+    document.addEventListener(event.type, hydrate, { once: true });
+    // Dispatched outside `act`, so the hydration's own `act` commits within the event.
+    pane().dispatchEvent(event);
+  }
+
+  it.each([
+    ['a press', new PointerEvent('pointerdown', { bubbles: true })],
+    ['a key', new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })],
+  ])('leaves a reloaded page as it is when it hydrates inside %s', (_, event) => {
+    hydratedInside(event);
+    // A restore there would move the page under the person's pointer before the press ends.
+    expect(pane().scrollTop).toBe(0);
+    expect(stored()['/a']).toBe(0);
+  });
+
+  it('still restores a reloaded page hydrating inside a key held since before the reload', () => {
+    hydratedInside(new KeyboardEvent('keydown', { key: 'F5', repeat: true, bubbles: true }));
+    expect(pane().scrollTop).toBe(300);
+  });
+
   it('still restores a reloaded page moved before hydration by its address fragment', () => {
     sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
     history.replaceState(null, '', '#details');

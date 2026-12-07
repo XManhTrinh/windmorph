@@ -32,6 +32,14 @@ const MAX_PAGES = 200;
 /** What a person does to scroll, which ends a hold. */
 const RELEASE_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+/**
+ * Whether the event is the person setting off from the page: a press, or a key. A key that
+ * repeats was held down before (the back shortcut, after back or forward has begun), and isn't.
+ */
+const setsOff = (event: Event | undefined) =>
+  (event?.type === 'pointerdown' || event?.type === 'keydown') &&
+  !(event instanceof KeyboardEvent && event.repeat);
+
 function readPositions(storageKey: string): Map<string, number> {
   try {
     const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
@@ -241,8 +249,7 @@ export function useScrollRestoration(
       writePositions(storageKey, store.positions);
     };
     const onSetOff = (event: Event) => {
-      // A held key repeats after back or forward has begun: that isn't setting off anew.
-      if (event instanceof KeyboardEvent && event.repeat) return;
+      if (!setsOff(event)) return;
       traversing.current = false;
       refreshSeenMark();
       keep();
@@ -313,14 +320,18 @@ export function useScrollRestoration(
       return;
     }
     if (page.settled) return;
-    // The page a document was loaded with can be scrolled before hydration, when nothing here
-    // hears it: moved from its top, it is where the person put it, and isn't moved back or held
-    // against a scroll still going. Unless the address has a fragment: the browser took the
-    // page to its target then, and the kept position wins over it, as a browser's own does.
+    // The person can act on the page a document was loaded with before hydration, when nothing
+    // here hears it. A page they scrolled away from its top is where they put it; and React
+    // hydrates at once inside a press or key on the server's page, then delivers it, so a page
+    // hydrating inside one is where they set off from, and moving it would move it under their
+    // pointer before the press ends. Either way it isn't moved back, nor held against a scroll
+    // still going. A fragment in the address took the page to its target before, not the person,
+    // and the kept position wins over it, as a browser's own does on a reload.
     const element = ref.current;
-    if (previous === null && element && !location.hash) {
+    if (previous === null && element) {
       const now = element.scrollTop;
-      if (now !== 0 && now !== top) {
+      const scrolled = !location.hash && now >= 1 && Math.abs(now - top) >= 1;
+      if (scrolled || setsOff(window.event)) {
         page.settled = true;
         return;
       }

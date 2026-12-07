@@ -171,31 +171,56 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
 
   const kept = (page: Page) => page.evaluate(() => sessionStorage.getItem('windmorph-scroll'));
 
+  /**
+   * Keeps page one at `top` for the documents the page loads from now on: set as each one
+   * starts, after the hook wrote where the one before was left.
+   */
+  const keptOnReload = (page: Page, top: number) =>
+    page.addInitScript(
+      (top) =>
+        sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/scroll-pane/one': top })),
+      top,
+    );
+
+  /** Notes, in each document the page loads from now on, whether its first press beat hydration. */
+  const notePress = (page: Page) =>
+    page.addInitScript((mark) => {
+      addEventListener(
+        'pointerdown',
+        () => {
+          const pane = document.querySelector('[data-testid="pane"]');
+          (window as { pressedEarly?: boolean }).pressedEarly =
+            pane !== null && !Object.keys(pane).some((key) => key.startsWith(mark));
+        },
+        { capture: true, once: true },
+      );
+    }, HYDRATED);
+
+  /** Marks the document shown: the mark is gone if the page changes by loading a new one. */
+  const markDocument = (page: Page) =>
+    page.evaluate(() => {
+      (window as { sameDocument?: boolean }).sameDocument = true;
+    });
+
+  /** Whether the press came before hydration, and the page then changed in the same document. */
+  const pressedInPlace = (page: Page) =>
+    page.evaluate(() => {
+      const marks = window as { pressedEarly?: boolean; sameDocument?: boolean };
+      return marks.pressedEarly === true && marks.sameDocument === true;
+    });
+
   test('a page left by a press made then keeps its position', async ({ context }) => {
     // React hydrates and then delivers the press, and the router changes the page in the same
     // document, but the hook wasn't listening yet.
     await beforeHydration(context, 'press', async (page, slowDown, speedUp) => {
-      await page.addInitScript((mark) => {
-        addEventListener(
-          'pointerdown',
-          () => {
-            const pane = document.querySelector('[data-testid="pane"]');
-            (window as { pressedEarly?: boolean }).pressedEarly =
-              pane !== null && !Object.keys(pane).some((key) => key.startsWith(mark));
-          },
-          { capture: true, once: true },
-        );
-      }, HYDRATED);
+      await notePress(page);
       await slowDown();
       await page.goto('/scroll-pane/one', { waitUntil: 'commit' });
       const pane = page.getByTestId('pane');
       const link = pane.getByRole('link', { name: 'To page two from paragraph 36' });
       await laidOut(pane, 300);
-      await link.evaluate((element) => {
-        element.scrollIntoView({ block: 'center' });
-        // Gone if the page changes by loading a new document.
-        (window as { sameDocument?: boolean }).sameDocument = true;
-      });
+      await link.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await markDocument(page);
       const left = await pane.evaluate((element) => Math.round(element.scrollTop));
       expect(left).toBeGreaterThan(300);
       await link.click();
@@ -203,11 +228,7 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
         timeout: 60_000,
       });
       await speedUp();
-      const raced = await page.evaluate(() => {
-        const marks = window as { pressedEarly?: boolean; sameDocument?: boolean };
-        return marks.pressedEarly === true && marks.sameDocument === true;
-      });
-      if (!raced) return false;
+      if (!(await pressedInPlace(page))) return false;
       expect(JSON.parse((await kept(page)) ?? '{}')).toMatchObject({ '/scroll-pane/one': left });
       await page.goBack();
       await expect(pane.getByRole('heading', { name: 'Page one' })).toBeAttached();
@@ -216,14 +237,36 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
     });
   });
 
+  test('a link pressed then on a reloaded page is followed', async ({ context }) => {
+    // React hydrates inside the press: a restore there would move the page under the pointer
+    // before the press ends, and the link would never get its click.
+    await beforeHydration(context, 'press on a reload', async (page, slowDown, speedUp) => {
+      await page.goto('/scroll-pane/one');
+      await keptOnReload(page, 1000);
+      await notePress(page);
+      await slowDown();
+      await page.reload({ waitUntil: 'commit' });
+      const pane = page.getByTestId('pane');
+      await laidOut(pane, 1000);
+      await markDocument(page);
+      const link = pane.getByRole('link', { name: 'To page two from paragraph 6' });
+      await link.click();
+      await expect(pane.getByRole('heading', { name: 'Page two' })).toBeVisible({
+        timeout: 60_000,
+      });
+      await speedUp();
+      if (!(await pressedInPlace(page))) return false;
+      // Page one was left from its top, where the press was.
+      expect(JSON.parse((await kept(page)) ?? '{}')).toMatchObject({ '/scroll-pane/one': 0 });
+      return true;
+    });
+  });
+
   test('a reloaded page scrolled then stays where the person put it', async ({ context }) => {
     // The restore would move the pane to its kept 1000 and hold it there.
     await beforeHydration(context, 'scroll', async (page, slowDown, speedUp) => {
       await page.goto('/scroll-pane/one');
-      // Kept for the reloaded document, after the hook wrote where the first one was left.
-      await page.addInitScript(() =>
-        sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/scroll-pane/one': 1000 })),
-      );
+      await keptOnReload(page, 1000);
       await slowDown();
       await page.reload({ waitUntil: 'commit' });
       const pane = page.getByTestId('pane');
