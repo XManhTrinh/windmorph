@@ -276,7 +276,11 @@ export interface DialogProps
    * `closedBy` is `"none"` unless set: with `closedBy="none"`, `closeOnBack` keeps Back on the
    * page, the dialog stays open and `onOpenChange` isn't called. A dialog still open after a Back
    * (it asked first, or `closedBy="none"`) takes the next Back once its history entry comes back,
-   * at the next press, or key other than Escape; a Back before that leaves the page.
+   * at the next press, or key other than Escape; a Back before that leaves the page. A replace
+   * that loads a new document from the dialog's entry (a router's replace that ends as a full
+   * page load) is made from the page's own entry, so the page left isn't under the new one; in
+   * a browser without the Navigation API, and in Firefox, the old page stays under it as a stop
+   * for Back: turn `closeOnBack` off on a dialog whose action may leave that way.
    * @default true, or false when closedBy is "none"
    */
   closeOnBack?: boolean;

@@ -554,6 +554,27 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test("a replace that loads a new document while the dialog is open takes the page's own entry", async ({
+      page,
+      browserName,
+    }) => {
+      // Firefox's Navigation API names the entry below as the current one in the `navigate`
+      // event of a `location.replace` from a pushed entry, so the module can't tell the dialog's
+      // entry there and leaves the load alone (the entry stays, as before; closeOnBack's docs).
+      test.skip(browserName === 'firefox', 'Firefox reports the wrong current entry');
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      expect(await page.evaluate(entryIndex)).toBe(start + 1);
+      await page.getByRole('button', { name: 'Leave by a full load' }).click();
+      await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+      await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+      // The new document is on the page's own entry: nothing of the dialog's is left under it.
+      expect(await page.evaluate(entryIndex)).toBe(start);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
     test('a panel that follows the address, closed by its button, never opens again on Back', async ({
       page,
     }) => {

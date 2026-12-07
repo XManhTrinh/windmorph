@@ -183,6 +183,14 @@ export function BackDemo({
           </Button>
           <Button
             variant="text"
+            // A router's replace that ends as a document load, the dialog still open (Next does
+            // this when it can't navigate in the page).
+            onPress={() => location.replace(donePath)}
+          >
+            Leave by a full load
+          </Button>
+          <Button
+            variant="text"
             onPress={() => {
               close();
               // The page writes its entry a moment after the close, while the step off the
