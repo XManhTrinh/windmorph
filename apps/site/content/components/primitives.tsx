@@ -413,16 +413,17 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               first keeps the pane&apos;s position for each page (<InlineCode>pageKey</InlineCode>,
               your router&apos;s path and query) and brings it back on back, forward and reload,
               holding it while content arrives. It takes a page&apos;s position as the person leaves
-              it, and once more as it starts listening, so a link pressed before the page has
-              hydrated still leaves it kept. A new key starts at the top, so a change of the query
-              alone (a filter, a sort) does too; leave out of the key what shouldn&apos;t. The
-              second sends Page Down, End, Space and the arrows to the pane while nothing has focus
-              (unless the person last pressed in another scrolling element, which keeps them), and
-              returns the <InlineCode>tabIndex</InlineCode> for it: a tab stop only on a page with
-              nothing of its own that takes focus. Call both in a component that stays mounted as
-              the pages change, such as a layout. Both follow the element behind the ref, so a frame
-              can leave its pane out on some pages, or put another in its place, while the component
-              that calls the hooks stays mounted.
+              it and as it starts listening, which covers a link pressed before the page has
+              hydrated, and a reloaded page the person scrolled before then stays where they put it.
+              A new key starts at the top, so a change of the query alone (a filter, a sort) does
+              too; leave out of the key what shouldn&apos;t. The second sends Page Down, End, Space
+              and the arrows to the pane while nothing has focus (unless the person last pressed in
+              another scrolling element, which keeps them), and returns the{' '}
+              <InlineCode>tabIndex</InlineCode> for it: a tab stop only on a page with nothing of
+              its own that takes focus. Call both in a component that stays mounted as the pages
+              change, such as a layout. Both follow the element behind the ref, so a frame can leave
+              its pane out on some pages, or put another in its place, while the component that
+              calls the hooks stays mounted.
             </li>
             <li>
               The morph engine (<InlineCode>useM3Morph</InlineCode>,{' '}
