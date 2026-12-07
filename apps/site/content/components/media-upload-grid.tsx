@@ -152,11 +152,13 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
               tile&apos;s progress ring turns indeterminate, and eases into the value once one
               arrives (one indicator throughout, as M3 asks, never a loading indicator that becomes
               a progress indicator); <InlineCode>wavy</InlineCode> draws it as the wavy indicator,
-              filling the same round. On failure, set <InlineCode>{"status: 'error'"}</InlineCode>{' '}
-              and a short <InlineCode>error</InlineCode>; when trying again can't help (a video
-              refused for its length), <InlineCode>{'retryable: false'}</InlineCode> leaves out its
-              Retry. A file waiting its turn takes <InlineCode>{"status: 'queued'"}</InlineCode>:
-              the photo at full strength with a quiet &quot;Waiting&quot; chip and no progress.{' '}
+              filling the same round. The round is 48px on tiles of about 97px and up, and smaller
+              on smaller tiles (36px at 88px), so it always clears the remove button. On failure,
+              set <InlineCode>{"status: 'error'"}</InlineCode> and a short{' '}
+              <InlineCode>error</InlineCode>; when trying again can't help (a video refused for its
+              length), <InlineCode>{'retryable: false'}</InlineCode> leaves out its Retry. A file
+              waiting its turn takes <InlineCode>{"status: 'queued'"}</InlineCode>: the photo at
+              full strength with a quiet &quot;Waiting&quot; chip and no progress.{' '}
               <InlineCode>statusText</InlineCode> gives a tile its own words for its state
               (&quot;Processing&quot; while the server converts a video), shown and announced in
               place of the default ones.

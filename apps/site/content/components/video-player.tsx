@@ -178,7 +178,12 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>onAutoplayNextChange</InlineCode> adds the Autoplay switch, which the
               player only shows and reports; <InlineCode>onTheaterChange</InlineCode> adds Theater
               (T) from <InlineCode>theaterFrom</InlineCode>, with the page&apos;s layout left to
-              you.
+              you. <InlineCode>theaterFrom</InlineCode> is a window size class (
+              <InlineCode>expanded</InlineCode> by default) or a named container and its width,{' '}
+              <InlineCode>{"{ container: 'watch', min: '48rem' }"}</InlineCode>, for a page that
+              lays itself out by its own room: one column beside a side pane in a wide window offers
+              no theater. Either way the button shows by CSS, so the server&apos;s HTML is right,
+              and T works only where the button shows.
             </li>
             <li>
               <InlineCode>playbackRates</InlineCode> are the speeds &lt; and &gt; step through,{' '}
@@ -224,7 +229,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>inView</InlineCode>, for a feed: <InlineCode>pause</InlineCode> pauses it
               when less than 60% is in view or <InlineCode>covered</InlineCode>;{' '}
               <InlineCode>play</InlineCode> also starts it, muted, while in view (never under
-              reduced motion, nor after the person paused it).
+              reduced motion, nor after the person paused it). With{' '}
+              <InlineCode>pictureMutedPress=&quot;sound&quot;</InlineCode>, the first press on a
+              picture the player started without sound turns the sound on, keeps it playing and
+              shows the controls; later presses play and pause (a click) or show and hide the
+              controls (a tap), as with the default <InlineCode>toggle</InlineCode>.
             </li>
             <li>
               <InlineCode>look=&quot;scrim&quot;</InlineCode> draws bare controls over a gradient at

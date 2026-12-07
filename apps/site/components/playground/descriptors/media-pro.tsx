@@ -290,7 +290,8 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       theater:
         'Theater’s state, with the layout yours; the "Captions, chapters" example widens its frame.',
       defaultTheater: 'Theater at first; the "Captions, chapters" example shows the button.',
-      theaterFrom: 'The window size class the Theater button shows from; the examples show it.',
+      theaterFrom:
+        'The window size class, or a named container and its width, the Theater button shows from; the examples show it.',
       captionsLang:
         'The captions shown, which the Captions button and C change once `captions` is on.',
       defaultCaptionsLang: 'The captions at first; the Captions button and C change them.',
@@ -298,6 +299,8 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       inView:
         'Pausing or playing by how much is in view, for a feed; a single preview can’t show it.',
       covered: 'Something over the player, with `inView`; a single preview can’t show it.',
+      pictureMutedPress:
+        'What the first press on a picture started muted by `inView="play"` does; a single preview can’t start itself in view.',
       controls: 'Your own controls on the bar; the "The scrim look" example adds one.',
       settings: 'The settings companion; the Video player settings page shows it.',
       settingsBadge: 'A mark on the Settings button; the Video player settings page shows it.',
