@@ -117,30 +117,42 @@ test.describe('A pane that scrolls by itself', () => {
 
 /**
  * The person acts on the server's page before React has hydrated it, so before the hook runs:
- * the CPU is slowed down to make that happen. The page is light, so it takes 60× (at 20×
- * hydration came first on every try on a fast laptop).
+ * the CPU is slowed down to make that happen. How far depends on the machine (this light page
+ * needed 60× on a fast laptop, while a CI runner at that rate couldn't load it in 30 seconds),
+ * so each try slows it down further than the last.
  */
 test.describe('A pane that scrolls by itself, before hydration', () => {
+  // Up to five slowed-down loads.
+  test.describe.configure({ timeout: 180_000 });
+
   /** The name React gives the property it marks each hydrated element with (an internal one). */
   const HYDRATED = '__reactFiber';
 
+  /** The CPU slowdown of each try. */
+  const RATES = [20, 40, 60, 80, 100];
+
   /**
-   * Runs `attempt` on a new page until one reports that it acted before hydration: a try where
-   * hydration came first anyway proves nothing. `slow` sets the CPU slowdown, 1 for none.
+   * Runs `attempt` on a new page, each time slower, until one reports that it acted before
+   * hydration: a try where hydration came first anyway proves nothing. `slowDown` applies the
+   * try's slowdown and `speedUp` ends it.
    */
   async function beforeHydration(
     context: BrowserContext,
     what: string,
-    attempt: (page: Page, slow: (rate: number) => Promise<unknown>) => Promise<boolean>,
+    attempt: (
+      page: Page,
+      slowDown: () => Promise<unknown>,
+      speedUp: () => Promise<unknown>,
+    ) => Promise<boolean>,
   ) {
-    for (let tries = 0; tries < 5; tries++) {
+    for (const rate of RATES) {
       const page = await context.newPage();
       const cdp = await context.newCDPSession(page);
-      const slow = (rate: number) => cdp.send('Emulation.setCPUThrottlingRate', { rate });
-      if (await attempt(page, slow)) return;
+      const slow = (to: number) => () => cdp.send('Emulation.setCPUThrottlingRate', { rate: to });
+      if (await attempt(page, slow(rate), slow(1))) return;
       await page.close();
     }
-    throw new Error(`No ${what} came before hydration in five tries: slow the CPU down further.`);
+    throw new Error(`No ${what} came before hydration, even at ${RATES.at(-1)}× slower.`);
   }
 
   /** Waits until the server's page is laid out, with more than `room` px for the pane to scroll. */
@@ -162,7 +174,7 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
   test('a page left by a press made then keeps its position', async ({ context }) => {
     // React hydrates and then delivers the press, and the router changes the page in the same
     // document, but the hook wasn't listening yet.
-    await beforeHydration(context, 'press', async (page, slow) => {
+    await beforeHydration(context, 'press', async (page, slowDown, speedUp) => {
       await page.addInitScript((mark) => {
         addEventListener(
           'pointerdown',
@@ -174,7 +186,7 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
           { capture: true, once: true },
         );
       }, HYDRATED);
-      await slow(60);
+      await slowDown();
       await page.goto('/scroll-pane/one', { waitUntil: 'commit' });
       const pane = page.getByTestId('pane');
       const link = pane.getByRole('link', { name: 'To page two from paragraph 36' });
@@ -187,8 +199,10 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
       const left = await pane.evaluate((element) => Math.round(element.scrollTop));
       expect(left).toBeGreaterThan(300);
       await link.click();
-      await expect(pane.getByRole('heading', { name: 'Page two' })).toBeVisible();
-      await slow(1);
+      await expect(pane.getByRole('heading', { name: 'Page two' })).toBeVisible({
+        timeout: 60_000,
+      });
+      await speedUp();
       const raced = await page.evaluate(() => {
         const marks = window as { pressedEarly?: boolean; sameDocument?: boolean };
         return marks.pressedEarly === true && marks.sameDocument === true;
@@ -204,13 +218,13 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
 
   test('a reloaded page scrolled then stays where the person put it', async ({ context }) => {
     // The restore would move the pane to its kept 1000 and hold it there.
-    await beforeHydration(context, 'scroll', async (page, slow) => {
+    await beforeHydration(context, 'scroll', async (page, slowDown, speedUp) => {
       await page.goto('/scroll-pane/one');
       // Kept for the reloaded document, after the hook wrote where the first one was left.
       await page.addInitScript(() =>
         sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/scroll-pane/one': 1000 })),
       );
-      await slow(60);
+      await slowDown();
       await page.reload({ waitUntil: 'commit' });
       const pane = page.getByTestId('pane');
       await laidOut(pane, 1000);
@@ -220,8 +234,8 @@ test.describe('A pane that scrolls by itself, before hydration', () => {
       }, HYDRATED);
       if (!scrolledEarly) return false;
       // Once it runs, the hook keeps the page's position from where the person put it.
-      await expect.poll(() => kept(page), { timeout: 15_000 }).toBe('{"/scroll-pane/one":400}');
-      await slow(1);
+      await expect.poll(() => kept(page), { timeout: 60_000 }).toBe('{"/scroll-pane/one":400}');
+      await speedUp();
       expect(await pane.evaluate((element) => Math.round(element.scrollTop))).toBe(400);
       return true;
     });
