@@ -217,6 +217,14 @@ export async function AvatarBody(): Promise<ComponentDoc> {
             are links or buttons, the group spaces itself so their 48px touch targets never overlap.
           </p>
           <p className="text-body-large text-on-surface-variant">
+            A link or button avatar takes presses up to 48px, past a smaller picture&apos;s edge.{' '}
+            <InlineCode>touchTarget={'{false}'}</InlineCode> keeps the press to the picture, for an
+            avatar beside controls of its own in a dense list (a reply&apos;s picture under a Like
+            button) or one that repeats a link next to it, such as the author&apos;s name. WCAG 2.2
+            asks 24px there, with the name as the equivalent control; a picture under 24px alone
+            keeps the default.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
             It renders on the server (a client component, since it reads the group&apos;s context).
             The photo sits over the fallback, so it shows as soon as it loads, with or without JS;
             if it fails, the fallback shows. Pass <InlineCode>image</InlineCode> to use your

@@ -1215,6 +1215,8 @@ export const COMPONENT_META: ComponentMeta[] = [
       'theater mode',
       'streaming',
       'controls',
+      'tap to unmute',
+      'autoplay muted',
     ],
   },
   {
