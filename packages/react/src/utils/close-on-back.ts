@@ -589,9 +589,74 @@ function watchWrites() {
   navigation.addEventListener('navigate', noteWrite);
 }
 
+interface NavigateEventLike extends Event {
+  navigationType?: string;
+  destination?: { key?: string; url?: string; sameDocument?: boolean };
+  formData?: unknown;
+  downloadRequest?: string | null;
+}
+
+// Set while the page leaves by a document load that replaced an overlay's entry: the step down
+// to the page's own entry is the module's, heard by no one, and the load is made where it lands.
+let leaving: { to: string; url: string } | null = null;
+
+function loadLeft() {
+  const left = leaving;
+  if (!left) return;
+  leaving = null;
+  location.replace(left.url);
+}
+
+// A replace that loads another document from an overlay's entry (a router's replace that ends as
+// a full page load, the surface still open or just closed) would give the new page that entry and
+// leave the old page's under it, a stop for Back at an address that may be gone. It is made from
+// the page's own entry instead: the module steps down to it (the overlays' entries above it, one
+// each), then loads the address there. Only where the Navigation API tells the entries apart and
+// the load can be held back; elsewhere the entry stays (closeOnBack's docs say so).
+function leaveFromOverlayEntry(event: NavigateEventLike): boolean {
+  const navigation = navigationApi();
+  const here = navigation?.currentEntry;
+  const url = event.destination?.url;
+  if (
+    leaving ||
+    writing ||
+    popping ||
+    !event.cancelable ||
+    event.navigationType !== 'replace' ||
+    event.destination?.sameDocument !== false ||
+    event.formData ||
+    event.downloadRequest ||
+    !url ||
+    !here ||
+    !navigation?.traverseTo ||
+    !navigation.entries
+  )
+    return false;
+  const mark = currentMark();
+  const depth = mark && !mark.page ? mark.open.length : 0;
+  if (depth === 0) return false;
+  const entries = navigation.entries();
+  const below = entries.slice(here.index - depth, here.index);
+  if (below.length !== depth || !below.every((entry) => entry.sameDocument)) return false;
+  event.preventDefault();
+  const to = below[0]!.key;
+  leaving = { to, url };
+  noteOwnStep(true);
+  // After the event: Firefox refuses a step begun inside another navigation's `navigate` event.
+  // The address is loaded once the step lands (`popstate`), or from where the page is if the
+  // step is refused, as before.
+  setTimeout(() => {
+    const step = navigation.traverseTo!(to);
+    step.finished?.catch(() => {});
+    step.committed.catch(loadLeft);
+  });
+  return true;
+}
+
 function noteWrite(event: Event) {
   const type = (event as Event & { navigationType?: string }).navigationType;
   if (event.type === 'navigate') {
+    if (leaveFromOverlayEntry(event as NavigateEventLike)) return;
     const to = (event as Event & { destination?: { key?: string } }).destination?.key;
     if (popping && type === 'traverse' && to === popping.toKey) popping.started = true;
     return;
@@ -671,6 +736,13 @@ if (typeof window !== 'undefined')
         watchActivation();
       }
       if (resyncing) return;
+      // The step down before a document load from an overlay's entry: nothing closes, and no
+      // router hears it, since the page is leaving.
+      if (leaving) {
+        event.stopImmediatePropagation();
+        if (navigationApi()?.currentEntry?.key === leaving.to) loadLeft();
+        return;
+      }
       const pop = popping;
       if (pop && isLanding(pop)) {
         event.stopImmediatePropagation();
