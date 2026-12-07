@@ -412,8 +412,10 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               as in the app frame block. Browsers restore only the window&apos;s scroll, so the
               first keeps the pane&apos;s position for each page (<InlineCode>pageKey</InlineCode>,
               your router&apos;s path and query) and brings it back on back, forward and reload,
-              holding it while content arrives. A new key starts at the top, so a change of the
-              query alone (a filter, a sort) does too; leave out of the key what shouldn&apos;t. The
+              holding it while content arrives. It takes a page&apos;s position as the person leaves
+              it, and once more as it starts listening, so a link pressed before the page has
+              hydrated still leaves it kept. A new key starts at the top, so a change of the query
+              alone (a filter, a sort) does too; leave out of the key what shouldn&apos;t. The
               second sends Page Down, End, Space and the arrows to the pane while nothing has focus
               (unless the person last pressed in another scrolling element, which keeps them), and
               returns the <InlineCode>tabIndex</InlineCode> for it: a tab stop only on a page with
