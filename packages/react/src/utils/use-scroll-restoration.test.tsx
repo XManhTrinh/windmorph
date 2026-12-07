@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useRef } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
 import { useScrollRestoration } from './use-scroll-restoration';
@@ -36,6 +37,14 @@ const loadedBy = (type: string) =>
 /** What is kept in storage, by page. */
 const stored = (): Record<string, number> =>
   JSON.parse(sessionStorage.getItem('windmorph-scroll') ?? '{}') as Record<string, number>;
+
+/** The server's HTML for a page, its element at `top` before hydration; returns its container. */
+function serverPage(pageKey: string, top: number) {
+  const container = document.body.appendChild(document.createElement('div'));
+  container.innerHTML = renderToString(<Pane pageKey={pageKey} />);
+  container.querySelector('main')!.scrollTop = top;
+  return container;
+}
 
 /** Page `/a` back through history at 300, its position held; returns `rerender`. */
 function restoredA(holdFor?: number) {
@@ -84,6 +93,80 @@ describe('useScrollRestoration', () => {
     traverse();
     rerender(<Pane pageKey="/b" />);
     expect(pane().scrollTop).toBe(120);
+  });
+
+  it('keeps the position of a page left by a press made before it listened, as before hydration', () => {
+    // The person scrolls the server's page and presses a link before hydration, when the hook
+    // hears nothing.
+    const container = serverPage('/a', 1218);
+    fireEvent.pointerDown(document.body);
+    // React hydrates, then delivers the press: the router goes to the next page.
+    const { rerender } = render(<Pane pageKey="/a" />, { container, hydrate: true });
+    rerender(<Pane pageKey="/b" />);
+    expect(pane().scrollTop).toBe(0);
+    expect(stored()['/a']).toBe(1218);
+    traverse();
+    rerender(<Pane pageKey="/a" />);
+    expect(pane().scrollTop).toBe(1218);
+  });
+
+  it('leaves a reloaded page where the person scrolled it before hydration', () => {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    loadedBy('reload');
+    // The person scrolls the server's page before the hook could hear it.
+    render(<Pane pageKey="/a" />, { container: serverPage('/a', 120), hydrate: true });
+    expect(pane().scrollTop).toBe(120);
+    expect(stored()['/a']).toBe(120);
+    // Nothing is held, so a scroll that goes on after hydration isn't fought.
+    pane().scrollTop = 160;
+    frame();
+    expect(pane().scrollTop).toBe(160);
+  });
+
+  it('holds a reloaded page that is already at its position, give or take a fraction', () => {
+    // Kept from a zoomed page, where positions have fractions; the element is a fraction off.
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300.4 }));
+    loadedBy('reload');
+    render(<Pane pageKey="/a" />, { container: serverPage('/a', 300), hydrate: true });
+    pane().scrollTop = 0;
+    frame();
+    expect(pane().scrollTop).toBe(300.4);
+  });
+
+  /** Reloaded page `/a`, kept at 300, hydrated inside `event` on the server's page at its top. */
+  function hydratedInside(event: Event) {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    loadedBy('reload');
+    const container = serverPage('/a', 0);
+    // React hydrates at once inside a press or key on the server's page, then delivers it.
+    const hydrate = () => render(<Pane pageKey="/a" />, { container, hydrate: true });
+    document.addEventListener(event.type, hydrate, { once: true });
+    // Dispatched outside `act`, so the hydration's own `act` commits within the event.
+    pane().dispatchEvent(event);
+  }
+
+  it.each([
+    ['a press', new PointerEvent('pointerdown', { bubbles: true })],
+    ['a key', new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })],
+  ])('leaves a reloaded page as it is when it hydrates inside %s', (_, event) => {
+    hydratedInside(event);
+    // A restore there would move the page under the person's pointer before the press ends.
+    expect(pane().scrollTop).toBe(0);
+    expect(stored()['/a']).toBe(0);
+  });
+
+  it('still restores a reloaded page hydrating inside a key held since before the reload', () => {
+    hydratedInside(new KeyboardEvent('keydown', { key: 'F5', repeat: true, bubbles: true }));
+    expect(pane().scrollTop).toBe(300);
+  });
+
+  it('still restores a reloaded page moved before hydration by its address fragment', () => {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    history.replaceState(null, '', '#details');
+    loadedBy('reload');
+    // The browser took the server's page to the fragment's target, before the restore.
+    render(<Pane pageKey="/a" />, { container: serverPage('/a', 120), hydrate: true });
+    expect(pane().scrollTop).toBe(300);
   });
 
   it('takes a position when the person sets off, never from a scroll after the page changed', () => {
@@ -223,6 +306,14 @@ describe('useScrollRestoration', () => {
     traverse();
     expect(stored()['/a']).toBe(300);
     fireEvent(window, new Event('pagehide'));
+    expect(stored()['/a']).toBe(300);
+  });
+
+  it('takes nothing as it begins listening on a reloaded page still too short for its position', () => {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    loadedBy('reload');
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockReturnValue(0);
+    render(<Pane pageKey="/a" />);
     expect(stored()['/a']).toBe(300);
   });
 
@@ -382,6 +473,10 @@ describe('useScrollRestoration', () => {
     const later = render(<Pane pageKey="/a" />);
     expect(pane().scrollTop).toBe(0);
     later.unmount();
+    // The hook took that page at its top as it began listening, as a press there would. Storage
+    // goes back to 300, so the rest checks the entry alone.
+    expect(stored()['/a']).toBe(0);
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
     entries.currentEntry.key = 'loaded';
     Object.assign(navigation, entries);
     render(<Pane pageKey="/a" />);

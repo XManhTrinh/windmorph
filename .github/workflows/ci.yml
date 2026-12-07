@@ -190,7 +190,10 @@ jobs:
   site-e2e:
     name: Site Playwright smoke suite (shard ${{ matrix.shard }}/2)
     needs: site-build
-    timeout-minutes: 30
+    # The second shard also runs the `next-dev` project, which compiles each page on its first
+    # request: it took 23 to 29 minutes in December 2026 (the first, 11), and twice met a
+    # 30-minute limit with every test passing so far.
+    timeout-minutes: 45
     runs-on: ubuntu-24.04
     # In the official Playwright image for the repo's Playwright version, as the Storybook suite
     # is: its Chromium and system libraries are already there, so nothing is installed from

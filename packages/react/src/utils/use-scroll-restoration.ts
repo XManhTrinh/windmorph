@@ -32,6 +32,14 @@ const MAX_PAGES = 200;
 /** What a person does to scroll, which ends a hold. */
 const RELEASE_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+/**
+ * Whether the event is the person setting off from the page: a press, or a key. A key that
+ * repeats was held down before (the back shortcut, after back or forward has begun), and isn't.
+ */
+const setsOff = (event: Event | undefined) =>
+  (event?.type === 'pointerdown' || event?.type === 'keydown') &&
+  !(event instanceof KeyboardEvent && event.repeat);
+
 function readPositions(storageKey: string): Map<string, number> {
   try {
     const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
@@ -177,13 +185,16 @@ interface Shown {
  *
  * - A position is kept for each `pageKey`, in `sessionStorage`, so a reload restores it too.
  * - A page's position is taken when the person sets off: a press, a key, or back and forward.
- *   Never from a scroll after the page changed, since a router can scroll the element to the
- *   new page's top first; and never while a restored position is still being held, nor after
- *   a hold that ended short of it until the person scrolls, since content still arriving can
- *   leave the page short of its position.
+ *   It is also taken as the hook starts listening, for a link pressed on the server's page
+ *   before hydration: React delivers that press once it has hydrated, before the hook could
+ *   hear it. Never from a scroll after the page changed, since a router can scroll the element
+ *   to the new page's top first; and never while a restored position is still being held, nor
+ *   after a hold that ended short of it until the person scrolls, since content still arriving
+ *   can leave the page short of its position.
  * - Going back or forward (the Navigation API's `navigate` event, or `popstate` where it's
  *   missing) restores the page's position and holds it for `holdFor` ms while content arrives;
- *   the hold ends the moment the person scrolls.
+ *   the hold ends the moment the person scrolls. A reloaded page the person scrolled before
+ *   hydration stays where they put it.
  * - A new page starts at its top: every other change of `pageKey`, one of the query alone too.
  * - The element can be left out on some pages (a frame that lays them out without its pane),
  *   arrive after the page has changed, or be replaced, while the component that calls the hook
@@ -238,8 +249,7 @@ export function useScrollRestoration(
       writePositions(storageKey, store.positions);
     };
     const onSetOff = (event: Event) => {
-      // A held key repeats after back or forward has begun: that isn't setting off anew.
-      if (event instanceof KeyboardEvent && event.repeat) return;
+      if (!setsOff(event)) return;
       traversing.current = false;
       refreshSeenMark();
       keep();
@@ -265,6 +275,11 @@ export function useScrollRestoration(
     window.addEventListener('pagehide', keep);
     if (navigation) navigation.addEventListener('navigate', onNavigate);
     else window.addEventListener('popstate', onTraverse, true);
+    // A press made before these listeners existed (on the server's page, before hydration) still
+    // reaches the app, which React delivers once it has hydrated, so a router can leave the page
+    // without the press being heard here. The element is still where the person left it now,
+    // since a router moves it only after that press: the page's position is taken as it starts.
+    keep();
     return () => {
       document.removeEventListener('pointerdown', onSetOff, true);
       document.removeEventListener('keydown', onSetOff, true);
@@ -305,6 +320,22 @@ export function useScrollRestoration(
       return;
     }
     if (page.settled) return;
+    // The person can act on the page a document was loaded with before hydration, when nothing
+    // here hears it. A page they scrolled away from its top is where they put it; and React
+    // hydrates at once inside a press or key on the server's page, then delivers it, so a page
+    // hydrating inside one is where they set off from, and moving it would move it under their
+    // pointer before the press ends. Either way it isn't moved back, nor held against a scroll
+    // still going. A fragment in the address took the page to its target before, not the person,
+    // and the kept position wins over it, as a browser's own does on a reload.
+    const element = ref.current;
+    if (previous === null && element) {
+      const now = element.scrollTop;
+      const scrolled = !location.hash && now >= 1 && Math.abs(now - top) >= 1;
+      if (scrolled || setsOff(window.event)) {
+        page.settled = true;
+        return;
+      }
+    }
     holding.current = pageKey;
     const release = () => {
       if (holding.current === pageKey) holding.current = null;
