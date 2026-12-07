@@ -34,6 +34,60 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.23',
+    date: '2026-12-07',
+    summary: (
+      <>
+        Back no longer stops at a page you already left when a dialog&apos;s action loads a new
+        page. In Windmorph Pro, a feed video&apos;s picture can turn its sound on, avatars can keep
+        their press to the picture, theater can follow the page&apos;s own room, and smaller fixes.
+        With Windmorph Pro, update both packages together (Pro 0.2.32 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            A dialog with <InlineCode>closeOnBack</InlineCode> whose action replaces the page with a
+            full page load no longer leaves the old page under the new one, where Back used to stop.
+            Firefox and browsers without the Navigation API still keep it: turn{' '}
+            <InlineCode>closeOnBack</InlineCode> off on a dialog whose action may leave that way.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            <InlineCode>pictureMutedPress=&quot;sound&quot;</InlineCode> on{' '}
+            <InlineCode>VideoPlayer</InlineCode>: the first press on a video that started by itself
+            without sound turns the sound on and keeps it playing.
+          </>,
+          <>
+            <InlineCode>theaterFrom</InlineCode> takes a named container and its width, for a page
+            that lays itself out by its own room. T no longer switches theater where the button is
+            hidden.
+          </>,
+          <>
+            <InlineCode>touchTarget={'{false}'}</InlineCode> on <InlineCode>Avatar</InlineCode>{' '}
+            keeps a linked avatar&apos;s press to its picture, so a small picture in a dense list no
+            longer takes presses from the controls next to it.
+          </>,
+          <>
+            A <InlineCode>VideoPlayer</InlineCode> with <InlineCode>autoPlay</InlineCode> and{' '}
+            <InlineCode>inView</InlineCode> keeps playing when React runs its effects again (Strict
+            Mode, an <InlineCode>Activity</InlineCode> shown again).
+          </>,
+          <>
+            On small <InlineCode>MediaUploadGrid</InlineCode> tiles the upload ring shrinks so it
+            clears the remove button.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.22',
     date: '2026-12-07',
     summary: (
