@@ -34,6 +34,50 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.22',
+    date: '2026-12-07',
+    summary: (
+      <>
+        A pane that scrolls by itself comes back where you left it, even after a press made before
+        the page had finished loading. In Windmorph Pro, one progress indicator for an upload, a
+        wavy option, and no stray focus ring after picking a file. With Windmorph Pro, update both
+        packages together (Pro 0.2.31 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            <InlineCode>useScrollRestoration</InlineCode> keeps a page&apos;s position when it is
+            left by a link pressed before the page hydrated, on a slow device or as soon as the link
+            shows. A reloaded page scrolled or pressed before then stays where the person put it.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            An uploading <InlineCode>MediaUploadGrid</InlineCode> tile with no progress yet shows an
+            indeterminate progress ring that eases into the value when it arrives, instead of a
+            loading indicator that turns into a progress indicator.
+          </>,
+          <>
+            <InlineCode>wavy</InlineCode> on <InlineCode>MediaUploadGrid</InlineCode> and{' '}
+            <InlineCode>ImageCropDialog</InlineCode> draws an upload&apos;s progress with the wavy
+            indicator.
+          </>,
+          <>
+            After a file is picked through <InlineCode>FileTrigger</InlineCode>,{' '}
+            <InlineCode>useFileTrigger</InlineCode> or the add tile, the next control focused after
+            a touch or mouse press no longer shows a focus ring.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.21',
     date: '2026-12-06',
     summary: (
