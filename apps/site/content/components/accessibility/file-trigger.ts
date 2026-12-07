@@ -22,6 +22,7 @@ export const fileTrigger: ComponentAccessibility = {
   },
   focus: [
     'Focus stays on the button, which shows its own focus indicator. The hidden input is never focused.',
+    'Opening the picker leaves the input modality as the press set it, so the next control focused (a dialog the pick opens) shows its focus ring after a key and not after a touch or mouse press.',
   ],
   touchTarget: [
     'The button is the target, at its own size: see the button you put inside it ({@link Button}, {@link IconButton}, {@link Fab}).',

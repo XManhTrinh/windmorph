@@ -132,7 +132,16 @@ export async function FileTriggerBody(): Promise<ComponentDoc> {
               <InlineCode>useFileTrigger(options)</InlineCode> returns{' '}
               <InlineCode>{'{ open, input }'}</InlineCode> for triggers that can&apos;t be wrapped,
               such as a menu item: call <InlineCode>open()</InlineCode> from its action and render{' '}
-              <InlineCode>input</InlineCode> once.
+              <InlineCode>input</InlineCode> once. Pass a press&apos;s{' '}
+              <InlineCode>pointerType</InlineCode> where you have one (
+              <InlineCode>open(event.pointerType)</InlineCode>).
+            </li>
+            <li>
+              The picker opens with <InlineCode>showPicker()</InlineCode>, so focus rings keep
+              following how the person pressed: after a touch or mouse press, the next control
+              focused (a dialog&apos;s first) shows no ring, and after a key it does. Where{' '}
+              <InlineCode>showPicker()</InlineCode> is missing or refuses, the input is clicked
+              instead and the input modality is set back from the press.
             </li>
           </ul>
         </section>
