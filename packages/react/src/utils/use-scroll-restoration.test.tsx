@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useRef } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
 import { useScrollRestoration } from './use-scroll-restoration';
@@ -84,6 +85,23 @@ describe('useScrollRestoration', () => {
     traverse();
     rerender(<Pane pageKey="/b" />);
     expect(pane().scrollTop).toBe(120);
+  });
+
+  it('keeps the position of a page left by a press made before it listened, as before hydration', () => {
+    // The server's page: the person scrolls it and presses a link before hydration, when the
+    // hook hears nothing.
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(<Pane pageKey="/a" />);
+    container.querySelector('main')!.scrollTop = 1218;
+    fireEvent.pointerDown(document.body);
+    // React hydrates, then delivers the press: the router goes to the next page.
+    const { rerender } = render(<Pane pageKey="/a" />, { container, hydrate: true });
+    rerender(<Pane pageKey="/b" />);
+    expect(pane().scrollTop).toBe(0);
+    expect(stored()['/a']).toBe(1218);
+    traverse();
+    rerender(<Pane pageKey="/a" />);
+    expect(pane().scrollTop).toBe(1218);
   });
 
   it('takes a position when the person sets off, never from a scroll after the page changed', () => {
@@ -223,6 +241,14 @@ describe('useScrollRestoration', () => {
     traverse();
     expect(stored()['/a']).toBe(300);
     fireEvent(window, new Event('pagehide'));
+    expect(stored()['/a']).toBe(300);
+  });
+
+  it('takes nothing as it begins listening on a reloaded page still too short for its position', () => {
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
+    loadedBy('reload');
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockReturnValue(0);
+    render(<Pane pageKey="/a" />);
     expect(stored()['/a']).toBe(300);
   });
 
@@ -382,6 +408,10 @@ describe('useScrollRestoration', () => {
     const later = render(<Pane pageKey="/a" />);
     expect(pane().scrollTop).toBe(0);
     later.unmount();
+    // The hook took that page at its top as it began listening, as a press there would. Storage
+    // goes back to 300, so the rest checks the entry alone.
+    expect(stored()['/a']).toBe(0);
+    sessionStorage.setItem('windmorph-scroll', JSON.stringify({ '/a': 300 }));
     entries.currentEntry.key = 'loaded';
     Object.assign(navigation, entries);
     render(<Pane pageKey="/a" />);

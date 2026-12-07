@@ -265,6 +265,11 @@ export function useScrollRestoration(
     window.addEventListener('pagehide', keep);
     if (navigation) navigation.addEventListener('navigate', onNavigate);
     else window.addEventListener('popstate', onTraverse, true);
+    // A press made before these listeners existed (on the server's page, before hydration) still
+    // reaches the app, which React delivers once it has hydrated, so a router can leave the page
+    // without the press being heard here. The element is still where the person left it now,
+    // since a router moves it only after that press: the page's position is taken as it starts.
+    keep();
     return () => {
       document.removeEventListener('pointerdown', onSetOff, true);
       document.removeEventListener('keydown', onSetOff, true);

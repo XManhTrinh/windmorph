@@ -43,6 +43,73 @@ test.describe('A pane that scrolls by itself', () => {
     await expect.poll(top).toBe(1100);
   });
 
+  test('a page left by a press made before hydration keeps its position', async ({ context }) => {
+    // The CPU slowed down, so the press comes before hydration ends: React hydrates and then
+    // delivers it, and the router changes the page in the same document, but the hook wasn't
+    // listening yet. This page is light, so it takes 60× (at 20× hydration won every try on a
+    // fast laptop). Each try records whether its press came before hydration and the page
+    // changed in place; a try where hydration won the race proves nothing, so up to five are
+    // made.
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        const marks = window as { pressedEarly?: boolean };
+        addEventListener(
+          'pointerdown',
+          () => {
+            const pane = document.querySelector('[data-testid="pane"]');
+            // React marks each element it has hydrated.
+            marks.pressedEarly =
+              pane !== null && !Object.keys(pane).some((key) => key.startsWith('__reactFiber'));
+          },
+          { capture: true, once: true },
+        );
+      });
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 60 });
+      await page.goto('/scroll-pane/one', { waitUntil: 'commit' });
+      const pane = page.getByTestId('pane');
+      const link = pane.getByRole('link', { name: 'To page two from paragraph 36' });
+      // The server's page is laid out: the pane scrolls by itself.
+      await pane.evaluate(
+        (element) =>
+          new Promise<void>((resolve) => {
+            const check = () =>
+              element.scrollHeight > element.clientHeight + 300
+                ? resolve()
+                : requestAnimationFrame(check);
+            check();
+          }),
+      );
+      await link.evaluate((element) => {
+        element.scrollIntoView({ block: 'center' });
+        (window as { sameDocument?: boolean }).sameDocument = true;
+      });
+      const left = await pane.evaluate((element) => Math.round(element.scrollTop));
+      expect(left).toBeGreaterThan(300);
+      await link.click();
+      await expect(pane.getByRole('heading', { name: 'Page two' })).toBeVisible();
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      const raced = await page.evaluate(() => {
+        const marks = window as { pressedEarly?: boolean; sameDocument?: boolean };
+        return marks.pressedEarly === true && marks.sameDocument === true;
+      });
+      if (!raced) {
+        await page.close();
+        continue;
+      }
+      const kept = await page.evaluate(
+        () => JSON.parse(sessionStorage.getItem('windmorph-scroll') ?? '{}') as object,
+      );
+      expect(kept).toMatchObject({ '/scroll-pane/one': left });
+      await page.goBack();
+      await expect(pane.getByRole('heading', { name: 'Page one' })).toBeAttached();
+      await expect.poll(() => pane.evaluate((element) => Math.round(element.scrollTop))).toBe(left);
+      return;
+    }
+    throw new Error('No press came before hydration in five tries: slow the CPU down further.');
+  });
+
   test('the scroll keys reach it while nothing has focus', async ({ page }) => {
     await page.goto('/scroll-pane/one');
     const pane = page.getByTestId('pane');
