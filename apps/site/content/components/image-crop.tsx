@@ -96,6 +96,12 @@ export async function ImageCropBody(): Promise<ComponentDoc> {
               window, so the zoom controls and the actions stay in view inside the dialog&apos;s
               56px margins.
             </li>
+            <li>
+              While the app uploads (<InlineCode>pending</InlineCode>), a progress bar shows above
+              the photo, indeterminate until <InlineCode>progress</InlineCode> (0 to 1) arrives, and
+              the dialog can&apos;t be dismissed. <InlineCode>wavy</InlineCode> draws it as the wavy
+              indicator, 6px taller, and the frame gives up that room.
+            </li>
           </ul>
         </section>
       </>

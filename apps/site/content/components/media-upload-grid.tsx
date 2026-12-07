@@ -148,12 +148,15 @@ export async function MediaUploadGridBody(): Promise<ComponentDoc> {
               Show a chosen file at once with <InlineCode>URL.createObjectURL(file)</InlineCode> as
               its <InlineCode>previewUrl</InlineCode> (and revoke it when it&apos;s removed), set{' '}
               <InlineCode>{"status: 'uploading'"}</InlineCode> and report{' '}
-              <InlineCode>progress</InlineCode> from 0 to 1. Without a progress value a loading
-              indicator shows. On failure, set <InlineCode>{"status: 'error'"}</InlineCode> and a
-              short <InlineCode>error</InlineCode>; when trying again can't help (a video refused
-              for its length), <InlineCode>{'retryable: false'}</InlineCode> leaves out its Retry. A
-              file waiting its turn takes <InlineCode>{"status: 'queued'"}</InlineCode>: the photo
-              at full strength with a quiet &quot;Waiting&quot; chip and no progress.{' '}
+              <InlineCode>progress</InlineCode> from 0 to 1. Without a progress value the
+              tile&apos;s progress ring turns indeterminate, and eases into the value once one
+              arrives (one indicator throughout, as M3 asks, never a loading indicator that becomes
+              a progress indicator); <InlineCode>wavy</InlineCode> draws it as the wavy indicator,
+              filling the same round. On failure, set <InlineCode>{"status: 'error'"}</InlineCode>{' '}
+              and a short <InlineCode>error</InlineCode>; when trying again can't help (a video
+              refused for its length), <InlineCode>{'retryable: false'}</InlineCode> leaves out its
+              Retry. A file waiting its turn takes <InlineCode>{"status: 'queued'"}</InlineCode>:
+              the photo at full strength with a quiet &quot;Waiting&quot; chip and no progress.{' '}
               <InlineCode>statusText</InlineCode> gives a tile its own words for its state
               (&quot;Processing&quot; while the server converts a video), shown and announced in
               place of the default ones.

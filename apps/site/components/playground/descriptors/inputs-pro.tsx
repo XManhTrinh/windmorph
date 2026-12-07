@@ -620,6 +620,7 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       guide: 'none',
       maxZoom: 4,
       pending: false,
+      wavy: false,
       zoomInIcon: false,
       zoomOutIcon: false,
     },
@@ -633,6 +634,7 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       'zoomOutIcon',
       'pending',
       'progress',
+      'wavy',
     ],
     initialState: { open: false, src: '/photos/landscape.jpg', guide: 'circle' },
     numberRanges: {
@@ -669,10 +671,12 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       retryIcon: false,
       actionsIcon: false,
       addIcon: false,
+      wavy: false,
     },
     surfacedProps: [
       'layout',
       'maxItems',
+      'wavy',
       'removeIcon',
       'retryIcon',
       'actionsIcon',
