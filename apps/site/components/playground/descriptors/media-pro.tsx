@@ -297,7 +297,7 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       defaultCaptionsLang: 'The captions at first; the Captions button and C change them.',
       resumeFrom: 'A second to start from, with "Resumed from"; it needs a fresh mount to show.',
       inView:
-        'Pausing or playing by how much is in view, for a feed; a single preview can’t show it.',
+        'Pausing or playing by how much is in view, for a feed; with `muted` false, `play` starts with sound where the browser allows it. A single preview can’t show it.',
       covered: 'Something over the player, with `inView`; a single preview can’t show it.',
       pictureMutedPress:
         'What the first press on a picture started muted by `inView="play"` does; a single preview can’t start itself in view.',
