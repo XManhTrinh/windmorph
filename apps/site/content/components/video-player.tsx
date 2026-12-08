@@ -228,8 +228,13 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>inView</InlineCode>, for a feed: <InlineCode>pause</InlineCode> pauses it
               when less than 60% is in view or <InlineCode>covered</InlineCode>;{' '}
-              <InlineCode>play</InlineCode> also starts it, muted, while in view (never under
-              reduced motion, nor after the person paused it). With{' '}
+              <InlineCode>play</InlineCode> also starts it while in view (never under reduced
+              motion, nor after the person paused it), muted with &quot;Turn sound on&quot;. A
+              player whose sound the person turned on keeps it at every start, and one they muted
+              stays muted. For a feed with one sound,{' '}
+              <InlineCode>muted=&#123;false&#125;</InlineCode> starts each video with sound where
+              the browser allows it, and muted with &quot;Turn sound on&quot; where it refuses, as{' '}
+              <InlineCode>autoPlay</InlineCode> does. With{' '}
               <InlineCode>pictureMutedPress=&quot;sound&quot;</InlineCode>, the first press on a
               picture the player started without sound turns the sound on, keeps it playing and
               shows the controls; later presses play and pause (a click) or show and hide the
