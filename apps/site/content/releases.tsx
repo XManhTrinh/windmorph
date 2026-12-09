@@ -34,6 +34,36 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.24',
+    date: '2026-12-09',
+    summary: (
+      <>
+        A multiple <InlineCode>Autocomplete</InlineCode> that loads its options from a server keeps
+        every chosen option&apos;s chip, with its picture, however the results change. Windmorph Pro
+        0.2.33 works with it unchanged.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            An <InlineCode>Autocomplete</InlineCode> with{' '}
+            <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> and options from a server (
+            <InlineCode>items</InlineCode>) no longer loses a chosen option&apos;s chip when the
+            next search doesn&apos;t list it: the chip stays, with the text it last had, until it is
+            removed, and Backspace in the empty field removes the last chosen option, listed or not.
+          </>,
+          <>
+            A chip shows its option&apos;s <InlineCode>leadingIcon</InlineCode> (a person&apos;s
+            picture) in the input chip&apos;s 24px avatar slot, and{' '}
+            <InlineCode>classNames.chipAvatar</InlineCode> styles it.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.23',
     date: '2026-12-07',
     summary: (
