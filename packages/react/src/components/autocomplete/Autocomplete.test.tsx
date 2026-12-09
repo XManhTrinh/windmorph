@@ -237,6 +237,56 @@ describe('Autocomplete', () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
+  it('keeps a chosen option’s chip, with its picture, once the loaded items move on', async () => {
+    const onChange = vi.fn();
+    function Remote() {
+      const [query, setQuery] = useState('');
+      const [value, setValue] = useState<string[]>([]);
+      const items = query === '' ? [] : CITIES.filter((c) => c.name.toLowerCase().includes(query));
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          items={items}
+          inputValue={query}
+          onInputChange={setQuery}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setValue((next ?? []) as string[]);
+          }}
+        >
+          {(city: City) => (
+            <AutocompleteItem
+              key={city.id}
+              leadingIcon={<span data-testid={`pic-${city.id}`} className="size-6" />}
+            >
+              {city.name}
+            </AutocompleteItem>
+          )}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    await userEvent.click(screen.getByRole('option', { name: 'London' }));
+    await userEvent.clear(input());
+    await userEvent.type(input(), 'zür');
+    await userEvent.click(screen.getByRole('option', { name: 'Zürich' }));
+    // London is no longer in the loaded items, and keeps its chip and picture. (The open
+    // list hides the chips from assistive tech, so they're found with `hidden`.)
+    expect(screen.getByRole('button', { name: 'Remove London', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Zürich', hidden: true })).toBeInTheDocument();
+    expect(screen.getByTestId('pic-ldn')).toBeInTheDocument();
+    // Backspace removes the last chosen option, then London, though neither is listed.
+    await userEvent.click(input());
+    await userEvent.clear(input());
+    await userEvent.keyboard('{Backspace}');
+    expect(onChange).toHaveBeenLastCalledWith(['ldn']);
+    await userEvent.keyboard('{Backspace}');
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);

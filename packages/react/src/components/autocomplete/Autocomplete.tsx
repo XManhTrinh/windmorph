@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  isValidElement,
   useMemo,
   useRef,
+  useState,
   type AriaAttributes,
   type CSSProperties,
   type KeyboardEvent,
@@ -69,6 +71,18 @@ export interface AutocompleteLabels {
   clear: string;
   /** The error icon's name (M3: "Error"). @default "Error" */
   error: string;
+}
+
+type Key = string | number;
+
+/** What a chosen option showed when it was last in the list. */
+interface SeenOption {
+  textValue: string;
+  leadingIcon?: ReactNode;
+}
+
+interface Chip extends SeenOption {
+  key: Key;
 }
 
 /** Elements that keep their own presses; a press anywhere else on the field opens it. */
@@ -384,14 +398,42 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const { focusProps, isFocused } = useFocusRing({ within: true, isTextInput: true });
   const { hoverProps, isHovered } = useHover({ isDisabled: disabled });
 
-  const chips = multiple ? state.selectedItems : [];
-  const removeChip = (key: string | number) => state.selectionManager.toggleSelection(key);
-  // Backspace in an empty input removes the last chip, as in other chip inputs.
+  // A chosen option keeps its chip, with the text and icon it last had, when the next `items`
+  // (loaded for what was typed) no longer hold it. React Stately's `selectedItems` drops it.
+  const [seen, setSeen] = useState<ReadonlyMap<Key, SeenOption>>(() => new Map());
+  const chosenKeys = multiple ? [...(state.selectionManager.selectedKeys as Set<Key>)] : [];
+  const chips: Chip[] = [];
+  const nextSeen = new Map<Key, SeenOption>();
+  for (const key of chosenKeys) {
+    const item = collection.getItem(key);
+    const live: SeenOption | undefined = item
+      ? {
+          textValue: item.textValue,
+          leadingIcon: (item.props as { leadingIcon?: ReactNode } | undefined)?.leadingIcon,
+        }
+      : undefined;
+    const known = seen.get(key);
+    // Kept as it was last seen; an element is new on every render, so only a new key or new
+    // text replaces it (which also keeps this from looping).
+    const kept = live && known?.textValue !== live.textValue ? live : known;
+    if (kept) nextSeen.set(key, kept);
+    const shown = live ?? known;
+    if (shown) chips.push({ key, ...shown });
+  }
+  // Options no longer chosen are forgotten (React's way of adjusting state while rendering).
+  if (
+    nextSeen.size !== seen.size ||
+    [...nextSeen].some(([key, option]) => seen.get(key) !== option)
+  ) {
+    setSeen(nextSeen);
+  }
+  const removeChip = (key: Key) => state.selectionManager.toggleSelection(key);
+  // Backspace in an empty input removes the last chosen option, as in other chip inputs.
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const last = chips.at(-1);
-    if (event.key === 'Backspace' && state.inputValue === '' && last && !readOnly) {
+    const last = chosenKeys.at(-1);
+    if (event.key === 'Backspace' && state.inputValue === '' && last !== undefined && !readOnly) {
       event.preventDefault();
-      removeChip(last.key);
+      removeChip(last);
     }
   };
 
@@ -536,6 +578,16 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
               labels={{ remove: labels.remove }}
               disabled={disabled || readOnly}
               className={classNames?.chip}
+              // The option's icon (a person's picture) shows in the chip's 24px avatar slot.
+              avatar={
+                item.leadingIcon ? (
+                  isValidElement(item.leadingIcon) ? (
+                    item.leadingIcon
+                  ) : (
+                    <>{item.leadingIcon}</>
+                  )
+                ) : undefined
+              }
             >
               {item.textValue}
             </InputChip>
