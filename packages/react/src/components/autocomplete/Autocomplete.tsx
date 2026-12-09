@@ -102,6 +102,8 @@ export interface AutocompleteClassNames extends FieldShellClassNames, OptionList
   input?: string;
   /** With `selectionMode="multiple"`: each chosen option's input chip. */
   chip?: string;
+  /** With `selectionMode="multiple"`: the picture slot of a chip whose option has a `leadingIcon`. */
+  chipAvatar?: string;
   /** With `clearable`: the clear button. */
   clear?: string;
 }
@@ -578,6 +580,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
               labels={{ remove: labels.remove }}
               disabled={disabled || readOnly}
               className={classNames?.chip}
+              classNames={{ avatar: classNames?.chipAvatar }}
               // The option's icon (a person's picture) shows in the chip's 24px avatar slot.
               avatar={
                 item.leadingIcon ? (

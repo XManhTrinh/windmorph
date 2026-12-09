@@ -382,4 +382,24 @@ describe('Autocomplete classNames', () => {
     await userEvent.type(input(), 'zzz');
     expect(screen.getByRole('status')).toHaveClass('empty-x');
   });
+
+  it('puts the chip and chip avatar slots on a chosen option’s chip', () => {
+    const { container } = render(
+      <Autocomplete
+        label="City"
+        selectionMode="multiple"
+        defaultItems={CITIES}
+        defaultValue={['zrh']}
+        classNames={{ chip: 'chip-x', chipAvatar: 'avatar-x' }}
+      >
+        {(city: City) => (
+          <AutocompleteItem key={city.id} leadingIcon={<span />}>
+            {city.name}
+          </AutocompleteItem>
+        )}
+      </Autocomplete>,
+    );
+    expect(container.querySelector('.chip-x')).toBeInTheDocument();
+    expect(container.querySelector('.avatar-x')).toBeInTheDocument();
+  });
 });

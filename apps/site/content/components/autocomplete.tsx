@@ -133,6 +133,14 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
               <InlineCode>disabledKeys</InlineCode> disables options.
             </li>
             <li>
+              With <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> and options loaded
+              from a server, a chosen option keeps its chip, with the text it last had, when the
+              next <InlineCode>items</InlineCode> no longer hold it; Backspace in the empty field
+              removes the last chosen option, listed or not. A chip shows its option&apos;s{' '}
+              <InlineCode>leadingIcon</InlineCode> as its 24px picture (
+              <InlineCode>classNames.chipAvatar</InlineCode>).
+            </li>
+            <li>
               <InlineCode>onOpenChange</InlineCode> reports when the menu opens and closes.
             </li>
             <li>
