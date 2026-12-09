@@ -329,6 +329,35 @@ describe('Autocomplete', () => {
     expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
   });
 
+  it('closes the list on Enter with no option highlighted when its text and value are controlled', async () => {
+    function Remote() {
+      const [query, setQuery] = useState('');
+      const [value, setValue] = useState<string[]>([]);
+      const items = query === '' ? [] : CITIES.filter((c) => c.name.toLowerCase().includes(query));
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          items={items}
+          inputValue={query}
+          onInputChange={setQuery}
+          value={value}
+          onChange={(next) => setValue((next ?? []).map(String))}
+        >
+          {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(input()).toHaveAttribute('aria-expanded', 'false'), {
+      timeout: 1500,
+    });
+    expect(input()).toHaveValue('lon');
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);

@@ -371,6 +371,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   // its remembered text to the (empty) chosen text while the app's text stays as typed, then
   // reopen the list because the two differ: Escape never closed it. In multiple mode the text
   // is independent of the choices, so these only close the list (`toggle` leaves the text alone).
+  // The popover gets the same state, for its outside press and the back gesture.
   const closeList = () => {
     if (state.isOpen) state.toggle();
   };
