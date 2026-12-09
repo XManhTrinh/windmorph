@@ -287,6 +287,42 @@ describe('Autocomplete', () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
+  it('closes the list on Escape when a multiple Autocomplete has its text and value controlled', async () => {
+    function Remote() {
+      const [query, setQuery] = useState('');
+      const [value, setValue] = useState<string[]>([]);
+      const items = query === '' ? [] : CITIES.filter((c) => c.name.toLowerCase().includes(query));
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          items={items}
+          inputValue={query}
+          onInputChange={setQuery}
+          value={value}
+          onChange={(next) => setValue((next ?? []).map(String))}
+        >
+          {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(screen.getByRole('option', { name: 'London' })).toHaveAttribute('aria-selected', 'true');
+    expect(input()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(input()).toHaveAttribute('aria-expanded', 'false'), {
+      timeout: 1500,
+    });
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument(), {
+      timeout: 1500,
+    });
+    // The text stays, as the app owns it, and so does the choice.
+    expect(input()).toHaveValue('lon');
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);
