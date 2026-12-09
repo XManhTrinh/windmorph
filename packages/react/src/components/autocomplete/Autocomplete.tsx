@@ -650,7 +650,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
         </div>
       </FieldShell>
       <OptionPopover
-        state={state}
+        state={comboState}
         triggerRef={containerRef}
         popoverRef={popoverRef}
         nonModal

@@ -308,7 +308,13 @@ describe('Autocomplete', () => {
     }
     render(<Remote />);
     await userEvent.type(input(), 'lon');
-    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await userEvent.keyboard('{ArrowDown}');
+    // The highlighted option is the one the input points at.
+    expect(input()).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'London' }).id,
+    );
+    await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('option', { name: 'London' })).toHaveAttribute('aria-selected', 'true');
     expect(input()).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{Escape}');
