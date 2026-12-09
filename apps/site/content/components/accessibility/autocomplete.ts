@@ -20,7 +20,7 @@ export const autocomplete: ComponentAccessibility = {
     {
       keys: ['Escape'],
       action:
-        "Closes the menu and puts back the chosen option's text, or empties the input when nothing is chosen.",
+        "Closes the menu and puts back the chosen option's text, or empties the input when nothing is chosen. When the app controls both `inputValue` and `value` of a multiple Autocomplete, the text and the choices stay as they are.",
     },
     {
       keys: ['Backspace'],

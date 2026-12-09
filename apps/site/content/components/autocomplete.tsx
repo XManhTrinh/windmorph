@@ -141,6 +141,12 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
               <InlineCode>classNames.chipAvatar</InlineCode>).
             </li>
             <li>
+              With <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> and both{' '}
+              <InlineCode>inputValue</InlineCode> and <InlineCode>value</InlineCode> controlled,
+              Escape closes the menu and leaves the text and the choices as they are, so the chips
+              and the clear button reach a screen reader again.
+            </li>
+            <li>
               <InlineCode>onOpenChange</InlineCode> reports when the menu opens and closes.
             </li>
             <li>
