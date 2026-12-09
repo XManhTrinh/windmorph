@@ -207,7 +207,12 @@ test.describe('Autocomplete behaviour', () => {
     await expect(page.getByRole('option', { name: /Alex Morgan/ })).toHaveCount(0);
     await page.getByRole('option', { name: /Priya Nair/ }).click();
     await expect(page.getByTestId('value')).toHaveText('alex, priya');
+    // Escape closes the list although the text and the choices are both the app's, so the
+    // chips and the clear button reach a screen reader again.
     await page.keyboard.press('Escape');
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(input).toHaveValue('priya');
     await input.fill('');
     // Alex is no longer in the loaded items, and keeps the chip and a 24px picture.
     const chip = page.getByRole('button', { name: 'Remove Alex Morgan', includeHidden: true });

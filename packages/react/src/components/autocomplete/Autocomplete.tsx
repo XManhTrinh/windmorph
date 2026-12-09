@@ -367,6 +367,26 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
       }),
     [collection, disabledKeys],
   );
+  // With the text and the choices both controlled, React Stately's revert, close and commit set
+  // its remembered text to the (empty) chosen text while the app's text stays as typed, then
+  // reopen the list because the two differ: Escape never closed it. In multiple mode the text
+  // is independent of the choices, so these only close the list (`toggle` leaves the text alone).
+  // The popover gets the same state, for its outside press and the back gesture.
+  const closeList = () => {
+    if (state.isOpen) state.toggle();
+  };
+  const closeOnly = multiple && stately.inputValue !== undefined && stately.value !== undefined;
+  const comboState: typeof state = closeOnly
+    ? {
+        ...state,
+        revert: closeList,
+        close: closeList,
+        commit: () => {
+          if (state.isOpen && state.selectionManager.focusedKey != null) state.commit();
+          else closeList();
+        },
+      }
+    : state;
   const {
     buttonProps,
     inputProps,
@@ -384,7 +404,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
       // The input's arrow keys reach disabled options too (M3: they "can receive focus").
       keyboardDelegate,
     },
-    state,
+    comboState,
   );
   const arrowPress = buttonProps.onPress;
   const { buttonProps: arrowProps } = useButton(
@@ -631,7 +651,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
         </div>
       </FieldShell>
       <OptionPopover
-        state={state}
+        state={comboState}
         triggerRef={containerRef}
         popoverRef={popoverRef}
         nonModal
