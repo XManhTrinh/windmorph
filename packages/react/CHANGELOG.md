@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.24 — 2026-12-09
+
+### Fixed
+
+- Autocomplete, with `selectionMode="multiple"` and options loaded from a server (`items`), a chosen option keeps its chip, with the text it last had, when the next `items` no longer hold it, and Backspace in an empty field removes the last chosen option, shown or not. A chip also shows its option's `leadingIcon` in the input chip's avatar slot. ([#174](https://github.com/XManhTrinh/windmorph/pull/174))
+
 ## 0.2.23 — 2026-12-07
 
 ### Fixed
