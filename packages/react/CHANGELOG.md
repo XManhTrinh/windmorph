@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.25 — 2026-12-09
+
+### Fixed
+
+- Autocomplete, with `selectionMode="multiple"` and both `inputValue` and `value` controlled, Escape now closes the list, and so does Enter with no option highlighted. The list reopened at once, so `aria-expanded` stayed true and the chips and clear button stayed hidden from screen readers. The text and the chosen options are left as they were. ([#176](https://github.com/XManhTrinh/windmorph/pull/176))
+
 ## 0.2.24 — 2026-12-09
 
 ### Fixed
