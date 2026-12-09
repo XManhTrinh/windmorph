@@ -34,6 +34,31 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.25',
+    date: '2026-12-09',
+    summary: (
+      <>
+        Escape closes a multiple <InlineCode>Autocomplete</InlineCode> whose text and choices the
+        app controls. Windmorph Pro 0.2.33 works with it unchanged.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            An <InlineCode>Autocomplete</InlineCode> with{' '}
+            <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> and both{' '}
+            <InlineCode>inputValue</InlineCode> and <InlineCode>value</InlineCode> controlled closes
+            its list on Escape, and on Enter with no option highlighted, instead of opening it again
+            at once. The text and the chosen options stay as they are, and the chips and the clear
+            button reach a screen reader again.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.24',
     date: '2026-12-09',
     summary: (
