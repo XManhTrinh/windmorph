@@ -195,6 +195,32 @@ test.describe('Autocomplete behaviour', () => {
     await expect(page.getByTestId('value')).toHaveText('ldn');
   });
 
+  test('multiple from a server: a chosen option keeps its chip and picture when the results move on', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-autocomplete--async-multiple');
+    const input = page.getByRole('combobox', { name: 'People' });
+    await input.fill('alex');
+    await page.getByRole('option', { name: /Alex Morgan/ }).click();
+    await input.fill('priya');
+    await expect(page.getByRole('option', { name: /Priya Nair/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /Alex Morgan/ })).toHaveCount(0);
+    await page.getByRole('option', { name: /Priya Nair/ }).click();
+    await expect(page.getByTestId('value')).toHaveText('alex, priya');
+    await page.keyboard.press('Escape');
+    await input.fill('');
+    // Alex is no longer in the loaded items, and keeps the chip and a 24px picture.
+    const chip = page.getByRole('button', { name: 'Remove Alex Morgan', includeHidden: true });
+    await expect(chip).toBeVisible();
+    const avatar = page.locator('[data-slot="leading"] > span').first();
+    await expect(avatar).toBeVisible();
+    expect((await avatar.boundingBox())?.width).toBe(24);
+    await input.focus();
+    await page.keyboard.press('Backspace');
+    await expect(page.getByTestId('value')).toHaveText('alex');
+    await page.keyboard.press('Backspace');
+    await expect(page.getByTestId('value')).toHaveText('(none)');
+  });
   test('loads options for what was typed', async ({ page }) => {
     await openStory(page, 'components-autocomplete--async');
     await page.getByRole('combobox', { name: 'City' }).fill('mel');
