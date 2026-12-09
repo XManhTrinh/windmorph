@@ -176,6 +176,65 @@ export const Async: Story = {
   },
 };
 
+interface Person {
+  id: string;
+  name: string;
+}
+const PEOPLE: Person[] = [
+  { id: 'alex', name: 'Alex Morgan' },
+  { id: 'priya', name: 'Priya Nair' },
+  { id: 'zoe', name: 'Zoë Müller' },
+];
+/**
+ * A people picker: several choices from options loaded for what was typed. A chosen person
+ * keeps their chip, with their picture, when the next search no longer lists them.
+ */
+export const AsyncMultiple: Story = {
+  render: function Render() {
+    const [query, setQuery] = useState('');
+    const [items, setItems] = useState<Person[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [value, setValue] = useState<AutocompleteKey[]>([]);
+    useEffect(() => {
+      if (!query) return;
+      const timer = setTimeout(() => {
+        setItems(PEOPLE.filter((person) => matchesSearch(person.name, query)));
+        setLoading(false);
+      }, 300);
+      return () => clearTimeout(timer);
+    }, [query]);
+    return (
+      <div className="bg-surface p-4" style={{ minHeight: 360 }} data-testid="async-multiple">
+        <Autocomplete
+          label="People"
+          selectionMode="multiple"
+          items={items}
+          inputValue={query}
+          onInputChange={(next) => {
+            setQuery(next);
+            setLoading(next !== '');
+            if (!next) setItems([]);
+          }}
+          value={value}
+          onChange={(next) => setValue((next ?? []) as AutocompleteKey[])}
+          loading={loading}
+        >
+          {(person: Person) => (
+            <AutocompleteItem
+              key={person.id}
+              leadingIcon={<span className="block size-6 rounded-full bg-primary" />}
+            >
+              {person.name}
+            </AutocompleteItem>
+          )}
+        </Autocomplete>
+        <p className="mt-4 text-body-medium text-on-surface-variant">
+          Value: <output data-testid="value">{value.join(', ') || '(none)'}</output>
+        </p>
+      </div>
+    );
+  },
+};
 /** Free text with `allowCustomValue`, and labels the app passes in. */
 export const CustomLabels: Story = {
   render: () => (
