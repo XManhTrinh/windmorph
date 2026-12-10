@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.26 — 2026-12-10
+
+### Fixed
+
+- `List` types `escapeKeyBehavior`, so `<List escapeKeyBehavior="none">` compiles and a list with `selectionMode` inside a `Dialog` can leave Escape to the dialog instead of unchecking every row first. `Autocomplete` types the input's own attributes (`maxLength`, `minLength`, `pattern`, `inputMode`, `autoCorrect`, `enterKeyHint`), as `TextField` does. Both already worked at run time; only the types were missing. ([#178](https://github.com/XManhTrinh/windmorph/pull/178))
+
 ## 0.2.25 — 2026-12-09
 
 ### Fixed
