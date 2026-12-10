@@ -34,6 +34,38 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.26',
+    date: '2026-12-10',
+    summary: (
+      <>
+        <InlineCode>List</InlineCode> types <InlineCode>escapeKeyBehavior</InlineCode> and{' '}
+        <InlineCode>Autocomplete</InlineCode> types its input&apos;s attributes. Windmorph Pro
+        0.2.33 works with it unchanged.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            <InlineCode>&lt;List escapeKeyBehavior=&quot;none&quot;&gt;</InlineCode> now compiles
+            (it already worked when run). A list with <InlineCode>selectionMode</InlineCode> inside
+            a <InlineCode>Dialog</InlineCode> can leave Escape to the dialog, instead of the first
+            Escape unchecking every row.
+          </>,
+          <>
+            <InlineCode>Autocomplete</InlineCode> types the attributes of its input, as{' '}
+            <InlineCode>TextField</InlineCode> does: <InlineCode>maxLength</InlineCode>,{' '}
+            <InlineCode>minLength</InlineCode>, <InlineCode>pattern</InlineCode>,{' '}
+            <InlineCode>inputMode</InlineCode>, <InlineCode>autoCorrect</InlineCode> and{' '}
+            <InlineCode>enterKeyHint</InlineCode>. They already reached the input; only the types
+            were missing.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.25',
     date: '2026-12-09',
     summary: (

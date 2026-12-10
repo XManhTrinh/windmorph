@@ -116,9 +116,12 @@ const REUSED: Record<string, RegExp> = {
  * checkboxes and switches are `checked` (2026-10-17), while toggles and chips keep `selected`.
  */
 const SCOPED: [RegExp, Record<string, string>][] = [
-  // Everywhere but the List's pages: `List` takes `escapeKeyBehavior` (2026-12-10), as a list in
+  // Everywhere but the List's pages and the release notes: `List` takes `escapeKeyBehavior` (2026-12-10), as a list in
   // a dialog needs Escape for the dialog.
-  [/^(?!.*(?:^|\/)list(?:[-./]|$))/, { escapeKeyBehavior: 'nothing: Escape always closes' }],
+  [
+    /^(?!.*(?:^|\/)(?:list|releases)(?:[-./]|$))/,
+    { escapeKeyBehavior: 'nothing: Escape always closes' },
+  ],
   [
     /(?:^|\/)(?:checkbox|switch)(?:[-./]|$)/,
     { selected: 'checked', defaultSelected: 'defaultChecked', onSelectedChange: 'onCheckedChange' },
