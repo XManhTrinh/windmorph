@@ -20,6 +20,7 @@ import {
   useObjectRef,
   ListKeyboardDelegate,
   type AriaComboBoxOptions,
+  type AriaTextFieldProps,
 } from 'react-aria';
 import {
   useComboBoxState,
@@ -135,6 +136,12 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
   RenamedProps
 > &
   Pick<AriaComboBoxOptions<T, M>, 'id' | 'name' | 'form'> &
+  // The input's own attributes, as `TextField` has them. Not `spellCheck` and `autoComplete`,
+  // which React Aria's `useComboBox` turns off, nor `type`.
+  Pick<
+    AriaTextFieldProps<HTMLInputElement>,
+    'maxLength' | 'minLength' | 'pattern' | 'inputMode' | 'autoCorrect' | 'enterKeyHint'
+  > &
   Omit<WrapperRootDOMProps, keyof ComboBoxProps<T, M>> & {
     /** The `<input>`'s id, for a `<label for>` or an error summary's link. */
     id?: string;

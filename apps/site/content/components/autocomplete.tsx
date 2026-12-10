@@ -147,6 +147,13 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
               and the clear button reach a screen reader again.
             </li>
             <li>
+              The input takes <InlineCode>maxLength</InlineCode>, <InlineCode>minLength</InlineCode>
+              , <InlineCode>pattern</InlineCode>, <InlineCode>inputMode</InlineCode>,{' '}
+              <InlineCode>autoCorrect</InlineCode> and <InlineCode>enterKeyHint</InlineCode>, as{' '}
+              <InlineCode>TextField</InlineCode> does. <InlineCode>spellCheck</InlineCode> and{' '}
+              <InlineCode>autoComplete</InlineCode> are already off.
+            </li>
+            <li>
               <InlineCode>onOpenChange</InlineCode> reports when the menu opens and closes.
             </li>
             <li>
