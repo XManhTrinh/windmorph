@@ -27,6 +27,26 @@ function Cities(props: Partial<AutocompleteProps<City, 'single' | 'multiple'>>) 
 const input = () => screen.getByRole('combobox', { name: /City/ });
 
 describe('Autocomplete', () => {
+  // 2026-12-10: `maxLength` reached the input at run time but failed tsc on the props.
+  it('puts its input attributes on the input', () => {
+    render(
+      <Cities
+        maxLength={40}
+        minLength={2}
+        pattern="[A-Za-z]+"
+        inputMode="search"
+        autoCorrect="off"
+        enterKeyHint="search"
+      />,
+    );
+    expect(input()).toHaveAttribute('maxlength', '40');
+    expect(input()).toHaveAttribute('minlength', '2');
+    expect(input()).toHaveAttribute('pattern', '[A-Za-z]+');
+    expect(input()).toHaveAttribute('inputmode', 'search');
+    expect(input()).toHaveAttribute('autocorrect', 'off');
+    expect(input()).toHaveAttribute('enterkeyhint', 'search');
+  });
+
   it.each(['a press elsewhere', 'Tab'])(
     'keeps a multiple selection when text is left in the input and %s leaves it',
     async (how) => {

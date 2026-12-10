@@ -71,6 +71,12 @@ export const list: ComponentAccessibility = {
       action: 'Puts back an item being dragged; nothing changes.',
       where: 'While a reorder handle is dragged',
     },
+    {
+      keys: ['Escape'],
+      action:
+        'Unchecks every item. With `escapeKeyBehavior="none"` it does nothing here, so a list in a dialog leaves Escape to the dialog.',
+      where: 'A list with `selectionMode`',
+    },
   ],
   keyboardNotes: [
     'Arrow keys move across sections as through one list.',

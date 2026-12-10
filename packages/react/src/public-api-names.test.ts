@@ -48,7 +48,6 @@ const REMOVED: Record<string, string> = {
   elementType: 'as',
   selectedKey: 'value',
   defaultSelectedKey: 'defaultValue',
-  escapeKeyBehavior: 'nothing: Escape always closes',
   initialExpanded: 'defaultExpanded',
   initialVisible: 'defaultVisible',
 };
@@ -67,8 +66,18 @@ const REMOVED_ON: Record<string, Record<string, string>> = {
     selectedIcon: 'checkedIcon',
     unselectedIcon: 'uncheckedIcon',
   },
-  Select: { onSelectionChange: 'onChange' },
-  Autocomplete: { onSelectionChange: 'onChange' },
+  // Escape always closes a menu, a select or an autocomplete's list. `List` takes
+  // `escapeKeyBehavior` (2026-12-10): in a dialog, its default of clearing the selection took
+  // the first Escape.
+  Menu: { escapeKeyBehavior: 'nothing: Escape always closes' },
+  Select: {
+    onSelectionChange: 'onChange',
+    escapeKeyBehavior: 'nothing: Escape always closes',
+  },
+  Autocomplete: {
+    onSelectionChange: 'onChange',
+    escapeKeyBehavior: 'nothing: Escape always closes',
+  },
   Tabs: { onSelectionChange: 'onChange' },
 };
 

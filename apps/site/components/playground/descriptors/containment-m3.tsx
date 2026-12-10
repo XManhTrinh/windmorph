@@ -706,6 +706,8 @@ export const CONTAINMENT_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = 
         'An Iterable of keys of items with `childItems`; see the Expandable items example.',
       defaultExpandedKeys:
         'An Iterable of keys of items with `childItems`, the uncontrolled `expandedKeys`.',
+      escapeKeyBehavior:
+        'What Escape does in a list with `selectionMode`: it shows only in a dialog, so the Purpose section describes it.',
       name: "A radio list's form field name, with no visible effect.",
       reorderHandle:
         "Where the handle of a list with `onReorder` sits; reordering needs the app's own order, so the Putting items in order example shows it.",

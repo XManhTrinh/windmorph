@@ -439,6 +439,13 @@ interface ListOwnProps extends RootDOMProps {
   /** The keys of items that can't be pressed or selected. */
   disabledKeys?: Iterable<Key>;
   /**
+   * What Escape does in a list with `selectionMode`. `clearSelection` unchecks every item (React
+   * Aria's default, so a keyboard user can clear a selection); `none` leaves Escape to the
+   * surroundings, so a list in a `Dialog` lets the first Escape close it instead of only
+   * clearing the selection. @default "clearSelection"
+   */
+  escapeKeyBehavior?: 'clearSelection' | 'none';
+  /**
    * The selected item of a radio list (Compose's single-selection `ListItem`): with `value`,
    * `defaultValue` or `onChange`, the list is a radio group whose items are radio
    * buttons, each with a `value`.

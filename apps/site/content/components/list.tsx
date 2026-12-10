@@ -181,6 +181,12 @@ export async function ListBody(): Promise<ComponentDoc> {
             subheader when it has a <InlineCode>title</InlineCode>, in static, interactive and
             selection lists, but not in radio lists or lists with nested items.
           </p>
+          <p className="text-body-large text-on-surface-variant">
+            In a list with <InlineCode>selectionMode</InlineCode>, Escape unchecks every item, so a
+            keyboard user can clear a selection. In a <InlineCode>Dialog</InlineCode> that takes the
+            first Escape and leaves the dialog open;{' '}
+            <InlineCode>escapeKeyBehavior=&quot;none&quot;</InlineCode> leaves Escape to the dialog.
+          </p>
         </section>
 
         <section className="flex flex-col gap-3">

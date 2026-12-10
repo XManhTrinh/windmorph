@@ -199,6 +199,55 @@ describe('List (interactive)', () => {
     else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 
+  // 2026-12-10: in a Dialog the first Escape cleared the list's selection and kept the
+  // dialog open. `escapeKeyBehavior="none"` leaves Escape to the surroundings.
+  it.each([
+    ['a list box', undefined],
+    ['a grid list', () => {}],
+  ] as const)(
+    'in %s, Escape clears the selection, or leaves it with escapeKeyBehavior="none"',
+    async (_kind, onAction) => {
+      const rows = (
+        <>
+          <ListItem key="inbox">Inbox</ListItem>
+          <ListItem key="sent">Sent</ListItem>
+        </>
+      );
+      const { rerender } = render(
+        <List
+          aria-label="Mail"
+          selectionMode="multiple"
+          defaultSelectedKeys="all"
+          onAction={onAction}
+        >
+          {rows}
+        </List>,
+      );
+      const checked = () => document.querySelectorAll('[aria-selected="true"]').length;
+      await userEvent.tab();
+      expect(checked()).toBe(2);
+      await userEvent.keyboard('{Escape}');
+      expect(checked()).toBe(0);
+
+      rerender(
+        <List
+          aria-label="Mail"
+          selectionMode="multiple"
+          defaultSelectedKeys="all"
+          escapeKeyBehavior="none"
+          onAction={onAction}
+          key="again"
+        >
+          {rows}
+        </List>,
+      );
+      await userEvent.tab();
+      expect(checked()).toBe(2);
+      await userEvent.keyboard('{Escape}');
+      expect(checked()).toBe(2);
+    },
+  );
+
   it('is a grid list whose items act, with state layers and shape states', async () => {
     const onAction = vi.fn();
     const { container } = render(
