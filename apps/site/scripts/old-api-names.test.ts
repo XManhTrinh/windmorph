@@ -36,7 +36,6 @@ const REPLACED: Record<string, string> = {
   disallowEmptySelection: 'deselectable',
   shouldCloseOnSelect: 'closeOnSelect',
   shouldFocusWrap: 'nothing: the arrow keys always wrap',
-  escapeKeyBehavior: 'nothing: Escape always closes',
   validationState: 'invalid',
   // React Aria's field states, which its inherited descriptions name (`generate-props.ts`).
   isInvalid: 'invalid',
@@ -117,6 +116,9 @@ const REUSED: Record<string, RegExp> = {
  * checkboxes and switches are `checked` (2026-10-17), while toggles and chips keep `selected`.
  */
 const SCOPED: [RegExp, Record<string, string>][] = [
+  // Everywhere but the List's pages: `List` takes `escapeKeyBehavior` (2026-12-10), as a list in
+  // a dialog needs Escape for the dialog.
+  [/^(?!.*(?:^|\/)list(?:[-./]|$))/, { escapeKeyBehavior: 'nothing: Escape always closes' }],
   [
     /(?:^|\/)(?:checkbox|switch)(?:[-./]|$)/,
     { selected: 'checked', defaultSelected: 'defaultChecked', onSelectedChange: 'onCheckedChange' },
