@@ -11,9 +11,9 @@ Status: **draft, waiting for Mike's approval** (2026-12-11)
 | Dark backgrounds | tones 4, 6, 9, 12, 15 | tones 6, 10, 12, 17, 22 |
 | A menu against a card (dark) | 1.07:1 | 1.14:1 |
 | A dialog against dimmed cards (dark) | 1.08:1 | 1.27:1 |
-| Containers | vivid mid-tones, three of them the same in light and dark; text on them 4.54 to 4.61:1 | text on them near 7:1 |
+| Containers | vivid mid-tones | paler containers with darker text |
 
-These figures come from the audit; they are **not yet re-measured** here (step 1 of the build).
+These figures come from the audit (corrected 2026-12-11: the earlier "three containers the same in light and dark" and the container-text ratios were dropped, they came partly from the reporting app's own theme inputs); they are **not yet re-measured** here (step 1 of the build).
 
 Wanted: `spec: '2021' | '2025'` on `createTheme` and the CLI, defaulting to today's (`'2025'`), so nothing changes for anyone who doesn't ask.
 
