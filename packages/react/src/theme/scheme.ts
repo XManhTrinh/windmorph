@@ -14,13 +14,16 @@ import {
 } from '@material/material-color-utilities';
 import {
   COLOR_ROLES,
+  COLOR_SPECS,
   CONTRAST_LEVELS,
+  DEFAULT_COLOR_SPEC,
   CUSTOM_COLORS,
   CUSTOM_COLOR_ROLES,
   DEFAULT_CUSTOM_COLORS,
   PALETTE_NAMES,
   SCHEME_VARIANTS,
   type ColorRole,
+  type ColorSpec,
   type ContrastLevel,
   type CustomColorName,
   type PaletteName,
@@ -51,7 +54,7 @@ function roleColor(role: ColorRole): DynamicColor {
   }
   const color = (factory as () => DynamicColor | undefined).call(dynamicColors);
   if (!color)
-    throw new Error(`[@windmorph/react] Colour role "${role}" is not defined by the 2025 spec.`);
+    throw new Error(`[@windmorph/react] Colour role "${role}" is not defined by the colour spec.`);
   return color;
 }
 
@@ -96,18 +99,33 @@ function variantScheme(
   variant: SchemeVariant,
   isDark: boolean,
   contrast: ContrastLevel,
+  spec: ColorSpec,
 ): DynamicScheme {
-  return new SCHEMES[variant](seed, isDark, CONTRAST_LEVELS[contrast], '2025');
+  return new SCHEMES[variant](seed, isDark, CONTRAST_LEVELS[contrast], spec);
+}
+
+function assertColorSpec(spec: string): asserts spec is ColorSpec {
+  if (!(COLOR_SPECS as readonly string[]).includes(spec)) {
+    throw new Error(
+      `[@windmorph/react] Unknown colour spec "${spec}". Use one of ${COLOR_SPECS.join(', ')}.`,
+    );
+  }
 }
 
 function createScheme(
-  { seed, variant, palettes }: Pick<ThemeSeed, 'seed' | 'variant' | 'palettes'>,
+  {
+    seed,
+    variant,
+    palettes,
+    spec = DEFAULT_COLOR_SPEC,
+  }: Pick<ThemeSeed, 'seed' | 'variant' | 'palettes' | 'spec'>,
   isDark: boolean,
   contrast: ContrastLevel,
 ): DynamicScheme {
   assertHexColor(seed);
+  assertColorSpec(spec);
   const sourceColor = Hct.fromInt(argbFromHex(seed));
-  const scheme = variantScheme(sourceColor, variant, isDark, contrast);
+  const scheme = variantScheme(sourceColor, variant, isDark, contrast, spec);
   const overrides = Object.entries(palettes ?? {}) as [PaletteName, PaletteSource][];
   if (overrides.length === 0) return scheme;
   assertPalettes(palettes ?? {});
@@ -116,7 +134,7 @@ function createScheme(
   // their tones from the theme's variant, so the spec's contrast rules hold.
   const paletteFrom = (name: PaletteName, source: PaletteSource): TonalPalette =>
     isSchemeVariant(source)
-      ? variantScheme(sourceColor, source, isDark, contrast)[PALETTE_FIELDS[name]]
+      ? variantScheme(sourceColor, source, isDark, contrast, spec)[PALETTE_FIELDS[name]]
       : TonalPalette.fromInt(argbFromHex(source));
   const chosen = Object.fromEntries(
     PALETTE_NAMES.map((name) => [PALETTE_FIELDS[name], scheme[PALETTE_FIELDS[name]]]),
@@ -181,7 +199,7 @@ function customColorRoles(
 const isCustomRole = (role: ColorRole) =>
   (CUSTOM_COLOR_ROLES as readonly ColorRole[]).includes(role);
 
-/** Resolves every colour role to a hex value using the 2025 colour spec. */
+/** Resolves every colour role to a hex value, with the theme's colour spec (2025 by default). */
 export function generateSchemeColors(
   seed: ThemeSeed,
   isDark: boolean,

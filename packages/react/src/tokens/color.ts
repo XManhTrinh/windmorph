@@ -89,9 +89,17 @@ export const DEFAULT_CUSTOM_COLORS: Readonly<Record<CustomColorName, `#${string}
   warning: '#F9AB00',
 };
 
-/** Scheme variants supported by the 2025 colour spec. */
+/** Scheme variants supported by both colour specs. */
 export const SCHEME_VARIANTS = ['tonal-spot', 'neutral', 'vibrant', 'expressive'] as const;
 export type SchemeVariant = (typeof SCHEME_VARIANTS)[number];
+
+/**
+ * The M3 colour specs a theme can be built with: `2025` (the default, and every built-in
+ * theme's) and the earlier `2021` mapping that Google's published baseline tokens use.
+ */
+export const COLOR_SPECS = ['2021', '2025'] as const;
+export type ColorSpec = (typeof COLOR_SPECS)[number];
+export const DEFAULT_COLOR_SPEC: ColorSpec = '2025';
 
 /**
  * The six tonal palettes an M3 scheme is built from: the "core colours" of Material Theme
@@ -135,6 +143,13 @@ export interface ThemeSeed {
    * @default true
    */
   harmonize?: boolean;
+  /**
+   * The M3 colour spec the scheme is built with: `2025` (the default) or the earlier `2021`
+   * mapping, which Google's published baseline tokens follow (dark surfaces at tones 6, 10,
+   * 12, 17 and 22 instead of 4, 6, 9, 12 and 15, and paler containers).
+   * @default "2025"
+   */
+  spec?: ColorSpec;
 }
 
 /** The six built-in themes: each one's seed colour and scheme variant. */

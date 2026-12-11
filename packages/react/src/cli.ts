@@ -4,9 +4,12 @@ import { parseArgs } from 'node:util';
 import { createTheme } from './theme/create-theme';
 import { parseCustomColors, parsePalettes, toKebabCase } from './theme/parse-palettes';
 import {
+  COLOR_SPECS,
   CONTRAST_LEVEL_NAMES,
+  DEFAULT_COLOR_SPEC,
   PALETTE_NAMES,
   SCHEME_VARIANTS,
+  type ColorSpec,
   type ContrastLevel,
   type SchemeVariant,
   type ThemePalettes,
@@ -15,7 +18,7 @@ import {
 const USAGE = `Usage: npx @windmorph/react theme --seed <hex> --name <name> [options]
 
 Generates a static CSS colour theme (light, dark and system modes for each
-contrast level) using the Material 3 2025 colour spec.
+contrast level) using the Material 3 colour spec (2025 unless --spec says 2021).
 
 Options:
   --seed <hex>          Seed colour, e.g. "#0B57D0" (required)
@@ -30,6 +33,8 @@ Options:
                         --custom success=#0B8043 --custom warning=#E37400
   --no-harmonize        Keeps the custom colours' exact hues (by default they turn
                         toward the seed, as in Material Theme Builder)
+  --spec <spec>         ${COLOR_SPECS.join(' | ')} (default: ${DEFAULT_COLOR_SPEC}). 2021 is the earlier
+                        mapping that Google's published baseline tokens use
   --contrast <levels>   Comma-separated: ${CONTRAST_LEVEL_NAMES.join(',')} (default: all)
   --out <file>          Write to a file instead of stdout
   -h, --help            Show this message
@@ -50,6 +55,7 @@ const { positionals, values } = parseArgs({
     custom: { type: 'string', multiple: true, default: [] },
     'no-harmonize': { type: 'boolean', default: false },
     contrast: { type: 'string', default: CONTRAST_LEVEL_NAMES.join(',') },
+    spec: { type: 'string', default: DEFAULT_COLOR_SPEC },
     out: { type: 'string' },
     help: { type: 'boolean', short: 'h' },
   },
@@ -64,6 +70,9 @@ if (!values.seed) fail('--seed is required.');
 if (!values.name) fail('--name is required.');
 if (!(SCHEME_VARIANTS as readonly string[]).includes(values.variant)) {
   fail(`--variant must be one of ${SCHEME_VARIANTS.join(', ')}.`);
+}
+if (!(COLOR_SPECS as readonly string[]).includes(values.spec)) {
+  fail(`--spec must be one of ${COLOR_SPECS.join(', ')}.`);
 }
 const contrast = values.contrast.split(',').map((level) => level.trim());
 for (const level of contrast) {
@@ -96,13 +105,15 @@ try {
     customColors,
     harmonize: !values['no-harmonize'],
     contrast: contrast as ContrastLevel[],
+    spec: values.spec as ColorSpec,
   }).css;
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 }
 
 const paletteNote = values.palette.length > 0 ? `, palettes ${values.palette.join(' ')}` : '';
-const output = `/* @windmorph/react theme "${values.name}" from ${values.seed} (${values.variant}${paletteNote}). */\n\n${css}\n`;
+const specNote = values.spec === DEFAULT_COLOR_SPEC ? '' : `, ${values.spec} spec`;
+const output = `/* @windmorph/react theme "${values.name}" from ${values.seed} (${values.variant}${paletteNote}${specNote}). */\n\n${css}\n`;
 if (values.out) {
   await writeFile(values.out, output);
   process.stderr.write(`Wrote ${values.out}\n`);

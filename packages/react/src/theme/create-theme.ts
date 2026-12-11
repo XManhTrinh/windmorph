@@ -1,5 +1,7 @@
 import {
   CONTRAST_LEVEL_NAMES,
+  DEFAULT_COLOR_SPEC,
+  type ColorSpec,
   type ContrastLevel,
   type CustomColorName,
   type SchemeVariant,
@@ -29,6 +31,15 @@ export interface CreateThemeOptions {
   harmonize?: boolean;
   /** Contrast level(s) to generate. Defaults to all three. */
   contrast?: ContrastLevel | readonly ContrastLevel[];
+  /**
+   * The M3 colour spec to build the scheme with. `"2025"` is today's; `"2021"` is the
+   * earlier mapping that Google's published baseline tokens use (Material Web, Android's
+   * `tokens.xml`): dark surfaces at tones 6, 10, 12, 17 and 22 instead of 4, 6, 9, 12 and
+   * 15, and paler containers. Each theme carries its own CSS, so themes of both specs can
+   * share an app.
+   * @default "2025"
+   */
+  spec?: ColorSpec;
 }
 
 /** A generated colour theme, ready to pass to `ThemeProvider`'s `themes` prop. */
@@ -40,12 +51,15 @@ export interface ThemeDefinition {
   customColors: Partial<Record<CustomColorName, `#${string}`>>;
   harmonize: boolean;
   contrast: readonly ContrastLevel[];
+  /** The colour spec the theme was built with. */
+  spec: ColorSpec;
   /** Light, dark and system-mode CSS for each contrast level. */
   css: string;
 }
 
 /**
- * Generates a custom colour theme from a seed colour with the M3 2025 colour spec.
+ * Generates a custom colour theme from a seed colour, with the M3 2025 colour spec unless
+ * `spec` says `"2021"`.
  * Works at runtime and on the server; for static sites prefer the CLI, which writes
  * the same CSS to a file.
  *
@@ -61,6 +75,9 @@ export interface ThemeDefinition {
  *   palettes: { neutral: 'tonal-spot', neutralVariant: 'tonal-spot' },
  * });
  *
+ * // Surfaces and containers as in Google's published baseline tokens.
+ * createTheme({ name: 'baseline-2021', seed: '#6750A4', spec: '2021' });
+ *
  * // A brand's own status colours, at their exact hues.
  * createTheme({ name: 'shop', seed: '#0B57D0', customColors: { success: '#0B8043' }, harmonize: false });
  */
@@ -72,6 +89,7 @@ export function createTheme({
   customColors = {},
   harmonize = true,
   contrast = CONTRAST_LEVEL_NAMES,
+  spec = DEFAULT_COLOR_SPEC,
 }: CreateThemeOptions): ThemeDefinition {
   assertThemeName(name);
   const contrastLevels: readonly ContrastLevel[] =
@@ -84,9 +102,10 @@ export function createTheme({
     customColors,
     harmonize,
     contrast: contrastLevels,
+    spec,
     css: generateThemeCss(
       name,
-      { seed, variant, palettes, customColors, harmonize },
+      { seed, variant, palettes, customColors, harmonize, spec },
       { contrastLevels },
     ),
   };
