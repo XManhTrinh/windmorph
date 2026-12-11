@@ -83,7 +83,8 @@ Next.js 15.3 or later. See the [Next.js guide](https://windmorph.dev/nextjs).
 ## Custom themes
 
 Six themes are built in (`baseline`, `ocean`, `forest`, `sunset`, `rose`, `slate`). Make your
-own from a brand colour with the M3 2025 colour spec, and pass it to `ThemeProvider`:
+own from a brand colour with the M3 2025 colour spec (or `spec: '2021'`, the earlier mapping
+Google's published baseline tokens use), and pass it to `ThemeProvider`:
 
 ```tsx
 import { createTheme, ThemeProvider } from '@windmorph/react';
