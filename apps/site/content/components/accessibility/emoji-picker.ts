@@ -20,6 +20,12 @@ export const emojiPicker: ComponentAccessibility = {
       where: 'In the search box',
     },
     {
+      keys: ['Enter'],
+      action:
+        'Chooses the first result for the words typed, as Enter on it would. With no search or no result it does nothing, and it never submits a form the picker sits in (a field docked on a form).',
+      where: 'In the search box',
+    },
+    {
       keys: ['Escape'],
       action:
         'Clears the search box when it holds text; otherwise closes the picker and returns focus to the trigger.',

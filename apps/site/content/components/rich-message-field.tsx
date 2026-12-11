@@ -126,8 +126,9 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
             <InlineCode>*bold*</InlineCode>, <InlineCode>_italic_</InlineCode>,{' '}
             <InlineCode>~strike~</InlineCode>, <InlineCode>{'`code`'}</InlineCode>,{' '}
             <InlineCode>[words](https://…)</InlineCode>, <InlineCode>{'> quote'}</InlineCode>,{' '}
-            <InlineCode>- item</InlineCode>, <InlineCode>1. item</InlineCode> and{' '}
-            <InlineCode>{'```'}</InlineCode> code blocks), which{' '}
+            <InlineCode>- item</InlineCode>, <InlineCode>1. item</InlineCode>,{' '}
+            <InlineCode>{'```'}</InlineCode> code blocks, and <InlineCode># heading</InlineCode> and{' '}
+            <InlineCode>---</InlineCode> dividers where a field offers them), which{' '}
             <InlineCode>FormattedText</InlineCode> shows. It is{' '}
             <strong className="text-on-surface">not an M3 component</strong>, and comes from{' '}
             <InlineCode>@windmorph/react-pro/rich-text</InlineCode>, which needs the{' '}
@@ -136,8 +137,7 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
           </p>
           <p className="text-body-large text-on-surface-variant">
             Use a <InlineCode>MessageField</InlineCode> where formatting isn&apos;t wanted (chat,
-            search-like inputs), and a full document editor for headings, tables or images in the
-            text.
+            search-like inputs), and a full document editor for tables or images in the text.
           </p>
         </section>
 
@@ -164,6 +164,24 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               The toolbar is one Tab stop: the arrows move between its buttons and wrap, Home and
               End reach the first and last, and a <InlineCode>separator</InlineCode> divides its
               groups. Its buttons stay at density 0, so the field keeps its height in a dense theme.
+            </li>
+            <li>
+              <strong className="text-on-surface">Headings and dividers</strong>, for a longer text
+              such as a description: add <InlineCode>{"'heading'"}</InlineCode> and{' '}
+              <InlineCode>{"'divider'"}</InlineCode> to{' '}
+              <InlineCode>formattingToolbar.groups</InlineCode> (they aren&apos;t in the default
+              toolbar). Heading makes the caret&apos;s line a heading, or a paragraph again (a{' '}
+              <InlineCode>## </InlineCode> one too); Divider puts a line after the caret&apos;s
+              block. Where they&apos;re offered, <InlineCode># </InlineCode> and{' '}
+              <InlineCode>## </InlineCode> at a line&apos;s start, <InlineCode>---</InlineCode>{' '}
+              alone on a line, ⌘ or Ctrl + Alt + 1 and a pasted page&apos;s headings make them;
+              Backspace at a heading&apos;s start makes it a paragraph. Only there: in a chat or a
+              comment, <InlineCode># </InlineCode> stays words (stored as{' '}
+              <InlineCode>\# words</InlineCode>, which reads back as the words), so{' '}
+              <InlineCode>#tags</InlineCode> are never headings. Every field shows a heading or
+              divider in the text it&apos;s given and writes it back. Their words are the{' '}
+              <InlineCode>heading</InlineCode> and <InlineCode>divider</InlineCode>{' '}
+              <InlineCode>labels</InlineCode>.
             </li>
             <li>
               Enter sends, except in a list (the next item; an empty one ends the list) or a code
@@ -215,8 +233,13 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>FormattedText</InlineCode> shows the marker format as elements, never HTML
-              from the text. Links are http and https only, open in a new tab and get{' '}
-              <InlineCode>{'rel="ugc nofollow noopener noreferrer"'}</InlineCode>;{' '}
+              from the text. Its headings start at <InlineCode>headingLevel</InlineCode> (3 by
+              default: under the page&apos;s <InlineCode>h1</InlineCode> and a section&apos;s{' '}
+              <InlineCode>h2</InlineCode>), a <InlineCode>## </InlineCode> one a level deeper, at
+              most <InlineCode>h6</InlineCode>; they look like <InlineCode>title-large</InlineCode>{' '}
+              and <InlineCode>title-medium</InlineCode> at any level. A divider is an{' '}
+              <InlineCode>hr</InlineCode>, a separator. Links are http and https only, open in a new
+              tab and get <InlineCode>{'rel="ugc nofollow noopener noreferrer"'}</InlineCode>;{' '}
               <InlineCode>{'links={false}'}</InlineCode> shows them as words inside something
               pressable. Links to the app&apos;s own pages can be ordinary links:{' '}
               <InlineCode>internalLinks(url)</InlineCode> picks them (say,{' '}
@@ -339,7 +362,9 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
             and mentions use the emphasized body weight (tags take the mention&apos;s colour and
             weight unless <InlineCode>--wm-rich-text-tag-color</InlineCode> or{' '}
             <InlineCode>--wm-rich-text-tag-weight</InlineCode> says otherwise), inline code keeps
-            the text&apos;s size and code blocks are <InlineCode>body-medium</InlineCode>.{' '}
+            the text&apos;s size, code blocks are <InlineCode>body-medium</InlineCode>, headings{' '}
+            <InlineCode>title-large</InlineCode> and <InlineCode>title-medium</InlineCode>, and a
+            divider is <InlineCode>outline-variant</InlineCode>, as the core&apos;s Divider.{' '}
             <InlineCode>classNames</InlineCode> reaches the field&apos;s parts and, through{' '}
             <InlineCode>formattingToolbar</InlineCode>, the toolbar&apos;s{' '}
             <InlineCode>root</InlineCode>, <InlineCode>button</InlineCode> and{' '}

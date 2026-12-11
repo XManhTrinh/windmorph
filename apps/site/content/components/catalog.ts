@@ -405,13 +405,13 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Inputs & selection',
     railGroup: 'inputs',
     summary:
-      'A message field that formats as you type, with markers in plain text: bold, italic, strike, code, links, lists, quotes and code blocks, with a formatting toolbar, and suggestions while typing (@mentions of people, #tags and emoji after :); plus FormattedText, which shows what it wrote. Not an M3 component (@windmorph/react-pro/rich-text, with Tiptap).',
+      'A message field that formats as you type, with markers in plain text: bold, italic, strike, code, links, lists, quotes, code blocks, and headings and dividers where offered, with a formatting toolbar, and suggestions while typing (@mentions of people, #tags and emoji after :); plus FormattedText, which shows what it wrote. Not an M3 component (@windmorph/react-pro/rich-text, with Tiptap).',
     propsComponents: ['RichMessageField', 'FormattingToolbar', 'FormattedText'],
     playground: 'full',
     pro: true,
     related: ['message-field', 'text-field'],
     whenNotToUse:
-      'For plain messages use a Message field; for long documents with headings and tables, a full editor.',
+      'For plain messages use a Message field; for long documents with tables or images, a full editor.',
     keywords: [
       'rich text',
       'formatting',
@@ -423,6 +423,9 @@ export const COMPONENT_META: ComponentMeta[] = [
       'bold',
       'italic',
       'code block',
+      'heading',
+      'divider',
+      'description',
       'editor',
       'wysiwyg',
       'tiptap',

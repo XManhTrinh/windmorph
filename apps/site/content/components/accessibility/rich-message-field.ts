@@ -29,6 +29,18 @@ export const richMessageField: ComponentAccessibility = {
       where: 'In the text',
     },
     {
+      keys: ['Ctrl + Alt + 1'],
+      action:
+        'Makes the line a heading, or a paragraph again. Only in a field whose toolbar offers Heading.',
+      where: 'In the text',
+    },
+    {
+      keys: ['Backspace'],
+      action:
+        'At the start of a heading, makes it a paragraph. At the start of a line after a divider, removes the divider.',
+      where: 'In the text',
+    },
+    {
       keys: ['Escape'],
       action:
         'Dismisses the suggestion list while it (or its loading row) shows (typing on in the same `@`, `#` or `:` shows it again); otherwise calls `onEscape` when given.',
@@ -64,23 +76,24 @@ export const richMessageField: ComponentAccessibility = {
     {
       keys: ['Enter', 'Space'],
       action:
-        'Toggles a format, or shows and hides the formatting toolbar (the Aa tool), keeping the caret in the text. Link opens a dialog asking for the address; on a link it removes it.',
+        'Toggles a format, or shows and hides the formatting toolbar (the Aa tool), keeping the caret in the text. Link opens a dialog asking for the address; on a link it removes it. Divider puts a divider after the line.',
       where: 'On a formatting button',
     },
   ],
   keyboardNotes: [
     'On a Mac, ⌘ takes the place of Ctrl.',
-    "Typing the marker format (`*bold*`, `- `, ```` ``` ````) formats as you go, so every format is reachable without the toolbar. Enter that confirms an input method's candidate never sends.",
+    "Typing the marker format (`*bold*`, `- `, ```` ``` ````, and `# ` and `---` where headings and dividers are offered) formats as you go, so every format is reachable without the toolbar. Enter that confirms an input method's candidate never sends.",
     'Arrow keys in the toolbars follow the laid-out direction, so they are mirrored in right-to-left text, including a `dir="rtl"` region of a left-to-right app.',
   ],
   screenReader: {
     role: 'The editor is a `textbox` with `aria-multiline`. The tools and the formatting buttons are two `toolbar`s of icon buttons; the formatting buttons and the Aa tool are toggle buttons. A `separator` divides the formatting groups. A suggestion list (people, tags or emoji) is a `listbox` of `option`s. Link asks in a `dialog` (pressing outside it cancels).',
     name: 'The editor is named by `label`, `aria-label` or `aria-labelledby` (required), and described by the supporting text, error and counter as {@link MessageField} is. The formatting toolbar and the Aa tool are named `labels.formatting` ("Formatting"), each format by its label ("Bold", "Bulleted list"), and the suggestion lists `labels.mentionSuggestions` ("People to mention"), `labels.tagSuggestions` ("Tags") and `labels.emojiSuggestions` ("Emoji suggestions"); an emoji option by its name and the shortcode shown.',
     states:
-      'The formatting buttons are pressed where their format is on (`aria-pressed`). The editor has `aria-invalid`, `aria-required`, `aria-disabled` and `aria-readonly` as they apply. With `mentions`, `tags` or `emojiSuggestions` it has `aria-autocomplete="list"`; while a list shows it points at it (`aria-controls`) and at the active suggestion (`aria-activedescendant`), which is `aria-selected`. The field sets these three itself, so its props leave them out.',
+      'The formatting buttons are pressed where their format is on (`aria-pressed`); Divider is a plain button, with no pressed state. The editor has `aria-invalid`, `aria-required`, `aria-disabled` and `aria-readonly` as they apply. With `mentions`, `tags` or `emojiSuggestions` it has `aria-autocomplete="list"`; while a list shows it points at it (`aria-controls`) and at the active suggestion (`aria-activedescendant`), which is `aria-selected`. The field sets these three itself, so its props leave them out.',
     notes: [
       'A polite status says how many suggestions the list shows (`labels.mentionResults`, `labels.tagResults`, `labels.emojiResults`). It goes into the page before its first count, so the first count is announced too. A slow search, or the emoji data loading, shows a loading indicator named `labels.mentionLoading` ("Finding people"), `labels.tagLoading` ("Finding tags") or `labels.emojiLoading` ("Loading emoji").',
       'In `FormattedText`, a mention reads `@Name` and a tag `#tag`, or as `renderMention` and `renderTag` draw them. In a suggestion list, each label and second line is isolated (`<bdi>`), so `#design` keeps its order in right-to-left text.',
+      'In `FormattedText`, headings are real `h2`–`h6` elements from `headingLevel` (3 by default), so screen-reader users can move through a long description by heading, under the page’s own headings; a divider is an `hr`, read as a separator. While writing they are `h3` and `h4` inside the text box.',
       "In `FormattedText`, a code block takes keyboard focus (with M3's focus indicator) so a long line can be scrolled, unless it sits inside something pressable.",
       "Avatars, tag icons and emoji in a suggestion list are decorative (`aria-hidden`), and the limit announcements, error and Send are the {@link MessageField}'s.",
     ],
@@ -105,6 +118,7 @@ export const richMessageField: ComponentAccessibility = {
     "Translate every word through `labels`, including each format, the link dialog and the suggestion lists' names, loading words and counts.",
     "With `mentions` or `tags`, give each person or tag a `label` that names it; it is the option's text and the inserted token.",
     'The field announces nothing when it refuses a pasted or dropped file off `accept`: handle `onFilePick` (or `onFileReject`) and say why in words a screen reader hears too, such as a snackbar, once for the whole paste or drop.',
-    'In forced-colours mode inline code, code blocks and quotes keep a `CanvasText` border, and the suggestion list keeps a border.',
+    'Give `FormattedText` the `headingLevel` that puts the text’s headings under the page’s own (one deeper than the heading above the text).',
+    'In forced-colours mode inline code, code blocks, quotes and dividers keep a `CanvasText` border, and the suggestion list keeps a border.',
   ],
 };
