@@ -72,7 +72,16 @@ npx @windmorph/react theme --seed "#0B57D0" --name acme --out acme-theme.css
 # Options: --variant tonal-spot|neutral|vibrant|expressive (default tonal-spot),
 #          --palette <name>=<source> (repeatable, see Mixing palettes),
 #          --custom success|warning=<hex>, --no-harmonize (see Success and warning),
+#          --spec 2025|2021 (default 2025, see Colour spec),
 #          --contrast standard,medium,high (default all), --out <file> (else stdout).`;
+
+const SPEC_SNIPPET = `import { createTheme } from '@windmorph/react';
+
+// Surfaces and containers as in Google's published baseline tokens.
+const classic = createTheme({ name: 'classic', seed: '#6750A4', spec: '2021' });
+
+// The CLI takes the same option:
+// npx @windmorph/react theme --name classic --seed "#6750A4" --spec 2021`;
 
 const PALETTES_SNIPPET = `import { createTheme } from '@windmorph/react';
 
@@ -166,6 +175,7 @@ export default async function ThemingPage() {
     cliHtml,
     palettesHtml,
     customColorsHtml,
+    specHtml,
     palettesDemoHtml,
     tokensHtml,
     scriptHtml,
@@ -179,6 +189,7 @@ export default async function ThemingPage() {
     highlightSource(CLI_SNIPPET, 'bash'),
     highlightSource(PALETTES_SNIPPET, 'tsx'),
     highlightSource(CUSTOM_COLORS_SNIPPET, 'tsx'),
+    highlightSource(SPEC_SNIPPET, 'tsx'),
     highlightSource(palettesDemoSource, 'tsx'),
     highlightSource(TOKENS_SNIPPET, 'css'),
     highlightSource(SCRIPT_SNIPPET, 'tsx'),
@@ -394,8 +405,8 @@ export default async function ThemingPage() {
         </h2>
         <p className="text-body-large text-on-surface-variant">
           <InlineCode>createTheme()</InlineCode> generates a theme from a seed colour with the M3
-          2025 colour spec. Pass the result in <InlineCode>ThemeProvider</InlineCode>’s{' '}
-          <InlineCode>themes</InlineCode> prop.
+          2025 colour spec (or the earlier 2021 one, see Colour spec). Pass the result in{' '}
+          <InlineCode>ThemeProvider</InlineCode>’s <InlineCode>themes</InlineCode> prop.
         </p>
         <CodeBlock
           code={CREATE_THEME_SNIPPET}
@@ -479,6 +490,26 @@ export default async function ThemingPage() {
           lang="tsx"
           title="success and warning"
         />
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 id="colour-spec" className="text-headline-small text-on-surface">
+          Colour spec
+        </h2>
+        <p className="text-body-large text-on-surface-variant">
+          Themes are built with M3&apos;s 2025 colour spec. Google&apos;s published baseline tokens
+          (Material Web, Android&apos;s <InlineCode>tokens.xml</InlineCode>) use the earlier
+          mapping. <InlineCode>spec: &apos;2021&apos;</InlineCode> builds a theme with that one: the
+          dark surfaces sit at tones 6, 10, 12, 17 and 22 instead of 4, 6, 9, 12 and 15, so a menu
+          stands further off a card, and the containers are paler, with darker text on them.
+        </p>
+        <p className="text-body-large text-on-surface-variant">
+          Only the tone mapping changes, not the palettes: the seed&apos;s own palettes still decide
+          the hues, so the result is close to Google&apos;s surfaces and containers, not identical
+          to its hand-tuned primary. The built-in themes stay on 2025, and each theme carries its
+          own CSS, so themes of both specs can share an app.
+        </p>
+        <CodeBlock code={SPEC_SNIPPET} html={specHtml} lang="tsx" title="spec" />
       </section>
 
       <section className="flex flex-col gap-4">

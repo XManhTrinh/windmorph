@@ -1,6 +1,6 @@
 # Plan: a colour-spec option for `createTheme` and the CLI
 
-Status: **draft, waiting for Mike's approval** (2026-12-11)
+Status: **approved and built on 2026-12-11** (branch `feat/theme-spec-option`)
 
 ## Goal
 
@@ -50,11 +50,18 @@ npx @windmorph/react theme --seed "#6750A4" --name acme --spec 2021
 4. Docs page and TSDoc; changeset (minor: new option).
 5. Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm check:traces`, and a docs-site build (the theme page). No Playwright baseline changes expected, since nothing visible changes by default.
 
-## Open decisions for Mike
+## Decisions taken
 
-- Is `'2021'` the right label, or should it say what it is for (for example `'baseline'`)? Recommendation: `'2021'`, because it is `material-color-utilities`' own name for it.
-- Should a theme on 2021 be offered on the docs site's theme switcher as a demo (a seventh theme), or documented only? Recommendation: documented only.
-- Pro reads colours through roles, so it needs no change; confirm that Pro's token overrides don't assume 2025 tones (step 1 greps for it).
+- The label is `'2021'`, `material-color-utilities`' own name for the mapping.
+- A theme on 2021 is documented only, not added to the docs site's theme switcher.
+- Pro reads colours through roles, so it needs no change.
+
+## Result of step 1 (measured 2026-12-11, baseline seed `#6750A4`, tonal-spot)
+
+- All 56 non-custom roles exist under both specs; nothing falls back to 2025.
+- The 2021 dark surfaces match Google's published baseline surfaces: `surface` `#141218`, `surface-container-lowest` `#0f0d13`, `surface-container-low` `#1d1b20`, `on-surface` `#e6e0e9`. Under 2025 they are `#0f0d12`, `#000000` and `#141218`.
+- Not every value equals Google's tokens: the 2021 mapping run on the seed gives `primary` `#65558f`, where the baseline tokens' hand-tuned palette gives `#6750a4`. The option moves the tone mapping (surfaces, containers), not the palette.
+- In light, `primary-container` is `#e9ddff` under 2021 and `#d4c3fd` under 2025 (paler, with darker text on it).
 
 ## Not in scope
 
