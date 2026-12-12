@@ -779,6 +779,8 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
       rel: 'A link avatar\'s `rel`, as on `<a>`: nothing to see in the preview. With `target="_blank"` it always holds `noopener noreferrer`.',
       download:
         'Makes a link avatar download its address instead of opening it, as on `<a>`: nothing to see in the preview.',
+      presenceMarks:
+        "An app's own elements in place of the presence shapes, which a control can't pick: the `presence` control shows the drawn dot, crescent and ring.",
     },
   },
   tag: {

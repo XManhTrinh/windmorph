@@ -17,6 +17,7 @@ export const avatar: ComponentAccessibility = {
       'None beyond the name: presence, the badge and the status ring are read as part of it, not as separate states.',
     notes: [
       'The photo (`alt=""`), the initials or icon, the presence dot, the badge and the status ring are all hidden from assistive tech; the name on the root carries their meaning.',
+      'The presence states differ by shape as well as colour (WCAG 1.4.1): a filled dot for online, a crescent for away, a hollow ring for offline, in forced colours too. A mark of your own from `presenceMarks` is hidden like the dot.',
       "On a `decorative` avatar, and on a static one in an `AvatarGroup` that isn't inside your own link or button, nothing announces the status ring: say what it means in the text beside the avatar, or in the group's label.",
       "Initials are drawn as generated content, so a link or button's visible text never differs from its name.",
       'In `AvatarGroup`, static avatars become decorative, so the group is read once (one inside your own link or button names that control instead); linked or pressable avatars keep their own names. A "+N" avatar is decorative, or named by `labels.overflow` ("3 more") when it is a link or button.',
@@ -36,6 +37,7 @@ export const avatar: ComponentAccessibility = {
   ],
   consumer: [
     'Give every avatar `alt` (usually the person or business name), or mark it `decorative` when the name is written next to it. The types require one of the two, and `alt` for a link or button.',
+    'A mark you pass in `presenceMarks` should differ from the other states by shape, not only by colour.',
     'Pass `labels` to translate the presence words, `badgeLabel` to say what the badge means, and `statusRingLabel` to say what a status ring means ("new story", "live"); the types require it with `statusRing`. The ring differs from its inactive form in weight as well as colour, but its meaning is in that label only.',
     "Your own link or button around an avatar with a status ring should move its focus indicator out past the ring (`outline-offset` of the ring's reach, 4px or 5px from `lg`, plus your own offset); a link or button avatar does it by itself.",
     'Give `AvatarGroup` an `aria-label` (or `aria-labelledby`) that names everyone it stands for ("Alex, Sam and 3 others"), and a `labels.overflow` in your language when "+N" is a link or button.',
