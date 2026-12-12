@@ -34,6 +34,41 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.28',
+    date: '2026-12-12',
+    summary: (
+      <>
+        Only one state layer is painted at a time, as Material 3 says, so text on a pressed button
+        or a hovered menu item keeps its contrast. With Windmorph Pro, update both packages together
+        (Pro 0.2.36 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            A pressed element no longer shows its hover layer under the ripple&apos;s pressed layer
+            (about 17% in all, now the pressed 10%). An open, hovered submenu trigger or chip no
+            longer adds its open layer to the hover layer (about 18%, now 10%). The stronger layer
+            replaces the weaker one, so text on a pressed filled or tonal button, and a menu
+            item&apos;s second line, stays above 4.5:1.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            Controls over a picture (the video player&apos;s buttons) take a pressed layer of 20%,
+            above their 16% hover layer, so a press still shows.{' '}
+            <InlineCode>--wm-on-media-pressed-opacity</InlineCode> sets it.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.27',
     date: '2026-12-12',
     summary: (
