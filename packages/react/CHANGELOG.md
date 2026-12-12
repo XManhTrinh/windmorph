@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.28 — 2026-12-12
+
+### Fixed
+
+- Only one state layer is painted at a time, as Material 3 says. A pressed element no longer shows its hover layer under the ripple's pressed layer (about 17%, now 10%), and an open, hovered submenu trigger or chip no longer adds its open layer to the hover layer (about 18%, now 10%): the stronger layer replaces the weaker one. Text on a pressed filled button, a pressed tonal button and a menu item's second line keeps its contrast. ([#184](https://github.com/XManhTrinh/windmorph/pull/184))
+
 ## 0.2.27 — 2026-12-12
 
 ### Added
