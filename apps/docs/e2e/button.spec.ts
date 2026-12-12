@@ -7,6 +7,7 @@ import { MODES, THEMES, shotWithMargin } from './shots';
 import { systemColor, underForcedColors } from './forced-colors';
 import { overshoots, probeNextMorph } from './morph-probe';
 import { openStory } from './story';
+import { paintedStateLayer } from './state-layer';
 
 test.describe('Button visual regression', () => {
   for (const theme of THEMES) {
@@ -246,6 +247,32 @@ test.describe('Button spec fixes (2026-10-13)', () => {
       await page.mouse.up();
       await page.mouse.move(0, 0);
     }
+  });
+
+  // M3: "only one state layer can be applied at a given time". The hover layer (8%) was painted
+  // under the ripple's pressed layer (10%), about 17% in all, and text on a pressed filled
+  // button fell to 4.12:1 (2026-12-12).
+  test('a hovered, pressed button paints one state layer: the pressed 10%, never the sum', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-button--variants');
+    const button = page.getByRole('button', { name: 'Label', exact: true }).nth(1);
+    const sample = () => paintedStateLayer(button);
+    const box = (await button.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(button).toHaveAttribute('data-hovered', 'true');
+    await expect.poll(sample).toBeCloseTo(0.08, 3);
+    await page.mouse.down();
+    await expect(button).toHaveAttribute('data-pressed', 'true');
+    const seen: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      seen.push(await sample());
+      await page.waitForTimeout(20);
+    }
+    expect(Math.max(...seen)).toBeLessThanOrEqual(0.1 + 1e-6);
+    expect(seen.at(-1)).toBeCloseTo(0.1, 3);
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
   });
 
   test('an outlined button is the same size as a filled one, its outline inside the padding', async ({
