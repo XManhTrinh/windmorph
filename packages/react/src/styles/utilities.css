@@ -244,8 +244,10 @@
                       var(--m3-ripple-opacity),
                       var(--m3-state-opacity),
                       var(--m3-open-opacity, 0)
-                    ) - max(var(--m3-state-opacity), var(--m3-open-opacity, 0))
-                ) / (1 - max(var(--m3-state-opacity), var(--m3-open-opacity, 0))) * 100%
+                    ) -
+                    max(var(--m3-state-opacity), var(--m3-open-opacity, 0))
+                ) /
+                (1 - max(var(--m3-state-opacity), var(--m3-open-opacity, 0))) * 100%
             ),
           transparent
         )
