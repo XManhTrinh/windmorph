@@ -34,6 +34,51 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.27',
+    date: '2026-12-12',
+    summary: (
+      <>
+        <InlineCode>createTheme</InlineCode> and the CLI can build a theme with the earlier M3
+        colour mapping that Google&apos;s published tokens use. In Windmorph Pro, an avatar&apos;s
+        away dot is a crescent, so presence no longer rests on colour alone. With Windmorph Pro,
+        update both packages together (Pro 0.2.35 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Themes and tokens',
+        items: [
+          <>
+            <InlineCode>spec: &apos;2021&apos;</InlineCode> on <InlineCode>createTheme</InlineCode>{' '}
+            (<InlineCode>--spec 2021</InlineCode> in the CLI) builds a theme with the earlier tone
+            mapping of Google&apos;s published baseline tokens: dark surfaces at tones 6, 10, 12, 17
+            and 22, so a menu stands further off a card, and paler containers with darker text.
+            <InlineCode>&apos;2025&apos;</InlineCode> stays the default, and the built-in themes are
+            unchanged. The Theming page&apos;s Colour spec section compares the two.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            An <InlineCode>Avatar</InlineCode>&apos;s presence states differ by shape as well as
+            colour: online is a filled dot, away a crescent and offline a hollow ring, so people who
+            can&apos;t tell the colours apart can tell the states apart.
+          </>,
+          <>
+            <InlineCode>presenceMarks</InlineCode> on <InlineCode>Avatar</InlineCode> puts your own
+            mark in place of a state&apos;s shape, for example a clock for away.
+          </>,
+          <>
+            <InlineCode>withChartColors</InlineCode> follows a theme&apos;s colour spec, so a 2021
+            theme&apos;s chart colours match its own roles.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.26',
     date: '2026-12-10',
     summary: (
