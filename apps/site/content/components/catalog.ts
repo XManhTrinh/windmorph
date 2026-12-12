@@ -1360,6 +1360,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       sizes: ['xs', 'sm', 'md', 'lg', 'xl', '2xl'],
       shape: 'rounded-corner-full',
     },
+    keywords: ['presence', 'online', 'away', 'offline', 'status dot', 'profile picture'],
     related: ['badge', 'chips', 'list'],
     whenNotToUse: 'For a status count or dot on an icon, use a Badge.',
   },

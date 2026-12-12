@@ -241,6 +241,15 @@ export async function AvatarBody(): Promise<ComponentDoc> {
             <InlineCode>icon</InlineCode> sets the fallback when there is no name.
           </p>
           <p className="text-body-large text-on-surface-variant">
+            <InlineCode>presence</InlineCode> adds a dot whose states differ by shape as well as
+            colour, so they never rest on colour alone: online is a filled dot, away a crescent (a
+            bite from its top-start corner, mirrored in right-to-left) and offline a hollow ring.{' '}
+            <InlineCode>presenceMarks</InlineCode> puts your own mark in place of a state&apos;s
+            shape, such as <InlineCode>{'presenceMarks={{ away: <ClockIcon /> }}'}</InlineCode>: it
+            fills the dot in the state&apos;s colour, and the name still says the state, so give it
+            a shape of its own.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
             <InlineCode>statusRing</InlineCode> draws a ring a small gap away from the avatar, for a
             status an app shows on the avatar itself: <InlineCode>active</InlineCode> when there is
             something to see (something new from the account, a broadcast under way, the person
@@ -294,7 +303,9 @@ export async function AvatarBody(): Promise<ComponentDoc> {
             <li>
               Status colours default to M3 roles (online <InlineCode>success</InlineCode>, away{' '}
               <InlineCode>warning</InlineCode>, offline an <InlineCode>outline</InlineCode> ring,
-              badge <InlineCode>primary</InlineCode>), all in the token set below.
+              badge <InlineCode>primary</InlineCode>), all in the token set below. Away&apos;s
+              crescent is bitten in <InlineCode>--wm-avatar-ring</InlineCode>, the colour round the
+              dot.
             </li>
             <li>
               The status ring is painted with{' '}
@@ -322,8 +333,8 @@ export async function AvatarBody(): Promise<ComponentDoc> {
             <li>
               In forced colours an Expressive shape becomes a circle, and the shape and the badge
               keep a <InlineCode>CanvasText</InlineCode> edge; presence keeps its meaning: online{' '}
-              <InlineCode>CanvasText</InlineCode>, away <InlineCode>GrayText</InlineCode>, offline a
-              ring.
+              <InlineCode>CanvasText</InlineCode>, away a <InlineCode>GrayText</InlineCode>{' '}
+              crescent, offline a ring.
             </li>
             <li>
               Rounded squares take a corner from the shape scale for their size; Expressive shapes
