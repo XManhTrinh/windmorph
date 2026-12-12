@@ -12,6 +12,7 @@ import { samplePaintedFrames } from './painted-frames';
 import { expectNoMovement, faded } from './reduced-motion';
 import { MODES, THEMES } from './shots';
 import { openStory, type StoryGlobals } from './story';
+import { paintedStateLayer } from './state-layer';
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 /** Waits for the page's motion to end: no animation or transition still running. */
@@ -74,6 +75,28 @@ test.describe('Menu visual regression', () => {
     await page.getByRole('menuitem', { name: 'Email' }).hover();
     await settle(page);
     await expect(page).toHaveScreenshot('submenu.png');
+  });
+
+  // M3: "only one state layer can be applied at a given time". A submenu trigger that was open
+  // and hovered added its open layer to the hover layer, about 18% (2026-12-12).
+  test('an open, hovered submenu trigger paints one state layer, never the sum', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-menu--submenus');
+    await page.getByRole('button', { name: 'File' }).click();
+    const share = page.getByRole('menuitem', { name: 'Share' });
+    await share.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('menuitem', { name: 'Email' })).toBeFocused();
+    await expect(share).toHaveAttribute('data-menu-open', 'true');
+    // The pointer comes to rest on the trigger of the submenu that is open.
+    const at = await box(share);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(share).toHaveAttribute('data-hovered', 'true');
+    await expect(share).toHaveAttribute('data-menu-open', 'true');
+    await settle(page);
+    // The open layer is the pressed 10%; the hover layer (8%) does not add to it.
+    expect(await paintedStateLayer(share)).toBeCloseTo(0.1, 3);
   });
 
   test('choices beside actions: the group selects, the actions only act', async ({ page }) => {
