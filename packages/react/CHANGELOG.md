@@ -2,6 +2,16 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.30 — 2026-12-14
+
+### Added
+
+- `DateField` takes `onInvalidChange(invalid, reason)`, called when the typed text is refused (`true` with `'format'`, `'outOfRange'` or `'unavailable'`) and when it is valid again (`false` with `null`), also for a field that held no date, where `onChange` isn't called. An optional date with `min` set can now hold a form back while the field shows "Date out of range". `DateInvalidReason` is exported. `onChange(null)` is unchanged: a cleared field, or a refused date that replaces one the field held. ([#191](https://github.com/XManhTrinh/windmorph/pull/191))
+
+### Fixed
+
+- `{hint}` is filled in the words an app supplies, as it is in the defaults. `labels.invalidDate` of a `DateField` and `DatePicker`'s typed field, and `labels.invalidTime` of a `TimeField`, read "Enter a date as {hint}" and "Enter a time such as {hint}" in the types, but a translated label that kept `{hint}` showed the braces. It now shows the format (the field's own `dateFormatHint` or `timeFormatHint` when set). ([#191](https://github.com/XManhTrinh/windmorph/pull/191))
+
 ## 0.2.29 — 2026-12-14
 
 ### Fixed
