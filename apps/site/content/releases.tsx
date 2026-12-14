@@ -34,6 +34,58 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.30',
+    date: '2026-12-14',
+    summary: (
+      <>
+        A date field tells the app when its text is refused or valid again, an optional one
+        included, and the format fills <InlineCode>{'{hint}'}</InlineCode> in your own error words.
+        With Windmorph Pro, update both packages together (Pro 0.2.38 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          <>
+            <InlineCode>DateField</InlineCode> takes{' '}
+            <InlineCode>onInvalidChange(invalid, reason)</InlineCode>: <InlineCode>true</InlineCode>{' '}
+            with <InlineCode>&apos;format&apos;</InlineCode>,{' '}
+            <InlineCode>&apos;outOfRange&apos;</InlineCode> or{' '}
+            <InlineCode>&apos;unavailable&apos;</InlineCode> when the typed text is refused, and{' '}
+            <InlineCode>false</InlineCode> with <InlineCode>null</InlineCode> when it is valid
+            again. <InlineCode>onChange(null)</InlineCode> can&apos;t tell a refused date from a
+            cleared field and isn&apos;t called when the field held no date, so an optional date
+            with <InlineCode>min</InlineCode> set could carry on while the field said &quot;Date out
+            of range&quot;.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            <InlineCode>{'{hint}'}</InlineCode> is replaced by the format in the words an app
+            supplies, as in the defaults: <InlineCode>labels.invalidDate</InlineCode> of a{' '}
+            <InlineCode>DateField</InlineCode> or <InlineCode>DatePicker</InlineCode> and{' '}
+            <InlineCode>labels.invalidTime</InlineCode> of a <InlineCode>TimeField</InlineCode>. A
+            translated label no longer shows the braces.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            An <InlineCode>Alert</InlineCode> with actions and a close button puts its icon,
+            message, action and close button on one centre line beside a one-line message (from
+            480px); they stay at the top when the message wraps, and when stacked.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.29',
     date: '2026-12-14',
     summary: (
