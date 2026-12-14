@@ -34,6 +34,47 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.29',
+    date: '2026-12-14',
+    summary: (
+      <>
+        A date field that refuses a typed date tells the app, and the keyboard focus ring of a radio
+        button or checkbox no longer covers the start of its label. With Windmorph Pro, update both
+        packages together (Pro 0.2.37 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            A <InlineCode>DateField</InlineCode> that refuses a typed date (before{' '}
+            <InlineCode>min</InlineCode>, after <InlineCode>max</InlineCode>, turned away by{' '}
+            <InlineCode>isDateUnavailable</InlineCode>, or not a date) now calls{' '}
+            <InlineCode>onChange(null)</InlineCode>, as a cleared field does, so an app or a form no
+            longer keeps the earlier date while the screen shows another. The typed text and its
+            error stay for the person to correct.
+          </>,
+          <>
+            The focus ring of a <InlineCode>Radio</InlineCode> or <InlineCode>Checkbox</InlineCode>{' '}
+            ends 5px past its control, and the label began at the control&apos;s edge, so the ring
+            covered its first letter. The label now starts 8px from the control.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            The mark on the video player&apos;s Settings button (
+            <InlineCode>settingsBadge</InlineCode>, such as HD or 4K) is painted over the gear
+            instead of under it, and ends 4px past the icon, over the gear&apos;s top corner.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.28',
     date: '2026-12-12',
     summary: (
