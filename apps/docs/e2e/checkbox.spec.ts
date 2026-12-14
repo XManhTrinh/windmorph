@@ -3,6 +3,7 @@ import { MODES, THEMES, shotWithMargin } from './shots';
 import { openStory } from './story';
 import { tabTo } from './keyboard';
 import { OVERRIDES } from './layout-safety';
+import { ringAndLabelRoom } from './focus-ring-clearance';
 
 const dashOffset = (path: Locator) =>
   path.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
@@ -69,6 +70,20 @@ test.describe('Checkbox interaction', () => {
     await expect(control).toHaveAttribute('data-focus-visible', 'true');
     await shotWithMargin(page, control, 'state-focus.png');
   });
+
+  // The 3px ring at a 2px offset ends 5px past the 40px control: the label's text starts clear
+  // of it, on either side of the control and in either direction.
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`the focus ring leaves the label's text uncovered · ${dir}`, async ({ page }) => {
+      await openStory(page, 'components-checkbox--playground', { dir });
+      const control = page.locator('.state-layer').first();
+      await page.keyboard.press('Tab');
+      await expect(control).toHaveAttribute('data-focus-visible', 'true');
+      const { ring, room } = await ringAndLabelRoom(control);
+      expect(ring).toBe(5);
+      expect(room).toBeGreaterThanOrEqual(ring);
+    });
+  }
 
   for (const mode of MODES) {
     test(`the unselected outline turns on-surface on hover, focus and press · ${mode}`, async ({

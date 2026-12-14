@@ -210,8 +210,8 @@ describe('Checkbox controlPlacement', () => {
     const [label, control] = [...rootOf(input).children] as [HTMLElement, HTMLElement];
     expect(label).toHaveTextContent('Send me a copy');
     expect(control).toHaveAttribute('data-selection-control');
-    expect(label).toHaveClass('flex-1', 'ps-[8px]');
-    expect(label).not.toHaveClass('pe-[8px]');
+    // 8px on both sides: the far edge, and clear of the control's focus ring.
+    expect(label).toHaveClass('flex-1', 'ps-[8px]', 'pe-[8px]');
     await userEvent.click(label);
     expect(input).toBeChecked();
   });

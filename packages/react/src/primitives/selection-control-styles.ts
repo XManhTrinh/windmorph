@@ -58,8 +58,9 @@ export const selectionControlStyles = tv({
     },
   },
   compoundVariants: [
-    { kind: 'circle', controlPlacement: 'start', class: { label: 'pe-[8px]' } },
-    { kind: 'circle', controlPlacement: 'end', class: { label: 'ps-[8px]' } },
+    // The focus ring is 3px at a 2px offset, so it ends 5px past the 40px control: the 8px on the
+    // control's side keeps it off the label's first letter.
+    { kind: 'circle', class: { label: 'ps-[8px] pe-[8px]' } },
     { kind: 'track', controlPlacement: 'start', class: { label: 'ps-[12px] pe-[8px]' } },
     { kind: 'track', controlPlacement: 'end', class: { label: 'ps-[8px] pe-[12px]' } },
   ],

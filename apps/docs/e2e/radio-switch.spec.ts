@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { MODES, THEMES, shotWithMargin } from './shots';
 import { openStory } from './story';
+import { ringAndLabelRoom } from './focus-ring-clearance';
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const OVERRIDES = [
@@ -48,6 +49,20 @@ test.describe('Radio', () => {
     // Both are on-surface at 38%.
     expect(ringColor).toBe(labelColor);
   });
+
+  // The 3px ring at a 2px offset ends 5px past the 40px control: the label's text starts clear
+  // of it, in either direction.
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`the focus ring leaves the label's text uncovered · ${dir}`, async ({ page }) => {
+      await openStory(page, 'components-radio--playground', { dir });
+      await page.keyboard.press('Tab');
+      const control = page.locator('.state-layer[data-focus-visible="true"]');
+      await expect(control).toHaveCount(1);
+      const { ring, room } = await ringAndLabelRoom(control);
+      expect(ring).toBe(5);
+      expect(room).toBeGreaterThanOrEqual(ring);
+    });
+  }
 
   test('hover and focus', async ({ page }) => {
     await openStory(page, 'components-radio--playground');
