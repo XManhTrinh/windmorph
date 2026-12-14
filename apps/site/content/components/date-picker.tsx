@@ -144,7 +144,15 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             <InlineCode>min</InlineCode>, after <InlineCode>max</InlineCode>, turned away by{' '}
             <InlineCode>isDateUnavailable</InlineCode>, or not a date at all shows its error and
             calls <InlineCode>onChange(null)</InlineCode>, as a cleared field does, so a form never
-            sends the earlier date. The typed text stays for the person to correct.
+            sends the earlier date. The typed text stays for the person to correct. That{' '}
+            <InlineCode>null</InlineCode> also means &quot;cleared&quot; and is not sent when the
+            field held no date, so <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells
+            the app whether the text is refused (<InlineCode>format</InlineCode>,{' '}
+            <InlineCode>outOfRange</InlineCode> or <InlineCode>unavailable</InlineCode>) or valid
+            again, for an optional date too. A <InlineCode>{'{hint}'}</InlineCode> in{' '}
+            <InlineCode>labels.invalidDate</InlineCode> (or{' '}
+            <InlineCode>labels.invalidTime</InlineCode> of a <InlineCode>TimeField</InlineCode>) is
+            replaced by the format, in your own words too.
           </p>
         </section>
       </>

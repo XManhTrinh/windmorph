@@ -1,7 +1,7 @@
 'use client';
 
 import { toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date';
-import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
@@ -14,13 +14,25 @@ export interface DateInputLabels {
    * @default the locale's format, such as "MM/DD/YYYY" in en-US
    */
   dateFormatHint: string;
-  /** Error when the text isn't a date. @default "Enter a date as {hint}" */
+  /**
+   * Error when the text isn't a date; `{hint}` is replaced by the format, in your words too.
+   * @default "Enter a date as {hint}"
+   */
   invalidDate: string;
   /** Error for a date before `min` or after `max`. @default "Date out of range" */
   dateOutOfRange: string;
   /** Error for a date `isDateUnavailable` turns away. @default "Date not available" */
   dateUnavailable: string;
 }
+
+/**
+ * Why a typed field refuses its text: `format` (not a date), `outOfRange` (before `min` or after
+ * `max`) or `unavailable` (`isDateUnavailable` turns it away).
+ */
+export type DateInvalidReason = 'format' | 'outOfRange' | 'unavailable';
+
+/** Fills `{hint}` in a field's words, the app's own included, with the format. */
+const withHint = (words: string, hint: string) => words.replaceAll('{hint}', () => hint);
 
 export interface DateInputProps {
   label: ReactNode;
@@ -34,6 +46,13 @@ export interface DateInputProps {
    * it holds a date: the value should become `null`. The text and its error stay.
    */
   onRefuse?: () => void;
+  /**
+   * The text the field holds was refused, or stopped being: called with `true` and the reason
+   * when a commit refuses it, and with `false` and `null` when a commit, the calendar or a
+   * reset leaves it valid again. It says what `onCommit` and `onRefuse` can't for a field that
+   * held no date.
+   */
+  onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
   min?: DateValue | undefined;
   max?: DateValue | undefined;
   isDateUnavailable?: ((date: DateValue) => boolean) | undefined;
@@ -72,6 +91,7 @@ export function DateInput({
   onCommit,
   onEnter,
   onRefuse,
+  onInvalidChange,
   min: minValue,
   max: maxValue,
   isDateUnavailable,
@@ -102,6 +122,20 @@ export function DateInput({
   const show = (date: CalendarDate | null) => (date ? format.format(date) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
+  // Why the last commit refused the text, until a commit, the calendar or a reset leaves it
+  // valid. The error under the field goes as soon as the person types again; this stays, since
+  // the text is still not a date the app can use.
+  const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
+  const told = useRef<DateInvalidReason | null>(null);
+  const callback = useRef(onInvalidChange);
+  useEffect(() => {
+    callback.current = onInvalidChange;
+  });
+  useEffect(() => {
+    if (told.current === refusal) return;
+    told.current = refusal;
+    callback.current?.(refusal !== null, refusal);
+  }, [refusal]);
   // A new value from outside (the calendar, a reset) replaces what is typed. So does a new
   // locale (the browser's replacing the server's after hydration, or the app's changing),
   // since the text is read in the locale's order: left as it was, 03/05 would turn from
@@ -117,16 +151,19 @@ export function DateInput({
     if (key !== refusedKey) {
       setText(show(value));
       setError(null);
+      setRefusal(null);
     }
   }
 
-  const problem = (date: CalendarDate) => {
+  const problem = (date: CalendarDate): { reason: DateInvalidReason; message: string } | null => {
     const min = minValue && toCalendarDate(minValue);
     const max = maxValue && toCalendarDate(maxValue);
     if ((min && date.compare(min) < 0) || (max && date.compare(max) > 0)) {
-      return labels.dateOutOfRange ?? 'Date out of range';
+      return { reason: 'outOfRange', message: labels.dateOutOfRange ?? 'Date out of range' };
     }
-    if (isDateUnavailable?.(date)) return labels.dateUnavailable ?? 'Date not available';
+    if (isDateUnavailable?.(date)) {
+      return { reason: 'unavailable', message: labels.dateUnavailable ?? 'Date not available' };
+    }
     return null;
   };
 
@@ -134,13 +171,20 @@ export function DateInput({
   const commit = (): CalendarDate | null | undefined => {
     if (text.trim() === '') {
       setError(null);
+      setRefusal(null);
       if (value) onCommit(null);
       return null;
     }
     const date = parseDate(text, format.order);
-    const reason = date ? problem(date) : (labels.invalidDate ?? `Enter a date as ${hint}`);
-    if (!date || reason) {
-      setError(reason);
+    const refused = date
+      ? problem(date)
+      : {
+          reason: 'format' as const,
+          message: withHint(labels.invalidDate ?? 'Enter a date as {hint}', hint),
+        };
+    if (!date || refused) {
+      setError(refused?.message ?? null);
+      setRefusal(refused?.reason ?? null);
       // The field shows an error for the text, so it holds no date: the app is told, as when
       // the text is cleared, and never keeps the earlier one.
       if (value && onRefuse) {
@@ -150,6 +194,7 @@ export function DateInput({
       return undefined;
     }
     setError(null);
+    setRefusal(null);
     setText(format.format(date));
     if (date.toString() !== value?.toString()) onCommit(date);
     return date;

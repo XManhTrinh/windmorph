@@ -131,6 +131,105 @@ describe('DateField (docked date picker)', () => {
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
   });
 
+  // `onChange(null)` says "cleared" or "refused" and is only called when a date was held:
+  // `onInvalidChange` says what the field shows, also for a field that held no date.
+  it('tells the app the field’s validity as it changes, with no date held', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateField
+        label="Date"
+        min={new CalendarDate(2030, 1, 1)}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    await userEvent.type(input, '1 1 2020');
+    // Typing alone is not a commit.
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledTimes(1);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    // No date was held, so there was no `null` to send.
+    expect(onChange).not.toHaveBeenCalled();
+    // Refusing other text for the same reason does not repeat the news, and the error going
+    // while typing is not the field becoming valid.
+    await userEvent.clear(input);
+    await userEvent.type(input, '2 2 2020');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledTimes(1);
+    await userEvent.clear(input);
+    await userEvent.type(input, '1 1');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+    await userEvent.clear(input);
+    await userEvent.type(input, '3 20 2030');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 20));
+    // Emptied, it is valid and holds nothing.
+    await userEvent.clear(input);
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
+  it('names an unavailable date, and says it is valid again once a date is set from outside', async () => {
+    const onInvalidChange = vi.fn();
+    function Controlled() {
+      const [value, setValue] = useState<CalendarDate | null>(march);
+      return (
+        <>
+          <DateField
+            label="Date"
+            value={value}
+            onChange={setValue}
+            isDateUnavailable={(date) => date.day === 15}
+            onInvalidChange={onInvalidChange}
+          />
+          <button type="button" onClick={() => setValue(new CalendarDate(2030, 3, 12))}>
+            Reset
+          </button>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '3 15 2030');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'unavailable');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(input).toHaveValue('03/12/2030');
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+  });
+
+  // The types document `invalidDate` as "Enter a date as {hint}"; an app's own words (a
+  // translation) get the format in the same place.
+  it('fills {hint} in the app’s own words for text that is not a date', async () => {
+    render(<DateField label="Date" labels={{ invalidDate: 'Saisissez une date ({hint})' }} />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '12/');
+    await userEvent.tab();
+    expect(screen.getByText('Saisissez une date (MM/DD/YYYY)')).toBeInTheDocument();
+    expect(screen.queryByText(/\{hint\}/)).toBe(null);
+  });
+
+  it('fills {hint} with the app’s own format hint too', async () => {
+    render(
+      <DateField
+        label="Date"
+        labels={{ dateFormatHint: 'TT.MM.JJJJ', invalidDate: 'Format: {hint}' }}
+      />,
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: 'Date' }), 'x');
+    await userEvent.tab();
+    expect(screen.getByText('Format: TT.MM.JJJJ')).toBeInTheDocument();
+  });
+
   it('keeps what is typed when a controlled app takes the refusal as null', async () => {
     const seen: (CalendarDate | null)[] = [];
     function Controlled() {
