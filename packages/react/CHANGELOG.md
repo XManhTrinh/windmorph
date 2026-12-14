@@ -2,6 +2,13 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.29 — 2026-12-14
+
+### Fixed
+
+- A `DateField` that refuses a typed date now tells the app. A date before `min`, after `max`, turned away by `isDateUnavailable`, or text that isn't a date, shows its error as before and now calls `onChange(null)`, as a cleared field does, so the app (and a form) no longer keeps the earlier date while the screen shows another. The typed text and its error stay for the person to correct. ([#187](https://github.com/XManhTrinh/windmorph/pull/187))
+- The keyboard focus ring of a `Radio` or `Checkbox` no longer covers the start of its own label. The ring (3px at a 2px offset) ends 5px past the 40px control, and the label began right at the control's edge; it now has an 8px gap on the control's side, as it already had on the far side, in either direction and with the control at either end. The label moves 8px from the control. ([#188](https://github.com/XManhTrinh/windmorph/pull/188))
+
 ## 0.2.28 — 2026-12-12
 
 ### Fixed
