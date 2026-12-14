@@ -1,6 +1,7 @@
 import { CalendarDate } from '@internationalized/date';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
@@ -102,6 +103,58 @@ describe('DateField (docked date picker)', () => {
     await userEvent.tab();
     expect(onChange).toHaveBeenLastCalledWith(null);
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  // A date the field refuses is not the app's value: the field shows an error for what is typed,
+  // so the app is told `null`, as for a cleared field, and a form never sends the earlier date.
+  it.each([
+    ['before min', { min: new CalendarDate(2030, 1, 1) }, '12 31 2029'],
+    ['after max', { max: new CalendarDate(2030, 12, 31) }, '1 1 2031'],
+    ['unavailable', { isDateUnavailable: (date: { day: number }) => date.day === 15 }, '3 15 2030'],
+  ])('tells the app `null` for a typed date it refuses (%s)', async (_name, rules, typed) => {
+    const onChange = vi.fn();
+    render(<DateField label="Date" defaultValue={march} onChange={onChange} {...rules} />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, typed);
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    // The error and the typed text stay for the person to correct.
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveValue(typed);
+    // A good date after it is the value again.
+    await userEvent.clear(input);
+    await userEvent.type(input, '3 20 2030');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 20));
+    expect(input).toHaveValue('03/20/2030');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps what is typed when a controlled app takes the refusal as null', async () => {
+    const seen: (CalendarDate | null)[] = [];
+    function Controlled() {
+      const [value, setValue] = useState<CalendarDate | null>(march);
+      return (
+        <DateField
+          label="Date"
+          value={value}
+          onChange={(next) => {
+            seen.push(next);
+            setValue(next);
+          }}
+          min={new CalendarDate(2030, 1, 1)}
+        />
+      );
+    }
+    render(<Controlled />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '1 1 2020');
+    await userEvent.tab();
+    expect(seen.at(-1)).toBe(null);
+    expect(input).toHaveValue('1 1 2020');
+    expect(screen.getByText('Date out of range')).toBeInTheDocument();
   });
 
   it('opens a calendar below with outside days, picks a day and confirms with OK', async () => {

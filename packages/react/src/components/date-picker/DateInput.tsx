@@ -29,6 +29,11 @@ export interface DateInputProps {
   onCommit: (value: CalendarDate | null) => void;
   /** Enter was pressed and the text is a valid date (or empty). */
   onEnter?: (value: CalendarDate | null) => void;
+  /**
+   * The text was committed and the field refuses it (not a date, out of range, unavailable) while
+   * it holds a date: the value should become `null`. The text and its error stay.
+   */
+  onRefuse?: () => void;
   min?: DateValue | undefined;
   max?: DateValue | undefined;
   isDateUnavailable?: ((date: DateValue) => boolean) | undefined;
@@ -66,6 +71,7 @@ export function DateInput({
   value,
   onCommit,
   onEnter,
+  onRefuse,
   min: minValue,
   max: maxValue,
   isDateUnavailable,
@@ -102,10 +108,16 @@ export function DateInput({
   // March into May on the next blur.
   const key = `${value?.toString() ?? ''}|${locale}`;
   const [shown, setShown] = useState(key);
+  // The key the value takes when the app answers `onRefuse` with `null`: that change is the
+  // field's own, so what is typed and its error stay for the person to correct.
+  const [refusedKey, setRefusedKey] = useState<string | null>(null);
   if (key !== shown) {
     setShown(key);
-    setText(show(value));
-    setError(null);
+    setRefusedKey(null);
+    if (key !== refusedKey) {
+      setText(show(value));
+      setError(null);
+    }
   }
 
   const problem = (date: CalendarDate) => {
@@ -126,13 +138,15 @@ export function DateInput({
       return null;
     }
     const date = parseDate(text, format.order);
-    if (!date) {
-      setError(labels.invalidDate ?? `Enter a date as ${hint}`);
-      return undefined;
-    }
-    const reason = problem(date);
-    if (reason) {
+    const reason = date ? problem(date) : (labels.invalidDate ?? `Enter a date as ${hint}`);
+    if (!date || reason) {
       setError(reason);
+      // The field shows an error for the text, so it holds no date: the app is told, as when
+      // the text is cleared, and never keeps the earlier one.
+      if (value && onRefuse) {
+        setRefusedKey(`|${locale}`);
+        onRefuse();
+      }
       return undefined;
     }
     setError(null);
