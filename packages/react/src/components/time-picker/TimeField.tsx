@@ -44,7 +44,10 @@ import type { TimePickerLabels } from './TimePicker';
 export interface TimeFieldLabels extends TimePickerLabels, PickerDialogLabels {
   /** The field's placeholder. @default the clock's format, "HH:MM" or "H:MM AM" */
   timeFormatHint: string;
-  /** Error when the text isn't a time. @default "Enter a time such as {hint}" */
+  /**
+   * Error when the text isn't a time; `{hint}` is replaced by the format, in your words too.
+   * @default "Enter a time such as {hint}"
+   */
   invalidTime: string;
   /** Error for a time before `min` or after `max`. @default "Time out of range" */
   timeOutOfRange: string;
@@ -271,7 +274,10 @@ function TimeFieldInner({
   const labels: TimeFieldLabels = {
     ...words,
     timeFormatHint: hint,
-    invalidTime: words.invalidTime ?? `Enter a time such as ${hint}`,
+    invalidTime: (words.invalidTime ?? 'Enter a time such as {hint}').replaceAll(
+      '{hint}',
+      () => hint,
+    ),
   };
 
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);

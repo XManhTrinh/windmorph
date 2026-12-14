@@ -63,6 +63,15 @@ describe('TimeField', () => {
     expect(screen.getByText('Enter a time such as HH:MM')).toBeInTheDocument();
   });
 
+  // An app's own words (a translation) keep the `{hint}` the types document, and get the format.
+  it('fills {hint} in the app’s own words for an unreadable time', async () => {
+    render(<Sample labels={{ invalidTime: 'Geben Sie eine Zeit wie {hint} ein ({hint})' }} />);
+    await userEvent.type(field(), 'soon');
+    await userEvent.tab();
+    expect(screen.getByText('Geben Sie eine Zeit wie HH:MM ein (HH:MM)')).toBeInTheDocument();
+    expect(screen.queryByText(/\{hint\}/)).toBe(null);
+  });
+
   it('refuses a time outside min and max', async () => {
     const onChange = vi.fn();
     render(<Sample min={new Time(9)} max={new Time(17)} onChange={onChange} />);

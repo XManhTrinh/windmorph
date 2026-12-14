@@ -42,7 +42,7 @@ import { useLoaded } from '../../utils/use-loaded';
 import { TooltipTrigger } from '../tooltip/tooltip-trigger';
 import { CalendarGrid } from './CalendarGrid';
 import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
-import { DateInput, type DateInputLabels } from './DateInput';
+import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
 import { datePickerStyles, dockedDatePickerStyles } from './date-picker-styles';
@@ -133,6 +133,14 @@ export interface DateFieldProps extends WrapperRootDOMProps {
    * shows its error and holds no date.
    */
   onChange?: (value: CalendarDate | null) => void;
+  /**
+   * The typed text was refused, or is valid again: `true` with the reason (`format`,
+   * `outOfRange` or `unavailable`) when leaving the field or Enter commits text it refuses, and
+   * `false` with `null` when a commit, a date picked in the calendar or a reset leaves it valid.
+   * `onChange(null)` can't tell a refused date from a cleared field, and isn't called when the
+   * field held no date; this is, so an optional date can still hold a form back.
+   */
+  onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
   /** Earliest date allowed; earlier days are disabled. */
   min?: DateValue;
   /** Latest date allowed; later days are disabled. */
@@ -248,6 +256,7 @@ function DateFieldInner({
   value: valueProp,
   defaultValue,
   onChange,
+  onInvalidChange,
   min,
   max,
   isDateUnavailable,
@@ -342,6 +351,7 @@ function DateFieldInner({
         value={value}
         onCommit={setValue}
         onRefuse={() => setValue(null)}
+        onInvalidChange={onInvalidChange}
         min={min}
         max={max}
         isDateUnavailable={isDateUnavailable}
