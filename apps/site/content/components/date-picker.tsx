@@ -139,6 +139,13 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             (&quot;Enter dates&quot; for a range), as the M3 modal date input is;{' '}
             <InlineCode>labels.inputTitle</InlineCode> words it for the task.
           </p>
+          <p className="text-body-large text-on-surface-variant">
+            A <InlineCode>DateField</InlineCode> holds no date its text refuses: a typed date before{' '}
+            <InlineCode>min</InlineCode>, after <InlineCode>max</InlineCode>, turned away by{' '}
+            <InlineCode>isDateUnavailable</InlineCode>, or not a date at all shows its error and
+            calls <InlineCode>onChange(null)</InlineCode>, as a cleared field does, so a form never
+            sends the earlier date. The typed text stays for the person to correct.
+          </p>
         </section>
       </>
     ),
