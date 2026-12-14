@@ -127,7 +127,11 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   value?: CalendarDate | null;
   /** Initial date when uncontrolled. @default null */
   defaultValue?: CalendarDate | null;
-  /** A date was typed and committed, or picked and confirmed; `null` when cleared. */
+  /**
+   * A date was typed and committed, or picked and confirmed; `null` when cleared, and when the
+   * typed text is refused (not a date, before `min`, after `max`, unavailable): the field then
+   * shows its error and holds no date.
+   */
   onChange?: (value: CalendarDate | null) => void;
   /** Earliest date allowed; earlier days are disabled. */
   min?: DateValue;
@@ -337,6 +341,7 @@ function DateFieldInner({
         label={label}
         value={value}
         onCommit={setValue}
+        onRefuse={() => setValue(null)}
         min={min}
         max={max}
         isDateUnavailable={isDateUnavailable}
