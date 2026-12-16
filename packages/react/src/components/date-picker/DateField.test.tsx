@@ -301,7 +301,10 @@ describe('DateField (docked date picker)', () => {
     expect(open).toHaveAttribute('aria-haspopup', 'dialog');
     await userEvent.click(open);
     const calendar = screen.getByRole('dialog', { name: 'Choose a date' });
-    expect(calendar).toHaveClass('bg-surface-container-high', 'rounded-corner-large');
+    expect(calendar).toHaveClass(
+      'bg-[var(--_md-comp-date-picker-modal-container-color)]',
+      'rounded-corner-large',
+    );
     // The focused day takes focus; days of the months around are drawn but not chosen.
     await waitFor(() =>
       expect(within(calendar).getByRole('button', { name: /March 10, 2030/ })).toHaveFocus(),
@@ -310,8 +313,8 @@ describe('DateField (docked date picker)', () => {
       .getAllByText('28')
       .find((el) => el.hasAttribute('data-outside'))!;
     expect(outside).toHaveClass('data-outside:visible', 'data-outside:text-on-surface-variant');
-    // M3's docked set isn't exposed: the docked days keep their classes, not the modal tokens.
-    expect(calendar).not.toHaveAttribute('data-tokens');
+    // M3's docked set isn't exposed: the panel takes the modal container colour, the days keep classes.
+    expect(calendar).toHaveAttribute('data-tokens', 'md-comp-date-picker-modal');
     expect(within(calendar).getByRole('button', { name: /March 10, 2030/ })).toHaveClass(
       'data-selected:bg-primary',
       'data-today:not-data-selected:border-primary',

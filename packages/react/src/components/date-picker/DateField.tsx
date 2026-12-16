@@ -510,6 +510,8 @@ function DockedCalendar({
       {...dialogProps}
       ref={panelRef}
       onKeyDownCapture={onKeyDownCapture}
+      // The modal set's container colour paints the panel too (date-picker-tokens.ts).
+      data-tokens="md-comp-date-picker-modal"
       data-view={view}
       className={styles.panel({ class: className })}
     >

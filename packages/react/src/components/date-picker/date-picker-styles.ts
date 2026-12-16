@@ -206,7 +206,7 @@ export const datePickerStyles = tv({
 export const dockedDatePickerStyles = tv({
   slots: {
     panel: [
-      'flex w-[360px] max-w-full flex-col rounded-corner-large bg-surface-container-high',
+      'flex w-[360px] max-w-full flex-col rounded-corner-large bg-[var(--_md-comp-date-picker-modal-container-color)]',
       'ps-[12px] pe-[12px] text-on-surface shadow-elevation-3 outline-none',
       // Forced colours drop the surface and the shadow: a system-colour outline keeps the edge.
       'forced-colors:outline-solid forced-colors:outline-1 forced-colors:outline-[CanvasText]',
