@@ -51,16 +51,65 @@ describe('TimeField', () => {
     expect(field()).toHaveValue('21:30');
   });
 
-  it('shows an inline error for unreadable text and keeps the time', async () => {
+  // A time the field refuses is not the app's value: the field shows an error for what is typed,
+  // so the app is told `null`, as for a cleared field, and a form never sends the earlier time.
+  it('shows an inline error for unreadable text and tells the app `null`', async () => {
     const onChange = vi.fn();
     render(<Sample defaultValue={new Time(9)} onChange={onChange} />);
     await userEvent.clear(field());
     await userEvent.type(field(), 'soon');
     await userEvent.tab();
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    // The text and its error stay for the person to correct.
     expect(field()).toHaveValue('soon');
     expect(field()).toBeInvalid();
     expect(screen.getByText('Enter a time such as HH:MM')).toBeInTheDocument();
+    await userEvent.clear(field());
+    await userEvent.type(field(), '9h45');
+    await userEvent.tab();
+    expect(onChange.mock.lastCall![0].toString()).toBe('09:45:00');
+    expect(field()).toHaveValue('09:45');
+    expect(field()).not.toBeInvalid();
+  });
+
+  it('tells the app `null` for a typed time outside min and max, keeping the text', async () => {
+    const onChange = vi.fn();
+    render(<Sample defaultValue={new Time(10)} min={new Time(9)} onChange={onChange} />);
+    await userEvent.clear(field());
+    await userEvent.type(field(), '8');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(field()).toHaveValue('08:00');
+    expect(screen.getByText('Time out of range')).toBeInTheDocument();
+  });
+
+  // An app that keeps its time when told `null` has declined the refusal; its own `null` later
+  // (a form's reset) is a reset like any other, and empties the field.
+  it('empties the field on a later reset to null when the app kept its time after a refusal', async () => {
+    function KeepsItsTime() {
+      const [value, setValue] = useState<Time | null>(new Time(9));
+      return (
+        <>
+          <Sample
+            value={value}
+            onChange={(next) => {
+              if (next) setValue(next);
+            }}
+          />
+          <button type="button" onClick={() => setValue(null)}>
+            Reset
+          </button>
+        </>
+      );
+    }
+    render(<KeepsItsTime />);
+    await userEvent.clear(field());
+    await userEvent.type(field(), 'soon');
+    await userEvent.tab();
+    expect(field()).toBeInvalid();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field()).toHaveValue('');
+    expect(field()).not.toBeInvalid();
   });
 
   // An app's own words (a translation) keep the `{hint}` the types document, and get the format.

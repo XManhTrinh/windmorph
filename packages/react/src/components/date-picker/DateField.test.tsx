@@ -207,6 +207,42 @@ describe('DateField (docked date picker)', () => {
     expect(onInvalidChange).toHaveBeenCalledTimes(2);
   });
 
+  // An app that keeps its date when told `null` has declined the refusal; its own `null` later
+  // (a form's reset) is a reset like any other, and empties the field.
+  it('empties the field on a later reset to null when the app kept its date after a refusal', async () => {
+    const onInvalidChange = vi.fn();
+    function KeepsItsDate() {
+      const [value, setValue] = useState<CalendarDate | null>(march);
+      return (
+        <>
+          <DateField
+            label="Date"
+            value={value}
+            onChange={(next) => {
+              if (next) setValue(next);
+            }}
+            min={new CalendarDate(2030, 1, 1)}
+            onInvalidChange={onInvalidChange}
+          />
+          <button type="button" onClick={() => setValue(null)}>
+            Reset
+          </button>
+        </>
+      );
+    }
+    render(<KeepsItsDate />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '1 1 2020');
+    await userEvent.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
   // The types document `invalidDate` as "Enter a date as {hint}"; an app's own words (a
   // translation) get the format in the same place.
   it('fills {hint} in the app’s own words for text that is not a date', async () => {

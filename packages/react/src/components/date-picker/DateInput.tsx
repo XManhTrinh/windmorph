@@ -4,6 +4,7 @@ import { toCalendarDate, type CalendarDate, type DateValue } from '@internationa
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
+import { withHint } from '../../utils/with-hint';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
 import { dateFormat, parseDate } from './date-format';
 
@@ -30,9 +31,6 @@ export interface DateInputLabels {
  * `max`) or `unavailable` (`isDateUnavailable` turns it away).
  */
 export type DateInvalidReason = 'format' | 'outOfRange' | 'unavailable';
-
-/** Fills `{hint}` in a field's words, the app's own included, with the format. */
-const withHint = (words: string, hint: string) => words.replaceAll('{hint}', () => hint);
 
 export interface DateInputProps {
   label: ReactNode;
@@ -153,6 +151,11 @@ export function DateInput({
       setError(null);
       setRefusal(null);
     }
+  } else if (refusedKey !== null) {
+    // The app answers in the same update as the refusal, so the render after it shows the
+    // answer. A value that didn't move is an app keeping its date: the mark goes, and a later
+    // `null` (a form's reset) is the app's own and empties the field.
+    setRefusedKey(null);
   }
 
   const problem = (date: CalendarDate): { reason: DateInvalidReason; message: string } | null => {
