@@ -6,7 +6,8 @@ import { color, corner, defineComponentTokens, elevation } from '../../tokens/co
  * DatePickerModalTokens defaults. They apply to `DatePicker` and `DateRangePicker` (each root
  * carries `data-tokens="md-comp-date-picker-modal"`) and to a `PickerDialog` of the `date`
  * variant, whose panel paints the container. The docked calendar of `DateField` is M3's
- * separate docked set, which isn't exposed: its days keep their classes.
+ * separate docked set, which isn't exposed: its days keep their classes, and its panel takes
+ * only this set's `container-color` (its corners and shadow stay classes).
  *
  * The range band is a gradient on each day cell, so its three shapes are worked out once
  * here (`derived`) from the band's colour. Hover, focus, pressed and disabled values, the
