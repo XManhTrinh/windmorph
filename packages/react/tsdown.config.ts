@@ -1,6 +1,10 @@
 import { defineConfig } from 'tsdown';
 
-const COLOR_UTILITIES = /^node_modules\/.*?@material\/material-color-utilities\//;
+// The colour library's own folder, wherever pnpm keeps it: the repo's `node_modules/.pnpm/…`, or
+// with the global virtual store (Vercel's install since 2026-12-14) a store outside the repo,
+// whose path the module's name then starts with. Matching only `node_modules/…` at the start
+// left those modules under their store path, which check-dist refuses.
+const COLOR_UTILITIES = /^(?:.*\/)?node_modules\/@material\/material-color-utilities\//;
 
 export default defineConfig({
   entry: {
