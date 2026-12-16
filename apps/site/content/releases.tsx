@@ -34,6 +34,55 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.32',
+    date: '2026-12-16',
+    summary: (
+      <>
+        The calendar that opens under a date field on a computer follows the date picker&apos;s
+        container colour token, as the dialog on a phone does. With Windmorph Pro, update both
+        packages together (Pro 0.2.40 or later): its video player places its controls in a top bar,
+        the middle of the picture or the foot&apos;s bar, with places for your own pill and logo.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            The calendar that opens under a <InlineCode>DateField</InlineCode> on a computer takes{' '}
+            <InlineCode>--md-comp-date-picker-modal-container-color</InlineCode>, as the dialog on a
+            phone does. It painted its own surface colour, so the token changed nothing there. Its
+            corners and shadow stay as they were.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            <InlineCode>VideoPlayer</InlineCode> places its controls:{' '}
+            <InlineCode>layout</InlineCode> names, by the player&apos;s own width, which controls
+            sit in a top bar, in the middle of the picture or in the foot&apos;s bar, and which
+            share a container. A phone can have Autoplay, Captions and Settings at the top,
+            Previous, Play and Next in the middle, and the time and Full screen at the foot; the
+            same player, wider, has everything at the foot again. With nothing set it is as before.
+          </>,
+          <>
+            A Previous button with <InlineCode>onPrevious</InlineCode> (Shift+P), and two slots:{' '}
+            <InlineCode>topEnd</InlineCode> for a pill you show at a moment you choose, and{' '}
+            <InlineCode>bottomEnd</InlineCode> for a channel&apos;s logo that moves with the
+            controls.
+          </>,
+          <>
+            The video player&apos;s resumed note and Turn sound on no longer stay over the{' '}
+            <InlineCode>ended</InlineCode> slot, and <InlineCode>ListDetailLayout</InlineCode> no
+            longer draws a focus ring round a whole column when the window is entered by keyboard.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.31',
     date: '2026-12-16',
     summary: (
