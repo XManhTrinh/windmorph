@@ -34,6 +34,46 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.31',
+    date: '2026-12-16',
+    summary: (
+      <>
+        A time field holds no time once it refuses what is typed, as a date field does, and a reset
+        from your app empties either field after a refusal. With Windmorph Pro, update both packages
+        together (Pro 0.2.39 or later).
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            <InlineCode>TimeField</InlineCode> tells the app <InlineCode>null</InlineCode> for typed
+            text it refuses (not a time, before <InlineCode>min</InlineCode>, after{' '}
+            <InlineCode>max</InlineCode>) when it held a time, as <InlineCode>DateField</InlineCode>{' '}
+            does. It kept the earlier time while showing the error, so a form sent a time the field
+            showed as wrong. The text and its error stay for the person to correct.
+          </>,
+          <>
+            A <InlineCode>DateField</InlineCode> or <InlineCode>TimeField</InlineCode> whose app
+            keeps its value when the field refuses typed text empties again on a later reset to{' '}
+            <InlineCode>null</InlineCode>. The typed text and its error used to stay, and{' '}
+            <InlineCode>onInvalidChange</InlineCode> wasn&apos;t told the field was valid again.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            An <InlineCode>Alert</InlineCode> with actions keeps one resize observer for its
+            one-line measure, where it started a new one on every render of its parent.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.30',
     date: '2026-12-14',
     summary: (
