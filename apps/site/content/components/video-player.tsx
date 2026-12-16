@@ -28,6 +28,10 @@ const SLOTS = [
   'sound',
   'resumed',
   'ended',
+  'topBar',
+  'middleControls',
+  'topEnd',
+  'bottomEnd',
 ];
 
 /** VideoPlayer page body: examples, behaviour, options, the source, its parts and tokens. */
@@ -52,6 +56,21 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
       title: 'The scrim look, a control of your own and the end',
       file: 'video-player/video-player-look',
       name: 'VideoPlayerLook',
+    },
+    {
+      title: 'A phone’s layout: a top bar and Play in the middle',
+      file: 'video-player/video-player-phone',
+      name: 'VideoPlayerPhone',
+    },
+    {
+      title: 'Play alone, Previous and Next together',
+      file: 'video-player/video-player-groups',
+      name: 'VideoPlayerGroups',
+    },
+    {
+      title: 'A teaser pill and a channel’s logo',
+      file: 'video-player/video-player-teaser',
+      name: 'VideoPlayerTeaser',
     },
     {
       title: 'A stream an engine drives',
@@ -239,6 +258,42 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               picture the player started without sound turns the sound on, keeps it playing and
               shows the controls; later presses play and pause (a click) or show and hide the
               controls (a tap), as with the default <InlineCode>toggle</InlineCode>.
+            </li>
+            <li>
+              <InlineCode>layout</InlineCode> places the controls, by the player&apos;s own width:
+              under <InlineCode>compactBelow</InlineCode> (30rem) the{' '}
+              <InlineCode>compact</InlineCode> placement, from it the <InlineCode>wide</InlineCode>{' '}
+              one. A placement has a <InlineCode>top</InlineCode> bar and the{' '}
+              <InlineCode>foot</InlineCode>&apos;s bar, each with a <InlineCode>start</InlineCode>{' '}
+              and an <InlineCode>end</InlineCode>, and the <InlineCode>middle</InlineCode> of the
+              picture. Each is a list of groups, and a group is one container, its controls in your
+              order: <InlineCode>playPause</InlineCode>, <InlineCode>previous</InlineCode>,{' '}
+              <InlineCode>next</InlineCode>, <InlineCode>volume</InlineCode>,{' '}
+              <InlineCode>time</InlineCode>, <InlineCode>rotate</InlineCode>,{' '}
+              <InlineCode>autoplay</InlineCode>, <InlineCode>captions</InlineCode>,{' '}
+              <InlineCode>settings</InlineCode>, <InlineCode>pip</InlineCode>,{' '}
+              <InlineCode>theater</InlineCode>, <InlineCode>fullScreen</InlineCode>, and your own:
+              give <InlineCode>controls</InlineCode> as an object and place each entry by its key. A
+              side of the foot you leave out keeps its usual groups, less what you placed elsewhere;
+              your controls and Settings are never lost. With nothing set the player is as before.
+              The top bar and the middle show and hide with the foot&apos;s bar, keys work wherever
+              a control sits, Tab goes top, middle, foot, and the settings open from wherever their
+              button is. A group whose controls have all folded leaves no gap.
+            </li>
+            <li>
+              <InlineCode>onPrevious</InlineCode> adds Previous before Next (Shift+P); it folds into
+              the settings just before Next does.
+            </li>
+            <li>
+              <InlineCode>topEnd</InlineCode> holds something you show at a moment you choose, also
+              while the controls are hidden (a teaser pill): under the top bar&apos;s controls,
+              never over the top start corner&apos;s &quot;Turn sound on&quot; and resumed note, and
+              gone while the <InlineCode>ended</InlineCode> slot shows. Showing it doesn&apos;t show
+              the controls or move focus; when it goes holding focus, focus moves to Play.{' '}
+              <InlineCode>bottomEnd</InlineCode> holds a logo above the bar, moving down into the
+              corner as the controls go; <InlineCode>bottomEndHides</InlineCode> makes it go with
+              them, and <InlineCode>bottomEndPressable</InlineCode> lets it take presses (a link).
+              Captions keep clear of it.
             </li>
             <li>
               <InlineCode>look=&quot;scrim&quot;</InlineCode> draws bare controls over a gradient at

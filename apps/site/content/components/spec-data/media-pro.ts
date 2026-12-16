@@ -166,6 +166,21 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['video-player/video-player-look'],
       },
       {
+        name: "A phone's layout: controls placed in a top bar, the middle and the foot (`layout`, `onPrevious`)",
+        kind: 'configuration',
+        examples: ['video-player/video-player-phone'],
+      },
+      {
+        name: 'Which controls share a container (`layout` groups, `controls` by name)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-groups'],
+      },
+      {
+        name: "A teaser pill and a channel's logo (`topEnd`, `bottomEnd`)",
+        kind: 'use case',
+        examples: ['video-player/video-player-teaser'],
+      },
+      {
         name: 'A stream an engine drives (`source={{ attach }}`)',
         kind: 'use case',
         examples: ['video-player/video-player-engine'],

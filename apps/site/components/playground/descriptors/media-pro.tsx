@@ -302,6 +302,16 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       pictureMutedPress:
         'What the first press on a picture started muted by `inView="play"` does; a single preview can’t start itself in view.',
       controls: 'Your own controls on the bar; the "The scrim look" example adds one.',
+      layout:
+        'Where the controls sit and which share a container, by the player’s width; the "A phone’s layout" and "Play alone, Previous and Next together" examples set it.',
+      topEnd:
+        'A pill you show at a moment you choose; the "A teaser pill and a channel’s logo" example has one.',
+      bottomEnd:
+        'A channel’s logo by the bar; the "A teaser pill and a channel’s logo" example has one.',
+      bottomEndHides:
+        'The logo goes with the controls; the "A teaser pill and a channel’s logo" example shows the logo.',
+      bottomEndPressable:
+        'The logo takes presses (a link); the "A teaser pill and a channel’s logo" example shows the logo.',
       settings: 'The settings companion; the Video player settings page shows it.',
       settingsBadge: 'A mark on the Settings button; the Video player settings page shows it.',
       ended: 'Content over the picture when it ends; the "The scrim look" example has it.',
