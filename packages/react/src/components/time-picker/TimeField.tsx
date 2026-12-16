@@ -23,6 +23,7 @@ import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useLoaded } from '../../utils/use-loaded';
+import { withHint } from '../../utils/with-hint';
 import {
   ariaFlag,
   pickDescriptionAria,
@@ -85,7 +86,11 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
   value?: Time | null;
   /** Initial time when uncontrolled. @default null */
   defaultValue?: Time | null;
-  /** A time was typed and committed, or picked and confirmed; `null` when cleared. */
+  /**
+   * A time was typed and committed, or picked and confirmed; `null` when cleared, and when the
+   * typed text is refused (not a time, before `min`, after `max`): the field then shows its
+   * error and holds no time.
+   */
   onChange?: (value: Time | null) => void;
   /** Earliest time allowed. */
   min?: Time;
@@ -274,10 +279,7 @@ function TimeFieldInner({
   const labels: TimeFieldLabels = {
     ...words,
     timeFormatHint: hint,
-    invalidTime: (words.invalidTime ?? 'Enter a time such as {hint}').replaceAll(
-      '{hint}',
-      () => hint,
-    ),
+    invalidTime: withHint(words.invalidTime ?? 'Enter a time such as {hint}', hint),
   };
 
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
@@ -287,11 +289,31 @@ function TimeFieldInner({
   // A new value or clock from outside replaces what is typed.
   const key = `${value?.toString() ?? ''}|${hourCycle}|${locale}`;
   const [shown, setShown] = useState(key);
+  // The key the value takes when the field refuses what is typed and tells the app `null`: that
+  // change is the field's own, so the text and its error stay for the person to correct.
+  const [refusedKey, setRefusedKey] = useState<string | null>(null);
   if (key !== shown) {
     setShown(key);
-    setText(show(value));
-    setError(null);
+    setRefusedKey(null);
+    if (key !== refusedKey) {
+      setText(show(value));
+      setError(null);
+    }
+  } else if (refusedKey !== null) {
+    // The app answers in the same update as the refusal, so the render after it shows the
+    // answer. A value that didn't move is an app keeping its time: the mark goes, and a later
+    // `null` (a form's reset) is the app's own and empties the field.
+    setRefusedKey(null);
   }
+  // The field shows an error for the text, so it holds no time: the app is told, as when the
+  // text is cleared, and a form never sends the earlier one.
+  const refuse = (message: string) => {
+    setError(message);
+    if (value) {
+      setRefusedKey(`|${hourCycle}|${locale}`);
+      setValue(null);
+    }
+  };
 
   const overlay = useOverlayTriggerState({
     ...(open !== undefined && { isOpen: open }),
@@ -325,7 +347,7 @@ function TimeFieldInner({
   const accept = (time: Time) => {
     if (outOfRange(time)) {
       setText(show(time));
-      setError(labels.timeOutOfRange);
+      refuse(labels.timeOutOfRange);
       return;
     }
     setError(null);
@@ -346,7 +368,7 @@ function TimeFieldInner({
     }
     const time = parseTimeText(text, locale);
     if (!time) {
-      setError(labels.invalidTime);
+      refuse(labels.invalidTime);
       return;
     }
     accept(time);
