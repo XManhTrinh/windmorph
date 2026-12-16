@@ -2,6 +2,13 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.31 — 2026-12-16
+
+### Fixed
+
+- A controlled `DateField` whose app keeps its date when the field refuses typed text (answering `onChange(null)` with no change) empties again on a later reset to `null`. The typed text and its error used to stay, and `onInvalidChange` wasn't told the field was valid again. ([#195](https://github.com/XManhTrinh/windmorph/pull/195))
+- `TimeField` tells the app `null` for typed text it refuses (not a time, before `min`, after `max`) when it held a time, as `DateField` does: the field shows its error and holds no time, so a form never sends the earlier one. The text and its error stay for the person to correct, and an app that keeps its time after the refusal still empties the field on a later reset to `null`. ([#195](https://github.com/XManhTrinh/windmorph/pull/195))
+
 ## 0.2.30 — 2026-12-14
 
 ### Added
