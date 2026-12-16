@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.32 — 2026-12-16
+
+### Fixed
+
+- The calendar that opens under a `DateField` on a computer takes `--md-comp-date-picker-modal-container-color`, as the dialog on a phone does; it painted `bg-surface-container-high` as a class of its own, so the token changed nothing there. Only the container colour is wired up: the docked panel's corners and shadow stay classes. ([#198](https://github.com/XManhTrinh/windmorph/pull/198))
+
 ## 0.2.31 — 2026-12-16
 
 ### Fixed
