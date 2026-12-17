@@ -43,10 +43,12 @@ describe('snackbar focus ring', () => {
 
   it("is drawn by the focus-ring utilities from that colour, `secondary` when it isn't set", () => {
     const css = readFileSync(new URL('../../styles/utilities.css', import.meta.url), 'utf8');
-    const rings = css.match(/outline: [^;]*focus-indicator-thickness\) solid [^;]*;/gu) ?? [];
+    const rings = css.match(/outline: [^;]*focus-indicator-thickness\)\s+solid\s+[^;]*;/gu) ?? [];
     expect(rings).toHaveLength(2);
     for (const ring of rings) {
-      expect(ring).toContain('var(--_wm-focus-ring-color, var(--md-sys-color-secondary))');
+      expect(ring.replace(/\s+/gu, ' ')).toContain(
+        'var(--_wm-focus-ring-color, var(--md-sys-color-secondary))',
+      );
     }
   });
 });
