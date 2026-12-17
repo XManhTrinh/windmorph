@@ -32,8 +32,16 @@ export const snackbarStyles = tv({
     ],
     message: 'min-w-0',
     actions: 'flex shrink-0 items-center',
-    action: 'text-[color:var(--_md-comp-snackbar-action-label-text-color)]',
-    dismiss: 'text-[color:var(--_md-comp-snackbar-icon-color)]',
+    // The focus ring is `inverse-primary` (3:1 or more on `inverse-surface`, WCAG 1.4.11): the
+    // default `secondary` is a colour for the page, 2.04:1 here in light mode and 1.32:1 in dark.
+    action: [
+      'text-[color:var(--_md-comp-snackbar-action-label-text-color)]',
+      '[--_wm-focus-ring-color:var(--md-sys-color-inverse-primary)]',
+    ],
+    dismiss: [
+      'text-[color:var(--_md-comp-snackbar-icon-color)]',
+      '[--_wm-focus-ring-color:var(--md-sys-color-inverse-primary)]',
+    ],
   },
   variants: {
     newLine: {
