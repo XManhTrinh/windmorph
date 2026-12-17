@@ -2,6 +2,12 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.33 — 2026-12-17
+
+### Fixed
+
+- The focus ring on a snackbar's action and close button is `inverse-primary`, not `secondary`, so it shows on the snackbar's dark ground (3:1 or more, WCAG 2.2 1.4.11). ([#201](https://github.com/XManhTrinh/windmorph/pull/201))
+
 ## 0.2.32 — 2026-12-16
 
 ### Fixed
