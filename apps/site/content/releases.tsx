@@ -34,6 +34,30 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.33',
+    date: '2026-12-17',
+    summary: (
+      <>
+        The focus ring on a snackbar&apos;s action and close button shows on the snackbar&apos;s
+        dark ground, so someone on a keyboard can see that Undo has the focus.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            The focus ring on a <InlineCode>Snackbar</InlineCode>&apos;s action and close button is{' '}
+            <InlineCode>inverse-primary</InlineCode>, as the action&apos;s words are. It was{' '}
+            <InlineCode>secondary</InlineCode>, a colour for the page, which on the snackbar&apos;s{' '}
+            <InlineCode>inverse-surface</InlineCode> fell below the 3:1 that WCAG 2.2 (1.4.11) asks
+            for: 2.04:1 in light mode and 1.32:1 in dark with Material&apos;s baseline colours.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.32',
     date: '2026-12-16',
     summary: (
