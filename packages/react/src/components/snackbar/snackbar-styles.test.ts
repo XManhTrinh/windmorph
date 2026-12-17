@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   collectClasses,
@@ -27,6 +28,28 @@ describe('snackbar styles', () => {
 
   it('only uses classes that Tailwind and the M3 stylesheet generate', async () => {
     expect(await uncompiledClasses(classes)).toEqual([]);
+  });
+});
+
+describe('snackbar focus ring', () => {
+  it('is inverse-primary on the action and the dismiss button, not the page colour', () => {
+    const slots = snackbarStyles();
+    for (const slot of [slots.action(), slots.dismiss()]) {
+      expect(slot.split(' ')).toContain(
+        '[--_wm-focus-ring-color:var(--md-sys-color-inverse-primary)]',
+      );
+    }
+  });
+
+  it("is drawn by the focus-ring utilities from that colour, `secondary` when it isn't set", () => {
+    const css = readFileSync(new URL('../../styles/utilities.css', import.meta.url), 'utf8');
+    const rings = css.match(/outline: [^;]*focus-indicator-thickness\)\s+solid\s+[^;]*;/gu) ?? [];
+    expect(rings).toHaveLength(2);
+    for (const ring of rings) {
+      expect(ring.replace(/\s+/gu, ' ')).toContain(
+        'var(--_wm-focus-ring-color, var(--md-sys-color-secondary))',
+      );
+    }
   });
 });
 

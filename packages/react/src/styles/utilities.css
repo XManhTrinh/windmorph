@@ -382,11 +382,16 @@
   }
 }
 
-/* M3 focus indicator: an outline, so clipping ancestors and `overflow-hidden` never hide it. */
+/*
+ * M3 focus indicator: an outline, so clipping ancestors and `overflow-hidden` never hide it. It
+ * is `secondary`, a colour for the page; a part on another ground (a snackbar's `inverse-surface`)
+ * sets `--_wm-focus-ring-color` to one that shows there.
+ */
 @utility focus-ring {
   outline: none;
   &[data-focus-visible] {
-    outline: var(--md-sys-focus-indicator-thickness) solid var(--md-sys-color-secondary);
+    outline: var(--md-sys-focus-indicator-thickness) solid
+      var(--_wm-focus-ring-color, var(--md-sys-color-secondary));
     outline-offset: var(--md-sys-focus-indicator-offset);
   }
 }
@@ -395,7 +400,8 @@
 @utility focus-ring-inset {
   outline: none;
   &[data-focus-visible] {
-    outline: var(--md-sys-focus-indicator-thickness) solid var(--md-sys-color-secondary);
+    outline: var(--md-sys-focus-indicator-thickness) solid
+      var(--_wm-focus-ring-color, var(--md-sys-color-secondary));
     outline-offset: calc(var(--md-sys-focus-indicator-thickness) * -1);
   }
 }
