@@ -29,6 +29,7 @@ import {
 } from '../../primitives/TriggerContext';
 import { isInitialFocus } from '../../utils/initial-focus';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
+import { useTooltipDelays } from './TooltipProvider';
 
 export {
   RichContext,
@@ -47,18 +48,48 @@ export const DEFAULT_OFFSET = 4;
 export const CLOSE_DELAY = 1500;
 
 /**
+ * The least a pointer leaving waits before the tooltip hides, whatever `closeDelay` says: the
+ * time to cross the 4px (12px with the caret) onto the tooltip, which keeps it open while
+ * hovered (WCAG 1.4.13, hoverable). Escape and focus leaving still close at once.
+ */
+export const MIN_CLOSE_DELAY = 100;
+
+/**
+ * A trigger's delays for React Aria: its own props, then the nearest `TooltipProvider`'s, then
+ * the defaults (0 and the spec's 1.5s); the close delay is at least {@link MIN_CLOSE_DELAY}.
+ */
+export function useResolvedDelays(
+  openDelay: number | undefined,
+  delay: number | undefined,
+  closeDelay: number | undefined,
+): { delay: number; closeDelay: number } {
+  const provided = useTooltipDelays();
+  return {
+    delay: openDelay ?? delay ?? provided.openDelay ?? 0,
+    closeDelay: Math.max(MIN_CLOSE_DELAY, closeDelay ?? provided.closeDelay ?? CLOSE_DELAY),
+  };
+}
+
+/**
  * The spec's touch trigger: "tap and hold the element on mobile". A touch long press opens
- * the tooltip (without pressing the button), and it closes 1.5s after the finger lifts.
+ * the tooltip (without pressing the button), and it closes 1.5s after the finger lifts, on a
+ * timer of its own: the trigger's `closeDelay` (or an app's shorter one) is the pointer's.
  */
 export function useTouchLongPress(
   open: () => void,
-  close: () => void,
+  closeNow: () => void,
   isDisabled: boolean | undefined,
 ): DOMAttributes<HTMLElement> {
   const release = useRef<(() => void) | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopTimer = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
   useEffect(
     () => () => {
       if (release.current) window.removeEventListener('pointerup', release.current);
+      if (timer.current) clearTimeout(timer.current);
     },
     [],
   );
@@ -66,11 +97,16 @@ export function useTouchLongPress(
     isDisabled,
     pointerType: 'touch',
     onLongPress: () => {
+      stopTimer();
       open();
       if (release.current) window.removeEventListener('pointerup', release.current);
       const onRelease = () => {
         release.current = null;
-        close();
+        stopTimer();
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          closeNow();
+        }, CLOSE_DELAY);
       };
       release.current = onRelease;
       window.addEventListener('pointerup', onRelease, { once: true });
@@ -100,11 +136,21 @@ function withoutInitialFocus<T extends DOMAttributes<HTMLElement>>(triggerProps:
 export interface TooltipTriggerProps {
   /** The trigger (a library button or anything reading `TriggerContext`), then a `<Tooltip>`. */
   children: ReactNode;
-  /** Milliseconds of hover before showing (Compose shows at once). @default 0 */
+  /**
+   * Milliseconds of hover before showing (Compose shows at once). Wins over a
+   * {@link TooltipProvider}'s. Keyboard focus always shows it at once.
+   * @default the nearest `TooltipProvider`'s, or 0
+   */
   openDelay?: number;
   /** @deprecated Use `openDelay`, its name since 0.2.9; this one goes in a later minor release. */
   delay?: number;
-  /** Milliseconds before hiding after the pointer leaves or a touch lifts (the spec's 1.5s). @default 1500 */
+  /**
+   * Milliseconds before hiding after the pointer leaves (the spec's 1.5s). Wins over a
+   * {@link TooltipProvider}'s. At least 100, whatever is set (0 is read as 100), so the pointer
+   * can move onto the tooltip and keep it open (WCAG 1.4.13). Escape and focus leaving close
+   * at once; a touch long press closes 1.5s after the finger lifts, whatever this says.
+   * @default the nearest `TooltipProvider`'s, or 1500
+   */
   closeDelay?: number;
   /**
    * Side of the anchor the tooltip prefers; it flips when there's no room. Inside a
@@ -127,7 +173,8 @@ export interface TooltipTriggerProps {
 /**
  * Shows a plain {@link Tooltip} while its trigger is hovered or keyboard-focused, or after a
  * touch long press. The tooltip describes the trigger (`aria-describedby`), stays while the
- * pointer is over it and for 1.5s after it leaves, and Escape hides it.
+ * pointer is over it and for 1.5s after it leaves, and Escape hides it. A
+ * {@link TooltipProvider} sets the delays of every tooltip below it.
  *
  * @example
  * <TooltipTrigger>
@@ -139,7 +186,7 @@ export function TooltipTrigger({
   children,
   openDelay,
   delay,
-  closeDelay = CLOSE_DELAY,
+  closeDelay,
   placement: placementProp,
   offset = DEFAULT_OFFSET,
   disabled,
@@ -150,8 +197,7 @@ export function TooltipTrigger({
   const contextPlacement = useContext(TooltipPlacementContext);
   const placement = placementProp ?? contextPlacement ?? 'top';
   const options = {
-    delay: openDelay ?? delay ?? 0,
-    closeDelay,
+    ...useResolvedDelays(openDelay, delay, closeDelay),
     isDisabled: disabled,
     isOpen: open,
     defaultOpen,
@@ -162,7 +208,7 @@ export function TooltipTrigger({
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
   const longPressProps = useTouchLongPress(
     () => state.open(true),
-    () => state.close(),
+    () => state.close(true),
     disabled,
   );
   const [trigger, ...tooltip] = Children.toArray(children);

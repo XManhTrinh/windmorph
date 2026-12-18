@@ -51,7 +51,7 @@ export const tooltip: ComponentAccessibility = {
   },
   focus: [
     'A plain or transient tooltip never takes focus; it shows while its trigger is hovered or keyboard-focused, or after a touch long press.',
-    'A tooltip shown by focus does not hide on a timer: it stays until focus leaves, the pointer leaves, or Escape, as WCAG 1.4.13 asks. It also stays while the pointer is over it, and for 1.5 seconds (`closeDelay`) after the pointer leaves or a touch lifts.',
+    "A tooltip shown by focus does not hide on a timer: it stays until focus leaves, the pointer leaves, or Escape, as WCAG 1.4.13 asks. It also stays while the pointer is over it, and for 1.5 seconds (`closeDelay`, or a `TooltipProvider`'s) after the pointer leaves. A pointer leaving waits at least 100ms whatever `closeDelay` says, so the pointer can always move onto the tooltip. A touch long press keeps 1.5 seconds after the finger lifts, whatever the delays.",
     'A transient rich tooltip stays open while focus is inside it, and closes when focus leaves.',
     'Opening a persistent rich tooltip leaves focus on the trigger, and the tooltip never traps focus. It closes when the trigger is pressed again, on Escape, or on a press anywhere outside it; it stays when the pointer leaves.',
   ],

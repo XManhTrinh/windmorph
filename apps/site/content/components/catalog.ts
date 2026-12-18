@@ -908,7 +908,13 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Containment & overlays',
     railGroup: 'containment',
     summary: 'A plain label on hover or focus, or a rich tooltip with a subhead and an action.',
-    propsComponents: ['Tooltip', 'RichTooltip', 'TooltipTrigger', 'RichTooltipTrigger'],
+    propsComponents: [
+      'Tooltip',
+      'RichTooltip',
+      'TooltipTrigger',
+      'RichTooltipTrigger',
+      'TooltipProvider',
+    ],
     playground: 'full',
     specs: {
       variants: ['plain', 'rich'],

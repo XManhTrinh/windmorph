@@ -1,6 +1,6 @@
 # Tooltips: one setting for their delays, app-wide
 
-Status: **proposed 2026-12-18, waiting for approval.** Nothing is built.
+Status: **approved 2026-12-18 (decisions 1A and 2A, and the touch long press's own timer), built.**
 
 ## The gap
 

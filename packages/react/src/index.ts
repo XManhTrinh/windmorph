@@ -149,6 +149,7 @@ export {
   RichTooltipTrigger,
   Tooltip,
   TooltipPlacementContext,
+  TooltipProvider,
   TooltipTrigger,
   type RichTooltipClassNames,
   type RichTooltipProps,
@@ -156,6 +157,7 @@ export {
   type TooltipClassNames,
   type TooltipPlacement,
   type TooltipProps,
+  type TooltipProviderProps,
   type TooltipTriggerProps,
 } from './components/tooltip/Tooltip';
 export {

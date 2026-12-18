@@ -112,6 +112,7 @@ const NO_ROOT: Record<string, string> = {
   LabelsProvider: 'Context only: sets the words of the components below it.',
   LinkProvider: 'Context only: sets what draws the links of the components below it.',
   LocaleProvider: 'Context only: sets the locale of the components below it.',
+  TooltipProvider: 'Context only: sets the delays of the tooltips below it.',
   ThemeProvider: 'Context only: themes the page through the document element.',
   ThemeScript: 'An inline script that applies the saved theme before paint.',
   Overlay: 'A primitive portal; what it holds takes the props.',

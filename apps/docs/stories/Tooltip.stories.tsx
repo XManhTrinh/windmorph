@@ -13,6 +13,7 @@ import {
   RichTooltip,
   RichTooltipTrigger,
   Tooltip,
+  TooltipProvider,
   TooltipTrigger,
   TopAppBar,
   type TooltipPlacement,
@@ -215,6 +216,29 @@ export const InAppBar: Story = {
   ),
 };
 
+/**
+ * One setting for every tooltip below (`TooltipProvider`): a row of icon buttons, whose own
+ * tooltips wait 300ms before showing and go 500ms after the pointer leaves; once one has shown,
+ * the next opens at once. "Pinned" sets its own delays, which win. A close delay is at least
+ * 100ms, so the pointer can move onto a tooltip.
+ */
+export const AppWideDelays: StoryObj<{ openDelay: number; closeDelay: number }> = {
+  args: { openDelay: 300, closeDelay: 500 },
+  render: ({ openDelay, closeDelay }) => (
+    <TooltipProvider openDelay={openDelay} closeDelay={closeDelay}>
+      <div className="flex gap-2 pt-16" data-testid="row">
+        <IconButton icon={<ArrowBackIcon />} aria-label="Back" />
+        <IconButton icon={<SearchIcon />} aria-label="Search" />
+        <IconButton icon={<EditIcon />} aria-label="Edit" />
+        <IconButton icon={<DeleteIcon />} aria-label="Delete" />
+        <TooltipTrigger openDelay={0} closeDelay={1500}>
+          <IconButton icon={<StarIcon />} aria-label="Pinned" tooltip={false} />
+          <Tooltip>Pinned to the top</Tooltip>
+        </TooltipTrigger>
+      </div>
+    </TooltipProvider>
+  ),
+};
 /** Open tooltips for visual regression. */
 export const Open: Story = {
   render: () => (

@@ -540,3 +540,137 @@ test.describe('Tooltip in forced colours', () => {
     ).toBe('none');
   });
 });
+
+/*
+ * `TooltipProvider` in a browser (docs/plans/tooltip-delays.md): the icon buttons' own
+ * tooltips take its 300 / 500ms, the next opens at once once one has shown, a trigger's own
+ * delays win, the pointer reaches a tooltip at the shortest close delay, and a touch long press
+ * keeps its 1500ms.
+ */
+test.describe('Tooltip delays set app-wide', () => {
+  const STORY = 'components-tooltip--app-wide-delays';
+  const tip = (page: Page, text: string) => page.getByRole('tooltip').filter({ hasText: text });
+  /** The centre of an element, for the mouse. */
+  const centre = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const moveTo = async (page: Page, locator: Locator) => {
+    const { x, y } = await centre(locator);
+    await page.mouse.move(x, y, { steps: 2 });
+  };
+  /** Milliseconds until `check` passes, polled every frame. */
+  const timeUntil = (page: Page, check: () => Promise<boolean>) =>
+    (async () => {
+      const start = Date.now();
+      while (!(await check())) {
+        if (Date.now() - start > 4000) throw new Error('never happened');
+        await page.waitForTimeout(16);
+      }
+      return Date.now() - start;
+    })();
+
+  test('the components’ own tooltips wait, then the next one opens at once', async ({ page }) => {
+    await openStory(page, STORY);
+    await page.mouse.move(0, 0);
+    const back = page.getByRole('button', { name: 'Back' });
+    // Timed from before the move: the hover starts during it.
+    const start = Date.now();
+    await moveTo(page, back);
+    await timeUntil(page, () => tip(page, 'Back').isVisible());
+    const opened = Date.now() - start;
+    expect(opened).toBeGreaterThanOrEqual(290);
+    expect(opened).toBeLessThan(900);
+    // Across the row: each one at once, the one before replaced.
+    for (const name of ['Search', 'Edit', 'Delete']) {
+      await moveTo(page, page.getByRole('button', { name }));
+      expect(await timeUntil(page, () => tip(page, name).isVisible())).toBeLessThan(200);
+      await expect(page.getByRole('tooltip')).toHaveCount(1);
+    }
+    // Gone about 500ms after the pointer leaves, not the default 1.5s.
+    await page.mouse.move(400, 400, { steps: 2 });
+    const closed = await timeUntil(
+      page,
+      async () => (await page.getByRole('tooltip').count()) === 0,
+    );
+    expect(closed).toBeGreaterThanOrEqual(400);
+    expect(closed).toBeLessThan(1300);
+  });
+
+  test('a trigger’s own delays win over the provider’s', async ({ page }) => {
+    await openStory(page, STORY);
+    await page.mouse.move(0, 0);
+    await moveTo(page, page.getByRole('button', { name: 'Pinned' }));
+    expect(await timeUntil(page, () => tip(page, 'Pinned to the top').isVisible())).toBeLessThan(
+      200,
+    );
+    await page.mouse.move(400, 400, { steps: 2 });
+    await page.waitForTimeout(1000);
+    await expect(tip(page, 'Pinned to the top')).toBeVisible();
+  });
+
+  test('at the shortest close delay the pointer moves onto the tooltip, and it stays', async ({
+    page,
+  }) => {
+    await openStory(page, STORY, {}, { openDelay: '0', closeDelay: '0' });
+    await page.mouse.move(0, 0);
+    const search = page.getByRole('button', { name: 'Search' });
+    await moveTo(page, search);
+    const tooltip = tip(page, 'Search');
+    await expect(tooltip).toBeVisible();
+    await page.evaluate(() =>
+      Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+    );
+    // Straight up from the button onto the tooltip above it, across the gap.
+    const from = await centre(search);
+    const onto = await centre(tooltip);
+    await page.mouse.move(from.x, onto.y, { steps: 4 });
+    await page.waitForTimeout(1000);
+    await expect(tooltip).toBeVisible();
+    // Off it, it goes.
+    await page.mouse.move(400, 400, { steps: 2 });
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+  });
+
+  test('keyboard focus opens at once, and Escape closes at once', async ({ page }) => {
+    await openStory(page, STORY);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
+    expect(await timeUntil(page, () => tip(page, 'Back').isVisible())).toBeLessThan(200);
+    await page.keyboard.press('Escape');
+    // Closed at once: it's on its way out (its exit fade) within a frame or two, and then gone.
+    expect(
+      await timeUntil(page, () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('[role="tooltip"]')].every((element) =>
+            element.closest('[data-exiting]'),
+          ),
+        ),
+      ),
+    ).toBeLessThan(100);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+  });
+});
+
+test.describe('Tooltip delays set app-wide, on a touch screen', () => {
+  test.use({ hasTouch: true });
+  test('a long press keeps its 1500ms after the finger lifts, with a closeDelay of 500', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-tooltip--app-wide-delays');
+    const box = (await page.getByRole('button', { name: 'Search' }).boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const client = await page.context().newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await page.waitForTimeout(700);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const tooltip = page.getByRole('tooltip').filter({ hasText: 'Search' });
+    await expect(tooltip).toBeVisible();
+    const lifted = Date.now();
+    await page.waitForTimeout(1200);
+    await expect(tooltip).toBeVisible();
+    await expect(page.getByRole('tooltip')).toHaveCount(0, { timeout: 2000 });
+    const gone = Date.now() - lifted;
+    expect(gone).toBeGreaterThanOrEqual(1450);
+  });
+});

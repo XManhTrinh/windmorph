@@ -378,6 +378,8 @@ export const CONTAINMENT_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = 
         "Shows the tooltip on hover, focus or long press of the preview's button; its timing and placement show only while you use it.",
       RichTooltipTrigger:
         'Shows the rich tooltip; the Rich examples show its placement and persistent forms.',
+      TooltipProvider:
+        'Sets the delays of every tooltip below it, once for an app; the "Delays for the whole app" section explains it, and its timing shows only across several tooltips.',
     },
     // The icon button's own tooltip is off, so this one shows on hover and focus.
     render: (props) =>
