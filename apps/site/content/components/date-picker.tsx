@@ -135,9 +135,15 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             <InlineCode>defaultValue</InlineCode>
             ), and words are localised through the <InlineCode>labels</InlineCode> prop. For a date
             far in the past or future, such as a date of birth, prefer the docked picker or the
-            typed input to paging the calendar. The typed input is titled &quot;Enter date&quot;
-            (&quot;Enter dates&quot; for a range), as the M3 modal date input is;{' '}
-            <InlineCode>labels.inputTitle</InlineCode> words it for the task.
+            typed input to paging the calendar. For the person&apos;s own date of birth, give a{' '}
+            <InlineCode>DateField</InlineCode>{' '}
+            <InlineCode>autoComplete=&quot;bday&quot;</InlineCode>: the browser can fill it in, and
+            the field states its purpose (WCAG 1.3.5). A date the browser fills in is read at once,
+            through the same checks as a typed one, and <InlineCode>onChange</InlineCode> is called
+            with it; it&apos;s <InlineCode>&quot;off&quot;</InlineCode> by default, since any other
+            date shouldn&apos;t be offered the person&apos;s earlier entries. The typed input is
+            titled &quot;Enter date&quot; (&quot;Enter dates&quot; for a range), as the M3 modal
+            date input is; <InlineCode>labels.inputTitle</InlineCode> words it for the task.
           </p>
           <p className="text-body-large text-on-surface-variant">
             A <InlineCode>DateField</InlineCode> holds no date its text refuses: a typed date before{' '}

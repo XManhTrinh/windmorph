@@ -90,6 +90,7 @@ export const datePicker: ComponentAccessibility = {
       "In a `PickerDialog`, Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the dialog instead of leaving the page, as Escape does. A docked picker's popup closes on Android's back gesture, while the browser's Back button still goes back. `DateField`'s `closeOnBack={false}` leaves both to the page.",
       'The headline and the month label are `aria-live="polite"`, so a new selection and a new month are announced.',
       "The locale's format (\"MM/DD/YYYY\") is the field's placeholder and helper text. The locale is the nearest {@link LocaleProvider}'s, or the browser's language without one.",
+      '`DateField`\'s input has `autocomplete="off"` by default. For the person\'s own date of birth, `autoComplete="bday"` lets the browser fill it in and identifies its purpose (WCAG 1.3.5, Identify Input Purpose); the filled-in date, `YYYY-MM-DD` in any locale, is checked and committed as a typed one.',
       '`DateField`\'s `aria-describedby` and `aria-details` describe its input after the helper or error text, for a hint such as "After the start date". An `aria-invalid`, `aria-required` or `aria-readonly` a form library sets is read as `invalid`, `required` or `readOnly` when those are left out.',
       'The drop-down arrows are decorative (`aria-hidden`), and so are the empty cells around each month in the scrolling range picker.',
     ],

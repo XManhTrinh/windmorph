@@ -63,16 +63,23 @@ function expandYear(year: number, digits: number, thisYear: number) {
   return candidate > thisYear + 19 ? candidate - 100 : candidate;
 }
 
+/** An ISO 8601 calendar date, as a browser's autofill (`bday`) writes it: `1990-05-17`. */
+const ISO_DATE = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/;
+
 /**
  * Reads a typed date in the locale's part order. Returns `null` when the text isn't a
  * real date. Accepts any non-digit separators ("3-14-2030", "03 14 2030", "3.14.2030"),
- * eight digits with none ("03142030"), and a two-digit year.
+ * eight digits with none ("03142030"), and a two-digit year. A `YYYY-MM-DD` date (what a
+ * browser's autofill writes) is read as that in every locale: a four-digit first part can't be
+ * a day or a month, so it's never another locale's date read wrongly.
  */
 export function parseDate(
   text: string,
   order: Part[],
   thisYear = new Date().getFullYear(),
 ): CalendarDate | null {
+  const iso = ISO_DATE.exec(text);
+  if (iso) return realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   let numbers: string[] = text.match(/\d+/g) ?? [];
   if (numbers.length === 1 && numbers[0]!.length === 8) {
     const digits = numbers[0]!;
@@ -94,6 +101,11 @@ export function parseDate(
     values[part] = part === 'year' ? expandYear(value, token.length, thisYear) : value;
   }
   const { year = 0, month = 0, day = 0 } = values;
+  return realDate(year, month, day);
+}
+
+/** The date, or `null` when there's no such day (month 13, 31 April, 29 February 2027). */
+function realDate(year: number, month: number, day: number): CalendarDate | null {
   if (year < 1 || month < 1 || month > 12 || day < 1) return null;
   const first = new CalendarDate(year, month, 1);
   if (day > first.calendar.getDaysInMonth(first)) return null;

@@ -191,6 +191,16 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   'aria-readonly'?: AriaAttributes['aria-readonly'];
   /** Form field name; the input submits the typed text. */
   name?: string;
+  /**
+   * The `<input>`'s `autocomplete`: `"bday"` for the person's own date of birth, so the browser
+   * can fill it in and the field states its purpose (WCAG 1.3.5, Identify Input Purpose). A
+   * date the browser fills in is read at once, through the same checks as a typed one
+   * (`min`, `max`, `isDateUnavailable`, a real date), and `onChange` is called with it; a
+   * `YYYY-MM-DD` date is read in every locale. Left `"off"` for any other date, as the browser
+   * would otherwise offer the person's earlier entries.
+   * @default "off"
+   */
+  autoComplete?: string;
   /** The `<input>`'s id, for a `<label for>` or an error summary's link. */
   id?: string;
   /** Icon of the button that opens the calendar. */
@@ -278,6 +288,7 @@ function DateFieldInner({
   'aria-readonly': ariaReadonly,
   name,
   id,
+  autoComplete,
   calendarIcon,
   density,
   labels: labelsProp,
@@ -364,6 +375,7 @@ function DateFieldInner({
         readOnly={readOnly}
         name={name}
         id={id}
+        autoComplete={autoComplete}
         style={style}
         data={data}
         className={cn(rootClassName, className)}
