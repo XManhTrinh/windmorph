@@ -171,6 +171,10 @@ function CalendarCell({
   // Days of the months around this one (the docked picker shows them) can't be chosen.
   const isOutside = isOutsideVisibleRange || !isSameMonth(date, shownMonth);
   const disabled = isDisabled || isUnavailable;
+  // React Aria disables every neighbouring month's day, since none can be picked from this
+  // month: whether the day itself can't be chosen (the calendar disabled, before `min`, after
+  // `max`, `isDateUnavailable`) is asked here, so those look disabled there too.
+  const unavailable = state.isDisabled || state.isInvalid(date) || isUnavailable;
   const { interactionProps, dataAttributes } = useM3Interaction(
     { isDisabled: disabled || isOutside, isPressed },
     ref,
@@ -205,6 +209,7 @@ function CalendarCell({
         data-today={(isToday(date, getLocalTimeZone()) && !isOutside) || undefined}
         data-disabled={disabled || undefined}
         data-outside={isOutside || undefined}
+        data-unavailable={unavailable || undefined}
         className={styles.day({ class: className })}
       >
         {day}

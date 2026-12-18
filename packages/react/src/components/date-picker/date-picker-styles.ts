@@ -177,7 +177,12 @@ export const datePickerStyles = tv({
         day: [
           'data-today:not-data-selected:border-primary data-today:not-data-selected:text-primary',
           'data-selected:bg-primary data-selected:text-on-primary',
-          'data-outside:visible data-outside:text-on-surface-variant',
+          // A neighbouring month's day is on-surface-variant, unless it can't be chosen in its
+          // own month either (`data-unavailable`: the calendar disabled, past `max`, before
+          // `min`, `isDateUnavailable`): then the disabled 38% wins, as on the shown month's
+          // days. Both are attribute variants of equal weight, so the outside one, later in
+          // the CSS, used to win.
+          'data-outside:visible data-outside:not-data-unavailable:text-on-surface-variant',
         ],
       },
       false: {

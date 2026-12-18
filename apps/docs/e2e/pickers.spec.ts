@@ -967,3 +967,77 @@ test.describe('DateField autocomplete', () => {
     await expect(input).toHaveValue('06/18/1991');
   });
 });
+
+/*
+ * The docked calendar's neighbouring months' days take the disabled look when they're past
+ * `max`, before `min` or unavailable (`data-unavailable`), not the outside colour: React Aria
+ * disables every neighbouring day, so `data-disabled` can't tell them apart.
+ */
+test.describe('DateField: a neighbouring month’s disabled days', () => {
+  const FIELDS = ['Until', 'From', 'Weekday'];
+  for (const mode of ['light', 'dark'] as const) {
+    test(`look disabled at the max end, the min end and when unavailable · ${mode}`, async ({
+      page,
+    }) => {
+      await openStory(page, 'components-pickers--docked-limits', { mode });
+      /** The day's text colour and the one it should have, in the calendar's theme. */
+      const colours = async (field: string, day: RegExp) => {
+        await page
+          .getByRole('button', { name: 'Open calendar' })
+          .nth(FIELDS.indexOf(field))
+          .click();
+        const calendar = page.getByRole('dialog', { name: 'Choose a date' });
+        await expect(calendar).toBeVisible();
+        const cell = calendar.getByRole('button', { name: day });
+        await expect(cell).toHaveAttribute('data-outside', 'true');
+        await expect(cell).toHaveAttribute('data-unavailable', 'true');
+        const result = await cell.evaluate((element) => {
+          const probe = (color: string) => {
+            const span = document.createElement('span');
+            span.style.color = color;
+            element.append(span);
+            const value = getComputedStyle(span).color;
+            span.remove();
+            return value;
+          };
+          return {
+            actual: getComputedStyle(element).color,
+            disabled: probe('color-mix(in oklab, var(--md-sys-color-on-surface) 38%, transparent)'),
+            outside: probe('var(--md-sys-color-on-surface-variant)'),
+          };
+        });
+        await page.keyboard.press('Escape');
+        await expect(calendar).toBeHidden();
+        return result;
+      };
+      for (const [field, day] of [
+        ['Until', /January 1, 2022/],
+        ['From', /December 31, 2021/],
+        ['Weekday', /April 6, 2030/],
+      ] as const) {
+        const { actual, disabled, outside } = await colours(field, day);
+        expect(actual, `${field}: the disabled colour`).toBe(disabled);
+        expect(actual, `${field}: not the outside colour`).not.toBe(outside);
+      }
+    });
+  }
+  test('an available neighbouring day keeps the outside colour', async ({ page }) => {
+    await openStory(page, 'components-pickers--docked-limits');
+    await page.getByRole('button', { name: 'Open calendar' }).nth(2).click();
+    const cell = page.getByRole('button', { name: /April 1, 2030/ });
+    await expect(cell).toHaveAttribute('data-outside', 'true');
+    // Not pickable from this month (React Aria disables it), but not unavailable.
+    await expect(cell).toHaveAttribute('aria-disabled', 'true');
+    await expect(cell).not.toHaveAttribute('data-unavailable');
+    expect(
+      await cell.evaluate((element) => {
+        const span = document.createElement('span');
+        span.style.color = 'var(--md-sys-color-on-surface-variant)';
+        element.append(span);
+        const expected = getComputedStyle(span).color;
+        span.remove();
+        return getComputedStyle(element).color === expected;
+      }),
+    ).toBe(true);
+  });
+});
