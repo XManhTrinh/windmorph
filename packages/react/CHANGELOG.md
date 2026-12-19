@@ -2,6 +2,18 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.34 — 2026-12-19
+
+### Added
+
+- `DateField` takes `autoComplete` (`"off"` by default), passed on to its input, so a field for the person's own date of birth can say `"bday"` (WCAG 2.2, 1.3.5 Identify Input Purpose). A date the browser fills in is read at once, through the same checks as a typed one (`min`, `max`, `isDateUnavailable`, a real date), and `onChange` is called with it. A `YYYY-MM-DD` date, as autofill writes it, is read in every locale, typed too. ([#204](https://github.com/XManhTrinh/windmorph/pull/204))
+- `TooltipProvider` sets `openDelay` and `closeDelay` once for every tooltip below it, the app's own `TooltipTrigger`s and transient `RichTooltipTrigger`s and the tooltips the components show themselves (icon buttons, FABs, the pickers, Windmorph Pro's). A trigger's own value wins; without a provider nothing changes. A pointer leaving a tooltip or its trigger now waits at least 100ms, whatever `closeDelay` says (0 is read as 100), so the pointer can move onto the tooltip and keep it open (WCAG 1.4.13); Escape and focus leaving still close at once. A touch long press keeps its 1.5s after the finger lifts, whatever `closeDelay` says. ([#205](https://github.com/XManhTrinh/windmorph/pull/205))
+
+### Fixed
+
+- A `Button` label too long for its button wraps between words and the button grows taller, so it never crosses the container's edge, such as a full-width button in a narrow column with the text at 200% (WCAG 2.2, 1.4.4). M, L and XL buttons have a minimum height (56, 96, 136px) instead of a fixed one; a label that fits stays on one line at the usual height, and a squeezed button in a group never wraps. ([#208](https://github.com/XManhTrinh/windmorph/pull/208))
+- In `DateField`'s docked calendar, a neighbouring month's day past `max`, before `min` or turned away by `isDateUnavailable` looks disabled (38%), as the shown month's do; it took the neighbouring days' colour and looked available. Each day carries `data-unavailable` when it can't be chosen for one of those reasons. ([#206](https://github.com/XManhTrinh/windmorph/pull/206))
+
 ## 0.2.33 — 2026-12-17
 
 ### Fixed
