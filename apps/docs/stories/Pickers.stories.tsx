@@ -119,6 +119,34 @@ export const DateOfBirth: Story = {
     );
   },
 };
+/**
+ * The docked calendar's limits: the neighbouring months' days past `max`, before `min` or
+ * turned away by `isDateUnavailable` look disabled, as the shown month's do.
+ */
+export const DockedLimits: Story = {
+  render: () => (
+    <div className="flex min-h-[560px] flex-col gap-4">
+      <DateField
+        label="Until"
+        defaultValue={new CalendarDate(2021, 12, 10)}
+        max={new CalendarDate(2021, 12, 18)}
+      />
+      <DateField
+        label="From"
+        defaultValue={new CalendarDate(2022, 1, 10)}
+        min={new CalendarDate(2022, 1, 5)}
+      />
+      <DateField
+        label="Weekday"
+        defaultValue={new CalendarDate(2030, 3, 14)}
+        isDateUnavailable={(date) => {
+          const day = date.toDate('UTC').getUTCDay();
+          return day === 0 || day === 6;
+        }}
+      />
+    </div>
+  ),
+};
 /** The date range picker: a vertically scrolling list of months. */
 export const DateRange: Story = {
   render: function RangeStory() {

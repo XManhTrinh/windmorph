@@ -8,6 +8,7 @@ import { setMediaQueries } from '../../../test/setup';
 import { COMPACT_WINDOW } from './use-media-query';
 import { LocaleProvider } from '../locale/LocaleProvider';
 import { DateField } from './DateField';
+import { datePickerStyles } from './date-picker-styles';
 
 const march = new CalendarDate(2030, 3, 10);
 
@@ -312,7 +313,10 @@ describe('DateField (docked date picker)', () => {
     const outside = within(calendar)
       .getAllByText('28')
       .find((el) => el.hasAttribute('data-outside'))!;
-    expect(outside).toHaveClass('data-outside:visible', 'data-outside:text-on-surface-variant');
+    expect(outside).toHaveClass(
+      'data-outside:visible',
+      'data-outside:not-data-unavailable:text-on-surface-variant',
+    );
     // M3's docked set isn't exposed: the panel takes the modal container colour, the days keep classes.
     expect(calendar).toHaveAttribute('data-tokens', 'md-comp-date-picker-modal');
     expect(within(calendar).getByRole('button', { name: /March 10, 2030/ })).toHaveClass(
@@ -568,6 +572,57 @@ describe('DateField autoComplete', () => {
   it('has no axe violations with autocomplete="bday"', async () => {
     const { container } = render(<DateField label="Date of birth" autoComplete="bday" />);
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('DateField: a neighbouring month’s days', () => {
+  const dayButton = (name: RegExp) =>
+    within(screen.getByRole('dialog')).getByRole('button', { name });
+
+  it('marks those past max, before min or unavailable, and not the others', async () => {
+    const { unmount } = render(
+      <DateField
+        label="Until"
+        defaultValue={new CalendarDate(2021, 12, 10)}
+        max={new CalendarDate(2021, 12, 18)}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    // January 1, 2022 is past max: unavailable, and disabled as every neighbouring day is.
+    const after = dayButton(/January 1, 2022/);
+    expect(after).toHaveAttribute('data-outside', 'true');
+    expect(after).toHaveAttribute('data-unavailable', 'true');
+    expect(after).toHaveAttribute('aria-disabled', 'true');
+    // A day of the month past max too; one before it is neither.
+    expect(dayButton(/December 19, 2021/)).toHaveAttribute('data-unavailable', 'true');
+    expect(dayButton(/November 30, 2021/)).not.toHaveAttribute('data-unavailable');
+    expect(dayButton(/December 18, 2021/)).not.toHaveAttribute('data-unavailable');
+    unmount();
+
+    render(
+      <DateField
+        label="From"
+        defaultValue={new CalendarDate(2022, 1, 10)}
+        min={new CalendarDate(2022, 1, 5)}
+        isDateUnavailable={(date) => date.day === 3}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    const before = dayButton(/December 31, 2021/);
+    expect(before).toHaveAttribute('data-outside', 'true');
+    expect(before).toHaveAttribute('data-unavailable', 'true');
+    // A neighbouring day isDateUnavailable turns away, and one it doesn't.
+    expect(dayButton(/February 3, 2022/)).toHaveAttribute('data-unavailable', 'true');
+    const open = dayButton(/February 5, 2022/);
+    expect(open).toHaveAttribute('data-outside', 'true');
+    expect(open).not.toHaveAttribute('data-unavailable');
+  });
+
+  it('gives the outside colour only to an available day: the disabled look wins', () => {
+    const day = datePickerStyles({ docked: true }).day().split(' ');
+    expect(day).toContain('data-outside:not-data-unavailable:text-on-surface-variant');
+    expect(day).toContain('data-disabled:text-on-surface/38');
+    expect(day.filter((name) => /^data-outside:text-/u.test(name))).toEqual([]);
   });
 });
 
