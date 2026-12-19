@@ -1,7 +1,16 @@
 'use client';
 
 import { toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { mergeRefs } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
 import { withHint } from '../../utils/with-hint';
@@ -63,6 +72,8 @@ export interface DateInputProps {
   readOnly?: boolean | undefined;
   name?: string | undefined;
   id?: string | undefined;
+  /** The `<input>`'s `autocomplete`. @default "off" */
+  autoComplete?: string | undefined;
   autoFocus?: boolean | undefined;
   invalid?: boolean | undefined;
   errorMessage?: ReactNode;
@@ -101,6 +112,7 @@ export function DateInput({
   readOnly,
   name,
   id,
+  autoComplete = 'off',
   autoFocus,
   invalid,
   errorMessage,
@@ -170,15 +182,19 @@ export function DateInput({
     return null;
   };
 
-  /** Reads the text; returns the date (or `null` when empty), or `undefined` when unusable. */
-  const commit = (): CalendarDate | null | undefined => {
-    if (text.trim() === '') {
+  /**
+   * Reads the text (the field's, or `typed` before it's in the state); returns the date (or
+   * `null` when empty), or `undefined` when unusable.
+   */
+  const commit = (typed: string = text): CalendarDate | null | undefined => {
+    if (typed.trim() === '') {
+      setText(typed);
       setError(null);
       setRefusal(null);
       if (value) onCommit(null);
       return null;
     }
-    const date = parseDate(text, format.order);
+    const date = parseDate(typed, format.order);
     const refused = date
       ? problem(date)
       : {
@@ -190,6 +206,7 @@ export function DateInput({
       setRefusal(refused?.reason ?? null);
       // The field shows an error for the text, so it holds no date: the app is told, as when
       // the text is cleared, and never keeps the earlier one.
+      setText(typed);
       if (value && onRefuse) {
         setRefusedKey(`|${locale}`);
         onRefuse();
@@ -203,18 +220,47 @@ export function DateInput({
     return date;
   };
 
+  // Text a browser's autofill put in (`autocomplete="bday"`): it comes with no Enter and no
+  // blur, so it's committed as it arrives, through the same checks as a typed date. Told apart
+  // from typing by its `input` event, which has no `inputType` of typing (Chrome and Firefox
+  // send none, Safari `insertReplacementText`). The text box's own listener runs before React's
+  // `onChange`, which reads the mark.
+  const autofilled = useRef(false);
+  const [inputElement, setInputElement] = useState<HTMLInputElement | null>(null);
+  const fieldInputRef = useMemo(
+    () =>
+      mergeRefs<HTMLInputElement | HTMLTextAreaElement>(inputRef, (element) => {
+        setInputElement(element instanceof HTMLInputElement ? element : null);
+      }),
+    [inputRef],
+  );
+  useEffect(() => {
+    if (!inputElement || autoComplete === 'off') return;
+    const onInput = (event: Event) => {
+      const type = (event as Partial<InputEvent>).inputType;
+      autofilled.current = !type || type === 'insertReplacementText';
+    };
+    inputElement.addEventListener('input', onInput);
+    return () => inputElement.removeEventListener('input', onInput);
+  }, [inputElement, autoComplete]);
+
   return (
     <TextField
       {...data}
       {...(id !== undefined && { id })}
       ref={ref}
       style={style}
-      inputRef={inputRef as Ref<HTMLInputElement | HTMLTextAreaElement>}
+      inputRef={fieldInputRef}
       variant="outlined"
       {...(density !== undefined && { density })}
       label={label}
       value={text}
       onChange={(next) => {
+        if (autofilled.current) {
+          autofilled.current = false;
+          commit(next);
+          return;
+        }
         setText(next);
         if (error) setError(null);
       }}
@@ -232,7 +278,7 @@ export function DateInput({
       invalid={invalid || error !== null}
       errorMessage={error ?? errorMessage}
       inputMode="decimal"
-      autoComplete="off"
+      autoComplete={autoComplete}
       autoFocus={autoFocus}
       required={required}
       disabled={disabled}

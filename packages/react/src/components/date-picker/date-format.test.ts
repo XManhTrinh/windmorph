@@ -48,6 +48,15 @@ describe('parseDate', () => {
     expect(parseDate('2030/3/14', dateFormat('ja-JP').order)).toEqual(march14);
   });
 
+  it('reads a YYYY-MM-DD date (what autofill writes) in every locale', () => {
+    for (const locale of ['en-US', 'en-GB', 'de-DE', 'ja-JP']) {
+      expect(parseDate('2030-03-14', dateFormat(locale).order)).toEqual(march14);
+      expect(parseDate(' 2030-3-14 ', dateFormat(locale).order)).toEqual(march14);
+    }
+    expect(parseDate('2027-02-29', order)).toBe(null);
+    expect(parseDate('2030-13-01', order)).toBe(null);
+    expect(parseDate('2030-04-31', order)).toBe(null);
+  });
   it('turns away text that is not a real date', () => {
     for (const text of ['', '3/14', '13/14/2030', '2/30/2030', '3/14/203', '003/14/2030', 'soon']) {
       expect(parseDate(text, order)).toBe(null);

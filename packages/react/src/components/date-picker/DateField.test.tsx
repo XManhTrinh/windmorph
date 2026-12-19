@@ -452,6 +452,125 @@ describe('DateField (docked date picker)', () => {
   });
 });
 
+/**
+ * As a browser's autofill does: the value set outside React, then an `input` event with no
+ * `inputType` of typing (none in Chrome and Firefox, `insertReplacementText` in Safari).
+ */
+function autofill(input: HTMLElement, text: string, inputType?: string) {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  act(() => {
+    setValue.call(input, text);
+    input.dispatchEvent(
+      inputType === undefined
+        ? new Event('input', { bubbles: true })
+        : new InputEvent('input', { bubbles: true, inputType }),
+    );
+  });
+}
+
+describe('DateField autoComplete', () => {
+  it('is "off" by default, and passes another value on to the input', () => {
+    const { rerender } = render(<DateField label="Date" />);
+    expect(screen.getByRole('textbox', { name: 'Date' })).toHaveAttribute('autocomplete', 'off');
+    rerender(<DateField label="Date" autoComplete="bday" />);
+    expect(screen.getByRole('textbox', { name: 'Date' })).toHaveAttribute('autocomplete', 'bday');
+  });
+
+  it('reads an autofilled YYYY-MM-DD date at once, with onChange called', () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateField
+        label="Date of birth"
+        autoComplete="bday"
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date of birth' });
+    // Filled without focus, Enter or a blur.
+    autofill(input, '1990-05-17');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(1990, 5, 17));
+    expect(input).toHaveValue('05/17/1990');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    // Safari's event, in the page's locale.
+    autofill(input, '1991-06-18', 'insertReplacementText');
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(1991, 6, 18));
+  });
+
+  it('reads it in the page’s locale order too', () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="de-DE">
+        <DateField label="Geburtsdatum" autoComplete="bday" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Geburtsdatum' });
+    autofill(input, '1990-05-17');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(1990, 5, 17));
+    expect(input).toHaveValue('17.05.1990');
+  });
+
+  it('puts an autofilled date through the typed checks: min, max, unavailable, a real date', () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateField
+        label="Date of birth"
+        autoComplete="bday"
+        defaultValue={new CalendarDate(1990, 1, 1)}
+        min={new CalendarDate(1900, 1, 1)}
+        max={new CalendarDate(2010, 12, 31)}
+        isDateUnavailable={(date) => date.year === 1999}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date of birth' });
+    autofill(input, '2020-05-17');
+    // Refused: the field holds no date, shows why, and keeps the text to correct.
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Date out of range')).toBeInTheDocument();
+    expect(input).toHaveValue('2020-05-17');
+    autofill(input, '1999-05-17');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'unavailable');
+    autofill(input, '1990-02-30');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+    expect(screen.getByText('Enter a date as MM/DD/YYYY')).toBeInTheDocument();
+    autofill(input, '1990-02-28');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(1990, 2, 28));
+    expect(input).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('still reads typing only on Enter or blur', async () => {
+    const onChange = vi.fn();
+    render(<DateField label="Date of birth" autoComplete="bday" onChange={onChange} />);
+    const input = screen.getByRole('textbox', { name: 'Date of birth' });
+    await userEvent.type(input, '1990-05-17');
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(1990, 5, 17));
+  });
+
+  it('commits nothing early with autocomplete off', () => {
+    const onChange = vi.fn();
+    render(<DateField label="Date" onChange={onChange} />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    autofill(input, '1990-05-17');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('1990-05-17');
+  });
+
+  it('has no axe violations with autocomplete="bday"', async () => {
+    const { container } = render(<DateField label="Date of birth" autoComplete="bday" />);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
 describe('DateField classNames', () => {
   it("puts the text field's and the calendar's slots on their parts", async () => {
     render(

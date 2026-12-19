@@ -930,3 +930,40 @@ test.describe('PickerDialog layout safety', () => {
     });
   }
 });
+
+/*
+ * A date of birth (`autoComplete="bday"`): what a browser's autofill does, a value set outside
+ * the page's typing and an `input` event with no `inputType` (Chrome's; Playwright can't open
+ * the browser's own autofill), is read at once, through the typed checks.
+ */
+test.describe('DateField autocomplete', () => {
+  const autofill = (input: Locator, text: string) =>
+    input.evaluate((element: HTMLInputElement, value) => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setValue.call(element, value);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+
+  test('an autofilled date of birth is read at once; one out of range is refused', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-of-birth');
+    const input = page.getByRole('textbox', { name: 'Date of birth' });
+    await expect(input).toHaveAttribute('autocomplete', 'bday');
+    await autofill(input, '1990-05-17');
+    await expect(page.getByTestId('value')).toHaveText('Value 1990-05-17');
+    await expect(input).toHaveValue('05/17/1990');
+    await expect(input).not.toBeFocused();
+    await autofill(input, '2030-05-17');
+    await expect(page.getByTestId('value')).toHaveText('Value none');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('Date out of range')).toBeVisible();
+    // Typed, it waits for the person to leave the field, as before.
+    await input.fill('');
+    await input.pressSequentially('1991-06-18');
+    await expect(page.getByTestId('value')).toHaveText('Value none');
+    await input.press('Tab');
+    await expect(page.getByTestId('value')).toHaveText('Value 1991-06-18');
+    await expect(input).toHaveValue('06/18/1991');
+  });
+});
