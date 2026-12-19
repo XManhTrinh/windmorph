@@ -1063,3 +1063,138 @@ test.describe('DateField dateOrder', () => {
     await expect(calendar.getByRole('button', { name: /14 mars 2030/iu })).toBeVisible();
   });
 });
+
+/*
+ * Where a swipe changes the month (2026-12-19): in the full-screen calendar a phone's DateField
+ * opens, anywhere below the header's divider; in the other forms, the month and weekday rows
+ * and the six weeks, whatever the month. A swipe that starts on a day counts too (a day's press
+ * handling stopped its pointer events), a tap still picks a day, and a vertical drag pages nothing.
+ */
+test.describe('Month swipes', () => {
+  /** A finger moving sideways (or down) at `y`, as a phone's touch screen sends it. */
+  async function swipe(page: Page, x: number, y: number, dx: number, dy = 0) {
+    const client = await page.context().newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 6; step += 1) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + (dx * step) / 6, y: y + (dy * step) / 6 }],
+      });
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  const month = (page: Page) =>
+    page
+      .getByRole('button', { name: /Switch to selecting a year/ })
+      .getAttribute('aria-label')
+      .then((label) => label?.split(',')[0]);
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    async function openFullScreen(page: Page, globals = {}) {
+      await openStory(page, 'components-pickers--docked', globals);
+      await page.getByRole('button', { name: 'Open calendar' }).tap();
+      const dialog = page.getByRole('dialog', { name: 'Choose a date' });
+      await expect(dialog).toBeVisible();
+      await settle(page);
+      return dialog;
+    }
+
+    test('a swipe anywhere below the header pages the month', async ({ page }) => {
+      const dialog = await openFullScreen(page);
+      const grid = (await dialog.getByRole('grid').boundingBox())!;
+      const window = page.viewportSize()!;
+      const places = [
+        ['a day', grid.y + 120],
+        ['the weekday row', grid.y + 20],
+        ['the space below the weeks', grid.y + grid.height + 80],
+        ['the bottom of the window', window.height - 16],
+        ['the month row', grid.y - 28],
+      ] as const;
+      let shown = await month(page);
+      for (const [where, y] of places) {
+        await swipe(page, 320, y, -200);
+        await expect.poll(() => month(page), where).not.toBe(shown);
+        shown = await month(page);
+      }
+      // Back the other way.
+      await swipe(page, 80, grid.y + 120, 200);
+      await expect.poll(() => month(page)).not.toBe(shown);
+    });
+
+    test('a vertical drag pages nothing, and a tap still picks a day', async ({ page }) => {
+      const dialog = await openFullScreen(page);
+      const grid = (await dialog.getByRole('grid').boundingBox())!;
+      const shown = await month(page);
+      await swipe(page, 200, grid.y + 60, 30, 220);
+      await page.waitForTimeout(400);
+      expect(await month(page)).toBe(shown);
+      await dialog.getByRole('button', { name: /March 20, 2030/ }).tap();
+      await expect(dialog.getByRole('button', { name: /March 20, 2030/ })).toHaveAttribute(
+        'data-selected',
+        'true',
+      );
+    });
+
+    test('right to left, a swipe to the right goes forward', async ({ page }) => {
+      const dialog = await openFullScreen(page, { dir: 'rtl' });
+      const grid = (await dialog.getByRole('grid').boundingBox())!;
+      await swipe(page, 80, grid.y + grid.height + 80, 200);
+      await expect.poll(() => month(page)).toBe('April 2030');
+      await swipe(page, 320, grid.y + 120, -200);
+      await expect.poll(() => month(page)).toBe('March 2030');
+    });
+
+    test('with reduced motion the swipe still pages, at once', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const dialog = await openFullScreen(page);
+      const grid = (await dialog.getByRole('grid').boundingBox())!;
+      await swipe(page, 320, grid.y + grid.height + 80, -200);
+      await expect.poll(() => month(page)).toBe('April 2030');
+    });
+
+    test('Page Down still pages from the keyboard', async ({ page }) => {
+      const dialog = await openFullScreen(page);
+      await dialog.getByRole('button', { name: /March 14, 2030/ }).focus();
+      await page.keyboard.press('PageDown');
+      await expect.poll(() => month(page)).toBe('April 2030');
+    });
+  });
+
+  test.describe('on a wide touch screen', () => {
+    test.use({ viewport: { width: 1024, height: 900 }, hasTouch: true });
+
+    test('the modal picker: the weekday row and six weeks, the same height every month', async ({
+      page,
+    }) => {
+      await openStory(page, 'components-pickers--date');
+      const grid = page.getByRole('grid');
+      const before = (await grid.boundingBox())!;
+      // Below the last week of a five-week month still swipes: the grid keeps six weeks.
+      await swipe(page, before.x + before.width - 40, before.y + 20, -200);
+      await expect.poll(() => month(page)).toBe('April 2030');
+      const after = (await grid.boundingBox())!;
+      expect(after.height).toBe(before.height);
+      await swipe(page, after.x + after.width - 40, after.y + after.height - 10, -200);
+      await expect.poll(() => month(page)).toBe('May 2030');
+    });
+
+    test('the docked calendar: the weekday row too', async ({ page }) => {
+      await openStory(page, 'components-pickers--docked');
+      await page.getByRole('button', { name: 'Open calendar' }).tap();
+      const calendar = page.getByRole('dialog', { name: 'Choose a date' });
+      await expect(calendar).toBeVisible();
+      await settle(page);
+      const grid = (await calendar.getByRole('grid').boundingBox())!;
+      const heading = () =>
+        calendar.getByRole('button', { name: /Choose a month/ }).getAttribute('aria-label');
+      const shown = await heading();
+      await swipe(page, grid.x + grid.width - 40, grid.y + 16, -200);
+      await expect.poll(heading).not.toBe(shown);
+      const next = await heading();
+      await swipe(page, grid.x + grid.width - 40, grid.y + 120, -200);
+      await expect.poll(heading).not.toBe(next);
+    });
+  });
+});

@@ -51,7 +51,12 @@ export const datePickerStyles = tv({
     title: 'ps-[24px] pe-[12px] pt-[16px] text-label-large text-on-surface-variant',
     headlineRow: 'flex items-end justify-between gap-[8px] ps-[24px] pe-[12px] pb-[12px]',
     headline: 'min-w-0 flex-1 text-[color:var(--_md-comp-date-picker-modal-header-headline-color)]',
-    body: 'relative flex min-h-0 flex-col ps-[12px] pe-[12px]',
+    // Takes the month swipe while it shows days: vertical pans still scroll. In a full-screen
+    // dialog it fills the window below the header, so a swipe anywhere there pages the month.
+    body: [
+      'relative flex min-h-0 touch-pan-y flex-col ps-[12px] pe-[12px]',
+      'group-data-full-screen/picker-dialog:flex-1',
+    ],
     nav: 'flex h-[56px] shrink-0 items-center justify-between',
     navButtons: 'flex items-center text-on-surface-variant',
     yearButtonIcon: [

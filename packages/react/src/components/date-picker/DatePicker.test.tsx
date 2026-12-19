@@ -180,6 +180,57 @@ describe('DatePicker', () => {
     expect(swipe.firstElementChild).toHaveAttribute('data-direction', 'previous');
   });
 
+  it('pages months with a swipe that starts on a day, the weekday row or the month row', () => {
+    const onChange = vi.fn();
+    render(<DatePicker defaultValue={march} onChange={onChange} />);
+    const swipe = (from: Element, id: number, dx: number) => {
+      fireEvent.pointerDown(from, {
+        pointerType: 'touch',
+        pointerId: id,
+        clientX: 250,
+        clientY: 200,
+      });
+      fireEvent.pointerUp(from, {
+        pointerType: 'touch',
+        pointerId: id,
+        clientX: 250 + dx,
+        clientY: 205,
+      });
+    };
+    // A day's press handling stops its pointer events; the swipe still sees them.
+    swipe(screen.getByRole('button', { name: /March 18, 2030/ }), 1, -140);
+    expect(screen.getByRole('button', { name: /^April 2030/ })).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    swipe(screen.getAllByRole('columnheader')[2]!, 2, -140);
+    expect(screen.getByRole('button', { name: /^May 2030/ })).toBeInTheDocument();
+    swipe(screen.getByRole('button', { name: /^May 2030/ }), 3, 140);
+    expect(screen.getByRole('button', { name: /^April 2030/ })).toBeInTheDocument();
+    // A tap on a day still picks it.
+    fireEvent.click(screen.getByRole('button', { name: /April 9, 2030/ }));
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 4, 9));
+  });
+
+  // Right to left is checked in the browser (apps/docs/e2e/pickers.spec.ts): the direction comes
+  // from the laid-out page, which jsdom doesn't lay out.
+  it('still pages from the keyboard with Page Up and Page Down', async () => {
+    render(<DatePicker defaultValue={march} />);
+    const day = screen.getByRole('button', { name: /March 14, 2030/ });
+    act(() => day.focus());
+    await userEvent.keyboard('{PageDown}');
+    expect(screen.getByRole('button', { name: /^April 2030/ })).toBeInTheDocument();
+    await userEvent.keyboard('{PageUp}{PageUp}');
+    expect(screen.getByRole('button', { name: /^February 2030/ })).toBeInTheDocument();
+  });
+
+  it('leaves the year list to scroll: a swipe over it pages nothing', async () => {
+    render(<DatePicker defaultValue={march} />);
+    await userEvent.click(screen.getByRole('button', { name: /^March 2030/ }));
+    const list = await screen.findByRole('radiogroup');
+    fireEvent.pointerDown(list, { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 200 });
+    fireEvent.pointerUp(list, { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 205 });
+    expect(screen.getByRole('button', { name: /^March 2030/ })).toBeInTheDocument();
+  });
+
   it('shows every year of the range, disabling those outside min and max', async () => {
     render(
       <DatePicker

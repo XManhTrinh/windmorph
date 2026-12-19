@@ -104,7 +104,7 @@ export const datePicker: ComponentAccessibility = {
   touchTarget: [
     "Days are 40px circles with a 48 × 48px target filling their cell. Years are 72 × 36px pills whose target is 48px tall. The docked calendar's months and years are 48px rows.",
     'The previous, next, mode and calendar buttons are icon buttons with 48 × 48px targets.',
-    'A horizontal swipe on the grid pages months; the previous and next buttons and Page Up / Page Down do the same without a gesture.',
+    'A horizontal swipe pages months, mirrored right to left: over the month and weekday rows and the six weeks, and in the full-screen picker anywhere below the header. It starts on a day too without picking it, and never on the year list, which scrolls. The previous and next buttons and Page Up / Page Down do the same without a gesture.',
   ],
   motion: [
     'Under reduced motion a new month fades in without sliding, the calendar and text input modes swap with a fade only (the height of the picker changes at once instead of on a spring), and the year list fades in without expanding.',
