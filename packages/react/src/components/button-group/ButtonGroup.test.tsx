@@ -41,7 +41,7 @@ describe('ButtonGroup', () => {
       '[--m3-button-group-gap:8px]',
     );
     const copy = screen.getByRole('button', { name: 'Copy' });
-    expect(copy).toHaveClass('h-[56px]');
+    expect(copy).toHaveClass('min-h-[56px]');
     expect(copy).toHaveAttribute('data-variant', 'tonal');
     // A child's own prop wins.
     expect(screen.getByRole('button', { name: 'Paste' })).toHaveClass('min-h-[32px]');

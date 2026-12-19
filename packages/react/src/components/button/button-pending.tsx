@@ -55,7 +55,8 @@ export const pendingClasses = {
   /** What the indicator replaces (an icon button's icon), in the cell; hidden once it shows. */
   replaced: `[grid-area:1/1] ${fade} [[data-pending-shown]>&]:opacity-0 [[data-pending-shown]>&]:delay-200`,
   /** A button's icon and label, laid out as the content was, in the cell. */
-  faces: 'inline-flex items-center justify-center gap-[inherit]',
+  // `min-w-0`, so a label too long for the button wraps inside the grid too.
+  faces: 'inline-flex min-w-0 items-center justify-center gap-[inherit]',
   /**
    * The indicator's slot, in the same cell: a zero-size box centred in it, so the indicator
    * (as big as the icon, at least 24px) never changes the button's size, even where it's larger
