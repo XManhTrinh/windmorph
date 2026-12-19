@@ -68,7 +68,9 @@ export function usePickerKeys(
 /**
  * Pages months with a horizontal swipe (M3: "To navigate across months, swipe
  * horizontally"), mirrored in right-to-left layouts, and slides each new month in from
- * the side it comes from.
+ * the side it comes from. The pointer is read in the capture phase: a day's press handling
+ * (React Aria's) stops its pointer events, so a swipe that started on a day never reached the
+ * area (2026-12-19). A swipe that leaves the day cancels its press, so it picks nothing.
  */
 export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
   const { direction } = useLocale();
@@ -82,13 +84,13 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
   }
   const origin = useRef<{ x: number; y: number; id: number } | null>(null);
   const swipeProps: HTMLAttributes<HTMLElement> = {
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+    onPointerDownCapture: (event: PointerEvent<HTMLElement>) => {
       origin.current =
         event.pointerType === 'mouse'
           ? null
           : { x: event.clientX, y: event.clientY, id: event.pointerId };
     },
-    onPointerUp: (event: PointerEvent<HTMLElement>) => {
+    onPointerUpCapture: (event: PointerEvent<HTMLElement>) => {
       const from = origin.current;
       origin.current = null;
       if (!from || from.id !== event.pointerId) return;
@@ -99,7 +101,7 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
       if (forward && !state.isNextVisibleRangeInvalid()) state.focusNextPage();
       if (!forward && !state.isPreviousVisibleRangeInvalid()) state.focusPreviousPage();
     },
-    onPointerCancel: () => {
+    onPointerCancelCapture: () => {
       origin.current = null;
     },
   };

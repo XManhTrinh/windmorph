@@ -178,9 +178,12 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               The modal picker pages months with the arrows, a horizontal swipe or the keyboard, and
-              each month slides in from its side (a fade with reduced motion). The range picker
-              scrolls a vertical list of months, each under a <InlineCode>title-small</InlineCode>{' '}
-              subhead; <InlineCode>monthLayout=&quot;paged&quot;</InlineCode> pages it instead.
+              each month slides in from its side (a fade with reduced motion). A swipe counts
+              anywhere over the month row, the weekday row and the six weeks, and in the full-screen
+              picker a phone opens, anywhere below the header; a vertical drag still scrolls and a
+              tap still picks a day. The range picker scrolls a vertical list of months, each under
+              a <InlineCode>title-small</InlineCode> subhead;{' '}
+              <InlineCode>monthLayout=&quot;paged&quot;</InlineCode> pages it instead.
             </li>
             <li>
               In a range, the ends are filled and the days between sit on a 40px{' '}

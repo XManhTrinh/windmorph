@@ -603,6 +603,10 @@ function CalendarBody({
   return (
     <div
       {...calendarProps}
+      // The whole body takes the swipe while it shows days: the month row, the weekday row and
+      // all six weeks, and in a full-screen dialog everything below the header's divider
+      // (the body fills the window there). The year list scrolls instead.
+      {...(!years && swipeProps)}
       ref={bodyRef}
       onKeyDownCapture={onKeyDownCapture}
       className={styles.body({ class: className })}
@@ -654,7 +658,7 @@ function CalendarBody({
         )}
       </div>
       {!years && (
-        <div {...swipeProps} className={styles.swipe()}>
+        <div className={styles.swipe()}>
           <div key={slideKey} data-direction={slideDirection} className={styles.slide()}>
             <CalendarGrid state={state} styles={styles} classNames={classNames} />
           </div>
