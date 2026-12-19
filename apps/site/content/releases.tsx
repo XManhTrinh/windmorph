@@ -34,6 +34,54 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.34',
+    date: '2026-12-19',
+    summary: (
+      <>
+        Tooltip delays can be set once for a whole app, a date-of-birth field can be filled in by
+        the browser, and buttons and the docked calendar read correctly with large text and near
+        their limits.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          <>
+            <InlineCode>TooltipProvider</InlineCode> sets <InlineCode>openDelay</InlineCode> and{' '}
+            <InlineCode>closeDelay</InlineCode> for every tooltip below it, the tooltips the
+            components show themselves included, so moving across a row of icon buttons no longer
+            flashes a tooltip on each. A trigger&apos;s own delays win, and without a provider
+            nothing changes. A pointer leaving waits at least 100ms, so it can move onto the tooltip
+            (WCAG 1.4.13), and a touch long press keeps its 1.5s.
+          </>,
+          <>
+            <InlineCode>DateField</InlineCode> takes <InlineCode>autoComplete</InlineCode>, so a
+            field for the person&apos;s own date of birth can say{' '}
+            <InlineCode>&quot;bday&quot;</InlineCode> (WCAG 1.3.5). A date the browser fills in is
+            read at once, through the same checks as a typed one, and{' '}
+            <InlineCode>onChange</InlineCode> is called with it.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          <>
+            A <InlineCode>Button</InlineCode> label too long for its button wraps and the button
+            grows taller, so the text stays inside its edges, such as a full-width button in a
+            narrow column with the text at 200% (WCAG 1.4.4). A label that fits looks as before.
+          </>,
+          <>
+            In <InlineCode>DateField</InlineCode>&apos;s docked calendar, a neighbouring
+            month&apos;s day past <InlineCode>max</InlineCode>, before <InlineCode>min</InlineCode>{' '}
+            or unavailable looks disabled, as the shown month&apos;s do.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.33',
     date: '2026-12-17',
     summary: (
