@@ -3,6 +3,7 @@
 import { toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date';
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,9 +15,12 @@ import { mergeRefs } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
 import { withHint } from '../../utils/with-hint';
+import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
 import { useDateOrder } from '../locale/date-order-context';
 import { dateFormat, parseDate, type DateOrder } from './date-format';
+import { dateInputStyles } from './date-picker-styles';
+import { formatTypedDate, hintParts, remainingHint } from './date-typing';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -92,9 +96,10 @@ export interface DateInputProps {
 }
 
 /**
- * A typed date, as the M3 date input asks: an outlined text field with no input mask that
- * reads dashes, spaces, slashes or dots between the parts and an optional leading zero,
- * reformats on Enter or blur, shows the locale's format below as its helper text, and
+ * A typed date: an outlined text field that adds the locale's separators as the digits are
+ * typed (as Material's own date input does), shows the rest of the format after them, still
+ * reads dashes, spaces, slashes, dots or commas typed between the parts and an optional leading
+ * zero, reformats on Enter or blur, shows the locale's format below as its helper text, and
  * says in the supporting text why a date can't be used.
  */
 export function DateInput({
@@ -138,6 +143,10 @@ export function DateInput({
   const show = (date: CalendarDate | null) => (date ? format.format(date) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  // Where the caret goes once the formatted text is in: a new object for each edit, so the
+  // caret is placed even when formatting gave back the text there was.
+  const [caret, setCaret] = useState<{ at: number } | null>(null);
   // Why the last commit refused the text, until a commit, the calendar or a reset leaves it
   // valid. The error under the field goes as soon as the person types again; this stays, since
   // the text is still not a date the app can use.
@@ -240,59 +249,135 @@ export function DateInput({
       }),
     [inputRef],
   );
+  // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
+  // whether an IME is composing, which is left alone until it's done.
+  const inputType = useRef<string | undefined>(undefined);
+  const composing = useRef(false);
   useEffect(() => {
-    if (!inputElement || autoComplete === 'off') return;
+    if (!inputElement) return;
     const onInput = (event: Event) => {
       const type = (event as Partial<InputEvent>).inputType;
-      autofilled.current = !type || type === 'insertReplacementText';
+      inputType.current = type;
+      composing.current = (event as Partial<InputEvent>).isComposing === true;
+      if (autoComplete !== 'off') {
+        autofilled.current = !type || type === 'insertReplacementText';
+      }
     };
     inputElement.addEventListener('input', onInput);
     return () => inputElement.removeEventListener('input', onInput);
   }, [inputElement, autoComplete]);
 
+  /** Formats the text as it's typed (`date-typing.ts`) and keeps the caret among its digits. */
+  const type = (next: string) => {
+    const at = inputElement?.selectionStart ?? next.length;
+    if (composing.current) {
+      setText(next);
+      return;
+    }
+    const typed = formatTypedDate(
+      { previous: text, next, caret: at, inputType: inputType.current },
+      format.order,
+      format.separators,
+    );
+    inputType.current = undefined;
+    setText(typed.text);
+    setCaret({ at: typed.caret });
+  };
+  // A composition (an IME, some phone keyboards) is formatted once it ends.
+  const latestType = useRef(type);
+  useEffect(() => {
+    latestType.current = type;
+  });
+  useEffect(() => {
+    if (!inputElement) return;
+    const onCompositionEnd = () => {
+      composing.current = false;
+      inputType.current = 'insertText';
+      latestType.current(inputElement.value);
+    };
+    inputElement.addEventListener('compositionend', onCompositionEnd);
+    return () => inputElement.removeEventListener('compositionend', onCompositionEnd);
+  }, [inputElement]);
+  useLayoutEffect(() => {
+    if (!caret || !inputElement || inputElement !== document.activeElement) return;
+    inputElement.setSelectionRange(caret.at, caret.at);
+  }, [caret, inputElement]);
+
+  // The rest of the format after the typed digits ("27/" then "MM/YYYY"), in the placeholder's
+  // colour while the field has focus. Hidden from screen readers, which have the format in the
+  // field's description.
+  const rest = focused ? remainingHint(text, format.order, format.separators, hintParts(hint)) : '';
+  const restRef = useRef<HTMLSpanElement>(null);
+  // The input's text ends where the overlay's copy of it does, also when both are aligned to
+  // the right (right to left): the input keeps the rest's width free after its text.
+  useLayoutEffect(() => {
+    if (!inputElement) return;
+    const width = rest ? (restRef.current?.getBoundingClientRect().width ?? 0) : 0;
+    if (width) inputElement.style.setProperty('padding-right', `${width}px`);
+    else inputElement.style.removeProperty('padding-right');
+  }, [rest, text, inputElement]);
+  const styles = dateInputStyles();
+
+  const overlay = {
+    content: rest ? (
+      <span className={styles.overlay()}>
+        <span className={styles.typed()}>{text}</span>
+        <span ref={restRef} data-slot="format-rest">
+          {rest}
+        </span>
+      </span>
+    ) : null,
+  };
+
   return (
-    <TextField
-      {...data}
-      {...(id !== undefined && { id })}
-      ref={ref}
-      style={style}
-      inputRef={fieldInputRef}
-      variant="outlined"
-      {...(density !== undefined && { density })}
-      label={label}
-      value={text}
-      onChange={(next) => {
-        if (autofilled.current) {
-          autofilled.current = false;
-          commit(next);
-          return;
-        }
-        setText(next);
-        if (error) setError(null);
-      }}
-      onBlur={() => commit()}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter') {
-          event.continuePropagation();
-          return;
-        }
-        const date = commit();
-        if (date !== undefined) onEnter?.(date);
-      }}
-      placeholder={hint}
-      supportingText={supportingText ?? hint}
-      invalid={invalid || error !== null}
-      errorMessage={error ?? errorMessage}
-      inputMode="decimal"
-      autoComplete={autoComplete}
-      autoFocus={autoFocus}
-      required={required}
-      disabled={disabled}
-      readOnly={readOnly}
-      name={name}
-      trailingIcon={trailingIcon}
-      className={className}
-      classNames={classNames}
-    />
+    <InputOverlayContext value={overlay}>
+      <TextField
+        {...data}
+        {...(id !== undefined && { id })}
+        ref={ref}
+        style={style}
+        inputRef={fieldInputRef}
+        variant="outlined"
+        {...(density !== undefined && { density })}
+        label={label}
+        value={text}
+        onChange={(next) => {
+          if (autofilled.current) {
+            autofilled.current = false;
+            commit(next);
+            return;
+          }
+          type(next);
+          if (error) setError(null);
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          commit();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') {
+            event.continuePropagation();
+            return;
+          }
+          const date = commit();
+          if (date !== undefined) onEnter?.(date);
+        }}
+        placeholder={hint}
+        supportingText={supportingText ?? hint}
+        invalid={invalid || error !== null}
+        errorMessage={error ?? errorMessage}
+        inputMode="decimal"
+        autoComplete={autoComplete}
+        autoFocus={autoFocus}
+        required={required}
+        disabled={disabled}
+        readOnly={readOnly}
+        name={name}
+        trailingIcon={trailingIcon}
+        className={className}
+        classNames={{ ...classNames, input: styles.input({ class: classNames?.input }) }}
+      />
+    </InputOverlayContext>
   );
 }

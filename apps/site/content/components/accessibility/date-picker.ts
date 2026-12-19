@@ -79,7 +79,7 @@ export const datePicker: ComponentAccessibility = {
     'Left and right are mirrored in right-to-left layouts, in the grid and in the year list.',
     'The previous and next buttons\' tooltips name their shortcuts ("Previous month (Page Up)", "Next year (Shift+Page Down)"), and so do the month and year buttons\' ("Choose a year (Shift+Y)"). A tooltip describes its button (`aria-describedby`).',
     'The scrolling range picker (`monthLayout="scroll"`) has no month or year menu, so Shift+M and Shift+Y do nothing there.',
-    'The typed date has no input mask: it accepts dashes, spaces, slashes or dots and an optional leading zero, and is reformatted only on Enter or when you leave the field.',
+    "The typed date adds the locale's separators as you type the day and the month, so digits alone make a date on a phone's number keypad. A slash, dot, comma, dash or space typed between the parts still works, Backspace goes back over a separator, and the date is written in full (leading zeros) on Enter or when you leave the field.",
   ],
   screenReader: {
     role: 'The month is a `grid` (React Aria `useCalendarGrid`) of day buttons under `columnheader` weekdays. The year and month lists are `radiogroup`s of `radio`s. The docked calendar is a `dialog`, opened from an icon button at the end of a text field.',
@@ -89,7 +89,7 @@ export const datePicker: ComponentAccessibility = {
     notes: [
       "In a `PickerDialog`, Back (the browser's Back button, Android's back gesture, the iPhone's edge swipe) closes the dialog instead of leaving the page, as Escape does. A docked picker's popup closes on Android's back gesture, while the browser's Back button still goes back. `DateField`'s `closeOnBack={false}` leaves both to the page.",
       'The headline and the month label are `aria-live="polite"`, so a new selection and a new month are announced.',
-      "The locale's format (\"MM/DD/YYYY\") is the field's placeholder and helper text. The locale is the nearest {@link LocaleProvider}'s, or the browser's language without one.",
+      'The locale\'s format ("MM/DD/YYYY") is the field\'s placeholder and helper text. While you type, the rest of it shows after the digits ("27/" then "MM/YYYY"); that copy is hidden from screen readers, which read the format in the field\'s description. The locale is the nearest {@link LocaleProvider}\'s, or the browser\'s language without one.',
       '`DateField`\'s input has `autocomplete="off"` by default. For the person\'s own date of birth, `autoComplete="bday"` lets the browser fill it in and identifies its purpose (WCAG 1.3.5, Identify Input Purpose); the filled-in date, `YYYY-MM-DD` in any locale, is checked and committed as a typed one.',
       '`DateField`\'s `aria-describedby` and `aria-details` describe its input after the helper or error text, for a hint such as "After the start date". An `aria-invalid`, `aria-required` or `aria-readonly` a form library sets is read as `invalid`, `required` or `readOnly` when those are left out.',
       'The drop-down arrows are decorative (`aria-hidden`), and so are the empty cells around each month in the scrolling range picker.',

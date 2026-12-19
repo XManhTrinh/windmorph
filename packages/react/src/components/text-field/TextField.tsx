@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useContext,
   useId,
   useLayoutEffect,
   type AriaAttributes,
@@ -33,6 +34,7 @@ import { cn } from '../../utils/cn';
 import { renderedDescription } from '../../utils/rendered-description';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { pickWidgetAria, splitRootProps, type WrapperRootDOMProps } from '../../utils/root-props';
+import { InputOverlayContext } from './input-overlay-context';
 import { textFieldStyles, type TextFieldVariant } from './text-field-styles';
 
 export interface TextFieldClassNames {
@@ -295,6 +297,7 @@ export function TextField(props: TextFieldProps) {
   // the input via React Aria.
   const { root: rootData, rest: ariaProps } = splitRootProps(otherProps, { wrapper: true });
   const labels = useLabels('TextField', DEFAULT_LABELS, labelsProp);
+  const overlay = useContext(InputOverlayContext);
   const prefixId = useId();
   const suffixId = useId();
   const counterId = useId();
@@ -434,6 +437,16 @@ export function TextField(props: TextFieldProps) {
   // asterisk"); the copy in the outline's notch is hidden with the fieldset.
   const requiredMark = required ? ' *' : null;
   const Input = multiline ? 'textarea' : 'input';
+  const input = (
+    <Input
+      {...(mergeProps(inputProps, pickWidgetAria(ariaProps), focusProps) as object)}
+      aria-describedby={describedBy}
+      ref={domInputRef as Ref<never>}
+      data-slot="input"
+      rows={multiline ? rows : undefined}
+      className={styles.input({ class: classNames?.input })}
+    />
+  );
 
   return (
     <div
@@ -495,14 +508,17 @@ export function TextField(props: TextFieldProps) {
               <Affix text={prefix} label={prefixLabel} />
             </span>
           )}
-          <Input
-            {...(mergeProps(inputProps, pickWidgetAria(ariaProps), focusProps) as object)}
-            aria-describedby={describedBy}
-            ref={domInputRef as Ref<never>}
-            data-slot="input"
-            rows={multiline ? rows : undefined}
-            className={styles.input({ class: classNames?.input })}
-          />
+          {overlay ? (
+            // The overlay shares the input's grid cell, so it lies on the input's text.
+            <span className={styles.inputStack()}>
+              {input}
+              <span aria-hidden="true" data-slot="input-overlay" className={styles.inputOverlay()}>
+                {overlay.content}
+              </span>
+            </span>
+          ) : (
+            input
+          )}
           {suffix && (
             <span
               id={suffixId}
@@ -519,7 +535,8 @@ export function TextField(props: TextFieldProps) {
               class: cn(styles.trailingIcon(), classNames?.trailingIcon),
             })}
           >
-            {trailingIcon}
+            {/* A field inside the icon's own content (a popup it opens) draws no overlay. */}
+            <InputOverlayContext value={null}>{trailingIcon}</InputOverlayContext>
           </span>
         ) : showErrorIcon ? (
           <span className={styles.icon({ class: styles.trailingIcon() })}>

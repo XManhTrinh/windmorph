@@ -248,6 +248,20 @@ export const dockedDatePickerStyles = tv({
 });
 
 /**
+ * A typed date's input and the rest of its format drawn after the typed digits. The date is
+ * written left to right in every layout (its digits and separators are, and in a right-to-left
+ * paragraph "27/" showed as "/27"), aligned to the field's start: the right in right to left.
+ */
+export const dateInputStyles = tv({
+  slots: {
+    input: '[direction:ltr] text-left rtl:text-right',
+    overlay: 'block [direction:ltr] text-left rtl:text-right',
+    // The typed text's copy, which puts the rest just after it.
+    typed: 'invisible',
+  },
+});
+
+/**
  * The variants of {@link datePickerStyles}, for building on its styles. They are the recipe's keys, not
  * component props: their names (`hasIcon`, `isOpen`…) follow the classes and may change.
  */

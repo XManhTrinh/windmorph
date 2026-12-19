@@ -285,7 +285,7 @@ describe('DatePicker', () => {
     expect(screen.getByRole('button', { name: /March 10, 2031/ })).toHaveFocus();
   });
 
-  it('takes a typed date in an outlined field without a mask', async () => {
+  it('takes a typed date in an outlined field, adding the separators as it is typed', async () => {
     const onChange = vi.fn();
     const { container } = render(<DatePicker defaultValue={march} onChange={onChange} />);
     await userEvent.click(screen.getByRole('button', { name: 'Switch to text input mode' }));
@@ -296,8 +296,8 @@ describe('DatePicker', () => {
     expect(container.querySelector('[data-variant="outlined"]')).toBeInTheDocument();
     await userEvent.clear(field);
     await userEvent.type(field, '3-14-2030');
-    // Typing is never reformatted while it happens.
-    expect(field).toHaveValue('3-14-2030');
+    // A typed separator ends the part and becomes the locale's; the leading zero waits for Enter.
+    expect(field).toHaveValue('3/14/2030');
     await userEvent.keyboard('{Enter}');
     expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 14));
     expect(field).toHaveValue('03/14/2030');

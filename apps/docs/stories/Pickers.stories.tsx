@@ -49,7 +49,7 @@ export const Date: Story = {
   },
 };
 
-/** The modal date input: an outlined field with no mask and the format below it. */
+/** The modal date input: an outlined field that adds the separators as you type, the format below it. */
 export const DateInput: Story = {
   render: function DateInputStory() {
     const [value, setValue] = useState<CalendarDate | null>(DATE);

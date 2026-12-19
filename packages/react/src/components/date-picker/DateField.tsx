@@ -251,8 +251,8 @@ const compactDialog = onDemand<CompactDateDialogProps>(() =>
 );
 
 /**
- * M3 docked date picker: an outlined date field you can type in (no input mask; the
- * locale's format as helper text), whose calendar button opens a calendar just below it
+ * M3 docked date picker: an outlined date field you can type in (the locale's separators
+ * added as you type, the locale's format as helper text), whose calendar button opens a calendar just below it
  * with month and year menus, previous / next month and year buttons, the days of the
  * months around the shown one, and Cancel / OK. On compact windows (below 600px) the
  * button opens the modal {@link DatePicker} in a full-screen {@link PickerDialog} instead,

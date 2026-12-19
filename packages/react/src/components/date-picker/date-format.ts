@@ -1,12 +1,12 @@
 import { CalendarDate } from '@internationalized/date';
 
 /*
- * Typed date entry, as the M3 date picker accessibility guidance asks: no input mask, any
- * of dashes, spaces, slashes or dots between the parts, an optional leading zero on the
- * month and day, and the date reformatted only once the person is done (Enter or leaving
- * the field). The order of the parts and the format hint ("MM/DD/YYYY") come from the
- * locale's numeric date format, always in the Gregorian calendar with Latin digits so
- * what is shown can be typed back.
+ * Typed date entry: the separators are added as the digits are typed (`date-typing.ts`), any
+ * of dashes, spaces, slashes, dots or commas still work between the parts, the month and day
+ * take an optional leading zero, and the date is written in full once the person is done
+ * (Enter or leaving the field). The order of the parts, their separators and the format hint
+ * ("MM/DD/YYYY") come from the locale's numeric date format, always in the Gregorian calendar
+ * with Latin digits so what is shown can be typed back.
  */
 
 type Part = 'day' | 'month' | 'year';
@@ -31,9 +31,15 @@ export interface DateFormat {
   hint: string;
   /** Writes a date in the locale's numeric format, e.g. "03/14/2030". */
   format: (date: CalendarDate) => string;
+  /**
+   * What the locale writes after the first and the second part, added as a date is typed:
+   * `["/", "/"]` (`en-US`), `[".", "."]` (`de-DE`), `[". ", ". "]` (`ko-KR`).
+   */
+  separators: [string, string];
 }
 
 const HINT: Record<Part, string> = { day: 'DD', month: 'MM', year: 'YYYY' };
+const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
 const SAMPLE = Date.UTC(2000, 10, 22);
 const cache = new Map<string, DateFormat>();
 
@@ -73,10 +79,22 @@ export function dateFormat(locale: string, order?: DateOrder): DateFormat {
     .map((part) => (part.type === 'literal' ? part.value : (HINT[part.type as Part] ?? '')))
     .join('')
     // Bidi marks some locales put around the parts; the hint is read, not typed back.
-    .replace(/[\u200e\u200f\u061c]/g, '')
+    .replace(BIDI_MARKS, '')
     .trim();
+  // The literals between the parts, without the bidi marks (typed text carries none).
+  const literals: string[] = [];
+  let between: string | null = null;
+  for (const part of reorder(formatter.formatToParts(SAMPLE))) {
+    if (isPart(part.type)) {
+      if (between !== null) literals.push(between);
+      between = '';
+    } else if (between !== null) {
+      between += part.value.replace(BIDI_MARKS, '');
+    }
+  }
   const result: DateFormat = {
     order: wanted,
+    separators: [literals[0] ?? '/', literals[1] ?? '/'],
     hint,
     format: (date) =>
       reorder(formatter.formatToParts(Date.UTC(date.year, date.month - 1, date.day)))
