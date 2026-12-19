@@ -195,6 +195,96 @@ test.describe('Containers grow around 200% text instead of clipping it', () => {
     }
   });
 
+  test('a full-width button too narrow for its label wraps it and grows, inside its edges', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 1400 });
+    await openStory(page, 'components-button--narrow-column');
+    await setRootFontSize(page, 32);
+    const column = page.getByTestId('column');
+    // The outlined M with an icon, the tonal L with one, the XL, and the pending M (its
+    // label is kept for its size while the indicator shows).
+    for (const [index, min, label] of [
+      [0, 56, 'Continue with your work email'],
+      [2, 96, 'Send the invitation'],
+      [3, 136, 'Start the trip'],
+      [4, 56, 'Continue with your work email'],
+    ] as const) {
+      const button = column.getByRole('button').nth(index);
+      const box = (await button.boundingBox())!;
+      expect(box.width, `${index}: the column's width`).toBeCloseTo(296, 0);
+      const text = button.getByText(label).first();
+      const reach = await text.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        // Visible line boxes only: a pending button's label holds a visually hidden suffix.
+        const rects = [...range.getClientRects()].filter(
+          (rect) => rect.width > 2 && rect.height > 2,
+        );
+        return {
+          left: Math.min(...rects.map((rect) => rect.left)),
+          right: Math.max(...rects.map((rect) => rect.right)),
+          lines: new Set(rects.map((rect) => Math.round(rect.top))).size,
+        };
+      });
+      // Inside the outline on both sides, with at least half the padding kept.
+      expect(reach.left, `${index}: left`).toBeGreaterThanOrEqual(box.x + 4);
+      expect(reach.right, `${index}: right`).toBeLessThanOrEqual(box.x + box.width - 4);
+      expect(reach.lines, `${index}: wrapped`).toBeGreaterThan(1);
+      expect(box.height, `${index}: grown`).toBeGreaterThan(min);
+      expect(await overflow(text, button), `${index}: top and bottom`).toBe(0);
+    }
+    // "Sign in" fits: one line, its height as before.
+    const fits = column.getByRole('button', { name: 'Sign in' });
+    expect((await fits.boundingBox())!.height).toBe(56);
+  });
+  test('at the default size a label that fits looks as before', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 1400 });
+    await openStory(page, 'components-button--narrow-column');
+    const column = page.getByTestId('column');
+    for (const [index, height, label] of [
+      [0, 56, 'Continue with your work email'],
+      [1, 56, 'Sign in'],
+      [2, 96, 'Send the invitation'],
+      [3, 136, 'Start the trip'],
+      [4, 56, 'Continue with your work email'],
+    ] as const) {
+      const button = column.getByRole('button').nth(index);
+      expect((await button.boundingBox())!.height, `${index}`).toBe(height);
+      const text = button.getByText(label).first();
+      const lines = await text.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const visible = [...range.getClientRects()].filter(
+          (rect) => rect.width > 2 && rect.height > 2,
+        );
+        return new Set(visible.map((rect) => Math.round(rect.top))).size;
+      });
+      expect(lines, `${index}: one line`).toBe(1);
+    }
+    // And the M, L and XL keep their heights in the sizes story too.
+    await openStory(page, 'components-button--sizes-and-shapes');
+    for (const [name, height] of [
+      ['MD', 56],
+      ['LG', 96],
+      ['XL', 136],
+    ] as const) {
+      const button = page.getByRole('button', { name, exact: true }).first();
+      expect((await button.boundingBox())!.height, name).toBe(height);
+    }
+  });
+  test('M, L and XL keep their heights with one line of 200% text', async ({ page }) => {
+    await openStory(page, 'components-button--sizes-and-shapes');
+    await setRootFontSize(page, 32);
+    for (const [name, height] of [
+      ['MD', 56],
+      ['LG', 96],
+      ['XL', 136],
+    ] as const) {
+      const button = page.getByRole('button', { name, exact: true }).first();
+      expect((await button.boundingBox())!.height, name).toBe(height);
+    }
+  });
   test('the XS split button grows to fit its label, both halves together', async ({ page }) => {
     await openStory(page, 'components-splitbutton--variants-and-sizes');
     await setRootFontSize(page, 32);

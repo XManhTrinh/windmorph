@@ -97,6 +97,32 @@ export const SizesAndShapes: Story = {
 };
 
 /**
+ * Full-width buttons in a narrow column (a phone's sign-in form): a label too long for the
+ * button, as with the reader's text at 200%, wraps and the button grows taller; one that fits
+ * looks as usual.
+ */
+export const NarrowColumn: Story = {
+  render: () => (
+    <div className="flex w-[296px] flex-col gap-4" data-testid="column">
+      <Button size="md" variant="outlined" className="w-full" leadingIcon={<SendIcon />}>
+        Continue with your work email
+      </Button>
+      <Button size="md" className="w-full">
+        Sign in
+      </Button>
+      <Button size="lg" variant="tonal" className="w-full" leadingIcon={<SendIcon />}>
+        Send the invitation
+      </Button>
+      <Button size="xl" className="w-full">
+        Start the trip
+      </Button>
+      <Button size="md" variant="outlined" className="w-full" pending>
+        Continue with your work email
+      </Button>
+    </div>
+  ),
+};
+/**
  * Toggle buttons swap shape when selected: round → square, square → round. The star swaps
  * its outlined icon for the filled one (`selectedLeadingIcon`).
  */

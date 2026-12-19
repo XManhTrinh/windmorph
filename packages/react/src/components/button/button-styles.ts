@@ -135,9 +135,12 @@ export const buttonStyles = tv({
     // Library-owned inner wrapper: holds the touch target, never receives consumer layout. It
     // never shrinks: in a button narrower than its content (a button group's compressed
     // neighbour) the content stays centred, giving up the padding equally on both sides
-    // (2026-10-15).
+    // (2026-10-15). It takes at most half the padding, though (each size's `max-w`, the most
+    // a compressed neighbour gives up), and past that the label wraps and the button grows
+    // taller, so text never crosses the container's edge (200% text in a narrow button,
+    // WCAG 1.4.4; 2026-12-19).
     content: 'relative inline-flex shrink-0 items-center justify-center',
-    label: 'min-w-0',
+    label: 'min-w-0 text-center break-words whitespace-normal',
     icon: 'inline-flex shrink-0 items-center justify-center [&>svg]:size-full [&>:only-child:has(>svg)]:size-full',
   },
   variants: {
@@ -151,27 +154,31 @@ export const buttonStyles = tv({
     size: {
       xs: {
         root: 'h-fit min-h-[32px] min-w-[58px] px-[calc(16px-var(--m3-button-border,0px))] text-label-large',
-        content: 'gap-[8px]',
+        content: 'max-w-[calc(100%+16px-var(--m3-button-border,0px))] gap-[8px]',
         icon: 'size-[20px]',
       },
       sm: {
         root: 'h-fit min-h-[40px] min-w-[58px] px-[calc(16px-var(--m3-button-border,0px))] text-label-large',
-        content: 'gap-[8px]',
+        content: 'max-w-[calc(100%+16px-var(--m3-button-border,0px))] gap-[8px]',
         icon: 'size-[20px]',
       },
       md: {
-        root: 'h-[56px] px-[calc(24px-var(--m3-button-border,0px))] text-title-medium',
-        content: 'gap-[8px]',
+        // A minimum height, so a wrapped label grows the button; the padding above and below
+        // keeps one line of 200% text (48px) at 56px, as before.
+        root: 'h-fit min-h-[56px] px-[calc(24px-var(--m3-button-border,0px))] py-[4px] text-title-medium',
+        content: 'max-w-[calc(100%+24px-var(--m3-button-border,0px))] gap-[8px]',
         icon: 'size-[24px]',
       },
       lg: {
-        root: 'h-[96px] px-[calc(48px-var(--m3-button-border,0px))] font-brand text-headline-small',
-        content: 'gap-[12px]',
+        // One line of 200% text (64px) keeps 96px.
+        root: 'h-fit min-h-[96px] px-[calc(48px-var(--m3-button-border,0px))] py-[16px] font-brand text-headline-small',
+        content: 'max-w-[calc(100%+48px-var(--m3-button-border,0px))] gap-[12px]',
         icon: 'size-[32px]',
       },
       xl: {
-        root: 'h-[136px] px-[calc(64px-var(--m3-button-border,0px))] font-brand text-headline-large',
-        content: 'gap-[16px]',
+        // One line of 200% text (80px) keeps 136px.
+        root: 'h-fit min-h-[136px] px-[calc(64px-var(--m3-button-border,0px))] py-[28px] font-brand text-headline-large',
+        content: 'max-w-[calc(100%+64px-var(--m3-button-border,0px))] gap-[16px]',
         icon: 'size-[40px]',
       },
     },

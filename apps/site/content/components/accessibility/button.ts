@@ -20,6 +20,7 @@ export const button: ComponentAccessibility = {
       'While `pending`, the name gains "Loading" (`labels.pending`): "Save, Loading". A button that turns pending while it has focus says its new name once, politely; nothing is announced when it ends, so the app announces the result.',
       'The loading indicator itself is hidden from assistive tech: the name carries the state from the first frame, before the indicator appears.',
       'The leading icon is decorative and hidden from assistive tech (`aria-hidden`). M3 allows one icon, before the label, so there is no trailing icon.',
+      'A label too long for its button, such as a full-width button in a narrow column with the text at 200% (WCAG 1.4.4), wraps between words and the button grows taller, so the text stays inside the container. It first takes up to half the padding on each side, as a squeezed button in a group does; a label that fits stays on one line at the usual height.',
     ],
   },
   focus: [

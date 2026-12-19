@@ -127,14 +127,14 @@ describe('Button', () => {
     ],
     [
       'md',
-      ['h-[56px]', 'px-[calc(24px-var(--m3-button-border,0px))]', 'text-title-medium'],
+      ['h-fit', 'min-h-[56px]', 'px-[calc(24px-var(--m3-button-border,0px))]', 'text-title-medium'],
       'gap-[8px]',
       'size-[24px]',
     ],
     [
       'lg',
       [
-        'h-[96px]',
+        'min-h-[96px]',
         'px-[calc(48px-var(--m3-button-border,0px))]',
         'text-headline-small',
         'font-brand',
@@ -145,7 +145,7 @@ describe('Button', () => {
     [
       'xl',
       [
-        'h-[136px]',
+        'min-h-[136px]',
         'px-[calc(64px-var(--m3-button-border,0px))]',
         'text-headline-large',
         'font-brand',
@@ -348,7 +348,7 @@ describe('Button', () => {
     expect(inherited).toHaveAttribute('data-variant', 'tonal');
     expect(inherited).toHaveAttribute('data-size', 'lg');
     expect(inherited).toHaveClass(
-      'h-[96px]',
+      'min-h-[96px]',
       'rounded-[var(--_md-comp-button-container-shape-square)]',
     );
     expect(inherited).toBeDisabled();
