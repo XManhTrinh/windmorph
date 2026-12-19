@@ -6,6 +6,7 @@ import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
 import { DatePicker } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
+import type { DateOrder } from './date-format';
 
 /** Props of a {@link CompactDateDialog}. */
 export interface CompactDateDialogProps {
@@ -19,6 +20,8 @@ export interface CompactDateDialogProps {
   max: DateValue | undefined;
   isDateUnavailable: ((date: DateValue) => boolean) | undefined;
   yearRange: [number, number];
+  /** The field's `dateOrder`, for the picker's typed mode. */
+  dateOrder?: DateOrder | undefined;
   labels: Partial<DateFieldLabels>;
   /** The field's calendar parts: `calendar` styles the dialog's surface here. */
   classNames: Pick<DateFieldClassNames, 'calendar' | 'menuButton' | 'weekday' | 'day' | 'item'>;
@@ -41,6 +44,7 @@ export function CompactDateDialog({
   max,
   isDateUnavailable,
   yearRange,
+  dateOrder,
   labels,
   classNames,
 }: CompactDateDialogProps) {
@@ -82,6 +86,7 @@ export function CompactDateDialog({
         max={max}
         isDateUnavailable={isDateUnavailable}
         yearRange={yearRange}
+        {...(dateOrder !== undefined && { dateOrder })}
         labels={labels}
         classNames={{
           day: classNames.day,

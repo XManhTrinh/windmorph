@@ -43,6 +43,7 @@ import { TooltipTrigger } from '../tooltip/tooltip-trigger';
 import { CalendarGrid } from './CalendarGrid';
 import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
 import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
+import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
 import { datePickerStyles, dockedDatePickerStyles } from './date-picker-styles';
@@ -201,6 +202,15 @@ export interface DateFieldProps extends WrapperRootDOMProps {
    * @default "off"
    */
   autoComplete?: string;
+  /**
+   * The order the date is typed and written in, apart from the locale, which still names the
+   * calendar's months and weekdays: `"day-month-year"`, `"month-day-year"` or
+   * `"year-month-day"`, with the locale's separators. The format hint, the placeholder, the text
+   * a date is written as and the text a form submits follow it; a `YYYY-MM-DD` date is still
+   * read as that.
+   * @default the nearest `LocaleProvider`'s `dateOrder`, or the locale's own order
+   */
+  dateOrder?: DateOrder;
   /** The `<input>`'s id, for a `<label for>` or an error summary's link. */
   id?: string;
   /** Icon of the button that opens the calendar. */
@@ -289,6 +299,7 @@ function DateFieldInner({
   name,
   id,
   autoComplete,
+  dateOrder,
   calendarIcon,
   density,
   labels: labelsProp,
@@ -376,6 +387,7 @@ function DateFieldInner({
         name={name}
         id={id}
         autoComplete={autoComplete}
+        dateOrder={dateOrder}
         style={style}
         data={data}
         className={cn(rootClassName, className)}
@@ -405,6 +417,7 @@ function DateFieldInner({
             max={max}
             isDateUnavailable={isDateUnavailable}
             yearRange={yearRange}
+            dateOrder={dateOrder}
             labels={labels}
             classNames={{ calendar, menuButton, weekday, day, item }}
           />

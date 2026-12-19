@@ -1041,3 +1041,25 @@ test.describe('DateField: a neighbouring month’s disabled days', () => {
     ).toBe(true);
   });
 });
+
+/*
+ * A typed date in an order of its own (`dateOrder`): month first on a French page, its hint
+ * and text in that order, its calendar still in French.
+ */
+test.describe('DateField dateOrder', () => {
+  test('a French field typed month first, its calendar in French', async ({ page }) => {
+    await openStory(page, 'components-pickers--date-order');
+    const input = page.getByRole('textbox', { name: 'Date de naissance' });
+    await expect(input).toHaveAttribute('placeholder', 'MM/DD/YYYY');
+    await input.fill('3/14/2030');
+    await input.press('Tab');
+    await expect(page.getByTestId('value')).toHaveText('Value 2030-03-14');
+    await expect(input).toHaveValue('03/14/2030');
+    await page.getByRole('button', { name: 'Open calendar' }).click();
+    const calendar = page.getByRole('dialog', { name: 'Choose a date' });
+    await expect(calendar).toBeVisible();
+    await expect(calendar.getByRole('grid')).toHaveAccessibleName(/mars 2030/iu);
+    await expect(calendar.getByRole('columnheader').first()).toHaveAttribute('abbr', /lundi/iu);
+    await expect(calendar.getByRole('button', { name: /14 mars 2030/iu })).toBeVisible();
+  });
+});

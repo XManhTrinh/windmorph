@@ -25,7 +25,7 @@
     "components/list/ListItemVideo": 10450,
     "components/list/ListMedia": 8100,
     "components/loading-indicator/LoadingIndicator": 24600,
-    "components/locale/LocaleProvider": 650,
+    "components/locale/LocaleProvider": 800,
     "components/menu/Menu": 47300,
     "components/menu/menu-trigger": 2350,
     "components/navigation/NavigationBar": 28700,

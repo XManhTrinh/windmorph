@@ -15,7 +15,8 @@ import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
 import { withHint } from '../../utils/with-hint';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
-import { dateFormat, parseDate } from './date-format';
+import { useDateOrder } from '../locale/date-order-context';
+import { dateFormat, parseDate, type DateOrder } from './date-format';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -72,6 +73,8 @@ export interface DateInputProps {
   readOnly?: boolean | undefined;
   name?: string | undefined;
   id?: string | undefined;
+  /** The order the date is typed and written in. @default the `LocaleProvider`'s, or the locale's */
+  dateOrder?: DateOrder | undefined;
   /** The `<input>`'s `autocomplete`. @default "off" */
   autoComplete?: string | undefined;
   autoFocus?: boolean | undefined;
@@ -112,6 +115,7 @@ export function DateInput({
   readOnly,
   name,
   id,
+  dateOrder: dateOrderProp,
   autoComplete = 'off',
   autoFocus,
   invalid,
@@ -127,7 +131,9 @@ export function DateInput({
   // The page's: in a region laid out the other way React Aria's is the locale in another script,
   // which writes `en-GB`'s dates as plain `en`'s, month first.
   const locale = usePageLocale();
-  const format = dateFormat(locale);
+  const providedOrder = useDateOrder();
+  const dateOrder = dateOrderProp ?? providedOrder;
+  const format = dateFormat(locale, dateOrder);
   const hint = labels.dateFormatHint ?? format.hint;
   const show = (date: CalendarDate | null) => (date ? format.format(date) : '');
   const [text, setText] = useState(() => show(value));
@@ -147,10 +153,10 @@ export function DateInput({
     callback.current?.(refusal !== null, refusal);
   }, [refusal]);
   // A new value from outside (the calendar, a reset) replaces what is typed. So does a new
-  // locale (the browser's replacing the server's after hydration, or the app's changing),
+  // order, or a new locale (the browser's replacing the server's after hydration, or the app's changing),
   // since the text is read in the locale's order: left as it was, 03/05 would turn from
   // March into May on the next blur.
-  const key = `${value?.toString() ?? ''}|${locale}`;
+  const key = `${value?.toString() ?? ''}|${locale}|${dateOrder ?? ''}`;
   const [shown, setShown] = useState(key);
   // The key the value takes when the app answers `onRefuse` with `null`: that change is the
   // field's own, so what is typed and its error stay for the person to correct.
@@ -208,7 +214,7 @@ export function DateInput({
       // the text is cleared, and never keeps the earlier one.
       setText(typed);
       if (value && onRefuse) {
-        setRefusedKey(`|${locale}`);
+        setRefusedKey(`|${locale}|${dateOrder ?? ''}`);
         onRefuse();
       }
       return undefined;

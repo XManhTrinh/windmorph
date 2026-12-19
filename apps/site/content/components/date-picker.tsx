@@ -199,6 +199,14 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
               Dates are written the locale&apos;s way (the order of the parts, the month and day
               names, the first day of the week): the nearest <InlineCode>LocaleProvider</InlineCode>
               &apos;s, or the browser&apos;s language without one, which may not be the page&apos;s.
+              The typed date&apos;s order can be set apart from the language with{' '}
+              <InlineCode>dateOrder</InlineCode> (
+              <InlineCode>&quot;day-month-year&quot;</InlineCode>,{' '}
+              <InlineCode>&quot;month-day-year&quot;</InlineCode> or{' '}
+              <InlineCode>&quot;year-month-day&quot;</InlineCode>), on a field or for the whole app
+              on the <InlineCode>LocaleProvider</InlineCode>: the hint, the placeholder and the
+              typed text follow it, with the locale&apos;s separators, and the calendar keeps the
+              locale&apos;s words.
             </li>
           </ul>
         </section>

@@ -641,6 +641,7 @@ export {
   type DateFieldLabels,
 } from './components/date-picker/DateField';
 export type { DateInputLabels, DateInvalidReason } from './components/date-picker/DateInput';
+export type { DateOrder } from './components/date-picker/date-format';
 export {
   PickerDialog,
   type PickerDialogClassNames,
