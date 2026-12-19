@@ -3,13 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IconButton } from '../icon-button/IconButton';
-import {
-  RichTooltip,
-  RichTooltipTrigger,
-  Tooltip,
-  TooltipProvider,
-  TooltipTrigger,
-} from './Tooltip';
+import { RichTooltip, RichTooltipTrigger, Tooltip, TooltipTrigger } from './Tooltip';
+import { TooltipProvider } from './TooltipProvider';
 
 /*
  * The delays a `TooltipProvider` sets (docs/plans/tooltip-delays.md). React Aria keeps its

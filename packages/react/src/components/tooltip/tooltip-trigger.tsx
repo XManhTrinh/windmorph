@@ -29,7 +29,7 @@ import {
 } from '../../primitives/TriggerContext';
 import { isInitialFocus } from '../../utils/initial-focus';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
-import { useTooltipDelays } from './TooltipProvider';
+import { useTooltipDelays } from './tooltip-delay-context';
 
 export {
   RichContext,

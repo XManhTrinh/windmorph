@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, use, useMemo, type ReactNode } from 'react';
+import { use, useMemo, type ReactNode } from 'react';
+import { TooltipDelayContext } from './tooltip-delay-context';
 
 export interface TooltipProviderProps {
   /**
@@ -18,19 +19,6 @@ export interface TooltipProviderProps {
    */
   closeDelay?: number;
   children?: ReactNode;
-}
-
-/** The delays set above a trigger; a value left out is the trigger's default. */
-export interface TooltipDelays {
-  openDelay?: number | undefined;
-  closeDelay?: number | undefined;
-}
-
-const TooltipDelayContext = createContext<TooltipDelays>({});
-
-/** The delays the nearest {@link TooltipProvider}s set, each value from the nearest that sets it. */
-export function useTooltipDelays(): TooltipDelays {
-  return use(TooltipDelayContext);
 }
 
 /**

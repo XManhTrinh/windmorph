@@ -56,7 +56,6 @@ import {
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import type { RootDOMProps } from '../../utils/root-props';
 
-export { TooltipProvider, type TooltipProviderProps } from './TooltipProvider';
 export {
   TooltipPlacementContext,
   TooltipTrigger,
