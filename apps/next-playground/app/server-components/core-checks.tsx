@@ -229,6 +229,14 @@ export const coreChecks = {
       </Core.TooltipTrigger>
     ),
   },
+  TooltipProvider: {
+    kind: 'component',
+    render: () => (
+      <Core.TooltipProvider openDelay={300} closeDelay={500}>
+        <Core.IconButton icon={icon} aria-label="Search" />
+      </Core.TooltipProvider>
+    ),
+  },
   RichTooltip: {
     kind: 'component',
     render: () => (

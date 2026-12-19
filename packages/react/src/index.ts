@@ -158,6 +158,7 @@ export {
   type TooltipProps,
   type TooltipTriggerProps,
 } from './components/tooltip/Tooltip';
+export { TooltipProvider, type TooltipProviderProps } from './components/tooltip/TooltipProvider';
 export {
   richTooltipStyles,
   tooltipStyles,

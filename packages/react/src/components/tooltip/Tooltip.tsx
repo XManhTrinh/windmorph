@@ -42,12 +42,12 @@ import { tabbables } from '../../utils/focus';
 import { richTooltipStyles, tooltipStyles } from './tooltip-styles';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
 import {
-  CLOSE_DELAY,
   DEFAULT_OFFSET,
   RichContext,
   TooltipContext,
   TooltipTrigger,
   useInTooltipTrigger,
+  useResolvedDelays,
   useTouchLongPress,
   type RichContextValue,
   type TooltipContextValue,
@@ -245,11 +245,21 @@ export interface RichTooltipTriggerProps {
   placement?: TooltipPlacement;
   /** Distance from the anchor in px. @default 4 */
   offset?: number;
-  /** Milliseconds of hover before a transient tooltip shows. @default 0 */
+  /**
+   * Milliseconds of hover before a transient tooltip shows. Wins over a
+   * {@link TooltipProvider}'s. Keyboard focus always shows it at once.
+   * @default the nearest `TooltipProvider`'s, or 0
+   */
   openDelay?: number;
   /** @deprecated Use `openDelay`, its name since 0.2.9; this one goes in a later minor release. */
   delay?: number;
-  /** Milliseconds before a transient tooltip hides after the pointer leaves. @default 1500 */
+  /**
+   * Milliseconds before a transient tooltip hides after the pointer leaves. Wins over a
+   * {@link TooltipProvider}'s. At least 100, whatever is set (0 is read as 100), so the pointer
+   * can move onto the tooltip and keep it open (WCAG 1.4.13). Escape and focus leaving close
+   * at once; a touch long press closes 1.5s after the finger lifts, whatever this says.
+   * @default the nearest `TooltipProvider`'s, or 1500
+   */
   closeDelay?: number;
   /**
    * The trigger opens nothing: a transient tooltip ignores hover, focus and long press, and a
@@ -306,15 +316,14 @@ function TransientRichTrigger({
   offset = DEFAULT_OFFSET,
   openDelay,
   delay,
-  closeDelay = CLOSE_DELAY,
+  closeDelay,
   disabled,
   open,
   defaultOpen,
   onOpenChange,
 }: Omit<RichTooltipTriggerProps, 'persistent'>) {
   const options = {
-    delay: openDelay ?? delay ?? 0,
-    closeDelay,
+    ...useResolvedDelays(openDelay, delay, closeDelay),
     isDisabled: disabled,
     isOpen: open,
     defaultOpen,
@@ -325,7 +334,7 @@ function TransientRichTrigger({
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
   const longPressProps = useTouchLongPress(
     () => state.open(true),
-    () => state.close(),
+    () => state.close(true),
     disabled,
   );
   const triggerValue = useTriggerProps({
