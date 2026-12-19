@@ -34,6 +34,33 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.35',
+    date: '2026-12-19',
+    summary: (
+      <>
+        A typed date can follow an order of its own, apart from the page&apos;s language, so someone
+        who writes dates month first keeps a calendar in their own language.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          <>
+            <InlineCode>dateOrder</InlineCode> (<InlineCode>&quot;day-month-year&quot;</InlineCode>,{' '}
+            <InlineCode>&quot;month-day-year&quot;</InlineCode> or{' '}
+            <InlineCode>&quot;year-month-day&quot;</InlineCode>) sets the order a typed date is
+            written and read in, on <InlineCode>DateField</InlineCode>,{' '}
+            <InlineCode>DatePicker</InlineCode> and <InlineCode>DateRangePicker</InlineCode>, or for
+            the whole app on <InlineCode>LocaleProvider</InlineCode>. The hint, the placeholder and
+            the typed text follow it, with the locale&apos;s separators, while the calendar keeps
+            naming its months and weekdays in the locale&apos;s language.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.34',
     date: '2026-12-19',
     summary: (
