@@ -20,6 +20,38 @@ describe('dateFormat', () => {
   });
 });
 
+describe('dateFormat with an order of its own', () => {
+  const march4 = new CalendarDate(2030, 3, 4);
+  it('reorders the parts and keeps the locale’s separators', () => {
+    expect(dateFormat('fr-FR', 'month-day-year').hint).toBe('MM/DD/YYYY');
+    expect(dateFormat('fr-FR', 'month-day-year').format(march4)).toBe('03/04/2030');
+    expect(dateFormat('fr-FR', 'month-day-year').order).toEqual(['month', 'day', 'year']);
+    expect(dateFormat('de-DE', 'year-month-day').hint).toBe('YYYY.MM.DD');
+    expect(dateFormat('de-DE', 'year-month-day').format(march4)).toBe('2030.03.04');
+    expect(dateFormat('en-US', 'day-month-year').hint).toBe('DD/MM/YYYY');
+    expect(dateFormat('en-US', 'day-month-year').format(march4)).toBe('04/03/2030');
+    expect(dateFormat('ja-JP', 'day-month-year').format(march4)).toBe('04/03/2030');
+  });
+
+  it('is the locale’s own format for the locale’s own order', () => {
+    expect(dateFormat('fr-FR', 'day-month-year')).toEqual({
+      ...dateFormat('fr-FR'),
+      format: expect.any(Function),
+    });
+    expect(dateFormat('fr-FR', 'day-month-year').format(march4)).toBe(
+      dateFormat('fr-FR').format(march4),
+    );
+  });
+
+  it('reads typed text in the order', () => {
+    const order = dateFormat('fr-FR', 'month-day-year').order;
+    expect(parseDate('03/04/2030', order)).toEqual(march4);
+    expect(parseDate('03042030', order)).toEqual(march4);
+    // A YYYY-MM-DD date in every order.
+    expect(parseDate('2030-03-04', dateFormat('fr-FR', 'day-month-year').order)).toEqual(march4);
+  });
+});
+
 describe('parseDate', () => {
   const order = dateFormat('en-US').order;
   const march14 = new CalendarDate(2030, 3, 14);

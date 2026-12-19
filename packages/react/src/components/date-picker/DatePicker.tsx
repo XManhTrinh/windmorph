@@ -57,6 +57,7 @@ import { CalendarGrid } from './CalendarGrid';
 import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
 import type { Density } from '../../tokens/density';
 import { DateInput, type DateInputLabels } from './DateInput';
+import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
 import { PickerDialogContext } from './picker-dialog-context';
 import {
@@ -155,6 +156,13 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
   modeToggle?: boolean;
   /** Start in calendar or text input mode. @default "calendar" */
   defaultMode?: 'calendar' | 'input';
+  /**
+   * The order the input mode's dates are typed and written in, apart from the locale, which
+   * still names the months and weekdays: `"day-month-year"`, `"month-day-year"` or
+   * `"year-month-day"`, with the locale's separators.
+   * @default the nearest `LocaleProvider`'s `dateOrder`, or the locale's own order
+   */
+  dateOrder?: DateOrder;
   /**
    * First and last years of the year list (and of a range's month list). Years outside
    * `min` / `max` are shown disabled. @default [1900, 2100]
@@ -290,6 +298,7 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
           min={props.min}
           max={props.max}
           isDateUnavailable={props.isDateUnavailable}
+          dateOrder={props.dateOrder}
           labels={labels}
           density={props.density}
           className="w-full"
@@ -347,6 +356,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     min: props.min,
     max: props.max,
     isDateUnavailable: props.isDateUnavailable,
+    dateOrder: props.dateOrder,
     labels,
     density: props.density,
     className: 'w-full',

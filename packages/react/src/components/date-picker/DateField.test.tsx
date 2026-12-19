@@ -626,6 +626,81 @@ describe('DateField: a neighbouring month’s days', () => {
   });
 });
 
+describe('DateField dateOrder', () => {
+  it('types and writes the date month first on a French page, its calendar still in French', async () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="fr-FR" dateOrder="month-day-year">
+        <DateField label="Date de naissance" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date de naissance' });
+    // The hint, as the placeholder and the helper text.
+    expect(input).toHaveAttribute('placeholder', 'MM/DD/YYYY');
+    expect(
+      screen.getByText('MM/DD/YYYY', { selector: '[data-slot="supporting-text"], *' }),
+    ).toBeInTheDocument();
+    await userEvent.type(input, '3/14/2030');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 14));
+    expect(input).toHaveValue('03/14/2030');
+    // The calendar keeps the locale's words.
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('grid')).toHaveAccessibleName(/mars 2030/i);
+    expect(within(dialog).getByRole('button', { name: /14 mars 2030/i })).toBeInTheDocument();
+  });
+
+  it('takes a field’s own order over the provider’s, and the nearest provider’s that sets one', () => {
+    render(
+      <LocaleProvider locale="en-US" dateOrder="year-month-day">
+        <DateField label="Outer" defaultValue={new CalendarDate(2030, 3, 14)} />
+        <LocaleProvider locale="fr-FR">
+          <DateField label="Inner" defaultValue={new CalendarDate(2030, 3, 14)} />
+        </LocaleProvider>
+        <DateField
+          label="Own"
+          dateOrder="day-month-year"
+          defaultValue={new CalendarDate(2030, 3, 14)}
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Outer' })).toHaveValue('2030/03/14');
+    // The inner provider sets only the locale: the outer's order, French separators.
+    expect(screen.getByRole('textbox', { name: 'Inner' })).toHaveValue('2030/03/14');
+    expect(screen.getByRole('textbox', { name: 'Own' })).toHaveValue('14/03/2030');
+  });
+
+  it('keeps the locale’s order without one, and rewrites the text when the order changes', () => {
+    const { rerender } = render(
+      <LocaleProvider locale="fr-FR">
+        <DateField label="Date" defaultValue={new CalendarDate(2030, 3, 14)} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    expect(input).toHaveValue('14/03/2030');
+    rerender(
+      <LocaleProvider locale="fr-FR" dateOrder="month-day-year">
+        <DateField label="Date" defaultValue={new CalendarDate(2030, 3, 14)} />
+      </LocaleProvider>,
+    );
+    expect(input).toHaveValue('03/14/2030');
+  });
+
+  it('still reads an autofilled YYYY-MM-DD date in another order', () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="fr-FR" dateOrder="month-day-year">
+        <DateField label="Date de naissance" autoComplete="bday" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date de naissance' });
+    autofill(input, '1990-05-17');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(1990, 5, 17));
+    expect(input).toHaveValue('05/17/1990');
+  });
+});
+
 describe('DateField classNames', () => {
   it("puts the text field's and the calendar's slots on their parts", async () => {
     render(

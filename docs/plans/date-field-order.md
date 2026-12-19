@@ -1,6 +1,6 @@
 # Typed dates: an order of their own, apart from the locale
 
-Status: **proposed 2026-12-19, waiting for approval.** Nothing is built.
+Status: **approved 2026-12-19 (decisions 1A and 2A), built.**
 
 ## The gap
 

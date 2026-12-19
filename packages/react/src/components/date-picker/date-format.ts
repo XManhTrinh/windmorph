@@ -11,6 +11,19 @@ import { CalendarDate } from '@internationalized/date';
 
 type Part = 'day' | 'month' | 'year';
 
+/**
+ * The order a typed date's parts are in: `"day-month-year"` (31/12/2030), `"month-day-year"`
+ * (12/31/2030) or `"year-month-day"` (2030/12/31), with the locale's separators. Left out, the
+ * locale's own order.
+ */
+export type DateOrder = 'day-month-year' | 'month-day-year' | 'year-month-day';
+
+const ORDERS: Record<DateOrder, Part[]> = {
+  'day-month-year': ['day', 'month', 'year'],
+  'month-day-year': ['month', 'day', 'year'],
+  'year-month-day': ['year', 'month', 'day'],
+};
+
 export interface DateFormat {
   /** The order the locale writes the parts in, e.g. month, day, year for `en-US`. */
   order: Part[];
@@ -24,9 +37,14 @@ const HINT: Record<Part, string> = { day: 'DD', month: 'MM', year: 'YYYY' };
 const SAMPLE = Date.UTC(2000, 10, 22);
 const cache = new Map<string, DateFormat>();
 
-/** The numeric date format of `locale`. */
-export function dateFormat(locale: string): DateFormat {
-  const cached = cache.get(locale);
+/**
+ * The numeric date format of `locale`, its parts in `order` when one is given: the locale's
+ * separators, leading zeros and digits stay where they are, and the day, month and year take
+ * their places in the new order (`fr-FR` month first is `MM/DD/YYYY`).
+ */
+export function dateFormat(locale: string, order?: DateOrder): DateFormat {
+  const cacheKey = order ? `${locale}|${order}` : locale;
+  const cached = cache.get(cacheKey);
   if (cached) return cached;
   const formatter = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -36,22 +54,36 @@ export function dateFormat(locale: string): DateFormat {
     numberingSystem: 'latn',
     timeZone: 'UTC',
   });
-  const parts = formatter.formatToParts(SAMPLE);
-  const order = parts
+  const isPart = (type: string): type is Part =>
+    type === 'day' || type === 'month' || type === 'year';
+  const own = formatter
+    .formatToParts(SAMPLE)
     .map((part) => part.type)
-    .filter((type): type is Part => type === 'day' || type === 'month' || type === 'year');
-  const hint = parts
+    .filter(isPart);
+  const wanted = order ? ORDERS[order] : own;
+  /** The parts of `parts` with the day, month and year in the wanted order. */
+  const reorder = (parts: Intl.DateTimeFormatPart[]) => {
+    const values = new Map(
+      parts.filter((part) => isPart(part.type)).map((part) => [part.type, part]),
+    );
+    let next = 0;
+    return parts.map((part) => (isPart(part.type) ? values.get(wanted[next++]!)! : part));
+  };
+  const hint = reorder(formatter.formatToParts(SAMPLE))
     .map((part) => (part.type === 'literal' ? part.value : (HINT[part.type as Part] ?? '')))
     .join('')
     // Bidi marks some locales put around the parts; the hint is read, not typed back.
-    .replace(/[‎‏؜]/g, '')
+    .replace(/[\u200e\u200f\u061c]/g, '')
     .trim();
   const result: DateFormat = {
-    order,
+    order: wanted,
     hint,
-    format: (date) => formatter.format(Date.UTC(date.year, date.month - 1, date.day)),
+    format: (date) =>
+      reorder(formatter.formatToParts(Date.UTC(date.year, date.month - 1, date.day)))
+        .map((part) => part.value)
+        .join(''),
   };
-  cache.set(locale, result);
+  cache.set(cacheKey, result);
   return result;
 }
 

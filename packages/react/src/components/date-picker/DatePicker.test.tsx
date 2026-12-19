@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
 import { Button } from '../button/Button';
+import { LocaleProvider } from '../locale/LocaleProvider';
 import { DatePicker, DateRangePicker, type DateRange } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
 import { COMPACT_WINDOW } from './use-media-query';
@@ -742,5 +743,25 @@ describe('date picker classNames', () => {
     ]);
     for (const cell of banded) expect(cell).toHaveClass('band-x');
     expect(container.querySelectorAll('td.band-x')).toHaveLength(3);
+  });
+});
+
+describe('DatePicker dateOrder', () => {
+  it('types the input mode’s date in the order, from the prop or a LocaleProvider', async () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <LocaleProvider locale="fr-FR" dateOrder="month-day-year">
+        <DatePicker defaultMode="input" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveAttribute('placeholder', 'MM/DD/YYYY');
+    await userEvent.type(input, '3/14/2030{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 14));
+    unmount();
+    render(<DateRangePicker defaultMode="input" dateOrder="year-month-day" />);
+    for (const field of screen.getAllByRole('textbox')) {
+      expect(field).toHaveAttribute('placeholder', 'YYYY/MM/DD');
+    }
   });
 });

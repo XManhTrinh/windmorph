@@ -6,6 +6,7 @@ import {
   DateField,
   DatePicker,
   DateRangePicker,
+  LocaleProvider,
   PickerDialog,
   TimePicker,
   TimePickerModeToggle,
@@ -146,6 +147,25 @@ export const DockedLimits: Story = {
       />
     </div>
   ),
+};
+/**
+ * A date typed month first on a French page (`LocaleProvider dateOrder`): the hint and the text
+ * follow the order, while the calendar keeps naming its months and weekdays in French.
+ */
+export const DateOrder: Story = {
+  render: function DateOrderStory() {
+    const [value, setValue] = useState<CalendarDate | null>(null);
+    return (
+      <div className="flex min-h-[560px] flex-col gap-4">
+        <LocaleProvider locale="fr-FR" dateOrder="month-day-year">
+          <DateField label="Date de naissance" value={value} onChange={setValue} />
+        </LocaleProvider>
+        <p className="text-body-medium" data-testid="value">
+          Value {value?.toString() ?? 'none'}
+        </p>
+      </div>
+    );
+  },
 };
 /** The date range picker: a vertically scrolling list of months. */
 export const DateRange: Story = {
