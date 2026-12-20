@@ -2,6 +2,16 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.36 — 2026-12-20
+
+### Changed
+
+- A typed date (`DateField`, and the typed mode of `DatePicker` and `DateRangePicker`) adds the locale's separators as it's typed, after the day and the month in the locale's order, so a phone's number keypad with no "/" can type a whole date as digits ("27111991" is 27/11/1991). The rest of the format shows after the digits in the placeholder's colour ("27/" then "MM/YYYY"), hidden from screen readers. Backspace goes back over a separator, a typed or pasted separator (a slash, dot, comma, dash or space) still ends a part, the caret stays in place when a middle part is corrected, and the year stops at four digits. Letters are dropped. The date is now written left to right in right-to-left layouts too. ([#214](https://github.com/XManhTrinh/windmorph/pull/214))
+
+### Fixed
+
+- A horizontal swipe changes the month wherever the calendar shows its days: over the month row, the weekday row and the six weeks, and in the full-screen picker a phone's `DateField` opens, anywhere below the header's divider. A swipe that starts on a day counts too (it was lost there) without picking the day; a tap still picks a day, a vertical drag still scrolls, and the year list still scrolls. ([#212](https://github.com/XManhTrinh/windmorph/pull/212))
+
 ## 0.2.35 — 2026-12-19
 
 ### Added
