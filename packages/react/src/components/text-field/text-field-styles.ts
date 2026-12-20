@@ -154,6 +154,12 @@ export const textFieldStyles = tv({
       'group-data-invalid/field:caret-error',
       'resize-none',
     ],
+    // With an overlay (a typed date's still-to-type format), the input and the overlay share
+    // one grid cell, so the overlay's text lies on the input's in the same style.
+    inputStack:
+      'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center [&>*]:[grid-area:1/1] [&>input]:w-full',
+    inputOverlay:
+      'pointer-events-none min-w-0 overflow-hidden text-body-large whitespace-pre text-on-surface-variant select-none',
     affix: [
       'text-body-large text-on-surface-variant whitespace-nowrap',
       'group-data-[field-state=disabled]/field:text-on-surface/38',

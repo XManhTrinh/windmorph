@@ -146,6 +146,18 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             date input is; <InlineCode>labels.inputTitle</InlineCode> words it for the task.
           </p>
           <p className="text-body-large text-on-surface-variant">
+            A typed date adds the locale&apos;s separators as it&apos;s typed, after the day and the
+            month in the locale&apos;s order, as Material&apos;s own date input does: a phone&apos;s
+            number keypad may have no &quot;/&quot;, and digits alone make the date
+            (&quot;27111991&quot; is 27/11/1991). The rest of the format stays after the digits in
+            the placeholder&apos;s colour (type 27 and see &quot;27/&quot; followed by
+            &quot;MM/YYYY&quot;), hidden from screen readers, which read the format in the
+            field&apos;s description. Backspace goes back over a separator, a slash, dot, comma,
+            dash or space typed between the parts still works, the caret stays where it is when a
+            part in the middle is corrected, and the year takes four digits. The date is written in
+            full on Enter or when the field loses focus.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
             A <InlineCode>DateField</InlineCode> holds no date its text refuses: a typed date before{' '}
             <InlineCode>min</InlineCode>, after <InlineCode>max</InlineCode>, turned away by{' '}
             <InlineCode>isDateUnavailable</InlineCode>, or not a date at all shows its error and

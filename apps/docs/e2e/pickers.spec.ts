@@ -1198,3 +1198,164 @@ test.describe('Month swipes', () => {
     });
   });
 });
+
+/*
+ * A typed date formatted as it's typed (2026-12-19): a phone's number keypad may have no "/",
+ * so the separators come after the day and the month, and the rest of the format shows after
+ * the digits ("27/" then "MM/YYYY"), hidden from screen readers. The story's field is `en-US`,
+ * month first.
+ */
+test.describe('Typed dates formatted as typed', () => {
+  const field = (page: Page) => page.getByRole('textbox', { name: 'Date of birth' });
+  const rest = (page: Page) => page.locator('[data-slot="format-rest"]');
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('digits alone from the keypad make the date', async ({ page }) => {
+      await openStory(page, 'components-pickers--date-of-birth');
+      const input = field(page);
+      await expect(input).toHaveAttribute('inputmode', 'decimal');
+      await input.tap();
+      await expect(input).toBeFocused();
+      // A phone keyboard's text comes as input events with no key presses.
+      const steps: [string, string, string][] = [
+        ['1', '1', 'M/DD/YYYY'],
+        ['1', '11/', 'DD/YYYY'],
+        ['2', '11/2', 'D/YYYY'],
+        ['7', '11/27/', 'YYYY'],
+        ['1', '11/27/1', 'YYY'],
+        ['9', '11/27/19', 'YY'],
+        ['9', '11/27/199', 'Y'],
+      ];
+      for (const [digit, value, shown] of steps) {
+        await page.keyboard.insertText(digit);
+        await expect(input).toHaveValue(value);
+        await expect(rest(page)).toHaveText(shown);
+      }
+      await page.keyboard.insertText('1');
+      await expect(input).toHaveValue('11/27/1991');
+      await expect(rest(page)).toHaveCount(0);
+      await page.keyboard.insertText('5');
+      await expect(input).toHaveValue('11/27/1991');
+      await page.getByTestId('value').tap();
+      await expect(page.getByTestId('value')).toHaveText('Value 1991-11-27');
+    });
+
+    test('the keypad’s dot or comma ends a part', async ({ page }) => {
+      await openStory(page, 'components-pickers--date-of-birth');
+      await field(page).tap();
+      for (const text of ['3', ',', '4', '.', '1991']) await page.keyboard.insertText(text);
+      await expect(field(page)).toHaveValue('3/4/1991');
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('value')).toHaveText('Value 1991-03-04');
+      await expect(field(page)).toHaveValue('03/04/1991');
+    });
+  });
+
+  test('the keyboard: Backspace goes back over a separator, and a middle part is corrected in place', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-of-birth');
+    const input = field(page);
+    await input.click();
+    await input.pressSequentially('11');
+    await expect(input).toHaveValue('11/');
+    await input.press('Backspace');
+    await expect(input).toHaveValue('1');
+    await input.pressSequentially('1271991');
+    await expect(input).toHaveValue('11/27/1991');
+    // The caret after the day: correct it to 26 and type on.
+    for (let press = 0; press < 5; press += 1) await input.press('ArrowLeft');
+    await input.press('Backspace');
+    await expect(input).toHaveValue('11/2/1991');
+    await input.press('6');
+    await expect(input).toHaveValue('11/26/1991');
+    expect(await input.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe(6);
+    await input.press('Tab');
+    await expect(page.getByTestId('value')).toHaveText('Value 1991-11-26');
+  });
+
+  test('the rest of the format lies just after the digits, in the placeholder’s colour', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-of-birth');
+    const input = field(page);
+    await input.click();
+    await input.pressSequentially('11');
+    await expect(rest(page)).toHaveText('DD/YYYY');
+    const overlay = page.locator('[data-slot="input-overlay"]');
+    await expect(overlay).toHaveAttribute('aria-hidden', 'true');
+    const colours = await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>('input[autocomplete="bday"]')!;
+      const part = document.querySelector('[data-slot="format-rest"]')!;
+      return {
+        rest: getComputedStyle(part).color,
+        placeholder: getComputedStyle(input, '::placeholder').color,
+      };
+    });
+    expect(colours.rest).toBe(colours.placeholder);
+    // The typed copy ends where the input's text does: measured on the input's own text.
+    const gap = await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>('input[autocomplete="bday"]')!;
+      const part = document.querySelector('[data-slot="format-rest"]')!;
+      const canvas = document.createElement('canvas').getContext('2d')!;
+      const style = getComputedStyle(input);
+      canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      canvas.letterSpacing = style.letterSpacing;
+      const textEnd = input.getBoundingClientRect().left + canvas.measureText(input.value).width;
+      return part.getBoundingClientRect().left - textEnd;
+    });
+    expect(Math.abs(gap)).toBeLessThan(0.5);
+  });
+
+  test('right to left, the date reads left to right from the field’s start', async ({ page }) => {
+    await openStory(page, 'components-pickers--date-of-birth', { dir: 'rtl' });
+    const input = field(page);
+    await input.click();
+    await input.pressSequentially('11');
+    await expect(input).toHaveValue('11/');
+    const layout = await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>('input[autocomplete="bday"]')!;
+      const part = document.querySelector('[data-slot="format-rest"]')!;
+      const copy = part.previousElementSibling!;
+      const style = getComputedStyle(input);
+      const box = input.getBoundingClientRect();
+      return {
+        direction: style.direction,
+        align: style.textAlign,
+        padding: Number.parseFloat(style.paddingRight),
+        restWidth: part.getBoundingClientRect().width,
+        restRight: part.getBoundingClientRect().right,
+        copyRight: copy.getBoundingClientRect().right,
+        restLeft: part.getBoundingClientRect().left,
+        inputRight: box.right,
+      };
+    });
+    // Written left to right ("11/", not "/11"), aligned to the right, the start in RTL.
+    expect(layout.direction).toBe('ltr');
+    expect(layout.align).toBe('right');
+    // The rest at the field's start edge, the typed text just before it on its left.
+    expect(Math.abs(layout.restRight - layout.inputRight)).toBeLessThan(1);
+    expect(Math.abs(layout.copyRight - layout.restLeft)).toBeLessThan(1);
+    // The input's own text ends where the copy does: the rest's width is kept free after it.
+    expect(Math.abs(layout.padding - layout.restWidth)).toBeLessThan(1);
+    await input.pressSequentially('271991');
+    await input.press('Tab');
+    await expect(page.getByTestId('value')).toHaveText('Value 1991-11-27');
+    await expect(input).toHaveValue('11/27/1991');
+  });
+
+  test('with reduced motion it formats the same, nothing moving', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openStory(page, 'components-pickers--date-of-birth');
+    const input = field(page);
+    await input.click();
+    await input.pressSequentially('1127');
+    await expect(input).toHaveValue('11/27/');
+    await expect(rest(page)).toHaveText('YYYY');
+    const overlay = page.locator('[data-slot="input-overlay"]');
+    await expect(overlay).toHaveCSS('transition-duration', '0s');
+    await expect(overlay).toHaveCSS('opacity', '1');
+  });
+});
