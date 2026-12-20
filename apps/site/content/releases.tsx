@@ -34,6 +34,42 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.36',
+    date: '2026-12-20',
+    summary: (
+      <>
+        A typed date gets its separators as it&apos;s typed, so a phone&apos;s number keypad can
+        type a date in digits alone, and a swipe pages the month anywhere in the calendar.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Changed',
+        items: [
+          <>
+            A typed date (<InlineCode>DateField</InlineCode>, and the typed mode of{' '}
+            <InlineCode>DatePicker</InlineCode> and <InlineCode>DateRangePicker</InlineCode>) adds
+            the locale&apos;s separators after the day and the month as they&apos;re typed:
+            &quot;27111991&quot; is 27/11/1991. The rest of the format shows after the digits in the
+            placeholder&apos;s colour (&quot;27/&quot; then &quot;MM/YYYY&quot;), hidden from screen
+            readers. Backspace goes back over a separator, a typed separator still works, and the
+            caret stays in place when a middle part is corrected.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          <>
+            A horizontal swipe changes the month over the month row, the weekday row and the six
+            weeks, and in the full-screen picker a phone&apos;s <InlineCode>DateField</InlineCode>{' '}
+            opens, anywhere below the header. A swipe that starts on a day counts too.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.35',
     date: '2026-12-19',
     summary: (
