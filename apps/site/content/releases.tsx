@@ -34,6 +34,30 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.37',
+    date: '2026-12-23',
+    summary: (
+      <>
+        <InlineCode>Select</InlineCode> takes <InlineCode>autoFocus</InlineCode>, so a dialog whose
+        only field is a select starts in it.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixed',
+        items: [
+          <>
+            <InlineCode>Select</InlineCode> acts on <InlineCode>autoFocus</InlineCode>: its button
+            takes focus on mount without opening the list, in every{' '}
+            <InlineCode>presentation</InlineCode> and with <InlineCode>searchable</InlineCode>.
+            Inside a <InlineCode>Dialog</InlineCode> it takes the dialog&apos;s first focus, as{' '}
+            <InlineCode>TextField</InlineCode> does, instead of the Close button.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.36',
     date: '2026-12-20',
     summary: (
