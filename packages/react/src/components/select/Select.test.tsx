@@ -8,9 +8,10 @@ import { labelInNameViolations } from '../../../test/label-in-name';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
 import { ThemeScope } from '../../theme/ThemeScope';
 import { Button } from '../button/Button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../dialog/Dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../dialog/Dialog';
 import { SelectItem, SelectSection } from './option-list';
 import { Select, type SelectProps } from './Select';
+import { setMediaQueries } from '../../../test/setup';
 
 const sortField = () => screen.getByRole('button', { name: /Sort by/ });
 
@@ -712,5 +713,69 @@ describe('Select classNames', () => {
     expect(screen.getByTestId('eur-icon').parentElement).toHaveClass('icon-x');
     expect(screen.getByText('Pound')).toHaveClass('description-x');
     expect(screen.getByText('£')).toHaveClass('trailing-x');
+  });
+  describe('autoFocus', () => {
+    const COMPACT = '(max-width: 599.98px)';
+    const cases = [
+      ['menu', false, false, { presentation: 'menu' }],
+      ['menu, searchable', false, true, { presentation: 'menu' }],
+      ['sheet', false, false, { presentation: 'sheet' }],
+      ['sheet, searchable', false, true, { presentation: 'sheet' }],
+      ['auto on a wide window', false, false, { presentation: 'auto' }],
+      ['auto on a compact window', true, false, { presentation: 'auto' }],
+      ['auto on a compact window, searchable', true, true, { presentation: 'auto' }],
+    ] as const;
+    function Language({ searchable, ...props }: Partial<SelectProps<object>>) {
+      return (
+        <Select autoFocus label="Language" searchable={searchable} {...props}>
+          <SelectItem key="en">English</SelectItem>
+          <SelectItem key="vi">Vietnamese</SelectItem>
+        </Select>
+      );
+    }
+    it.each(cases)(
+      'focuses the button without opening the list: %s',
+      (_, compact, searchable, props) => {
+        setMediaQueries({ [COMPACT]: compact });
+        render(<Language searchable={searchable} {...props} />);
+        const button = screen.getByRole('button', { name: /Language/ });
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      },
+    );
+    it.each(cases)(
+      "takes a full-screen dialog's first focus: %s",
+      async (_, compact, searchable, props) => {
+        setMediaQueries({ [COMPACT]: compact });
+        render(
+          <DialogTrigger>
+            <Button>Edit languages</Button>
+            <Dialog fullScreen="compact">
+              <DialogHeader>Edit languages</DialogHeader>
+              <DialogContent>
+                <Language searchable={searchable} {...props} />
+              </DialogContent>
+            </Dialog>
+          </DialogTrigger>,
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Edit languages' }));
+        const button = await screen.findByRole('button', { name: /Language/ });
+        await waitFor(() => expect(button).toHaveFocus());
+        // Let the dialog's own first focus run; it leaves focus where it is.
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+      },
+    );
+    it('leaves a disabled field unfocused', () => {
+      render(<Language disabled />);
+      expect(screen.getByRole('button', { name: /Language/ })).not.toHaveFocus();
+    });
+    it('leaves the field unfocused without it', () => {
+      render(<Language autoFocus={false} />);
+      expect(screen.getByRole('button', { name: /Language/ })).not.toHaveFocus();
+    });
   });
 });

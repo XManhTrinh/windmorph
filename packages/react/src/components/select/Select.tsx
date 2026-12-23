@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useId,
   useRef,
   useSyncExternalStore,
@@ -172,6 +173,13 @@ export type SelectProps<T extends object, M extends SelectionMode = 'single'> = 
      * label's `*`, in the trigger's name (a button can't carry `aria-required`).
      */
     'aria-required'?: AriaAttributes['aria-required'];
+    /**
+     * Focuses the field's button when it mounts, without opening the list, in every
+     * `presentation` and with `searchable`. In a `Dialog` it takes the dialog's initial focus,
+     * as `TextField`'s does. Ignored while `disabled`.
+     * @default false
+     */
+    autoFocus?: boolean;
     /** Disables the field: it can't be focused or opened. @default false */
     disabled?: boolean;
     /**
@@ -321,6 +329,7 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
     'aria-required': ariaRequired,
     disabled = false,
     readOnly = false,
+    autoFocus = false,
     leadingIcon,
     errorIcon,
     open,
@@ -406,6 +415,13 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
       currentKey: state.selectionManager.selectionMode === 'single' ? state.selectedKey : null,
     },
   );
+  // React Aria's `useSelect` doesn't act on `autoFocus`. The field's button takes focus as it
+  // mounts: before the effect of a Dialog around it, which leaves focus that is already inside.
+  useEffect(() => {
+    if (autoFocus && !disabled) triggerRef.current?.focus({ preventScroll: true });
+    // Only on mount: a later change of the props doesn't take focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   // Set by a press outside the menu and the field: the focus the menu hands back to the
   // field on closing (WAI-ARIA, right after Escape or a choice) is let go, so one press
