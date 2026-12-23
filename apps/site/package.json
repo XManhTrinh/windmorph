@@ -57,6 +57,6 @@
     "vitest": "^5.0.3"
   },
   "optionalDependencies": {
-    "@windmorph/react-pro": "github:XManhTrinh/windmorph-pro#33cb335d61a944b9e457006afd7641cc30b01785"
+    "@windmorph/react-pro": "github:XManhTrinh/windmorph-pro#4501c110b2a351e2e49edc942cdbf6b5693175b3"
   }
 }
