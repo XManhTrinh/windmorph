@@ -367,6 +367,7 @@ export const INPUTS_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
     toggledSlots: { leadingIcon: SORT, errorIcon: HELP },
     numberRanges: { maxSelections: { min: 1, max: 4 } },
     notControlled: {
+      autoFocus: 'Focuses the field as it mounts, which a preview control would only repeat.',
       searchValue:
         'Controlling the search hands filtering to the app (with `onSearchChange` the built-in filter is off), so the preview would stop filtering; `defaultSearchValue` has a control instead.',
     },
