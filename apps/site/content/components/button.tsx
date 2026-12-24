@@ -210,6 +210,14 @@ export async function ButtonBody(): Promise<ComponentDoc> {
               button halves grow with the font size too.
             </li>
             <li>
+              A height class of your own (<InlineCode>h-12</InlineCode>) replaces the minimum of M,
+              L and XL; behind a variant, or at XS and S, pass the minimum with it (
+              <InlineCode>md:h-12 md:min-h-0</InlineCode>).{' '}
+              <InlineCode>whitespace-nowrap</InlineCode> on the button, or{' '}
+              <InlineCode>truncate</InlineCode> on its label (
+              <InlineCode>classNames.label</InlineCode>), keeps the label on one line.
+            </li>
+            <li>
               A disabled outlined button dims its outline to 10%; a selected outlined toggle has no
               outline, disabled or not.
             </li>

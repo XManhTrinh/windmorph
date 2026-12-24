@@ -21,6 +21,11 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/button.tsx',
+    says: [/A height class of your own/, /whitespace-nowrap/],
+    why: "an app's height and one-line label win over the wrapping label",
+  },
+  {
     file: 'content/components/time-field.tsx',
     not: [/the value is unchanged until/],
     says: [/onChange\(null\)/],
