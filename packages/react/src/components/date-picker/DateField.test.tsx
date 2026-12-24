@@ -1,7 +1,7 @@
 import { CalendarDate } from '@internationalized/date';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
@@ -534,33 +534,52 @@ describe('DateField (docked date picker)', () => {
       expect(screen.getByRole('button', { name: /March 10, 2030 selected/ })).toBeInTheDocument();
     });
 
-    it('asks a controlled app for its first date, and shows what the app answers', async () => {
-      function Controlled({ keep = false }: { keep?: boolean }) {
-        const [value, setValue] = useState<CalendarDate | null>(null);
+    // A controlled input keeps its value through a reset (React resets a form once its action is
+    // done): the field asked the app for its first date, and the next save wrote that one.
+    it('leaves a controlled date alone, also after a form action', async () => {
+      const onChange = vi.fn();
+      const saved: string[] = [];
+      function Booking() {
+        const [date, setDate] = useState<CalendarDate | null>(march);
         return (
-          <form>
+          <form action={() => void saved.push(String(date))}>
             <DateField
               label="Date"
-              value={value}
-              onChange={(next) => (keep && !next ? undefined : setValue(next))}
+              value={date}
+              onChange={(next) => {
+                onChange(next);
+                setDate(next);
+              }}
             />
+            <button type="submit">Save</button>
             <button type="reset">Reset</button>
-            <output>{String(value)}</output>
           </form>
         );
       }
-      const { rerender } = render(<Controlled />);
+      render(<Booking />);
       const input = screen.getByRole('textbox', { name: 'Date' });
-      await userEvent.type(input, '04152031');
+      await userEvent.clear(input);
+      await userEvent.type(input, '04052031');
+      for (const count of [1, 2]) {
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(saved).toHaveLength(count));
+        expect(input).toHaveValue('04/05/2031');
+      }
+      expect(saved).toEqual(['2031-04-05', '2031-04-05']);
+      await resetForm();
+      expect(input).toHaveValue('04/05/2031');
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2031, 4, 5));
+      // A refused text left the app with no date, which is what the reset shows.
+      await userEvent.type(input, '9');
+      await userEvent.clear(input);
+      await userEvent.type(input, '99');
+      await userEvent.tab();
+      expect(input).toBeInvalid();
+      onChange.mockClear();
       await resetForm();
       expect(input).toHaveValue('');
-      expect(screen.getByRole('status')).toHaveTextContent('null');
-      rerender(<Controlled key="keep" keep />);
-      const kept = screen.getByRole('textbox', { name: 'Date' });
-      await userEvent.type(kept, '04152031');
-      await resetForm();
-      expect(kept).toHaveValue('04/15/2031');
-      expect(screen.getByRole('status')).toHaveTextContent('2031-04-15');
+      expect(input).not.toBeInvalid();
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it('drops a refused text and its error, and is valid again', async () => {
@@ -585,20 +604,45 @@ describe('DateField (docked date picker)', () => {
       expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
     });
 
-    it('stays as it is when the app stops the reset', async () => {
+    // React calls `onReset` above the form, after a listener on the form itself has run.
+    it.each([
+      ['onReset', false],
+      ['a listener of its own', true],
+    ])('stays as it is when the app stops the reset (%s)', async (_, native) => {
       const onChange = vi.fn();
-      render(
-        <form onResetCapture={(event) => event.preventDefault()}>
-          <DateField label="Date" defaultValue={march} onChange={onChange} />
-          <button type="reset">Reset</button>
-        </form>,
-      );
+      function Form() {
+        const form = useRef<HTMLFormElement>(null);
+        useEffect(() => {
+          const stop = (event: Event) => event.preventDefault();
+          if (native) form.current!.addEventListener('reset', stop);
+        }, []);
+        return (
+          <form ref={form} {...(!native && { onReset: (event) => event.preventDefault() })}>
+            <DateField label="Date" defaultValue={march} onChange={onChange} />
+            <button type="reset">Reset</button>
+          </form>
+        );
+      }
+      render(<Form />);
       const input = screen.getByRole('textbox', { name: 'Date' });
       await userEvent.clear(input);
       await userEvent.type(input, '04152031');
       await resetForm();
       expect(input).toHaveValue('04/15/2031');
-      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2031, 4, 15));
+    });
+
+    it('takes what is typed after a reset the app kept to itself', async () => {
+      render(
+        <form onReset={(event) => event.stopPropagation()}>
+          <DateField label="Date" />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      await resetForm();
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.type(input, '04152031');
+      expect(input).toHaveValue('04/15/2031');
     });
   });
 

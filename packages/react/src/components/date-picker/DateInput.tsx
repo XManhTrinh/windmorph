@@ -61,7 +61,7 @@ export interface DateInputProps {
    * it holds a date: the value should become `null`. The text and its error stay.
    */
   onRefuse?: () => void;
-  /** The form the field is in is reset: the value should go back to its first one. */
+  /** The form the field is in is reset: a value of the field's own goes back to its default. */
   onReset?: () => void;
   /**
    * The text the field holds was refused, or stopped being: called with `true` and the reason
@@ -264,8 +264,8 @@ export function DateInput({
   );
   const inputBox = useObjectRef(fieldInputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
-  // written again from the value the app answers with.
-  useFormReset(inputBox, () => {
+  // written again from the value there is then.
+  const resetting = useFormReset(inputBox, () => {
     onReset?.();
     setShown('');
   });
@@ -397,6 +397,7 @@ export function DateInput({
         label={label}
         value={text}
         onChange={(next) => {
+          if (resetting.current) return;
           if (autofilled.current) {
             autofilled.current = false;
             commit(next);

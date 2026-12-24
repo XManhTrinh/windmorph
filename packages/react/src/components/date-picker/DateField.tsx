@@ -141,8 +141,9 @@ export interface DateFieldProps extends WrapperRootDOMProps {
    * A date was typed and committed, or picked and confirmed; `null` when cleared, and when the
    * typed text is refused (not a date, before `min`, after `max`, unavailable): the field then
    * shows its error and holds no date. Answer in the same update: a `null` set later is taken for
-   * the app's own and empties the field. The reset of a form it's in calls it too, with the
-   * default date (a controlled field's first one).
+   * the app's own and empties the field. The reset of a form it's in calls it too when the field
+   * keeps its own date, with `defaultValue`; a controlled `value` stays through a reset, as a
+   * controlled input's does, so an app that empties its form sets it.
    *
    * After a refusal the value is already `null`, so setting `null` changes nothing: to clear the
    * refused text from the app, give the field a new `key`.
@@ -347,10 +348,6 @@ function DateFieldInner({
     ...(details !== undefined && { 'aria-details': details }),
   };
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
-  // What a form's reset goes back to, as a native input's: the default, or a controlled field's
-  // first value.
-  const [firstValue] = useState(value);
-  const resetValue = valueProp === undefined ? (defaultValue ?? null) : firstValue;
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const fieldRef = useRootRef(ref, directionRef);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -395,7 +392,9 @@ function DateFieldInner({
         onCommit={setValue}
         onRefuse={() => setValue(null)}
         onReset={() => {
-          if (resetValue?.toString() !== value?.toString()) setValue(resetValue);
+          // As a native input: a controlled value is the app's, and stays.
+          const isDefault = value?.toString() === defaultValue?.toString();
+          if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
         }}
         onInvalidChange={onInvalidChange}
         min={min}

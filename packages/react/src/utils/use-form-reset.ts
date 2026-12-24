@@ -6,21 +6,48 @@ import { useEffect, useRef, type RefObject } from 'react';
  * Calls `onReset` when the form `input` is in is reset (its reset button, `form.reset()`, a form
  * action done), unless the app stops the reset. The browser only puts the input's text back; a
  * field that keeps a value beside its text has to follow.
+ *
+ * React Aria's text field answers a reset too, by calling its `onChange` with the text it first
+ * had. The returned ref is `true` while the reset is under way, for the field to leave that out:
+ * it comes before the app can stop the reset, and a controlled value isn't the form's to change.
  */
 export function useFormReset(
   input: RefObject<HTMLInputElement | HTMLTextAreaElement | null>,
   onReset: () => void,
 ) {
+  const resetting = useRef(false);
   const latest = useRef(onReset);
   useEffect(() => {
     latest.current = onReset;
   });
   useEffect(() => {
-    const form = input.current?.form;
-    const handle = (event: Event) => {
+    const element = input.current;
+    // Heard above the form, on its way down before anything on the form itself, and on its way up
+    // once the app has had its say: React calls `onReset` at its root.
+    const root = element?.getRootNode();
+    const isOwn = (event: Event) => element?.form != null && event.target === element.form;
+    const start = (event: Event) => {
+      if (isOwn(event)) resetting.current = true;
+    };
+    const finish = (event: Event) => {
+      if (!isOwn(event)) return;
+      resetting.current = false;
       if (!event.defaultPrevented) latest.current();
     };
-    form?.addEventListener('reset', handle);
-    return () => form?.removeEventListener('reset', handle);
+    // A reset the app kept from coming up ends here: an edit is never taken for part of it.
+    const end = () => {
+      resetting.current = false;
+    };
+    root?.addEventListener('reset', start, true);
+    root?.addEventListener('reset', finish);
+    element?.addEventListener('input', end);
+    element?.addEventListener('change', end);
+    return () => {
+      root?.removeEventListener('reset', start, true);
+      root?.removeEventListener('reset', finish);
+      element?.removeEventListener('input', end);
+      element?.removeEventListener('change', end);
+    };
   }, [input]);
+  return resetting;
 }

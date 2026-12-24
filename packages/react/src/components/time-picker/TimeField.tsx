@@ -91,8 +91,9 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
    * A time was typed and committed, or picked and confirmed; `null` when cleared, and when the
    * typed text is refused (not a time, before `min`, after `max`): the field then shows its
    * error and holds no time. Answer in the same update: a `null` set later is taken for the app's
-   * own and empties the field. The reset of a form it's in calls it too, with the default time (a
-   * controlled field's first one).
+   * own and empties the field. The reset of a form it's in calls it too when the field keeps its
+   * own time, with `defaultValue`; a controlled `value` stays through a reset, as a controlled
+   * input's does, so an app that empties its form sets it.
    *
    * After a refusal the value is already `null`, so setting `null` changes nothing: to clear the
    * refused text from the app, give the field a new `key`.
@@ -289,9 +290,6 @@ function TimeFieldInner({
   };
 
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
-  // What a form's reset goes back to, as `DateField`'s.
-  const [firstValue] = useState(value);
-  const resetValue = valueProp === undefined ? (defaultValue ?? null) : firstValue;
   const show = (time: Time | null) => (time ? formatTime(time, locale, hourCycle) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
@@ -332,9 +330,10 @@ function TimeFieldInner({
   const fieldRef = useRootRef(ref, directionRef);
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
-  // written again from the value the app answers with.
-  useFormReset(domInputRef, () => {
-    if (resetValue?.toString() !== value?.toString()) setValue(resetValue);
+  // written again from the value there is then. A controlled value is the app's, and stays.
+  const resetting = useFormReset(domInputRef, () => {
+    const isDefault = value?.toString() === defaultValue?.toString();
+    if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
     setShown('');
   });
   // A docked list needs room under the field; a compact window gets the dialog, full screen.
@@ -413,6 +412,7 @@ function TimeFieldInner({
         label={label}
         value={text}
         onChange={(next: string) => {
+          if (resetting.current) return;
           setText(next);
           if (error) setError(null);
         }}
