@@ -10,6 +10,7 @@ import {
   type TransitionEvent,
 } from 'react';
 import { useThemeScope } from '../../theme/context';
+import { isReleased } from '../../utils/is-released';
 import { ownsGesture } from './sheet-gesture';
 import {
   EXIT_DISTANCE,
@@ -162,6 +163,7 @@ export function useSideSwipe({
     onPointerMoveCapture: (event: PointerEvent<HTMLElement>) => {
       const current = pointer.current;
       if (!current.pending || event.pointerId !== current.id) return;
+      if (isReleased(event)) return reset();
       const dx = event.clientX - current.x;
       if (current.gesture === 'undecided') {
         let gesture = sideSwipeGesture(dx, event.clientY - current.y, edge, current.direction);

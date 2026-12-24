@@ -20,6 +20,7 @@ import { useObjectRef } from 'react-aria';
 import { useLabels } from '../labels/use-labels';
 import { useM3Spring } from '../../motion/use-m3-spring';
 import { cn } from '../../utils/cn';
+import { isReleased } from '../../utils/is-released';
 import { usePreloadWhenIdle } from '../../utils/load-on-demand';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import {
@@ -432,6 +433,7 @@ export function PullToRefresh({
     };
     const onPointerMove = (event: PointerEvent) => {
       if (gesture?.source !== 'pointer' || event.pointerId !== gesture.id) return;
+      if (isReleased(event)) return end(true);
       const wasPulling = gesture.phase === 'pulling';
       if (!move(event.clientX, event.clientY, true)) return;
       event.preventDefault();

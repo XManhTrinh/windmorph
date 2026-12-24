@@ -196,6 +196,37 @@ describe('BottomSheet', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  // Let go outside the handle before the drag took the pointer, the sheet never hears the
+  // release: the mouse coming back with no button held dragged it (2026-12-24).
+  it('a mouse let go outside the handle drags nothing as it comes back', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    const onOpenChange = vi.fn();
+    render(
+      <BottomSheet aria-label="Details" defaultOpen onOpenChange={onOpenChange}>
+        Content
+      </BottomSheet>,
+    );
+    const handle = screen.getByRole('button', { name: 'Close sheet' });
+    const at = (clientY: number, buttons: number) => ({
+      pointerType: 'mouse',
+      pointerId: 1,
+      button: 0,
+      buttons,
+      clientY,
+    });
+    fireEvent.pointerDown(handle, at(500, 1));
+    fireEvent.pointerUp(document.body, at(400, 0));
+    fireEvent.pointerMove(handle, at(560, 0));
+    expect(handle).not.toHaveAttribute('data-dragging');
+    expect(
+      screen.getByRole('dialog').parentElement!.style.getPropertyValue('--m3-sheet-offset'),
+    ).toBe('0px');
+    // Nor is the next release over the handle, of a press begun elsewhere, a press on it.
+    fireEvent.pointerUp(handle, at(560, 0));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('leaves from where a drag let it go, and springs back when the app keeps it open', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
@@ -1080,6 +1111,29 @@ describe('SideSheet', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
       expect(dialog).not.toHaveAttribute('data-exiting');
       expect(offset(dialog)).toBe('0px');
+    });
+
+    it('a pen let go outside the sheet swipes nothing as it comes back', () => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(256);
+      render(
+        <SideSheet title="Filters" defaultOpen>
+          <p>Options</p>
+        </SideSheet>,
+      );
+      const text = screen.getByText('Options');
+      const at = (clientX: number, buttons: number) => ({
+        pointerType: 'pen',
+        pointerId: 7,
+        button: 0,
+        buttons,
+        clientX,
+        clientY: 300,
+      });
+      fireEvent.pointerDown(text, at(100, 1));
+      fireEvent.pointerUp(document.body, at(60, 0));
+      fireEvent.pointerMove(text, at(200, 0));
+      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-dragging');
+      expect(offset(screen.getByRole('dialog'))).toBe('0px');
     });
 
     it('ignores mouse drags, vertical moves, moves away from the edge, and swipeable={false} or closedBy="none"', () => {

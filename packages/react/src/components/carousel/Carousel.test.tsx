@@ -359,6 +359,28 @@ describe('Carousel', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  // Let go outside before the drag took the pointer, the carousel never hears the release: the
+  // mouse coming back with no button held scrolled it (2026-12-24).
+  it('a mouse let go outside scrolls nothing as it comes back', () => {
+    render(<Carousel aria-label="Photos">{slides(3)}</Carousel>);
+    const item = screen.getAllByRole('group')[1]!;
+    const scroller = item.parentElement!;
+    const at = (clientX: number, buttons: number) => ({
+      pointerType: 'mouse',
+      pointerId: 1,
+      button: 0,
+      buttons,
+      clientX,
+      clientY: 10,
+    });
+    fireEvent.pointerDown(item, at(100, 1));
+    fireEvent.pointerUp(document.body, at(-20, 0));
+    fireEvent.pointerMove(item, at(40, 0));
+    fireEvent.pointerMove(item, at(20, 1));
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller).not.toHaveAttribute('data-dragging');
+  });
+
   // The drag flag stayed set until the next press inside the carousel, so the next Enter or
   // Space on an item was dropped as if it had ended the drag (2026-11-16).
   it('activates an item from the keyboard after a mouse drag', async () => {

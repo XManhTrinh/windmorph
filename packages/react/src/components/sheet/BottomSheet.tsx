@@ -33,6 +33,7 @@ import { useCloseOnBack } from '../../utils/close-on-back';
 import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
+import { isReleased } from '../../utils/is-released';
 import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { useSteadyRef } from '../../utils/use-steady-ref';
@@ -533,6 +534,7 @@ function BottomSheetPanel({
   const movePointer = (event: PointerEvent<HTMLElement>) => {
     const start = pointer.current;
     if (!start.pending) return;
+    if (isReleased(event)) return cancelPointer();
     if (start.fromContent && start.gesture !== 'drag') {
       // Once a touch on the content picks scrolling or dragging, it keeps that choice.
       start.gesture = contentGesture(

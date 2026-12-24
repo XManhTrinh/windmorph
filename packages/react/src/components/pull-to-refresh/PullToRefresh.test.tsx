@@ -37,8 +37,14 @@ function pull(target: Element, stops: number[], { release = true } = {}): boolea
 }
 
 /** Dispatches a mouse pointer event (jsdom has no PointerEvent constructor). */
-function pointer(target: Element, type: string, y: number) {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 20, clientY: y });
+function pointer(target: Element, type: string, y: number, buttons = type === 'pointerup' ? 0 : 1) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: 20,
+    clientY: y,
+    buttons,
+  });
   Object.defineProperties(event, {
     pointerType: { value: 'mouse' },
     pointerId: { value: 7 },
@@ -248,6 +254,20 @@ describe('PullToRefresh', () => {
     pointer(button, 'pointerup', 0);
     act(() => button.click());
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Let go outside before the pull took the pointer, the area never hears the release: the mouse
+  // coming back with no button held pulled, and its next click refreshed (2026-12-24).
+  it('a mouse let go outside the area pulls nothing as it comes back', () => {
+    const onRefresh = vi.fn();
+    render(<Feed onRefresh={onRefresh} />);
+    pointer(item(), 'pointerdown', 2);
+    pointer(document.body, 'pointerup', -20);
+    pointer(item(), 'pointermove', 104, 0);
+    pointer(item(), 'pointermove', 204, 0);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    pointer(item(), 'pointerup', 204);
+    expect(onRefresh).not.toHaveBeenCalled();
   });
 
   it('keeps the indicator while a promise from onRefresh is pending, without refreshing', async () => {
