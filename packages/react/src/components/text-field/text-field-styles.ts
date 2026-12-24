@@ -162,7 +162,8 @@ export const textFieldStyles = tv({
       'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center [&>*]:[grid-area:1/1] [&>input]:w-full',
     inputOverlay:
       'pointer-events-none min-w-0 overflow-hidden text-body-large whitespace-pre select-none',
-    inputOverlayColor: 'bg-transparent! bg-none! text-on-surface-variant!',
+    inputOverlayColor:
+      'border-transparent! bg-transparent! bg-none! text-on-surface-variant! no-underline! outline-none! [box-shadow:none]!',
     affix: [
       'text-body-large text-on-surface-variant whitespace-nowrap',
       'group-data-[field-state=disabled]/field:text-on-surface/38',

@@ -1411,13 +1411,22 @@ test.describe('Typed dates formatted as typed', () => {
     expect(Math.abs(gap)).toBeLessThan(0.5);
     // On the left the digits keep the field's whole width.
     await expect(input).toHaveCSS('padding-right', '0px');
-    // A background an app's class gives the input in some state never covers the digits.
+    // A background an app's class gives the input in some state never covers the digits, and what
+    // it draws around them or under them isn't drawn twice. A border keeps its width.
     await page.addStyleTag({
-      content: '.app-input { background: linear-gradient(red, red) red; color: red; }',
+      content: `.app-input {
+        background: linear-gradient(red, red) red; color: red; border-bottom: 2px solid red;
+        box-shadow: 0 0 0 1px red; outline: 1px solid red; text-decoration: underline;
+      }`,
     });
     await overlay.evaluate((element) => element.classList.add('app-input'));
     await expect(overlay).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(overlay).toHaveCSS('background-image', 'none');
+    await expect(overlay).toHaveCSS('border-bottom-width', '2px');
+    await expect(overlay).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+    await expect(overlay).toHaveCSS('box-shadow', 'none');
+    await expect(overlay).toHaveCSS('outline-style', 'none');
+    await expect(overlay).toHaveCSS('text-decoration-line', 'none');
     expect(await overlay.evaluate((element) => getComputedStyle(element).color)).toBe(
       colours.placeholder,
     );
