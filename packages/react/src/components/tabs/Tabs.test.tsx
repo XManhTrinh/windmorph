@@ -38,13 +38,13 @@ function Trip(props: Partial<TabsProps>) {
  * A finger moving from `target` by `dx`. An element that captures the pointer takes the rest of
  * its events, and the one underneath hears that the finger left it, as in a browser.
  */
-function swipeFrom(target: Element, dx: number) {
+function swipeFrom(target: Element, dx: number, pointerType = 'touch') {
   const capture = vi.fn();
   const taken = () => capture.mock.contexts[0] as Element | undefined;
   HTMLElement.prototype.setPointerCapture = capture;
   const at = (x: number) => ({
     pointerId: 1,
-    pointerType: 'touch',
+    pointerType,
     isPrimary: true,
     button: 0,
     clientX: x,
@@ -297,6 +297,49 @@ describe('Tabs', () => {
     await afterPress();
     expect(onAction).toHaveBeenCalledWith('hello');
   });
+
+  it.each(['touch', 'pen'])(
+    'leaves a swipe (%s) to content whose app stops its pointerdown, and to nothing else',
+    (pointerType) => {
+      const onChange = vi.fn();
+      render(
+        <Tabs aria-label="Trip" swipeable defaultValue="map" onChange={onChange}>
+          <Tab key="list" title="List">
+            Two stays
+          </Tab>
+          <Tab key="map" title="Map">
+            <div onPointerDown={(event) => event.stopPropagation()}>
+              <p>The harbour</p>
+            </div>
+            <p>Drag to look around</p>
+            <Button>Directions</Button>
+            <List aria-label="Stays">
+              <ListItem key="mill" href="#mill">
+                The Old Mill
+              </ListItem>
+            </List>
+          </Tab>
+          <Tab key="notes" title="Notes">
+            Nothing yet
+          </Tab>
+        </Tabs>,
+      );
+      onChange.mockClear();
+      expect(swipeFrom(screen.getByText('The harbour'), -120, pointerType)).not.toHaveBeenCalled();
+      swipeFrom(screen.getByText('The harbour'), 120, pointerType);
+      expect(onChange).not.toHaveBeenCalled();
+      for (const from of [
+        () => screen.getByText('Drag to look around'),
+        () => screen.getByRole('button', { name: 'Directions' }),
+        () => screen.getByRole('link', { name: 'The Old Mill' }),
+      ]) {
+        swipeFrom(from(), -120, pointerType);
+        expect(onChange).toHaveBeenLastCalledWith('notes');
+        swipeFrom(screen.getByText('Nothing yet'), 120, pointerType);
+        expect(onChange).toHaveBeenLastCalledWith('map');
+      }
+    },
+  );
 
   it('changes no tab with two fingers, which zoom the page', () => {
     const onChange = vi.fn();

@@ -596,14 +596,22 @@ function adjacentKey(state: TabListState<object>, forward: boolean) {
  * finger. Mouse drags are left to text selection, two fingers to zooming, and a drag that
  * starts on content that takes it (a slider, a calendar) to that content.
  *
- * It listens in the capture phase, since pressable content keeps its pointer events.
+ * It listens in the capture phase, since pressable content keeps its pointer events. Apps also
+ * keep a swipe from the tabs by stopping its `pointerdown` on the way up, so one that never
+ * comes up to the panel is left alone, unless it starts on a pressable, which stops it itself.
  */
 function useSwipeToSelect(
   state: TabListState<object>,
   rtl: boolean,
   enabled: boolean,
 ): HTMLAttributes<HTMLDivElement> {
-  const start = useRef<{ x: number; y: number; id: number; swiping?: boolean } | null>(null);
+  const start = useRef<{
+    x: number;
+    y: number;
+    id: number;
+    reached: boolean;
+    swiping?: boolean;
+  } | null>(null);
   if (!enabled) return {};
   return {
     onPointerDownCapture: (event: PointerEvent<HTMLDivElement>) => {
@@ -616,11 +624,20 @@ function useSwipeToSelect(
         !panel.contains(target) ||
         ownsGesture(target, panel, 'x')
           ? null
-          : { x: event.clientX, y: event.clientY, id: event.pointerId };
+          : {
+              x: event.clientX,
+              y: event.clientY,
+              id: event.pointerId,
+              // React Aria's own mark.
+              reached: panel.contains(target.closest('[data-react-aria-pressable]')),
+            };
+    },
+    onPointerDown: () => {
+      if (start.current) start.current.reached = true;
     },
     onPointerMoveCapture: (event: PointerEvent<HTMLDivElement>) => {
       const origin = start.current;
-      if (!origin || origin.swiping || origin.id !== event.pointerId) return;
+      if (!origin?.reached || origin.swiping || origin.id !== event.pointerId) return;
       const dx = Math.abs(event.clientX - origin.x);
       if (dx < TOUCH_SLOP || dx <= Math.abs(event.clientY - origin.y)) return;
       origin.swiping = true;
@@ -631,7 +648,7 @@ function useSwipeToSelect(
     onPointerUpCapture: (event: PointerEvent<HTMLDivElement>) => {
       const origin = start.current;
       start.current = null;
-      if (!origin || origin.id !== event.pointerId || state.isDisabled) return;
+      if (!origin?.reached || origin.id !== event.pointerId || state.isDisabled) return;
       const dx = event.clientX - origin.x;
       const dy = event.clientY - origin.y;
       if (Math.abs(dx) < TAB_SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return;

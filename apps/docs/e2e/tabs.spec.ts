@@ -254,6 +254,17 @@ test.describe('Tabs behaviour', () => {
       await expect(selected(page)).toHaveText('Notes');
     });
 
+    test('content whose pointerdown an app stops keeps its swipes', async ({ page }) => {
+      await open(page, 'Stays');
+      const text = page.getByText('Swipe to see the dates.');
+      await text.evaluate((el) => el.addEventListener('pointerdown', (e) => e.stopPropagation()));
+      await swipe(page, text, -150);
+      await expect(selected(page)).toHaveText('Stays');
+      // The row stops its own as it's pressed, and its swipe is the tabs'.
+      await swipe(page, page.getByRole('link', { name: /Harbour House/ }), -150);
+      await expect(selected(page)).toHaveText('Dates');
+    });
+
     test('two fingers zoom the page and change no tab', async ({ page }) => {
       await open(page, 'Dates');
       await page.getByRole('tab', { name: 'Filters' }).tap();
