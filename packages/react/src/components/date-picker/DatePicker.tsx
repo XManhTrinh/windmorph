@@ -60,7 +60,7 @@ import { DateInput, type DateInputLabels } from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
 import { createGregorianCalendar, GregorianLocale } from './gregorian';
-import { PickerDialogContext } from './picker-dialog-context';
+import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 import {
   ArrowDropDownIcon,
   CalendarIcon,
@@ -273,6 +273,7 @@ type Inner<P> = P & { directionRef: (element: HTMLElement | null) => void };
 function SingleDatePicker(props: Inner<DatePickerProps>) {
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
+  const clear = useContext(ClearDateContext);
   const [value, setValue] = useControlledState(
     props.value,
     props.defaultValue ?? null,
@@ -303,8 +304,8 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
         <DateInput
           label={labels.dateLabel ?? 'Date'}
           value={value}
-          onCommit={(date) => date && setValue(date)}
-          onEnter={(date) => date && confirm?.requestConfirm()}
+          onCommit={(date) => (date ? setValue(date) : clear?.())}
+          onEnter={(date) => (date || value) && confirm?.requestConfirm()}
           min={props.min}
           max={props.max}
           isDateUnavailable={props.isDateUnavailable}
@@ -396,7 +397,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             onCommit={(end) =>
               end && setValue({ start: value && value.start <= end ? value.start : end, end })
             }
-            onEnter={(end) => end && value && confirm?.requestConfirm()}
+            onEnter={() => value && confirm?.requestConfirm()}
           />
         </>
       }

@@ -2,6 +2,7 @@
 
 import { toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date';
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -22,6 +23,7 @@ import { useDateOrder } from '../locale/date-order-context';
 import { dateFormat, parseDate, withoutSuffix, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
+import { PickerDialogContext } from './picker-dialog-context';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -189,6 +191,7 @@ export function DateInput({
     setRefusedKey(null);
   }
 
+  const formatError = withHint(labels.invalidDate ?? 'Enter a date as {hint}', hint);
   const problem = (date: CalendarDate): { reason: DateInvalidReason; message: string } | null => {
     const min = minValue && toCalendarDate(minValue);
     const max = maxValue && toCalendarDate(maxValue);
@@ -222,12 +225,7 @@ export function DateInput({
       return null;
     }
     const date = parseDate(withoutSuffix(typed, format.suffix), format.order);
-    const refused = date
-      ? problem(date)
-      : {
-          reason: 'format' as const,
-          message: withHint(labels.invalidDate ?? 'Enter a date as {hint}', hint),
-        };
+    const refused = date ? problem(date) : { reason: 'format' as const, message: formatError };
     if (!date || refused) {
       setError(refused?.message ?? null);
       setRefusal(refused?.reason ?? null);
@@ -268,6 +266,20 @@ export function DateInput({
     onReset?.();
     setShown('');
   });
+  // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
+  // picker keeps the date there was, would save a date the field doesn't show.
+  const dialog = useContext(PickerDialogContext);
+  const canConfirm = useRef<() => boolean>(() => true);
+  useEffect(() => {
+    canConfirm.current = () => {
+      const date = commit();
+      if (date || (date === null && !value)) return true;
+      if (date === null) setError(formatError);
+      inputBox.current?.focus();
+      return false;
+    };
+  });
+  useEffect(() => dialog?.addCheck(() => canConfirm.current()), [dialog]);
   // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
   // whether an IME is composing, which is left alone until it's done.
   const inputType = useRef<string | undefined>(undefined);

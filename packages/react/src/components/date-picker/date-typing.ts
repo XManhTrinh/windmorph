@@ -81,7 +81,7 @@ function read(text: string, order: Part[], separators: string[]): Parts | null {
   let at = 0;
   for (let part = 0; part < order.length; part += 1) {
     while (digits[part]!.length < WIDTH[order[part]!] && DIGIT.test(text[at] ?? '')) {
-      digits[part] += text[at];
+      digits[part] = digits[part]! + text[at]!;
       at += 1;
     }
     if (at === text.length) return { digits, current: part };

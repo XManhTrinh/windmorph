@@ -2,7 +2,6 @@
 
 import {
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -80,7 +79,10 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
   /**
    * Saves the picked value. With it, Enter on a day (or in a typed date) confirms and
    * closes the dialog (the M3 date picker keyboard table), and the full-screen form gets
-   * its Save button. Called after the picker's latest value has rendered.
+   * its Save button. Called after the picker's latest value has rendered, and not at all while a
+   * typed field holds a text it refuses, or was cleared while the picker still has a date: the
+   * dialog stays open, with the error shown and the field focused. A `confirmButton` of your own
+   * isn't held so.
    */
   onConfirm?: () => void;
   /** The confirm button (last, at the end), e.g. `<Button variant="text">OK</Button>`. */
@@ -229,17 +231,31 @@ function PickerDialogModal({
   useLayoutEffect(() => {
     latest.current = { onConfirm, close: state.close };
   });
-  const [requestConfirm] = useState(() => () => {
-    setTimeout(() => {
+  const [confirmation] = useState(() => {
+    const checks = new Set<() => boolean>();
+    const confirm = () => {
       latest.current.onConfirm?.();
       latest.current.close();
-    });
+    };
+    return {
+      requestConfirm: () => {
+        setTimeout(() => {
+          // The first typed field with no date to give holds the dialog open.
+          for (const check of checks) if (!check()) return;
+          // A check may have read a date just typed, which the consumer has yet to render.
+          if (checks.size) setTimeout(confirm);
+          else confirm();
+        });
+      },
+      addCheck: (check: () => boolean) => {
+        checks.add(check);
+        return () => {
+          checks.delete(check);
+        };
+      },
+    };
   });
-  const canConfirm = onConfirm !== undefined;
-  const context = useMemo(
-    () => (canConfirm ? { requestConfirm } : null),
-    [canConfirm, requestConfirm],
-  );
+  const context = onConfirm === undefined ? null : confirmation;
 
   return (
     <>
@@ -284,7 +300,7 @@ function PickerDialogModal({
                   <div className={styles.buttons()}>
                     {modeToggleButton}
                     {onConfirm ? (
-                      <Button variant="text" onPress={requestConfirm}>
+                      <Button variant="text" onPress={confirmation.requestConfirm}>
                         {labels.save ?? 'Save'}
                       </Button>
                     ) : (

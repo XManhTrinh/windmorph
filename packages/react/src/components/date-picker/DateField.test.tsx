@@ -119,11 +119,23 @@ describe('DateField (docked date picker)', () => {
   // 2012-01-03, since the digits after an emptied or overfull part moved into it.
   it.each([
     ['the day emptied', 5, '{Backspace}{Backspace}', '12//2030', null],
-    ['the day typed again', 5, '{Backspace}{Backspace}05', '12/05/2030', [2030, 12, 5]],
-    ['the month typed again', 2, '{Backspace}{Backspace}01', '01/31/2030', [2030, 1, 31]],
+    [
+      'the day typed again',
+      5,
+      '{Backspace}{Backspace}05',
+      '12/05/2030',
+      new CalendarDate(2030, 12, 5),
+    ],
+    [
+      'the month typed again',
+      2,
+      '{Backspace}{Backspace}01',
+      '01/31/2030',
+      new CalendarDate(2030, 1, 31),
+    ],
     ['a day typed before the one there', 3, '05{Delete}{Delete}', '12//2030', null],
     ['a month typed before the one there', 0, '01{Delete}{Delete}', '/31/2030', null],
-    ['the year’s end corrected', 10, '{Backspace}1', '12/31/2031', [2031, 12, 31]],
+    ['the year’s end corrected', 10, '{Backspace}1', '12/31/2031', new CalendarDate(2031, 12, 31)],
   ] as const)('corrects a date in place: %s', async (_name, caret, keys, shown, date) => {
     const onChange = vi.fn();
     render(
@@ -136,7 +148,7 @@ describe('DateField (docked date picker)', () => {
     });
     expect(input).toHaveValue(shown);
     await userEvent.tab();
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(date && new CalendarDate(...date));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(date);
     if (date) expect(input).not.toHaveAttribute('aria-invalid', 'true');
     else expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveValue(shown);
@@ -224,8 +236,8 @@ describe('DateField (docked date picker)', () => {
   });
 
   it.each([
-    ['en-GB', '2012-05-17', '17/05/2012', [2012, 5, 17]],
-    ['nl-NL', '1990-05-17', '17-05-1990', [1990, 5, 17]],
+    ['en-GB', '2012-05-17', '17/05/2012', new CalendarDate(2012, 5, 17)],
+    ['nl-NL', '1990-05-17', '17-05-1990', new CalendarDate(1990, 5, 17)],
   ] as const)(
     'reads a pasted or typed year-first date in %s',
     async (locale, text, shown, date) => {
@@ -240,13 +252,13 @@ describe('DateField (docked date picker)', () => {
       await userEvent.paste(text);
       expect(input).toHaveValue(text);
       await userEvent.tab();
-      expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(...date));
+      expect(onChange).toHaveBeenLastCalledWith(date);
       expect(input).toHaveValue(shown);
       await userEvent.clear(input);
       await userEvent.tab();
       await userEvent.type(input, text);
       await userEvent.tab();
-      expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(...date));
+      expect(onChange).toHaveBeenLastCalledWith(date);
     },
   );
 
