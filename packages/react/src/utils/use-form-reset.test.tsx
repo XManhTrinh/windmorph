@@ -77,11 +77,19 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
         const next = await Promise.resolve(answer(String(data.get('field'))));
         return next === undefined ? before : next;
       }, initial);
+      // What a refresh brings later, as a list fetched again after a save.
+      const [refreshed, setRefreshed] = useState<string>();
+      const text = refreshed ?? saved;
       return (
         <form action={action}>
-          <Field defaultValue={valueOf(saved)} onChange={onChange} />
-          <input aria-label="Native" name="native" defaultValue={saved ?? undefined} />
+          <Field defaultValue={valueOf(text)} onChange={onChange} />
+          <input aria-label="Native" name="native" defaultValue={text ?? undefined} />
           <button>Save</button>
+          {values.map(([to]) => (
+            <button key={to} type="button" onClick={() => setRefreshed(to)}>
+              Refresh to {to}
+            </button>
+          ))}
         </form>
       );
     }
@@ -146,6 +154,35 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       expect(sent.at(-1)).toEqual([first, first]);
     });
 
+    // Reset, an input shows a new default until it's edited: the save's own may come after it.
+    it('shows a default that comes after the reset, and never over an edit', async () => {
+      const { sent, onChange } = open(() => undefined, { strict });
+      await type(second);
+      await save();
+      expectBoth(first);
+      await press(`Refresh to ${second}`);
+      expectBoth(second);
+      expect(onChange).toHaveBeenLastCalledWith(valueOf(second));
+      const calls = onChange.mock.calls.length;
+      await press(`Refresh to ${first}`);
+      await press(`Refresh to ${second}`);
+      expectBoth(second);
+      expect(onChange).toHaveBeenCalledTimes(calls + 2);
+      await save();
+      expect(sent.at(-1)).toEqual([second, second]);
+      await type(third);
+      await press(`Refresh to ${first}`);
+      expectBoth(third);
+      await save();
+      expect(sent.at(-1)).toEqual([third, third]);
+    });
+
+    it('shows no new default before a reset', async () => {
+      open(() => undefined, { strict });
+      await press(`Refresh to ${second}`);
+      expectBoth(first);
+    });
+
     it('shows what the action made of it, or nothing', async () => {
       const answers = [third, null];
       const { onChange } = open(() => answers.shift(), { strict });
@@ -159,6 +196,31 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       expect(onChange).toHaveBeenLastCalledWith(null);
     });
   });
+});
+
+// Picked in the calendar, a date is an edit too, though nothing was typed.
+it('keeps a date picked after the reset when a new default comes', async () => {
+  function Edit() {
+    const [day, setDay] = useState(5);
+    return (
+      <form>
+        <DateField label="Date" defaultValue={new CalendarDate(2030, 3, day)} />
+        <button type="reset">Reset</button>
+        <button type="button" onClick={() => setDay(day + 1)}>
+          Refresh
+        </button>
+      </form>
+    );
+  }
+  render(<Edit />);
+  await press('Reset');
+  await press('Refresh');
+  expect(box('Date')).toHaveValue('03/06/2030');
+  await press('Open calendar');
+  await userEvent.click(screen.getByRole('button', { name: /March 20, 2030/ }));
+  await press('OK');
+  await press('Refresh');
+  expect(box('Date')).toHaveValue('03/20/2030');
 });
 
 // A range picker's typed fields have no `name`, so the form neither sends nor resets them.

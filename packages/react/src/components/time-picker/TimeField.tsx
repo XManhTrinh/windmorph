@@ -85,7 +85,11 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
   label: ReactNode;
   /** The time (controlled); `null` for none. */
   value?: Time | null;
-  /** Initial time when uncontrolled. @default null */
+  /**
+   * Initial time when uncontrolled, and the one a reset of its form goes back to (React resets a
+   * form once its action is done). Changed after a reset, it's shown too until the next edit, as
+   * an `<input>`'s. @default null
+   */
   defaultValue?: Time | null;
   /**
    * A time was typed and committed, or picked and confirmed; `null` when cleared, and when the
@@ -331,11 +335,16 @@ function TimeFieldInner({
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then. A controlled value is the app's, and stays.
-  const resetting = useFormReset(domInputRef, () => {
-    const isDefault = value?.toString() === defaultValue?.toString();
-    if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
-    setShown('');
-  });
+  const resetting = useFormReset(
+    domInputRef,
+    () => {
+      const isDefault = value?.toString() === defaultValue?.toString();
+      if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+      setShown('');
+    },
+    value,
+    defaultValue,
+  );
   // A docked list needs room under the field; a compact window gets the dialog, full screen.
   const compact = useMediaQuery(COMPACT_WINDOW);
   const docked = presentation === 'docked' && !compact;

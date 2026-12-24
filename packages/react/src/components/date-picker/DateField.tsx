@@ -135,7 +135,11 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   label: ReactNode;
   /** The date (controlled); `null` for none. */
   value?: CalendarDate | null;
-  /** Initial date when uncontrolled. @default null */
+  /**
+   * Initial date when uncontrolled, and the one a reset of its form goes back to (React resets a
+   * form once its action is done). Changed after a reset, it's shown too until the next edit, as
+   * an `<input>`'s. @default null
+   */
   defaultValue?: CalendarDate | null;
   /**
    * A date was typed and committed, or picked and confirmed; `null` when cleared, and when the
@@ -393,6 +397,7 @@ function DateFieldInner({
         inputRef={inputRef}
         label={label}
         value={value}
+        defaultValue={defaultValue}
         onCommit={setValue}
         onRefuse={() => setValue(null)}
         onReset={() => {
