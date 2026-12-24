@@ -36,6 +36,13 @@ import { tv, type VariantProps } from '../../utils/tv';
  * Every class is written out in full so Tailwind can find it.
  */
 
+/**
+ * The focus ring of the controls on a vibrant toolbar: the content's colour, 3:1 or more on
+ * `primary-container` (WCAG 1.4.11). `secondary`, the page's, was 1.98:1 there at high contrast
+ * (2026-12-24).
+ */
+const vibrantRing = '[--_wm-focus-ring-color:var(--md-sys-color-on-primary-container)]';
+
 const spatialFast = [
   '[transition-duration:var(--md-sys-motion-spring-spatial-fast-duration)]',
   '[transition-timing-function:var(--md-sys-motion-spring-spatial-fast-easing)]',
@@ -83,7 +90,10 @@ export const dockedToolbarStyles = tv({
     color: {
       standard: { root: 'text-on-surface-variant' },
       vibrant: {
-        root: 'text-on-primary-container [--md-comp-icon-button-icon-color:currentColor]',
+        root: [
+          'text-on-primary-container [--md-comp-icon-button-icon-color:currentColor]',
+          vibrantRing,
+        ],
       },
     },
   },
@@ -216,6 +226,9 @@ export const floatingToolbarStyles = tv({
     },
   },
   compoundVariants: [
+    // Beside a FAB, on the toolbar's own surface: the FAB sits on the page.
+    { hasFab: false, color: 'vibrant', class: { root: vibrantRing } },
+    { hasFab: true, color: 'vibrant', class: { surface: vibrantRing } },
     { hasFab: false, elevated: true, class: { root: 'shadow-elevation-1' } },
     // With a FAB, the toolbar's own surface is level 1 expanded and level 0 collapsed.
     { hasFab: true, elevated: true, class: { surface: 'shadow-elevation-1' } },

@@ -133,6 +133,9 @@ export const menuStyles = tv({
       'text-body-large text-[color:var(--_md-comp-menus-menu-item-label-text-color)] outline-none select-none',
       'data-selected:bg-[var(--_md-comp-menus-menu-item-selected-container-color)] data-selected:text-[color:var(--_md-comp-menus-menu-item-selected-label-text-color)]',
       'state-layer focus-ring-inset container-motion',
+      // On a coloured fill the inset ring takes the label's colour (3:1 or more, WCAG 1.4.11):
+      // `secondary`, the page's, was as low as 1.03:1 on a selected item (2026-12-24).
+      'data-selected:[--_wm-focus-ring-color:currentColor]',
       'data-selected:rounded-corner-medium',
       'data-disabled:cursor-default',
     ],
@@ -190,6 +193,7 @@ export const menuStyles = tv({
       vibrant: {
         heading: 'text-on-tertiary-container',
         item: [
+          '[--_wm-focus-ring-color:currentColor]',
           'data-disabled:text-on-tertiary-container/38',
           'data-disabled:data-selected:bg-tertiary/38 data-disabled:data-selected:text-on-tertiary/38',
         ],

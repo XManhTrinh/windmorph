@@ -292,7 +292,7 @@ describe('InputChip', () => {
     expect(chip).toHaveClass('outline-none');
     expect(chip).not.toHaveClass('focus-ring');
     expect(root).toHaveClass(
-      'has-[[data-chip-primary][data-focus-visible]]:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--md-sys-color-secondary)]',
+      'has-[[data-chip-primary][data-focus-visible]]:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-focus-ring-color,var(--md-sys-color-secondary))]',
       'has-[[data-chip-primary][data-focus-visible]]:[outline-offset:var(--md-sys-focus-indicator-offset)]',
       // A menu opened from the action keeps a pressed layer on the chip.
       'has-data-menu-open:[--m3-open-opacity:var(--md-sys-state-pressed-state-layer-opacity)]',
@@ -326,7 +326,7 @@ describe('InputChip', () => {
     const remove = screen.getByRole('button', { name: 'Remove Sam' });
     expect(screen.getByTestId('chip')).toHaveClass(
       'min-w-[88px]',
-      'has-data-focus-visible:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--md-sys-color-secondary)]',
+      'has-data-focus-visible:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-focus-ring-color,var(--md-sys-color-secondary))]',
     );
     screen.getByRole('button', { name: 'Before' }).focus();
     await userEvent.tab();

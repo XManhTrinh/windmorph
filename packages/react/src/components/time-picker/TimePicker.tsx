@@ -1019,6 +1019,7 @@ function Dial({
                   cy={point.y}
                   r={TARGET / 2 - 1}
                   strokeWidth={3}
+                  data-selected={selected || undefined}
                   className={styles.dialFocus()}
                 />
               )}

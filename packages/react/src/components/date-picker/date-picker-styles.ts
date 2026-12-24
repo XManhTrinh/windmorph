@@ -111,6 +111,13 @@ export const datePickerStyles = tv({
       'data-[range=end]:bg-[image:var(--_md-comp-date-picker-modal-range-to-left)]',
       'rtl:data-[range=start]:bg-[image:var(--_md-comp-date-picker-modal-range-to-left)]',
       'rtl:data-[range=end]:bg-[image:var(--_md-comp-date-picker-modal-range-to-right)]',
+      // A range's days draw their focus ring inside, in their number's colour (3:1 or more, WCAG
+      // 1.4.11). Outside, it lay on the band, where `secondary` was 1.98:1 at high contrast, and
+      // on the panel, and no one colour shows on both (2026-12-24).
+      'data-range:[--md-sys-focus-indicator-offset:calc(var(--md-sys-focus-indicator-thickness)*-1)]',
+      'data-[range=middle]:[--_wm-focus-ring-color:var(--md-sys-color-on-secondary-container)]',
+      'data-[range=start]:[--_wm-focus-ring-color:var(--_md-comp-date-picker-modal-date-selected-label-text-color)]',
+      'data-[range=end]:[--_wm-focus-ring-color:var(--_md-comp-date-picker-modal-date-selected-label-text-color)]',
     ],
     day: [
       // The 40px circle; its ::before widens the touch target to the 48px cell.

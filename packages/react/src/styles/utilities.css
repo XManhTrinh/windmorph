@@ -384,8 +384,9 @@
 
 /*
  * M3 focus indicator: an outline, so clipping ancestors and `overflow-hidden` never hide it. It
- * is `secondary`, a colour for the page; a part on another ground (a snackbar's `inverse-surface`)
- * sets `--_wm-focus-ring-color` to one that shows there.
+ * is `secondary`, a colour for the page; a part on another ground (a snackbar's `inverse-surface`,
+ * a selected menu item, a vibrant toolbar) sets `--_wm-focus-ring-color` to one that shows there
+ * (`components/focus-ring.test.ts`).
  */
 @utility focus-ring {
   outline: none;
