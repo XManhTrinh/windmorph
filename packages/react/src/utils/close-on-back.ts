@@ -604,7 +604,42 @@ function loadLeft() {
   const left = leaving;
   if (!left) return;
   leaving = null;
+  noteOwnStep(false);
+  // The page may stay all the same: its own navigation guard refuses the load as it's asked, or
+  // the person answers the browser's question about unsaved changes, asked in `beforeunload`, with
+  // Stay (a task set there runs after the answer). A load that turns out to be a download is told
+  // to no one, so the surface has no entry then.
+  let asked: Event | undefined;
+  const onNavigate = (event: Event) => (asked = event);
+  const onUnload = (event: BeforeUnloadEvent) => {
+    if (event.defaultPrevented || event.returnValue) setTimeout(() => stay(left.to));
+  };
+  const navigation = navigationApi();
+  navigation?.addEventListener?.('navigate', onNavigate);
+  window.addEventListener('beforeunload', onUnload, { once: true });
   location.replace(left.url);
+  navigation?.removeEventListener?.('navigate', onNavigate);
+  if (!asked?.defaultPrevented) return;
+  window.removeEventListener('beforeunload', onUnload);
+  stay(left.to);
+}
+
+// The load was refused and the page stays, on its own entry (`to`), the surfaces above it still
+// open: the step down took their entries, so each waits to add one again, as after a Back it
+// refused (2026-12-24).
+function stay(to: string) {
+  if (navigationApi()?.currentEntry?.key !== to) return;
+  const mark = readMark();
+  see(mark);
+  const gone = armed.filter((entry) => !mark?.open.includes(entry.id));
+  armed = armed.filter((entry) => !gone.includes(entry));
+  counter += 1;
+  for (const { id, onBack } of gone) {
+    added.delete(id);
+    waiting.push({ id, onBack, after: counter });
+  }
+  marksAhead = true;
+  flush();
 }
 
 // A replace that loads another document from an overlay's entry (a router's replace that ends as
@@ -621,6 +656,8 @@ function leaveFromOverlayEntry(event: NavigateEventLike): boolean {
     leaving ||
     writing ||
     popping ||
+    // The page refused it: it isn't to be made again.
+    event.defaultPrevented ||
     !event.cancelable ||
     event.navigationType !== 'replace' ||
     event.destination?.sameDocument !== false ||
@@ -871,6 +908,7 @@ export function resetCloseOnBackForTests() {
     navigationApi()?.removeEventListener?.('navigate', noteWrite);
   }
   watchingWrites = false;
+  leaving = null;
   endPop();
   counter = 0;
   marksAhead = false;

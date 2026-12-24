@@ -575,6 +575,42 @@ for (const route of ['/back', '/pages-back']) {
       await page.goBack();
       await expect(page).toHaveURL(/\/$/);
     });
+
+    test('a full load the person refuses leaves the dialog its entry for Back', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName === 'firefox', 'Firefox reports the wrong current entry');
+      await arrive(page);
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      const note = dialog(page, 'New note');
+      await expect(note).toBeVisible();
+      // The browser asks about unsaved changes, and the person stays.
+      await page.evaluate(() =>
+        window.addEventListener('beforeunload', (event) => event.preventDefault()),
+      );
+      const asked = page.waitForEvent('dialog').then(async (question) => {
+        expect(question.type()).toBe('beforeunload');
+        await question.dismiss();
+      });
+      await page.getByRole('button', { name: 'Leave by a full load' }).click();
+      await asked;
+      await expect(note).toBeVisible();
+      // The step down took the dialog's entry; the next press gives it one again.
+      await note.getByText('New note').click();
+      await page.waitForFunction(
+        (from) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index ===
+          from + 1,
+        start,
+      );
+      await page.goBack();
+      await expect(note).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+
     test('a panel that follows the address, closed by its button, never opens again on Back', async ({
       page,
     }) => {
