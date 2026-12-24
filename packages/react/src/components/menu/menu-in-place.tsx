@@ -93,6 +93,13 @@ export type MenuSheetProps = MenuShownProps & {
 };
 
 /**
+ * A sheet's menu has no surface of its own: it lies on the sheet's `surface-container-low`, which
+ * is the `standard` menu's container. A `vibrant` menu's content is for `tertiary-container`
+ * and was as low as 1.07:1 there (2026-12-24), so in a sheet every part takes this variant.
+ */
+const SHEET_VARIANT: MenuVariant = 'standard';
+
+/**
  * The menu in a modal bottom sheet (M3: menus can adapt into bottom sheets on small
  * screens). The sheet is a dialog named like the menu; the menu inside keeps its role,
  * keyboard, typeahead and initial focus, and spans the sheet without a surface of its own.
@@ -104,7 +111,7 @@ export function MenuSheet({
   layout: _layout,
   placement: _placement,
   offset: _offset,
-  variant = 'standard',
+  variant: _variant,
   labels: labelsProp,
   backIcon,
   transition,
@@ -157,7 +164,7 @@ export function MenuSheet({
               activeLevel,
               setActiveLevel,
               layout: 'divider',
-              variant,
+              variant: SHEET_VARIANT,
               density: props.density,
               instant: false,
               page: SubmenuPage,
@@ -170,7 +177,7 @@ export function MenuSheet({
             <MenuList
               {...menuProps}
               layout="divider"
-              variant={variant}
+              variant={SHEET_VARIANT}
               level={0}
               embedded
               pageClassName={menuPageStyles().page()}
@@ -397,9 +404,9 @@ function SubmenuPage({ state, submenuRef, menuProps, submenu, title }: SubmenuPa
   const shown = useHeldWhileLeaving(state.isOpen, tree.rootState.isOpen);
   if (!shown || !tree.container) return null;
   const { submenuLevel, ...ariaMenuProps } = menuProps;
-  // The page takes the root menu's variant, as every page of the menu does, in a popover or a
-  // sheet, so it never looks different from the one that opened it (the plan's decision 4), and
-  // the submenu's `className` and `style` (they went nowhere before).
+  // The page takes the root menu's variant (a sheet's is always `standard`), so it never looks
+  // different from the one that opened it (the plan's decision 4), and the submenu's `className`
+  // and `style` (they went nowhere before).
   const { className, style, variant: _variant, ...own } = submenu.props;
   const variant = tree.variant;
   const styles = menuStyles({ variant });
