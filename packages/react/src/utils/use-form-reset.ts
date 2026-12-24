@@ -69,21 +69,27 @@ export function useFormReset(
   useInsertionEffect(() => {
     latest.current = { onReset, initial };
   });
-  // The default a reset left in the field, until the person edits it (types, or picks another).
-  const shown = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    if (shown.current === null || shown.current === initial) return;
-    const isEdited = held !== shown.current;
-    if (!isEdited) latest.current.onReset(control.current);
-    // After `onReset`, whose own change of the value may look like an edit to the field.
-    shown.current = isEdited ? null : initial;
-  }, [held, initial, control]);
   // React resets the form before it attaches a ref again that it took off for a new one, as it does
   // on each render with a ref written in the JSX: the element is kept from the render before.
   const element = useRef<Element | null>(null);
   useLayoutEffect(() => {
     element.current = control.current;
   });
+  // The default a reset left in the field, until the person edits it (types, or picks another).
+  const shown = useRef<string | null>(null);
+  const settled = useRef(held);
+  useLayoutEffect(() => {
+    // The field's answer to one default renders the app, which may give another each time it
+    // renders (the time it is): taken too, the two would go on without end.
+    const isAnswering = settled.current !== held;
+    settled.current = held;
+    if (shown.current === null || shown.current === initial) return;
+    const isEdited = held !== shown.current;
+    if (!isEdited && isAnswering) return;
+    if (!isEdited) latest.current.onReset(element.current);
+    // After `onReset`, whose own change of the value may look like an edit to the field.
+    shown.current = isEdited ? null : initial;
+  }, [held, initial]);
   useEffect(() => {
     // Heard above the form, on its way down before anything on the form itself, and on its way up
     // once the app has had its say: React calls `onReset` at its root.

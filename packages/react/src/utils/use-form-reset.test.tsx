@@ -1,7 +1,7 @@
 import { CalendarDate, Time } from '@internationalized/date';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useActionState, useState } from 'react';
+import { StrictMode, useActionState, useReducer, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DateField } from '../components/date-picker/DateField';
 import { DateRangePicker, type DateRange } from '../components/date-picker/DatePicker';
@@ -197,6 +197,36 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
     });
   });
 });
+
+// Such as the time it is: each `onChange` renders the app, which gives another.
+it.each(Object.entries(KINDS))(
+  'hears one default when each render of the app has a new one (%s)',
+  async (_, { values, Field }) => {
+    const onChange = vi.fn();
+    function Clock() {
+      const [turn, render] = useReducer((before: number) => before + 1, 0);
+      return (
+        <form>
+          <Field
+            defaultValue={values[turn % 2]![1]}
+            onChange={(value) => {
+              onChange(value);
+              render();
+            }}
+          />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Clock />);
+    await userEvent.clear(box('Field'));
+    await userEvent.type(box('Field'), values[2]![0]);
+    await userEvent.tab();
+    onChange.mockClear();
+    await press('Reset');
+    expect(onChange).toHaveBeenCalledTimes(1);
+  },
+);
 
 // Picked in the calendar, a date is an edit too, though nothing was typed.
 it('keeps a date picked after the reset when a new default comes', async () => {

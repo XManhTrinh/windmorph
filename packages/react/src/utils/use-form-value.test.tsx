@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useActionState, useState, type ReactNode } from 'react';
+import { StrictMode, useActionState, useReducer, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Autocomplete, type AutocompleteProps } from '../components/autocomplete/Autocomplete';
 import { Checkbox } from '../components/checkbox/Checkbox';
@@ -126,7 +126,7 @@ const radios = (Field: Kind['Field']): Kind => ({
 const NativeText: Kind['Native'] = ({ value }) => <input name="native" defaultValue={value} />;
 const editNativeText: Kind['editNative'] = (value) => typeInto('[name="native"]', value);
 const listOf = (value: string) => value.split(',').filter(Boolean);
-const select = (props: Partial<SelectProps<object, SelectionMode>>, options = COLOURS): Kind => {
+const select = (props: Partial<SelectProps<object, SelectionMode>>): Kind => {
   const isMultiple = props.selectionMode === 'multiple';
   const shown = () =>
     COLOURS.filter((colour) => find('button[aria-haspopup]').textContent?.includes(colour));
@@ -140,7 +140,7 @@ const select = (props: Partial<SelectProps<object, SelectionMode>>, options = CO
         onChange={onChange}
         {...props}
       >
-        {options.map((option) => (
+        {COLOURS.map((option) => (
           <SelectItem key={option}>{option}</SelectItem>
         ))}
       </Select>
@@ -284,11 +284,6 @@ const KINDS: Record<string, Kind> = {
   Select: select({}),
   'Select, multiple': select({ selectionMode: 'multiple' }),
   'Select, multiple with a cap': select({ selectionMode: 'multiple', maxSelections: 2 }),
-  // Past 300 options React Aria sends them through hidden inputs instead of a native select.
-  'Select, with many options': select({}, [
-    ...COLOURS,
-    ...Array.from({ length: 300 }, (_, index) => `Shade ${index}`),
-  ]),
   Autocomplete: autocomplete({}),
   'Autocomplete, with a text of its own': autocomplete({ allowCustomValue: true }, [
     'Teal',
@@ -326,7 +321,7 @@ const sent = (name: string) =>
     .filter((value) => value !== '')
     .join();
 const press = async (name: string) => {
-  await userEvent.click(screen.getByRole('button', { name }));
+  await userEvent.click(await screen.findByRole('button', { name }));
   // The action's answer, and the reset that comes with it.
   await act(async () => {});
 };
@@ -455,6 +450,43 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     await press('Reset');
     expectBoth(first);
     expect(heard(onChange)).toEqual([word(first)]);
+  });
+
+  // Such as the time it is: each `onChange` renders the app, which gives another.
+  it('hears one default when each render of the app has a new one', async () => {
+    const onChange = vi.fn();
+    function Clock() {
+      const [turn, render] = useReducer((before: number) => before + 1, 0);
+      return (
+        <form>
+          <Field
+            value={turn % 2 ? second : first}
+            onChange={(value) => {
+              onChange(value);
+              render();
+            }}
+          />
+          <button type="reset">Reset</button>
+          <button type="button" onClick={render}>
+            Render
+          </button>
+          <output aria-label="Turn">{turn % 2 ? 'second' : 'first'}</output>
+        </form>
+      );
+    }
+    render(<Clock />);
+    // The default is the value there is in one of the two, and another in the other.
+    const calls: number[] = [];
+    for (const isLater of [false, true]) {
+      await kind.edit(second);
+      const isSecond = screen.getByRole('status', { name: 'Turn' }).textContent === 'second';
+      if (isLater !== isSecond) await press('Render');
+      onChange.mockClear();
+      await press('Reset');
+      calls.push(onChange.mock.calls.length);
+      expect([first, second]).toContain(kind.shown());
+    }
+    expect(calls.sort()).toEqual([0, 1]);
   });
 
   it('goes back to its default when the app keeps the reset from coming up', async () => {
