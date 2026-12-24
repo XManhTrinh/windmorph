@@ -477,6 +477,30 @@ describe('Autocomplete', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['zrh', 'ldn']);
   });
 
+  // The way `onChange`'s TSDoc gives, now that leaving the field isn't a change.
+  it('lets an app that controls the query empty it as focus leaves', async () => {
+    const onChange = vi.fn();
+    function Trip() {
+      const [query, setQuery] = useState('');
+      return (
+        <Cities
+          selectionMode="multiple"
+          value={['krk']}
+          onChange={onChange}
+          inputValue={query}
+          onInputChange={setQuery}
+          onBlur={() => setQuery('')}
+        />
+      );
+    }
+    render(<Trip />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveValue('lon');
+    await userEvent.tab();
+    expect(input()).toHaveValue('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps focus in the field when a chip is removed from the keyboard', async () => {
     render(<Cities selectionMode="multiple" defaultValue={['zrh', 'krk', 'ldn']} />);
     const remove = (name: string) => screen.getByRole('button', { name: 'Remove ' + name });

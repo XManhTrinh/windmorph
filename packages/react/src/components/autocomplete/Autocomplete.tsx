@@ -188,6 +188,13 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
      * @default true
      */
     closeOnBack?: boolean;
+    /**
+     * With `selectionMode="multiple"` it's called only when the choices change, not as focus
+     * leaves the field. An app that controls both `value` and `inputValue` and empties the query
+     * here empties it in `onBlur` too, or text that chose nothing stays; the field does so itself
+     * while `inputValue` is left to it.
+     */
+    onChange?: ComboBoxProps<T, M>['onChange'];
     /** Accessible name when there's no visible label. */
     'aria-label'?: string;
     /** Shown in the empty input. With a `label`, it appears once the label floats (on focus). */
