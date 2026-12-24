@@ -1264,7 +1264,7 @@ describe('DateField formats the date as it is typed', () => {
     expect(rest()!.closest('[data-slot="input-overlay"]')).toHaveAttribute('aria-hidden', 'true');
     expect(rest()!.closest('[data-slot="input-overlay"]')).toHaveClass(
       'pointer-events-none',
-      'text-on-surface-variant',
+      'text-on-surface-variant!',
     );
     expect(input).toHaveAccessibleName('Date of birth');
     expect(input).toHaveAccessibleDescription('DD/MM/YYYY');
@@ -1335,15 +1335,17 @@ describe('DateField formats the date as it is typed', () => {
 
   it('writes the rest in the type an app gives the input, in its own colour', async () => {
     const { input } = britishField({
-      classNames: { input: 'font-mono text-title-large text-error bg-surface' },
+      classNames: {
+        input: 'font-mono text-title-large text-error bg-surface focus:bg-surface-dim',
+      },
     });
     await userEvent.type(input, '27');
     const overlay = rest()!.closest('[data-slot="input-overlay"]')!;
-    expect(overlay).toHaveClass('font-mono', 'text-title-large', 'text-on-surface-variant');
+    expect(overlay).toHaveClass('font-mono', 'text-title-large');
     expect(overlay).not.toHaveClass('text-body-large');
-    expect(overlay).not.toHaveClass('text-error');
-    // It lies over the input, so a background would hide the digits.
-    expect(overlay).not.toHaveClass('bg-surface');
+    // It lies over the input, so a background would hide the digits: no class of the app's sets
+    // one, one of a state's either (`focus:`, `dark:`).
+    expect(overlay).toHaveClass('text-on-surface-variant!', 'bg-transparent!', 'bg-none!');
   });
 
   it('formats the same way with reduced motion, since nothing in it moves', async () => {
