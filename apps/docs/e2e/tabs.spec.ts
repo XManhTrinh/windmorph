@@ -134,7 +134,13 @@ test.describe('Tabs behaviour', () => {
     const swipe = (from: number, to: number) =>
       panel.evaluate(
         (el, [start, end]) => {
-          const init = { pointerId: 7, pointerType: 'touch', bubbles: true, clientY: 10 };
+          const init = {
+            pointerId: 7,
+            pointerType: 'touch',
+            isPrimary: true,
+            bubbles: true,
+            clientY: 10,
+          };
           el.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: start }));
           el.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: end }));
         },
@@ -144,6 +150,130 @@ test.describe('Tabs behaviour', () => {
     await expect(page.getByRole('tabpanel')).toHaveText('Messages you sent.');
     await swipe(100, 300);
     await expect(page.getByRole('tabpanel')).toHaveText('Everything in one place.');
+  });
+
+  /*
+   * The browser's own touch handling decides what a swipe reaches (`touch-action`, the pointer
+   * a swipe takes from the press under it, a scroller's pan), so these are real touches.
+   */
+  test.describe('swipes on a swipeable panel (touch)', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    type Point = { x: number; y: number };
+    const touch = async (page: Page) => {
+      const cdp = await page.context().newCDPSession(page);
+      return (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    };
+    /** A finger moving sideways by `dx` from `from`, or from the middle of an element. */
+    const swipe = async (page: Page, from: Locator | Point, dx: number) => {
+      let start = from as Point;
+      if (!('x' in from)) {
+        const b = (await from.boundingBox())!;
+        start = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      }
+      const send = await touch(page);
+      await send('touchStart', [start]);
+      for (let step = 1; step <= 8; step += 1) {
+        await send('touchMove', [{ x: start.x + (dx * step) / 8, y: start.y }]);
+        await page.waitForTimeout(16);
+      }
+      await send('touchEnd', []);
+      // Past the click a press on a touch screen waits for (80ms), and what it would start.
+      await page.waitForTimeout(250);
+    };
+    const open = async (page: Page, name: string) => {
+      await openStory(page, 'components-tabs--swipeable');
+      const tab = page.getByRole('tab', { name });
+      await tab.tap();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      return tab;
+    };
+    const selected = (page: Page) => page.getByRole('tab', { selected: true });
+    const month = (page: Page) =>
+      page.getByRole('button', { name: /Switch to selecting a year/ }).first();
+
+    test('one from a link row changes the tab and opens nothing; a tap opens', async ({ page }) => {
+      await open(page, 'Stays');
+      const row = page.getByRole('link', { name: /Harbour House/ });
+      // There is no tab before the first, and it was still a swipe.
+      await swipe(page, row, 150);
+      await expect(selected(page)).toHaveText('Stays');
+      expect(new URL(page.url()).hash).toBe('');
+      await swipe(page, row, -150);
+      await expect(selected(page)).toHaveText('Dates');
+      expect(new URL(page.url()).hash).toBe('');
+      await page.getByRole('tab', { name: 'Stays' }).tap();
+      await row.tap();
+      await expect.poll(() => new URL(page.url()).hash).toBe('#harbour');
+    });
+
+    test('a calendar pages its month, in the panel and opened from it', async ({ page }) => {
+      await open(page, 'Dates');
+      await expect(month(page)).toHaveAccessibleName(/March 2030/);
+      // A day, and the weekday row above the days.
+      await swipe(page, page.getByRole('button', { name: /March 13, 2030/ }), -150);
+      await expect(month(page)).toHaveAccessibleName(/April 2030/);
+      await swipe(page, page.getByRole('columnheader').nth(3), -150);
+      await expect(month(page)).toHaveAccessibleName(/May 2030/);
+      await expect(selected(page)).toHaveText('Dates');
+      await page.getByRole('button', { name: 'Open calendar' }).tap();
+      const dialog = page.getByRole('dialog', { name: 'Choose a date' });
+      // The space below the weeks, which pages the month of a phone's full-screen calendar.
+      const weeks = (await dialog.getByRole('grid').boundingBox())!;
+      await swipe(page, { x: 270, y: weeks.y + weeks.height + 80 }, -150);
+      await expect(dialog.getByRole('button', { name: /April 13, 2030/ })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(selected(page)).toHaveText('Dates');
+    });
+
+    test('a slider, a carousel and a sheet opened from the panel keep theirs', async ({ page }) => {
+      await open(page, 'Filters');
+      const slider = page.getByRole('slider');
+      const track = (await page.getByRole('group', { name: 'Price' }).boundingBox())!;
+      await swipe(page, { x: track.x + track.width * 0.8, y: track.y + track.height / 2 }, -200);
+      expect(Number(await slider.inputValue())).toBeLessThan(40);
+      await expect(selected(page)).toHaveText('Filters');
+
+      const photo = page.getByRole('group', { name: '1 of 5' });
+      const before = (await photo.boundingBox())!.x;
+      await swipe(page, photo, -120);
+      await expect.poll(async () => (await photo.boundingBox())!.x).toBeLessThan(before - 40);
+      await expect(selected(page)).toHaveText('Filters');
+
+      await page.getByRole('button', { name: 'More filters' }).tap();
+      const sheet = page.getByRole('dialog', { name: 'More filters' });
+      const text = sheet.getByText('Breakfast, parking and pets.');
+      await expect(text).toBeInViewport({ ratio: 1 });
+      await swipe(page, text, 170);
+      await expect(sheet).toBeHidden();
+      await expect(selected(page)).toHaveText('Filters');
+
+      await swipe(page, page.getByText('Swipe to see your notes.'), -150);
+      await expect(selected(page)).toHaveText('Notes');
+    });
+
+    test('two fingers zoom the page and change no tab', async ({ page }) => {
+      await open(page, 'Dates');
+      await page.getByRole('tab', { name: 'Filters' }).tap();
+      const b = (await page.getByText('Swipe to see your notes.').boundingBox())!;
+      const y = b.y + b.height / 2;
+      const send = await touch(page);
+      const fingers = (apart: number) => [
+        { x: 195 - apart, y },
+        { x: 195 + apart, y },
+      ];
+      await send('touchStart', fingers(20).slice(0, 1));
+      await send('touchStart', fingers(20));
+      for (let apart = 30; apart <= 150; apart += 10) {
+        await send('touchMove', fingers(apart));
+        await page.waitForTimeout(16);
+      }
+      await send('touchEnd', []);
+      await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(1.2);
+      await expect(selected(page)).toHaveText('Filters');
+    });
   });
 
   test('secondary indicators span the tab', async ({ page }) => {

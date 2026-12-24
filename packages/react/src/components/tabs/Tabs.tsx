@@ -145,8 +145,10 @@ export interface TabsProps
   align?: 'stretch' | 'start' | 'center';
   /**
    * A horizontal swipe on the panel selects the next or previous tab (mirrored in RTL), as
-   * M3 tabs do. Vertical gestures still scroll. Avoid it when the panel holds swipeable
-   * content such as a map or a carousel. @default false
+   * M3 tabs do. Vertical gestures still scroll, and two fingers zoom. Content that is swiped
+   * sideways itself keeps its swipes: a `Slider`, a calendar, a `Carousel` or another sideways
+   * scroller, a text field. Give a map, or other content that handles drags in script,
+   * `touch-action: pan-y` or `none`, which tells its drags from a swipe. @default false
    */
   swipeable?: boolean;
   /**
