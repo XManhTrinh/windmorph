@@ -21,6 +21,12 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/alert.tsx',
+    not: [/the alert is at least 480px wide/],
+    says: [/480px for its content/],
+    why: 'a container query leaves out the padding and the border',
+  },
+  {
     file: 'content/components/button.tsx',
     says: [/A height class of your own/, /whitespace-nowrap/],
     why: "an app's height and one-line label win over the wrapping label",

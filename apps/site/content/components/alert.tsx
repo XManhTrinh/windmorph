@@ -113,11 +113,12 @@ export async function AlertBody(): Promise<ComponentDoc> {
               user sees the M3 focus indicator on it.
             </li>
             <li>
-              Up to two actions move beside the text once the alert is at least 480px wide. Beside a
-              one-line message the icon, the actions and the close button share its centre line (the
-              root carries <InlineCode>data-one-line</InlineCode>); beside a longer one the icon and
-              the close button stay at its first line. Text buttons in a tonal alert take its
-              content colour; its close button keeps its size at every density.
+              Up to two actions move beside the text once the alert has at least 480px for its
+              content, about 514px in all. Beside a one-line message the icon, the actions and the
+              close button share its centre line (the root carries{' '}
+              <InlineCode>data-one-line</InlineCode>); beside a longer one the icon and the close
+              button stay at its first line. Text buttons in a tonal alert take its content colour;
+              its close button keeps its size at every density.
             </li>
           </ul>
         </section>
