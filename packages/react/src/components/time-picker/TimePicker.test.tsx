@@ -223,6 +223,30 @@ describe('TimePicker', () => {
     expect(onChange).toHaveBeenLastCalledWith(new Time(11, 31));
   });
 
+  // The field shows the locale's digits, and typing them emptied it.
+  it('takes the digits it shows, typed', async () => {
+    const onChange = vi.fn();
+    render(
+      <I18nProvider locale="ar-EG">
+        <TimePicker
+          defaultValue={new Time(9, 30)}
+          hourCycle={24}
+          mode="input"
+          onChange={onChange}
+        />
+      </I18nProvider>,
+    );
+    const hour = screen.getByRole('textbox', { name: 'Hour' });
+    expect(hour).toHaveValue('٠٩');
+    await userEvent.clear(hour);
+    await userEvent.type(hour, '١');
+    expect(hour).toHaveValue('١');
+    expect(hour).not.toHaveAttribute('aria-invalid');
+    await userEvent.type(hour, 'x٤');
+    expect(hour).toHaveValue('١٤');
+    expect(onChange).toHaveBeenLastCalledWith(new Time(14, 30));
+  });
+
   // M3: AM / PM is a "Radio button (in list)": one Tab stop, the arrows move the choice.
   it('makes AM / PM one Tab stop moved with the arrow keys', async () => {
     const onChange = vi.fn();

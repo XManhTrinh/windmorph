@@ -92,6 +92,14 @@ describe('formatTypedDate', () => {
     expect(typeAtEnd('ko-KR', '2030. 1. 2').at(-1)).toBe('2030. 1. 2');
   });
 
+  it('takes the digits of any script', () => {
+    expect(typeAtEnd('ar-EG', '٠٥٠٣٢٠٣٠').at(-1)).toBe('05/03/2030');
+    expect(typeAtEnd('fa-IR', '۲۰۳۰۰۳۰۵').at(-1)).toBe('2030/03/05');
+    expect(typeAtEnd('ja-JP', '２０３００３０５').at(-1)).toBe('2030/03/05');
+    expect(typeAtEnd('bn-BD', '০৫০৩২০৩০').at(-1)).toBe('05/03/2030');
+    expect(edit('ar-EG', '05/3/2030', '05/٠|/2030', 'insertText')).toBe('05/0|/2030');
+  });
+
   it('drops letters', () => {
     expect(typeAtEnd('en-GB', '2a7').at(-1)).toBe('27/');
   });

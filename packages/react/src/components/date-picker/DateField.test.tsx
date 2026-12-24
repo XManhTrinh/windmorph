@@ -1,5 +1,5 @@
 import { CalendarDate } from '@internationalized/date';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,15 @@ import { DateField } from './DateField';
 import { datePickerStyles } from './date-picker-styles';
 
 const march = new CalendarDate(2030, 3, 10);
+
+/** Text an input method composes: each step replaces the box's text until the last is kept. */
+function compose(input: HTMLElement, steps: string[], inputType = 'insertCompositionText') {
+  fireEvent.compositionStart(input);
+  for (const value of steps) {
+    fireEvent.input(input, { target: { value }, inputType, isComposing: true });
+  }
+  fireEvent.compositionEnd(input);
+}
 
 describe('DateField (docked date picker)', () => {
   it('takes a density for its field only', async () => {
@@ -166,6 +175,29 @@ describe('DateField (docked date picker)', () => {
       expect(input).not.toHaveAttribute('aria-invalid', 'true');
     },
   );
+
+  // They vanished as they were typed, with no error, since only 0-9 counted as digits.
+  it('takes digits typed on an Arabic keyboard, and writes them as the field does', async () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="ar-EG">
+        <DateField label="Date" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '٠٥٠٣٢٠٣٠');
+    expect(input).toHaveValue('05/03/2030');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 5));
+  });
+
+  it('formats the full-width digits of an input method once it’s done', async () => {
+    render(<DateField label="Date" />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.click(input);
+    compose(input, ['１', '１２']);
+    expect(input).toHaveValue('12/');
+  });
 
   // The date of a booking being edited can lie before today's `min`: going through the field
   // isn't typing in it, and told the app `null`, so saving the form lost the date.

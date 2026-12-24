@@ -7,6 +7,7 @@
  * still ends a part early ("3/" is the 3rd); letters are dropped.
  */
 
+import { toLatinDigits } from '../../utils/latin-digits';
 import type { DateFormat } from './date-format';
 
 type Part = DateFormat['order'][number];
@@ -113,11 +114,12 @@ export interface TypedEdit {
  * Backspace just after one deletes it and the digit before it, Delete just before one, it and
  * the digit after), the year stops at four digits, and the caret stays among the same digits,
  * so a part corrected in the middle keeps it there. The other parts keep their digits, also
- * while the edited one is empty ("12//2030"). A `YYYY-MM-DD` date (an autofill, or one
+ * while the edited one is empty ("12//2030"). Digits of any script are written as 0-9. A `YYYY-MM-DD` date (an autofill, or one
  * typed that way) is left as it is, since it's read as that in every order.
  */
-export function formatTypedDate(edit: TypedEdit, order: Part[], separators: string[]): TypedText {
-  const { previous, next, caret, inputType } = edit;
+export function formatTypedDate(typed: TypedEdit, order: Part[], separators: string[]): TypedText {
+  const { previous, caret, inputType } = typed;
+  const next = toLatinDigits(typed.next);
   // A year typed first in a day- or month-first field ("1990-…"): the separators added after its
   // first two digits come out again, and the text stays as typed. Only when those four digits
   // can't be the first two parts ("19" is no month), so "12/31/-" stays the 31st of December.
@@ -127,7 +129,7 @@ export function formatTypedDate(edit: TypedEdit, order: Part[], separators: stri
       return { text: plain.text, caret: plain.caret(caret) };
     }
   }
-  const edited = formatEditedPart(edit, order, separators);
+  const edited = formatEditedPart({ ...typed, next }, order, separators);
   if (edited) return edited;
 
   // A new text, or one this field didn't write: read from the start.

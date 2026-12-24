@@ -34,6 +34,7 @@ import { usePageNumberFormatter } from '../../primitives/use-page-number-formatt
 import { usePageLocale } from '../../primitives/use-page-locale';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
+import { toLatinDigits } from '../../utils/latin-digits';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import {
   splitRootProps,
@@ -538,7 +539,7 @@ function NumberField({
   const { hoverProps, isHovered } = useHover({ isDisabled: !selector });
   const [pressed, setPressed] = useState(false);
   const release = () => setPressed(false);
-  const parsed = draft === null ? value : Number(draft);
+  const parsed = draft === null ? value : Number(toLatinDigits(draft));
   const invalid =
     draft !== null && (draft === '' || Number.isNaN(parsed) || parsed < min || parsed > max);
   const input = (
@@ -565,9 +566,10 @@ function NumberField({
       data-hovered={(selector && isHovered) || undefined}
       data-pressed={(selector && pressed) || undefined}
       onChange={(event) => {
-        const text = event.target.value.replace(/\D/g, '');
+        // Digits of any script: the field shows the locale's own.
+        const text = event.target.value.replace(/\P{Nd}/gu, '');
         setDraft(text);
-        const next = Number(text);
+        const next = Number(toLatinDigits(text));
         if (text === '' || next < min || next > max) return;
         onCommit(next);
         if (text.length === 2 || next * 10 > max) onComplete?.();

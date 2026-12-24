@@ -1,4 +1,5 @@
 import { Time } from '@internationalized/date';
+import { toLatinDigits } from '../../utils/latin-digits';
 
 /** Any day: only the time of day is read, and this one has no clock change. */
 const at = (time: Time) => new Date(2000, 0, 15, time.hour, time.minute);
@@ -20,17 +21,6 @@ function dayPeriods(locale: string) {
       .find((part) => part.type === 'dayPeriod')
       ?.value.toLowerCase();
   return { am: period(9), pm: period(21) };
-}
-
-/** The first digit of the decimal digit sets people commonly type or paste. */
-const DIGIT_ZEROS = [0x0660, 0x06f0, 0x0966, 0x0e50, 0xff10];
-
-function toLatinDigits(text: string) {
-  return text.replace(/\p{Nd}/gu, (digit) => {
-    const code = digit.codePointAt(0)!;
-    const zero = DIGIT_ZEROS.find((start) => code >= start && code <= start + 9);
-    return zero === undefined ? digit : String(code - zero);
-  });
 }
 
 /**

@@ -1,4 +1,5 @@
 import { CalendarDate } from '@internationalized/date';
+import { toLatinDigits } from '../../utils/latin-digits';
 
 /*
  * Typed date entry: the separators are added as the digits are typed (`date-typing.ts`), any
@@ -121,15 +122,16 @@ const ISO_DATE = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/;
 /**
  * Reads a typed date in the locale's part order. Returns `null` when the text isn't a
  * real date. Accepts any non-digit separators ("3-14-2030", "03 14 2030", "3.14.2030"),
- * eight digits with none ("03142030"), and a two-digit year. A `YYYY-MM-DD` date (what a
+ * eight digits with none ("03142030"), and a two-digit year, in the digits of any script. A `YYYY-MM-DD` date (what a
  * browser's autofill writes) is read as that in every locale: a four-digit first part can't be
  * a day or a month, so it's never another locale's date read wrongly.
  */
 export function parseDate(
-  text: string,
+  typed: string,
   order: Part[],
   thisYear = new Date().getFullYear(),
 ): CalendarDate | null {
+  const text = toLatinDigits(typed);
   const iso = ISO_DATE.exec(text);
   if (iso) return realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   let numbers: string[] = text.match(/\d+/g) ?? [];

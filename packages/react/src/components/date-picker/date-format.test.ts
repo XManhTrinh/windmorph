@@ -108,6 +108,12 @@ describe('parseDate', () => {
     expect(parseDate('2030-13-01', order)).toBe(null);
     expect(parseDate('2030-04-31', order)).toBe(null);
   });
+
+  it('reads the digits of any script', () => {
+    expect(parseDate('٠٣/١٤/٢٠٣٠', order)).toEqual(march14);
+    expect(parseDate('２０３０-０３-１４', order)).toEqual(march14);
+  });
+
   it('turns away text that is not a real date', () => {
     for (const text of ['', '3/14', '13/14/2030', '2/30/2030', '3/14/203', '003/14/2030', 'soon']) {
       expect(parseDate(text, order)).toBe(null);
