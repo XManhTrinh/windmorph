@@ -358,6 +358,9 @@ describe('formatTypedDate', () => {
     // A short year with the full stop some locales end a date with is still the 20th of December.
     expect(typeAtEnd('hr-HR', '20.12.05.').at(-1)).toBe('20. 12. 05.');
     expect(edit('en-GB', '20/12/05-', '20/12/05|', 'deleteContentBackward')).toBe('20/12/05|');
+    // Not a year people type first, nor one typed over the third part.
+    expect(typeAtEnd('en-GB', '31/12/20.30').at(-1)).toBe('31/12/2030');
+    expect(edit('en-GB', '20/12/05', '20/12/-|', 'insertText')).toBe('20/12/|');
   });
 });
 

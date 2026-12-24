@@ -127,6 +127,7 @@ export function formatTypedDate(
 ): TypedText {
   const { previous, caret, inputType } = typed;
   const next = toLatinDigits(typed.next);
+  if (next === previous) return { text: next, caret };
   const change = findChange(previous, next, caret);
   if (change) {
     const written = read(previous, order, separators);
@@ -173,7 +174,7 @@ interface Change {
 function findChange(previous: string, next: string, caret: number): Change | null {
   // What follows the caret was there before; what comes before it is the same up to the edit.
   const end = previous.length - (next.length - caret);
-  if (previous === next || end < 0 || previous.slice(end) !== next.slice(caret)) return null;
+  if (end < 0 || previous.slice(end) !== next.slice(caret)) return null;
   let start = 0;
   while (start < end && start < caret && previous[start] === next[start]) start += 1;
   if (start === 0 && end === previous.length) return null;
@@ -231,7 +232,7 @@ function editParts(
     };
   }
 
-  if (end === previous.length && order[0] !== 'year' && current === last) {
+  if (removed === '' && end === previous.length && order[0] !== 'year' && current === last) {
     const text = typeYearFirst(digits, previous.slice(starts[last]!), inserted, next, order);
     if (text) return { text, caret: text.length };
   }
@@ -302,6 +303,7 @@ function typeYearFirst(
   if (!isDigit && LETTER.test(char)) return null;
   const separator = tail.slice(third.length);
   if (third === '') return isDigit || areParts(first, second, order) ? null : first + second + char;
+  if (first !== '19' && first !== '20') return null;
   if (!isDigit) return next;
   return separator ? first + second + separator + third + separator + char : null;
 }

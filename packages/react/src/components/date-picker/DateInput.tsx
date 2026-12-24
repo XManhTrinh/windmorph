@@ -261,6 +261,8 @@ export function DateInput({
   // whether an IME is composing, which is left alone until it's done.
   const inputType = useRef<string | undefined>(undefined);
   const composing = useRef(false);
+  // The text a composition began with: the edit it makes is told from that once it's done.
+  const beforeComposing = useRef<string | null>(null);
   useEffect(() => {
     if (!inputElement) return;
     const onInput = (event: Event) => {
@@ -279,11 +281,14 @@ export function DateInput({
   const type = (next: string) => {
     const at = inputElement?.selectionStart ?? next.length;
     if (composing.current) {
+      beforeComposing.current ??= text;
       setText(next);
       return;
     }
+    const previous = beforeComposing.current ?? text;
+    beforeComposing.current = null;
     const typed = formatTypedDate(
-      { previous: text, next, caret: at, inputType: inputType.current },
+      { previous, next, caret: at, inputType: inputType.current },
       format.order,
       format.separators,
       format.suffix,
@@ -301,7 +306,8 @@ export function DateInput({
     if (!inputElement) return;
     const onCompositionEnd = () => {
       composing.current = false;
-      inputType.current = 'insertText';
+      // Its last step may have added or taken digits: the two texts tell which.
+      inputType.current = undefined;
       latestType.current(inputElement.value);
     };
     inputElement.addEventListener('compositionend', onCompositionEnd);

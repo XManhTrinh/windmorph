@@ -199,6 +199,30 @@ describe('DateField (docked date picker)', () => {
     expect(input).toHaveValue('12/');
   });
 
+  // Some phone keyboards compose digits too, and a Backspace is then a shorter composition: the
+  // separator it took came back each time, and nothing before it could be deleted.
+  it('goes back over a separator in a composition', async () => {
+    render(<DateField label="Date" />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '12');
+    expect(input).toHaveValue('12/');
+    compose(input, ['12']);
+    expect(input).toHaveValue('1');
+    compose(input, ['1', '11']);
+    expect(input).toHaveValue('11/');
+    compose(input, ['11/3', '11/31']);
+    expect(input).toHaveValue('11/31/');
+    // One given up changes nothing.
+    await userEvent.type(input, '20');
+    await userEvent.type(input, '{Backspace}{Backspace}', {
+      initialSelectionStart: 5,
+      initialSelectionEnd: 5,
+    });
+    expect(input).toHaveValue('11//20');
+    compose(input, ['11/4/20', '11//20']);
+    expect(input).toHaveValue('11//20');
+  });
+
   it.each([
     ['en-GB', '2012-05-17', '17/05/2012', [2012, 5, 17]],
     ['nl-NL', '1990-05-17', '17-05-1990', [1990, 5, 17]],
