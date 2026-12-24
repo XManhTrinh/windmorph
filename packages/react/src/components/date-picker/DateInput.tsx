@@ -18,7 +18,7 @@ import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
 import { useDateOrder } from '../locale/date-order-context';
-import { dateFormat, parseDate, type DateOrder } from './date-format';
+import { dateFormat, parseDate, withoutSuffix, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
 
@@ -217,7 +217,7 @@ export function DateInput({
       if (value) onCommit(null);
       return null;
     }
-    const date = parseDate(typed, format.order);
+    const date = parseDate(withoutSuffix(typed, format.suffix), format.order);
     const refused = date
       ? problem(date)
       : {
@@ -286,6 +286,7 @@ export function DateInput({
       { previous: text, next, caret: at, inputType: inputType.current },
       format.order,
       format.separators,
+      format.suffix,
     );
     inputType.current = undefined;
     setText(typed.text);

@@ -207,8 +207,8 @@ export interface DateFieldProps extends WrapperRootDOMProps {
    * The order the date is typed and written in, apart from the locale, which still names the
    * calendar's months and weekdays: `"day-month-year"`, `"month-day-year"` or
    * `"year-month-day"`, with the locale's separators. The format hint, the placeholder, the text
-   * a date is written as and the text a form submits follow it; a `YYYY-MM-DD` date is still
-   * read as that.
+   * a date is written as and the text a form submits follow it; a year-first date
+   * (`2030-12-31`) is still read as that.
    * @default the nearest `LocaleProvider`'s `dateOrder`, or the locale's own order
    */
   dateOrder?: DateOrder;

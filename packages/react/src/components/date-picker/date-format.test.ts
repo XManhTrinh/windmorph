@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vitest';
-import { dateFormat, parseDate } from './date-format';
+import { dateFormat, parseDate, withoutSuffix } from './date-format';
 
 describe('dateFormat', () => {
   it('follows the locale: order, hint and output', () => {
@@ -31,12 +31,17 @@ describe('what dateFormat writes', () => {
   ];
 
   it.each(LOCALES)('%s: no direction marks, and read back as the same date', (locale) => {
-    const { format, order } = dateFormat(locale);
+    const { format, order, suffix } = dateFormat(locale);
     for (const date of [new CalendarDate(2030, 3, 5), new CalendarDate(1999, 12, 31)]) {
       expect(format(date)).not.toMatch(/[\u{200e}\u{200f}\u{61c}]/u);
-      expect(parseDate(format(date), order)).toEqual(date);
+      expect(parseDate(withoutSuffix(format(date), suffix), order)).toEqual(date);
     }
   });
+});
+
+it('writes an early year as it is, not as one of the 1900s', () => {
+  expect(dateFormat('en-US').format(new CalendarDate(95, 3, 14))).toBe('03/14/95');
+  expect(dateFormat('en-US').format(new CalendarDate(517, 12, 20))).toBe('12/20/517');
 });
 
 describe('dateFormat with an order of its own', () => {
@@ -118,5 +123,25 @@ describe('parseDate', () => {
     for (const text of ['', '3/14', '13/14/2030', '2/30/2030', '3/14/203', '003/14/2030', 'soon']) {
       expect(parseDate(text, order)).toBe(null);
     }
+    // Words, even beside three numbers that would make a date.
+    for (const text of ['Mar 5, 2026', 'Q3 14 2030', '3/14/2030 to 3/18/2030']) {
+      expect(parseDate(text, order)).toBe(null);
+    }
+  });
+
+  it('reads a year-first date whatever separates it', () => {
+    for (const text of ['2030-03-14', '2030/3/14', '2030.03.14', '2030. 3. 14.']) {
+      for (const locale of ['en-US', 'en-GB', 'nl-NL', 'ko-KR']) {
+        expect(parseDate(text, dateFormat(locale).order)).toEqual(march14);
+      }
+    }
+    expect(parseDate('2030/17/05', order)).toBe(null);
+  });
+
+  // A year with a digit missing or one out of place, never a date someone means.
+  it('refuses a year before 1000', () => {
+    expect(parseDate('03/14/0095', order)).toBe(null);
+    expect(parseDate('0517-12-20', order)).toBe(null);
+    expect(parseDate('03/14/1000', order)).toEqual(new CalendarDate(1000, 3, 14));
   });
 });

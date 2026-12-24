@@ -199,6 +199,52 @@ describe('DateField (docked date picker)', () => {
     expect(input).toHaveValue('12/');
   });
 
+  it.each([
+    ['en-GB', '2012-05-17', '17/05/2012', [2012, 5, 17]],
+    ['nl-NL', '1990-05-17', '17-05-1990', [1990, 5, 17]],
+  ] as const)(
+    'reads a pasted or typed year-first date in %s',
+    async (locale, text, shown, date) => {
+      const onChange = vi.fn();
+      render(
+        <LocaleProvider locale={locale}>
+          <DateField label="Date" onChange={onChange} />
+        </LocaleProvider>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.click(input);
+      await userEvent.paste(text);
+      expect(input).toHaveValue(text);
+      await userEvent.tab();
+      expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(...date));
+      expect(input).toHaveValue(shown);
+      await userEvent.clear(input);
+      await userEvent.tab();
+      await userEvent.type(input, text);
+      await userEvent.tab();
+      expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(...date));
+    },
+  );
+
+  // Its letters were dropped and its year cut in two: "5/20/26", the 20th of May.
+  it('keeps a pasted date with a month’s name to be corrected, and refuses it', async () => {
+    const onChange = vi.fn();
+    render(<DateField label="Date" defaultValue={march} onChange={onChange} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Date' });
+    await userEvent.click(input);
+    input.select();
+    await userEvent.paste('Mar 5, 2026');
+    await userEvent.tab();
+    expect(input).toHaveValue('Mar 5, 2026');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/Enter a date as MM\/DD\/YYYY/);
+    // Going back to its end and typing the last digit again is no way round it.
+    await userEvent.type(input, '{Backspace}6');
+    await userEvent.tab();
+    expect(input).toHaveValue('Mar 5, 2026');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
   // The date of a booking being edited can lie before today's `min`: going through the field
   // isn't typing in it, and told the app `null`, so saving the form lost the date.
   it.each([

@@ -1,5 +1,6 @@
+import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vitest';
-import { dateFormat } from './date-format';
+import { dateFormat, parseDate } from './date-format';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
 
 /** Types `keys` one by one at the end, as a keypad does, and returns each step's text. */
@@ -100,7 +101,7 @@ describe('formatTypedDate', () => {
     expect(edit('ar-EG', '05/3/2030', '05/٠|/2030', 'insertText')).toBe('05/0|/2030');
   });
 
-  it('drops letters', () => {
+  it('drops a typed letter', () => {
     expect(typeAtEnd('en-GB', '2a7').at(-1)).toBe('27/');
   });
 
@@ -115,6 +116,53 @@ describe('formatTypedDate', () => {
     expect(paste('27111991')).toBe('27/11/1991');
     expect(paste('27.11.1991')).toBe('27/11/1991');
     expect(paste(' 27 - 11 - 1991 ')).toBe('27/11/1991');
+  });
+
+  /** A text pasted into an empty field, or over all of what it held. */
+  const paste = (locale: string, text: string, previous = '') => {
+    const { order, separators, suffix } = dateFormat(locale);
+    return formatTypedDate(
+      { previous, next: text, caret: text.length, inputType: 'insertFromPaste' },
+      order,
+      separators,
+      suffix,
+    ).text;
+  };
+
+  // Formatted, "Mar 5, 2026" was "5/20/26", the 20th of May, and "11/1991" the 19th of November.
+  it('leaves a paste it can’t read part by part as it is', () => {
+    for (const [locale, text] of [
+      ['en-US', 'Mar 5, 2026'],
+      ['en-GB', '5 Mar 2026'],
+      ['fr-FR', '5 août 2026'],
+      ['en-US', '11/1991'],
+      ['en-US', '3/5/26 10:30'],
+      ['ja-JP', '27/11/1991'],
+    ] as const) {
+      expect(paste(locale, text)).toBe(text);
+      expect(paste(locale, text, '12/31/2030')).toBe(text);
+    }
+    expect(edit('en-US', '12/', '12/5 Mar 2026|', 'insertFromPaste')).toBe('12/5 Mar 2026|');
+  });
+
+  it('leaves it alone as it’s edited too, until only digits are left', () => {
+    expect(edit('en-US', 'Mar 5, 2026', 'Mar 5, 202|', 'deleteContentBackward')).toBe(
+      'Mar 5, 202|',
+    );
+    expect(edit('en-US', 'Mar 5, 202', 'Mar 5, 2026|', 'insertText')).toBe('Mar 5, 2026|');
+    expect(edit('en-US', 'Mar 5, 2026', '|5, 2026', 'deleteContentBackward')).toBe('|5, 2026');
+    expect(edit('en-US', '5, 2026', '3/|5, 2026', 'insertText')).toBe('3/|5, 2026');
+    expect(edit('en-US', '1990-', '1990|', 'deleteContentBackward')).toBe('19/90|');
+    // Typed over, it starts again.
+    expect(edit('en-US', 'Mar 5, 2026', '3|', 'insertText')).toBe('3|');
+  });
+
+  it('takes a paste of what the field itself writes, words and all', () => {
+    for (const locale of ['bg-BG', 'mk-MK', 'hr-HR', 'ko-KR', 'lt-LT', 'ar-EG']) {
+      const { format, order } = dateFormat(locale);
+      const date = new CalendarDate(2030, 3, 5);
+      expect(parseDate(paste(locale, format(date)), order)).toEqual(date);
+    }
   });
 
   it('goes back over a separator: Backspace deletes it and the digit before it', () => {
@@ -271,6 +319,45 @@ describe('formatTypedDate', () => {
     expect(typeAtEnd('de-DE', '1990-05-17').at(-1)).toBe('1990-05-17');
     // Four digits that can be a month and a day keep their separators.
     expect(typeAtEnd('en-US', '1231-').at(-1)).toBe('12/31/');
+  });
+
+  // The years 2001 to 2012 can be a day and a month: 2012-05-17 was the 20th of December 517.
+  it('reads a year-first date in every field, pasted or typed, whatever separates it', () => {
+    const date = new CalendarDate(2012, 5, 17);
+    for (const locale of ['en-US', 'en-GB', 'de-DE', 'nl-NL', 'fr-FR', 'hr-HR', 'ja-JP', 'ko-KR']) {
+      const { order } = dateFormat(locale);
+      for (const text of ['2012-05-17', '2012/05/17', '2012.05.17', '2012-5-17', '2012. 5. 17']) {
+        expect(parseDate(paste(locale, text), order), `${locale} ${text}`).toEqual(date);
+        expect(parseDate(typeAtEnd(locale, text).at(-1)!, order), `${locale} ${text}`).toEqual(
+          date,
+        );
+      }
+    }
+    for (const [locale, order] of [
+      ['nl-NL', undefined],
+      ['sv-SE', 'day-month-year'],
+      ['en-CA', 'month-day-year'],
+    ] as const) {
+      expect(typeAtEnd(locale, '1990-05-17', order).at(-1)).toBe('1990-05-17');
+    }
+  });
+
+  it('waits for the third part when the year’s digits can be a day and a month', () => {
+    expect(typeAtEnd('en-GB', '2012-05-17')).toEqual([
+      '2',
+      '20/',
+      '20/1',
+      '20/12/',
+      '20/12/',
+      '20/12/0',
+      '20/12/05',
+      '20/12/05-',
+      '2012-05-1',
+      '2012-05-17',
+    ]);
+    // A short year with the full stop some locales end a date with is still the 20th of December.
+    expect(typeAtEnd('hr-HR', '20.12.05.').at(-1)).toBe('20. 12. 05.');
+    expect(edit('en-GB', '20/12/05-', '20/12/05|', 'deleteContentBackward')).toBe('20/12/05|');
   });
 });
 
