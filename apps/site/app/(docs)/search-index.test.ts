@@ -73,6 +73,27 @@ describe('searchPages', () => {
     expect(searchPages(index, 'otp').map((entry) => entry.href)).toContain('/components/pin-input');
   });
 
+  it('finds what a prop does by the words people use for it', () => {
+    const pages: Record<string, string> = {
+      emoticons: '/components/emoji-picker',
+      emoticon: '/components/emoji-picker',
+      'date of birth': '/components/date-picker',
+      birthday: '/components/date-picker',
+      'typed date': '/components/date-picker',
+      'month first': '/components/date-picker',
+      'column width': '/components/data-table',
+      'double tap': '/components/video-player',
+      'skip forward': '/components/video-player',
+      logo: '/components/video-player',
+    };
+    for (const [query, href] of Object.entries(pages)) {
+      expect(
+        searchPages(index, query).map((entry) => entry.href),
+        query,
+      ).toContain(href);
+    }
+  });
+
   it('finds the phone field by the words people use for it', () => {
     for (const query of ['telephone', 'country code', 'mobile']) {
       expect(
