@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { animate, useReducedMotion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { createRef, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { Badge } from '../badge/Badge';
@@ -25,7 +25,7 @@ vi.mock('motion/react', async (importOriginal) => ({
 const Icon = ({ id }: { id: string }) => <svg data-testid={id} viewBox="0 0 24 24" />;
 
 function Rail(props: Partial<NavigationRailProps> & { onNavigate?: () => void }) {
-  const { onNavigate, ...rest } = props;
+  const { onNavigate, children, ...rest } = props;
   return (
     <NavigationRail
       aria-label="Main"
@@ -36,12 +36,16 @@ function Rail(props: Partial<NavigationRailProps> & { onNavigate?: () => void })
       )}
       {...(rest as object)}
     >
-      <NavigationRailItem href="/inbox" icon={<Icon id="inbox" />} current>
-        Inbox
-      </NavigationRailItem>
-      <NavigationRailItem icon={<Icon id="sent" />} onPress={onNavigate}>
-        Sent
-      </NavigationRailItem>
+      {children ?? (
+        <>
+          <NavigationRailItem href="/inbox" icon={<Icon id="inbox" />} current>
+            Inbox
+          </NavigationRailItem>
+          <NavigationRailItem icon={<Icon id="sent" />} onPress={onNavigate}>
+            Sent
+          </NavigationRailItem>
+        </>
+      )}
     </NavigationRail>
   );
 }
@@ -71,6 +75,34 @@ describe('NavigationRail', () => {
     expect(pill.nextElementSibling).toHaveClass('text-label-medium');
     expect(screen.getByTestId('inbox').parentElement).toHaveAttribute('aria-hidden', 'true');
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('hands its `<nav>` to an object or a function ref', () => {
+    const object = createRef<HTMLElement>();
+    const { rerender, unmount } = render(<Rail ref={object} />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(object.current).toBe(nav);
+    const seen: (HTMLElement | null)[] = [];
+    // The expanded rail measures its labels, and a new function on each render is no reason to
+    // measure them again.
+    const measured = vi.spyOn(document, 'createRange');
+    const items = <NavigationRailItem icon={<Icon id="inbox" />}>Inbox</NavigationRailItem>;
+    const rail = () => (
+      <Rail expanded ref={(element: HTMLElement | null) => void seen.push(element)}>
+        {items}
+      </Rail>
+    );
+    rerender(rail());
+    expect(object.current).toBe(null);
+    expect(seen.at(-1)).toBe(nav);
+    const before = measured.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
+    rerender(rail());
+    expect(seen.at(-1)).toBe(nav);
+    expect(measured).toHaveBeenCalledTimes(before);
+    unmount();
+    expect(seen.at(-1)).toBe(null);
+    measured.mockRestore();
   });
 
   it('expands from its header, moving labels beside the icons', async () => {
