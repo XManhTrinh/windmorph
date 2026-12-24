@@ -271,7 +271,7 @@ export function DateInput({
   const inputBox = useObjectRef(fieldInputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then.
-  const resetting = useFormReset(
+  const { resetting } = useFormReset(
     inputBox,
     () => {
       onReset?.();

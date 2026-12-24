@@ -1,26 +1,67 @@
 'use client';
 
 import { useEffect, useInsertionEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useControlledState } from 'react-stately/useControlledState';
+import { useSteadyRef } from './use-steady-ref';
+
+type NativeControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** The native controls a field is made of: the element itself, a group's radios, or what it holds. */
+function nativeControls(element: Element | null): NativeControl[] {
+  if (!element) return [];
+  if ('form' in element) return [element as NativeControl];
+  if (!element.matches('[role="radiogroup"]'))
+    return [...element.querySelectorAll<NativeControl>('select, input')];
+  // An option can hold a field of its own, another group of radios too.
+  return [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
+    (radio) => radio.closest('[role="radiogroup"]') === element,
+  );
+}
 
 /**
- * Calls `onReset` when the form `input` is in is reset (its reset button, `form.reset()`, a form
- * action done), unless the app stops the reset. The browser only puts the input's text back; a
- * field that keeps a value beside its text has to follow. As in React's own `<input defaultValue>`,
+ * Makes `value` what the browser puts back in a field's checkboxes, radios and options. React
+ * writes the first `checked` there and no more, so after a reset the field was drawn as saved and
+ * the form sent what there was before. Text needs none of this: React keeps its default in step.
+ */
+function setNativeDefault(element: Element | null, value: unknown) {
+  const own = (Array.isArray(value) ? value : [value ?? '']).map(String);
+  const isDefault = (key: string) => (typeof value === 'boolean' ? value : own.includes(key));
+  for (const control of nativeControls(element)) {
+    if ('options' in control) {
+      for (const option of control.options) {
+        option.defaultSelected = option.selected = isDefault(option.value);
+      }
+    } else if ('checked' in control && /checkbox|radio/.test(control.type)) {
+      control.defaultChecked = control.checked = isDefault(control.value);
+    }
+  }
+}
+
+/** What a value is compared by: a list is a new one on each render. */
+const asText = (value: unknown) =>
+  Array.isArray(value) ? JSON.stringify(value) : String(value ?? '');
+
+/**
+ * Calls `onReset` when the form a field is in is reset (its reset button, `form.reset()`, a form
+ * action done), unless the app stops the reset. The browser only puts the native control back; a
+ * field that keeps a value beside it has to follow. As in React's own `<input defaultValue>`,
  * a new default is shown until the next edit too, so `onReset` is called again for it: what a save
- * brings may come after the reset.
+ * brings may come after the reset. `control` is the field's native control, or an element around
+ * its controls.
  *
- * React Aria's text field answers a reset too, by calling its `onChange` with the text it first
- * had. The returned ref is `true` while the reset is under way, for the field to leave that out:
- * it comes before the app can stop the reset, and a controlled value isn't the form's to change.
+ * React Aria's fields answer a reset too, by setting the value they first had. `resetting` is
+ * `true` while the reset is under way, for the field to leave that out: it comes before the app can
+ * stop the reset, and a controlled value isn't the form's to change. `edited` is for a field to
+ * call when the person changes it other than by typing in `control`.
  */
 export function useFormReset(
-  input: RefObject<HTMLInputElement | HTMLTextAreaElement | null>,
+  control: RefObject<Element | null>,
   onReset: () => void,
-  value: { toString(): string } | null,
-  defaultValue: { toString(): string } | null | undefined,
+  value: unknown,
+  defaultValue: unknown,
 ) {
-  const held = value?.toString() ?? '';
-  const initial = defaultValue?.toString() ?? '';
+  const held = asText(value);
+  const initial = asText(defaultValue);
   const resetting = useRef(false);
   const latest = useRef({ onReset, initial });
   // React resets a `<form action>` in the commit that brings the `defaultValue` its action gave,
@@ -37,40 +78,88 @@ export function useFormReset(
     shown.current = isEdited ? null : initial;
     if (!isEdited) latest.current.onReset();
   }, [held, initial]);
+  const field = useSteadyRef(control);
   useEffect(() => {
-    const element = input.current;
     // Heard above the form, on its way down before anything on the form itself, and on its way up
     // once the app has had its say: React calls `onReset` at its root.
+    const element = field.current;
     const root = element?.getRootNode();
-    const isOwn = (event: Event) => element?.form != null && event.target === element.form;
-    const start = (event: Event) => {
-      if (isOwn(event)) resetting.current = true;
-    };
-    const finish = (event: Event) => {
-      if (!isOwn(event)) return;
+    let missed: ReturnType<typeof setTimeout> | undefined;
+    const isOwn = (event: Event) => event.target === nativeControls(field.current)[0]?.form;
+    const settle = (event: Event) => {
+      clearTimeout(missed);
       resetting.current = false;
       if (event.defaultPrevented) return;
       shown.current = latest.current.initial;
       latest.current.onReset();
     };
-    // A reset the app kept from coming up ends here: an edit is never taken for part of it.
-    const end = () => {
-      resetting.current = false;
+    const start = (event: Event) => {
+      if (!isOwn(event)) return;
+      resetting.current = true;
+      // The app can keep the event from coming up, and the form is reset all the same.
+      missed = setTimeout(() => settle(event));
     };
-    const edit = () => {
-      end();
-      shown.current = null;
+    const finish = (event: Event) => {
+      if (isOwn(event)) settle(event);
+    };
+    const type = (event: Event) => {
+      if (event.target === element) shown.current = null;
     };
     root?.addEventListener('reset', start, true);
     root?.addEventListener('reset', finish);
-    element?.addEventListener('input', edit);
-    element?.addEventListener('change', end);
+    element?.addEventListener('input', type);
     return () => {
+      clearTimeout(missed);
+      resetting.current = false;
       root?.removeEventListener('reset', start, true);
       root?.removeEventListener('reset', finish);
-      element?.removeEventListener('input', edit);
-      element?.removeEventListener('change', end);
+      element?.removeEventListener('input', type);
     };
-  }, [input]);
-  return resetting;
+  }, [field]);
+  const edited = () => {
+    shown.current = null;
+  };
+  return { resetting, edited };
+}
+
+/**
+ * The value of a field that React Aria runs, controlled or not, as `useControlledState` gives it.
+ * Uncontrolled, it goes back to its default with its form as React's own inputs do
+ * ({@link useFormReset}): to the default there is now, which a save has often just brought, where
+ * React Aria goes back to the one of the first render. A controlled value is left to React Aria and
+ * the app.
+ */
+export function useFormValue<T, C = T>(
+  control: RefObject<Element | null>,
+  controlledValue: T | undefined,
+  defaultValue: T,
+  onChange: ((value: C) => void) | undefined,
+): [value: T, setValue: (value: T) => void] {
+  const isControlled = controlledValue !== undefined;
+  const [value, setValue] = useControlledState<T, C>(
+    controlledValue as Exclude<T, undefined>,
+    defaultValue as Exclude<T, undefined>,
+    onChange,
+  );
+  const { resetting, edited } = useFormReset(
+    control,
+    () => {
+      if (isControlled) return;
+      setNativeDefault(control.current, defaultValue);
+      // The same choices in another list are no change to tell the app of.
+      setValue((current: T) => (asText(current) === asText(defaultValue) ? current : defaultValue));
+    },
+    value,
+    defaultValue,
+  );
+  return [
+    value,
+    (next) => {
+      if (!isControlled) {
+        if (resetting.current) return;
+        edited();
+      }
+      setValue(next);
+    },
+  ];
 }

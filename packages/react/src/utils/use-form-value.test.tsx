@@ -1,0 +1,245 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, useActionState, useState, type ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { TextField } from '../components/text-field/TextField';
+
+/*
+ * Every field that puts a value in a form, beside React's own input in the same form, changed the
+ * same way: after a reset the field shows and sends what that does. React resets a `<form action>`
+ * once its action is done, in the commit that brings the `defaultValue` the action gave.
+ */
+interface Kind {
+  /** What the field starts with, and two other values; a list's are joined with commas. */
+  values: [first: string, second: string, third: string];
+  Field: (props: { value: string; onChange: (value: unknown) => void }) => ReactNode;
+  Native: (props: { value: string }) => ReactNode;
+  /** Changes the field, as a person does. */
+  edit: (value: string) => Promise<void>;
+  editNative: (value: string) => Promise<void>;
+  /** What the field draws. */
+  shown: () => string;
+}
+
+const find = <E extends Element = HTMLInputElement>(selector: string) =>
+  document.querySelector<E>(selector) as E;
+const typeInto = async (selector: string, text: string) => {
+  await userEvent.clear(find(selector));
+  await userEvent.type(find(selector), text);
+};
+
+const text = (multiline: boolean): Kind => ({
+  values: ['Old', 'New', 'Newer'],
+  Field: ({ value, onChange }) => (
+    <TextField
+      label="Field"
+      name="field"
+      multiline={multiline}
+      defaultValue={value}
+      onChange={onChange}
+    />
+  ),
+  Native: ({ value }) =>
+    multiline ? (
+      <textarea name="native" defaultValue={value} />
+    ) : (
+      <input name="native" defaultValue={value} />
+    ),
+  edit: (value) => typeInto('[name="field"]', value),
+  editNative: (value) => typeInto('[name="native"]', value),
+  shown: () => find('[name="field"]').value,
+});
+
+const KINDS: Record<string, Kind> = {
+  TextField: text(false),
+  'TextField, multiline': text(true),
+};
+
+/** What the form would send under a name. */
+const sent = (name: string) =>
+  new FormData(find<HTMLFormElement>('form'))
+    .getAll(name)
+    .filter((value) => value !== '')
+    .join();
+const press = async (name: string) => {
+  await userEvent.click(screen.getByRole('button', { name }));
+  // The action's answer, and the reset that comes with it.
+  await act(async () => {});
+};
+
+describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
+  const { Field, Native } = kind;
+  const [first, second, third] = kind.values;
+
+  /** `answer` is what the action gives to edit next; `undefined` gives nothing back. */
+  function open(
+    answer: () => string | undefined,
+    {
+      strict = false,
+      initial = first,
+      onReset,
+    }: { strict?: boolean; initial?: string; onReset?: React.FormEventHandler } = {},
+  ) {
+    const onChange = vi.fn();
+    function Edit() {
+      const [saved, action] = useActionState(async (before: string) => {
+        const next = await Promise.resolve(answer());
+        return next ?? before;
+      }, initial);
+      // What a refresh brings later, as a list fetched again after a save.
+      const [refreshed, setRefreshed] = useState<string>();
+      const value = refreshed ?? saved;
+      return (
+        <form action={action} onReset={onReset}>
+          <Field value={value} onChange={onChange} />
+          <Native value={value} />
+          <button>Save</button>
+          <button type="reset">Reset</button>
+          {[...new Set(kind.values)].map((next) => (
+            <button key={next} type="button" onClick={() => setRefreshed(next)}>
+              Refresh to {next || 'nothing'}
+            </button>
+          ))}
+        </form>
+      );
+    }
+    render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+    return onChange;
+  }
+  const refresh = (value: string) => press(`Refresh to ${value || 'nothing'}`);
+  const edit = async (value: string) => {
+    await kind.edit(value);
+    await kind.editNative(value);
+  };
+  const expectBoth = (value: string) => {
+    expect({ native: sent('native'), shown: kind.shown(), sent: sent('field') }).toEqual({
+      native: value,
+      shown: value,
+      sent: value,
+    });
+  };
+  const heard = (onChange: ReturnType<typeof vi.fn>) =>
+    onChange.mock.calls.map(([value]) => String(value ?? ''));
+  /** The value as `onChange` gives it, in words. */
+  const word = (value: string) => (kind.values.includes('on') ? String(value === 'on') : value);
+
+  it.each([
+    ['', false],
+    [', in StrictMode', true],
+  ])('shows and sends what was saved, save after save%s', async (_mode, strict) => {
+    let saved = '';
+    const onChange = open(() => saved, { strict });
+    for (saved of [second, third]) {
+      await edit(saved);
+      onChange.mockClear();
+      await press('Save');
+      expectBoth(saved);
+      await press('Save');
+      expectBoth(saved);
+      await press('Reset');
+      expectBoth(saved);
+      // Nothing changed, so the app hears nothing.
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  });
+
+  it('goes back to its default when an error gives nothing back', async () => {
+    const onChange = open(() => undefined);
+    await edit(second);
+    onChange.mockClear();
+    await press('Save');
+    expectBoth(first);
+    expect(heard(onChange)).toEqual([word(first)]);
+  });
+
+  it('goes back to its default with a reset button, unless the app stops the reset', async () => {
+    let stopped = true;
+    const onChange = open(() => undefined, {
+      onReset: (event) => {
+        if (stopped) event.preventDefault();
+      },
+    });
+    await edit(second);
+    onChange.mockClear();
+    await press('Reset');
+    expectBoth(second);
+    expect(onChange).not.toHaveBeenCalled();
+    stopped = false;
+    await press('Reset');
+    expectBoth(first);
+    expect(heard(onChange)).toEqual([word(first)]);
+  });
+
+  it('goes back to its default when the app keeps the reset from coming up', async () => {
+    const onChange = open(() => undefined, { onReset: (event) => event.stopPropagation() });
+    await edit(second);
+    onChange.mockClear();
+    await press('Reset');
+    expectBoth(first);
+    expect(heard(onChange)).toEqual([word(first)]);
+    await edit(third);
+    expectBoth(third);
+  });
+
+  // A new default shows after a reset, as in an input: the save's own may come after it.
+  it('shows a default that comes after the reset, and never over an edit', async () => {
+    const onChange = open(() => undefined);
+    await refresh(second);
+    expectBoth(first);
+    await refresh(first);
+    await edit(second);
+    await press('Save');
+    expectBoth(first);
+    onChange.mockClear();
+    await refresh(second);
+    expectBoth(second);
+    expect(heard(onChange)).toEqual([word(second)]);
+    // Changed and changed back, it's still the person's choice.
+    await edit(third);
+    await edit(second);
+    await edit(third);
+    await refresh(first);
+    await refresh(second);
+    await refresh(third);
+    await refresh(second);
+    expect({ shown: kind.shown(), sent: sent('field') }).toEqual({ shown: third, sent: third });
+  });
+});
+
+// What the app holds is the app's: it hears of the reset, as before, and decides.
+it('leaves a controlled TextField in a form with an action to the app', async () => {
+  const onChange = vi.fn();
+  let accept = false;
+  function Edit() {
+    const [value, setValue] = useState('Old');
+    const [saved, action] = useActionState(async () => value, 'Old');
+    return (
+      <form action={action}>
+        <TextField
+          label="Field"
+          name="field"
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            if (next !== 'Old' || accept) setValue(next);
+          }}
+        />
+        <input name="native" value={value} onChange={() => {}} />
+        <output>{saved}</output>
+        <button>Save</button>
+      </form>
+    );
+  }
+  render(<Edit />);
+  await typeInto('[name="field"]', 'New');
+  onChange.mockClear();
+  await press('Save');
+  expect(screen.getByRole('status')).toHaveTextContent('New');
+  // It hears the first text, not the saved one. React's own controlled input keeps its value.
+  expect(onChange.mock.calls).toEqual([['Old']]);
+  expect(sent('field')).toBe('New');
+  expect(sent('native')).toBe('New');
+  accept = true;
+  await press('Save');
+  expect(sent('field')).toBe('Old');
+});

@@ -20,7 +20,6 @@ import {
   type AriaTextFieldOptions,
   type AriaTextFieldProps,
 } from 'react-aria';
-import { useControlledState } from 'react-stately/useControlledState';
 import { useLabels } from '../labels/use-labels';
 import {
   CharacterCounter,
@@ -34,6 +33,7 @@ import { cn } from '../../utils/cn';
 import { renderedDescription } from '../../utils/rendered-description';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { pickWidgetAria, splitRootProps, type WrapperRootDOMProps } from '../../utils/root-props';
+import { useFormValue } from '../../utils/use-form-reset';
 import { InputOverlayContext } from './input-overlay-context';
 import { textFieldStyles, type TextFieldVariant } from './text-field-styles';
 
@@ -136,7 +136,11 @@ interface TextFieldOwnProps
   density?: Density;
   /** The text, when controlled. */
   value?: string;
-  /** The initial text, when uncontrolled. @default "" */
+  /**
+   * The initial text, when uncontrolled, and the one a reset of its form goes back to (React
+   * resets a form once its action is done). Changed after a reset, it's shown too until the next
+   * edit, as an `<input>`'s. @default ""
+   */
   defaultValue?: string;
   /** Called with the new text on every change. */
   onChange?: (value: string) => void;
@@ -302,8 +306,8 @@ export function TextField(props: TextFieldProps) {
   const suffixId = useId();
   const counterId = useId();
 
-  const [value, setValue] = useControlledState(valueProp, defaultValue ?? '', onChange);
   const domInputRef = useObjectRef(inputRef as Ref<HTMLInputElement>);
+  const [value, setValue] = useFormValue(domInputRef, valueProp, defaultValue ?? '', onChange);
   const {
     labelProps,
     inputProps,

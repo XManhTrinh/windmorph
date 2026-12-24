@@ -335,7 +335,7 @@ function TimeFieldInner({
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then. A controlled value is the app's, and stays.
-  const resetting = useFormReset(
+  const { resetting } = useFormReset(
     domInputRef,
     () => {
       const isDefault = value?.toString() === defaultValue?.toString();
