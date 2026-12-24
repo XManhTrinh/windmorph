@@ -95,7 +95,8 @@ export default async function AccessibilityPage() {
           <li>Keyboard operation and a visible focus indicator on every interactive element.</li>
           <li>
             48px touch targets even for extra-small visuals — for example XS and S buttons wrap a
-            48px touch target while their layout height stays 32 / 40px.
+            48px touch target that adds nothing to their layout height, 32 or 40px with a label on
+            one line.
           </li>
           <li>
             <InlineCode>prefers-reduced-motion</InlineCode> removes non-essential movement (see the{' '}

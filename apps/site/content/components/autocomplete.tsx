@@ -143,8 +143,9 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
             <li>
               With <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> and both{' '}
               <InlineCode>inputValue</InlineCode> and <InlineCode>value</InlineCode> controlled,
-              Escape closes the menu and leaves the text and the choices as they are, so the chips
-              and the clear button reach a screen reader again.
+              Escape, or Enter with no option highlighted, closes the menu and leaves the text and
+              the choices as they are. Screen readers reach the chips and the clear button while the
+              menu is closed.
             </li>
             <li>
               The input takes <InlineCode>maxLength</InlineCode>, <InlineCode>minLength</InlineCode>

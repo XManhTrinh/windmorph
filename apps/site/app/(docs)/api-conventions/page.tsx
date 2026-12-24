@@ -266,9 +266,9 @@ export default async function ApiConventionsPage() {
             <InlineCode>dateOrder=&quot;month-day-year&quot;</InlineCode> (or{' '}
             <InlineCode>&quot;day-month-year&quot;</InlineCode>,{' '}
             <InlineCode>&quot;year-month-day&quot;</InlineCode>) for someone who writes dates month
-            first on a page in a day-first language. The hint, the placeholder and the typed text
-            follow it, with the locale&apos;s separators; the calendar still names its months and
-            weekdays in the page&apos;s language. A field&apos;s own{' '}
+            first on a page in a day-first language. The hint, the placeholder, the typed text and
+            what a form submits follow it, with the locale&apos;s separators; the calendar still
+            names its months and weekdays in the page&apos;s language. A field&apos;s own{' '}
             <InlineCode>dateOrder</InlineCode> wins.
           </Rule>
           <Rule>

@@ -15,7 +15,7 @@ export const autocomplete: ComponentAccessibility = {
     {
       keys: ['Enter'],
       action:
-        'Chooses the highlighted option. With `selectionMode="multiple"` it adds or removes it, and the menu stays open.',
+        'Chooses the highlighted option. With `selectionMode="multiple"` it adds or removes it, and the menu stays open. With no option highlighted it closes the menu.',
     },
     {
       keys: ['Escape'],

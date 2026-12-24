@@ -148,8 +148,8 @@ export async function ButtonBody(): Promise<ComponentDoc> {
               less emphasis.
             </li>
             <li>
-              Keep labels short. A label never wraps or truncates, so a long one can be wider than a
-              phone screen: at compact widths use a smaller size, a shorter label, or a{' '}
+              Keep labels short. A label too long for its button wraps, and the button grows taller:
+              to stay on one line at compact widths, use a smaller size, a shorter label, or a{' '}
               <InlineCode>ButtonGroup</InlineCode> with <InlineCode>overflow</InlineCode>.
             </li>
             <li>
@@ -204,9 +204,10 @@ export async function ButtonBody(): Promise<ComponentDoc> {
               together.
             </li>
             <li>
-              XS and S buttons are at least 32 and 40px tall and grow with a large browser font
-              size, as Compose&apos;s buttons do; a stretching flex or grid parent doesn&apos;t make
-              them taller. The XS and S split button halves do the same.
+              Buttons are at least 32, 40, 56, 96 and 136px tall (XS to XL) and grow with a large
+              browser font size, as Compose&apos;s buttons do, and with a label that wraps; a
+              stretching flex or grid parent doesn&apos;t make them taller. The XS and S split
+              button halves grow with the font size too.
             </li>
             <li>
               A disabled outlined button dims its outline to 10%; a selected outlined toggle has no
@@ -229,8 +230,8 @@ export async function ButtonBody(): Promise<ComponentDoc> {
               <InlineCode>pending</InlineCode>. Toggle buttons have no pending state.
             </li>
             <li>
-              XS and S buttons get a 48px touch target inside the library-owned inner wrapper; the
-              layout height stays 32 / 40px.
+              XS and S buttons get a 48px touch target inside the library-owned inner wrapper; it
+              adds nothing to the layout height, 32 or 40px with a label on one line.
             </li>
           </ul>
         </section>

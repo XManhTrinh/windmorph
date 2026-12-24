@@ -30,7 +30,7 @@ export const button: ComponentAccessibility = {
   ],
   touchTarget: [
     'Medium, large and extra-large buttons (56, 96 and 136px tall) are taller than 48px.',
-    'Extra-small and small buttons (32 and 40px tall) get an invisible 48 × 48px touch target inside the button; their layout height stays 32 or 40px.',
+    'Extra-small and small buttons (32 and 40px tall) get an invisible 48 × 48px touch target inside the button, which adds nothing to their layout height.',
   ],
   motion: [
     'Under reduced motion the press and selection morphs snap to their new corners, and the press ripple appears at full size without growing. Colours and elevation still fade.',

@@ -56,9 +56,11 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               one field.
             </li>
             <li>
-              Unreadable or out-of-range text stays as typed with an inline error, and the value is
-              unchanged until it&apos;s put right. <InlineCode>9:3</InlineCode> is refused: it could
-              mean 9:03 or 9:30.
+              It holds no time its text refuses: text it can&apos;t read, or a time before{' '}
+              <InlineCode>min</InlineCode> or after <InlineCode>max</InlineCode>, stays as typed for
+              the person to correct, with an inline error, and a field that held a time calls{' '}
+              <InlineCode>onChange(null)</InlineCode>, as a cleared one does, so a form never sends
+              the earlier time. <InlineCode>9:3</InlineCode> is refused: it could mean 9:03 or 9:30.
             </li>
             <li>
               <InlineCode>value</InlineCode> is a <InlineCode>Time</InlineCode> or{' '}

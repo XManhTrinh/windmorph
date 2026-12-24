@@ -79,7 +79,7 @@ export const datePicker: ComponentAccessibility = {
     'Left and right are mirrored in right-to-left layouts, in the grid and in the year list.',
     'The previous and next buttons\' tooltips name their shortcuts ("Previous month (Page Up)", "Next year (Shift+Page Down)"), and so do the month and year buttons\' ("Choose a year (Shift+Y)"). A tooltip describes its button (`aria-describedby`).',
     'The scrolling range picker (`monthLayout="scroll"`) has no month or year menu, so Shift+M and Shift+Y do nothing there.',
-    "The typed date adds the locale's separators as you type the day and the month, so digits alone make a date on a phone's number keypad. A slash, dot, comma, dash or space typed between the parts still works, Backspace goes back over a separator, and the date is written in full (leading zeros) on Enter or when you leave the field.",
+    "The typed date adds the locale's separators as you type the day and the month, so digits alone make a date on a phone's number keypad. A slash, dot, comma, dash or space typed between the parts still works, Backspace goes back over a separator, and the date is written in full (leading zeros) on Enter or when you leave the field. It is written left to right on a right-to-left page too.",
   ],
   screenReader: {
     role: 'The month is a `grid` (React Aria `useCalendarGrid`) of day buttons under `columnheader` weekdays. The year and month lists are `radiogroup`s of `radio`s. The docked calendar is a `dialog`, opened from an icon button at the end of a text field.',

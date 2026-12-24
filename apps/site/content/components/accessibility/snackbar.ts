@@ -33,7 +33,7 @@ export const snackbar: ComponentAccessibility = {
     "A snackbar never takes focus by itself and doesn't trap it: Tab moves in and out freely.",
     "While a modal dialog is open, Tab stays inside the dialog, as a modal's focus should. F6 is the snackbar's way in: it reaches the action over the dialog, Tab from there goes back into the dialog, and Escape or the snackbar leaving returns focus there. Pressing the action leaves an open menu or dialog open.",
     'When a snackbar leaves with focus inside it, focus returns to where it was before it entered the snackbar. If that element has gone (an undone row was removed, say), focus moves to the control that followed it in the Tab order, or else the one before it, and if those have gone too (a dialog that closed while focus was in the snackbar), to the latest element focused before that is still there, such as the button that opened the dialog, rather than falling to the page.',
-    'The action and dismiss buttons show their own focus rings on keyboard focus.',
+    "The action and dismiss buttons show their own focus rings on keyboard focus, in `inverse-primary`, at least 3:1 on the snackbar's dark ground (WCAG 1.4.11).",
     "The auto-dismiss timer (4s `short`, 10s `long`) pauses while the pointer or focus is on the snackbar, so someone reading it or reaching for it doesn't lose the message (WCAG 2.2.1). Snackbars with an action never time out.",
   ],
   touchTarget: [

@@ -147,15 +147,15 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
           </p>
           <p className="text-body-large text-on-surface-variant">
             A typed date adds the locale&apos;s separators as it&apos;s typed, after the day and the
-            month in the locale&apos;s order, as Material&apos;s own date input does: a phone&apos;s
-            number keypad may have no &quot;/&quot;, and digits alone make the date
-            (&quot;27111991&quot; is 27/11/1991). The rest of the format stays after the digits in
-            the placeholder&apos;s colour (type 27 and see &quot;27/&quot; followed by
-            &quot;MM/YYYY&quot;), hidden from screen readers, which read the format in the
-            field&apos;s description. Backspace goes back over a separator, a slash, dot, comma,
-            dash or space typed between the parts still works, the caret stays where it is when a
-            part in the middle is corrected, and the year takes four digits. The date is written in
-            full on Enter or when the field loses focus.
+            month in the locale&apos;s order, or <InlineCode>dateOrder</InlineCode>&apos;s, as
+            Material&apos;s own date input does: a phone&apos;s number keypad may have no
+            &quot;/&quot;, and digits alone make the date (&quot;27111991&quot; is 27/11/1991). The
+            rest of the format stays after the digits in the placeholder&apos;s colour (type 27 and
+            see &quot;27/&quot; followed by &quot;MM/YYYY&quot;), hidden from screen readers, which
+            read the format in the field&apos;s description. Backspace goes back over a separator, a
+            slash, dot, comma, dash or space typed between the parts still works, the caret stays
+            where it is when a part in the middle is corrected, and the year takes four digits. The
+            date is written in full on Enter or when the field loses focus.
           </p>
           <p className="text-body-large text-on-surface-variant">
             A <InlineCode>DateField</InlineCode> holds no date its text refuses: a typed date before{' '}
@@ -219,9 +219,9 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
               <InlineCode>&quot;day-month-year&quot;</InlineCode>,{' '}
               <InlineCode>&quot;month-day-year&quot;</InlineCode> or{' '}
               <InlineCode>&quot;year-month-day&quot;</InlineCode>), on a field or for the whole app
-              on the <InlineCode>LocaleProvider</InlineCode>: the hint, the placeholder and the
-              typed text follow it, with the locale&apos;s separators, and the calendar keeps the
-              locale&apos;s words.
+              on the <InlineCode>LocaleProvider</InlineCode>: the hint, the placeholder, the typed
+              text and what a form submits follow it, with the locale&apos;s separators, and the
+              calendar keeps the locale&apos;s words.
             </li>
           </ul>
         </section>

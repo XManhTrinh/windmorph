@@ -25,6 +25,12 @@ describe('the examples', () => {
     expect(matches(/--_(?:md|wm|m3)-[\w-]+/g)).toEqual([]);
   });
 
+  it('show what the playground leaves to them', () => {
+    // The playground's descriptor says so in its reason for having no control.
+    const example = examples.find(({ file }) => file === 'examples/date-picker/date-field.tsx');
+    expect(example?.source).toMatch(/\bdateOrder=/);
+  });
+
   it('give every control of their own on a video player something to do', () => {
     // An icon is an element inside the tag, so the tag ends at the first `/>` that isn't its.
     const controls = matches(/<VideoPlayerControl\b(?:[^<]|<\w+ \/>)*?\/>/g);

@@ -20,6 +20,74 @@ interface Statement {
 }
 
 const STATEMENTS: readonly Statement[] = [
+  {
+    file: 'content/components/time-field.tsx',
+    not: [/the value is unchanged until/],
+    says: [/onChange\(null\)/],
+    why: 'text the field refuses is no time, and the app hears null',
+  },
+  {
+    file: 'content/components/button.tsx',
+    not: [
+      /never wraps or truncates/,
+      /XS and S buttons are at least/,
+      /the layout height stays 32/,
+    ],
+    says: [/wraps/, /32, 40, 56, 96 and 136px/],
+    why: 'a label too long for its button wraps, and every size is a least height',
+  },
+  {
+    file: 'app/(docs)/accessibility/page.tsx',
+    not: [/their layout height stays 32/],
+    why: 'XS and S buttons grow with a label that wraps',
+  },
+  {
+    file: 'content/components/split-button.tsx',
+    not: [/added to any hover or focus layer/],
+    says: [/replaces a weaker hover or focus layer/],
+    why: 'one state layer is painted at a time',
+  },
+  {
+    file: 'content/components/select.tsx',
+    not: [/above, control the menu/],
+    says: [/without opening the menu/, /first focus/],
+    why: 'autoFocus focuses the field only, in a dialog too',
+  },
+  {
+    file: 'content/components/accessibility/select.ts',
+    says: [/autoFocus/],
+    why: 'autoFocus focuses the field only, in a dialog too',
+  },
+  {
+    file: 'content/components/date-picker.tsx',
+    not: [
+      /month in the locale's order, as/,
+      /the hint, the placeholder and the typed text follow it/,
+    ],
+    says: [/order, or dateOrder's/, /what a form submits follow it/],
+    why: 'dateOrder sets the typed order, and what a form submits',
+  },
+  {
+    file: 'app/(docs)/api-conventions/page.tsx',
+    not: [/the placeholder and the typed text follow it/],
+    says: [/what a form submits follow it/],
+    why: 'dateOrder sets what a form submits too',
+  },
+  {
+    file: 'content/components/accessibility/date-picker.ts',
+    says: [/left to right on a right-to-left page/],
+    why: 'the typed date keeps its direction',
+  },
+  {
+    file: 'content/components/accessibility/autocomplete.ts',
+    says: [/With no option highlighted it closes the menu/],
+    why: 'Enter has two answers',
+  },
+  {
+    file: 'content/components/accessibility/snackbar.ts',
+    says: [/inverse-primary/],
+    why: "the focus rings show on the snackbar's dark ground",
+  },
   ...[
     'app/(docs)/getting-started/page.tsx',
     '../../README.md',

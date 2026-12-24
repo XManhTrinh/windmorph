@@ -81,6 +81,7 @@ export const select: ComponentAccessibility = {
     ],
   },
   focus: [
+    "With `autoFocus` the field takes focus as it mounts, its menu closed, and inside a {@link Dialog} it takes the dialog's first focus. Use it where the field is what the person came for.",
     "Disabled options take keyboard focus but can't be chosen, as M3 asks of menu items. Options past `maxSelections` are disabled the same way until one is removed.",
     'While the menu is open the rest of the page is hidden from assistive tech. Choosing an option or Escape closes it and returns focus to the field; a press outside closes it and lets focus go, as it would leave any other field.',
     "A `searchable` menu puts focus in its search. A searchable bottom sheet shows the list first, so the on-screen keyboard doesn't cover it, and a tap on the search starts typing.",
