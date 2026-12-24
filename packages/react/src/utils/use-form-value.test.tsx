@@ -2,10 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useActionState, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { Autocomplete, type AutocompleteProps } from '../components/autocomplete/Autocomplete';
 import { Checkbox } from '../components/checkbox/Checkbox';
 import { List, ListItem } from '../components/list/List';
 import { Radio, RadioGroup } from '../components/radio/RadioGroup';
-import { SelectItem } from '../components/select/option-list';
+import { AutocompleteItem, SelectItem } from '../components/select/option-list';
 import { Select, type SelectProps } from '../components/select/Select';
 import type { SelectionMode } from 'react-stately/useSelectState';
 import { RangeSlider, Slider } from '../components/slider/Slider';
@@ -27,6 +28,8 @@ interface Kind {
   editNative: (value: string) => Promise<void>;
   /** What the field draws. */
   shown: () => string;
+  /** `false` when the form isn't sent what the field draws. */
+  isSent?: boolean;
 }
 
 const find = <E extends Element = HTMLInputElement>(selector: string) =>
@@ -161,6 +164,59 @@ const select = (props: Partial<SelectProps<object, SelectionMode>>, options = CO
   };
 };
 
+const autocomplete = (
+  props: Partial<AutocompleteProps<object, SelectionMode>>,
+  values: Kind['values'] = ['Red', 'Green', 'Blue'],
+): Kind => {
+  const isMultiple = props.selectionMode === 'multiple';
+  const input = '[role="combobox"]';
+  const chips = () =>
+    COLOURS.filter((colour) => find('form > :first-child').textContent?.includes(colour));
+  return {
+    values: isMultiple ? ['Red', 'Red,Green', 'Green,Blue'] : values,
+    // With several choices its name sends the text in the input, never the choices.
+    isSent: !isMultiple,
+    Field: ({ value, onChange }) => (
+      <Autocomplete<object, SelectionMode>
+        label="Field"
+        name="field"
+        {...(props.allowCustomValue
+          ? { defaultInputValue: value, onInputChange: onChange }
+          : { defaultValue: isMultiple ? listOf(value) : value, onChange })}
+        {...props}
+      >
+        {COLOURS.map((colour) => (
+          <AutocompleteItem key={colour}>{colour}</AutocompleteItem>
+        ))}
+      </Autocomplete>
+    ),
+    Native: NativeText,
+    edit: async (value) => {
+      if (!isMultiple) {
+        await typeInto(input, value);
+        const option = screen.queryByRole('option', { name: value });
+        await (option ? userEvent.click(option) : userEvent.tab());
+        return;
+      }
+      const wanted = listOf(value);
+      const had = chips();
+      const isWanted = (colour: string) => wanted.includes(colour);
+      // A capped field takes another only once one is gone.
+      for (const colour of [
+        ...had.filter((choice) => !isWanted(choice)),
+        ...wanted.filter((choice) => !had.includes(choice)),
+      ]) {
+        await userEvent.type(find(input), colour);
+        await userEvent.click(screen.getByRole('option', { name: colour }));
+      }
+      await userEvent.clear(find(input));
+      await userEvent.keyboard('{Escape}');
+    },
+    editNative: editNativeText,
+    shown: () => [...(isMultiple ? chips() : []), find(input).value].filter(Boolean).join(),
+  };
+};
+
 /** Moves a thumb as a screen reader does. */
 const slide = (name: string, index: number, value: string | undefined) =>
   fireEvent.change(document.querySelectorAll(`[name="${name}"]`)[index] as Element, {
@@ -233,6 +289,22 @@ const KINDS: Record<string, Kind> = {
     ...COLOURS,
     ...Array.from({ length: 300 }, (_, index) => `Shade ${index}`),
   ]),
+  Autocomplete: autocomplete({}),
+  'Autocomplete, with a text of its own': autocomplete({ allowCustomValue: true }, [
+    'Teal',
+    'Navy',
+    'Plum',
+  ]),
+  'Autocomplete, from a text of its own to an option': autocomplete({ allowCustomValue: true }, [
+    'Teal',
+    'Red',
+    'Navy',
+  ]),
+  'Autocomplete, multiple': autocomplete({ selectionMode: 'multiple' }),
+  'Autocomplete, multiple with a cap': autocomplete({
+    selectionMode: 'multiple',
+    maxSelections: 2,
+  }),
   Slider: {
     values: ['40', '55', '70'],
     Field: ({ value, onChange }) => (
@@ -320,7 +392,11 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     await kind.editNative(value);
   };
   const expectField = (value: string) => {
-    expect({ shown: kind.shown(), sent: sent('field') }).toEqual({ shown: value, sent: value });
+    const isSent = kind.isSent ?? true;
+    expect({ shown: kind.shown(), sent: isSent ? sent('field') : value }).toEqual({
+      shown: value,
+      sent: value,
+    });
   };
   const expectBoth = (value: string) => {
     expect({ native: sent('native') }).toEqual({ native: value });

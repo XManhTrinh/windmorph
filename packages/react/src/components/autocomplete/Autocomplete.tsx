@@ -2,6 +2,7 @@
 
 import {
   isValidElement,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import { renderedDescription } from '../../utils/rendered-description';
 import { matchesSearch } from '../../utils/search';
+import { asText, useFormReset } from '../../utils/use-form-reset';
 import {
   ariaFlag,
   pickDescriptionAria,
@@ -164,6 +166,18 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
   Omit<WrapperRootDOMProps, keyof ComboBoxProps<T, M>> & {
     /** The `<input>`'s id, for a `<label for>` or an error summary's link. */
     id?: string;
+    /**
+     * The initial choice when uncontrolled (an array of keys with `selectionMode="multiple"`), and
+     * the one a reset of its form goes back to (React resets a form once its action is done).
+     * Changed after a reset, it's shown too until the next edit, as an `<input>`'s.
+     */
+    defaultValue?: ComboBoxProps<T, M>['defaultValue'];
+    /**
+     * The initial text when uncontrolled, for `allowCustomValue` or an option that isn't loaded
+     * yet; a reset of its form goes back to it, as to `defaultValue`. Left out, it's the text of
+     * the default choice.
+     */
+    defaultInputValue?: string;
     /**
      * The `<input>`'s name in its form, which sends the text shown ("Red"), not the chosen
      * option's key. With `selectionMode="multiple"` that text is only what's typed, so the
@@ -354,7 +368,15 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const stately = rest as Omit<ComboBoxProps<T, M>, RenamedProps>;
   const multiple = stately.selectionMode === 'multiple';
   const value = useSameKeys(stately.value);
-  const { onChange } = stately;
+  const isControlled = value !== undefined || stately.inputValue !== undefined;
+  const { defaultInputValue, onInputChange } = stately;
+  // The text a reset puts back, while React Stately writes that of the chosen option over it.
+  const textToRestore = useRef<string | null>(null);
+  const onChange = (next: never) => {
+    edited();
+    textToRestore.current = null;
+    stately.onChange?.(next);
+  };
   const cap = useSelectionCap({
     multiple,
     maxSelections,
@@ -376,12 +398,12 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
     value,
     // With the text and the choices both controlled, React Stately hands the choices back as
     // they are when focus leaves the field, which an app took for a change (2026-12-24).
-    onChange:
-      multiple && onChange
-        ? (next: typeof value) => {
-            if (next !== value) onChange(next as never);
-          }
-        : onChange,
+    onChange: (next: typeof value) => {
+      if (!multiple || next !== value) onChange(next as never);
+    },
+    onInputChange: (text: string) => {
+      if (textToRestore.current === null || textToRestore.current === text) onInputChange?.(text);
+    },
     ...cap.valueProps,
     label,
     description: supportingText,
@@ -430,6 +452,44 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   };
   const chosen = cap.valueProps.value ?? value;
   const closeOnly = multiple && stately.inputValue !== undefined && chosen !== undefined;
+  const defaultKeys = stately.defaultValue ?? (multiple ? [] : null);
+  // An app that gives a text alone goes by the text, whichever option it is of.
+  const hasDefaultText = defaultInputValue !== undefined;
+  const isByText = hasDefaultText && stately.defaultValue === undefined;
+  const { resetting, edited } = useFormReset(
+    inputRef,
+    () => {
+      if (isControlled || (isByText && state.inputValue === defaultInputValue)) return;
+      const ownText = multiple ? undefined : state.selectedItem?.textValue;
+      if (asText(state.value) === asText(defaultKeys)) {
+        state.setInputValue(defaultInputValue ?? ownText ?? '');
+        return;
+      }
+      // React Stately writes the text of an option it's given, and an empty one for none.
+      state.setValue(defaultKeys as never);
+      if (hasDefaultText) textToRestore.current = defaultInputValue;
+    },
+    [isByText ? null : state.value, hasDefaultText ? state.inputValue : null],
+    [isByText ? null : defaultKeys, defaultInputValue ?? null],
+  );
+  useEffect(() => {
+    // Below React Stately's effect, so once it has written its text for the default choice.
+    if (textToRestore.current === null || asText(state.value) !== asText(defaultKeys)) return;
+    state.setInputValue(textToRestore.current);
+    textToRestore.current = null;
+  });
+  const formState: typeof state = isControlled
+    ? state
+    : {
+        ...state,
+        // React Aria answers a reset with the text and the choice of the first render.
+        setValue: (next) => {
+          if (!resetting.current) state.setValue(next);
+        },
+        setInputValue: (next) => {
+          if (!resetting.current) state.setInputValue(next);
+        },
+      };
   const comboState: typeof state = closeOnly
     ? {
         ...state,
@@ -440,7 +500,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
           else closeList();
         },
       }
-    : state;
+    : formState;
   const {
     buttonProps,
     inputProps,

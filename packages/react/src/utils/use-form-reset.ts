@@ -37,7 +37,7 @@ function setNativeDefault(element: Element | null, value: unknown) {
 }
 
 /** What a value is compared by: a list is a new one on each render. */
-const asText = (value: unknown) =>
+export const asText = (value: unknown) =>
   Array.isArray(value) ? JSON.stringify(value) : String(value ?? '');
 
 /**
@@ -74,8 +74,9 @@ export function useFormReset(
   useLayoutEffect(() => {
     if (shown.current === null || shown.current === initial) return;
     const isEdited = held !== shown.current;
-    shown.current = isEdited ? null : initial;
     if (!isEdited) latest.current.onReset(control.current);
+    // After `onReset`, whose own change of the value may look like an edit to the field.
+    shown.current = isEdited ? null : initial;
   }, [held, initial, control]);
   // React resets the form before it attaches a ref again that it took off for a new one, as it does
   // on each render with a ref written in the JSX: the element is kept from the render before.
@@ -94,8 +95,8 @@ export function useFormReset(
       clearTimeout(missed);
       resetting.current = false;
       if (event.defaultPrevented) return;
-      shown.current = latest.current.initial;
       latest.current.onReset(element.current);
+      shown.current = latest.current.initial;
     };
     const start = (event: Event) => {
       if (!isOwn(event)) return;
