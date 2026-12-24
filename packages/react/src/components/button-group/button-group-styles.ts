@@ -26,7 +26,9 @@ export const buttonGroupStyles = tv({
   variants: {
     variant: {
       standard: 'inline-flex',
-      connected: 'grid grid-flow-col auto-cols-[1fr] gap-[2px] data-pinned:flex',
+      // `content-center`: in a group stretched taller than its buttons, the row stays as tall as
+      // they are (they fill it), in the middle.
+      connected: 'grid grid-flow-col auto-cols-[1fr] content-center gap-[2px] data-pinned:flex',
     },
     size: { xs: '', sm: '', md: '', lg: '', xl: '' },
     fullWidth: { true: '', false: '' },

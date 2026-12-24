@@ -272,6 +272,21 @@ describe('ButtonGroup', () => {
     }
   });
 
+  it('gives connected buttons one height, a wrapped label’s included', () => {
+    render(
+      <ButtonGroup variant="connected" aria-label="View">
+        <Button>Day</Button>
+        <Button className="h-12">Week</Button>
+      </ButtonGroup>,
+    );
+    // The buttons fill the row, and the row stays as tall as its tallest button in a taller
+    // group (`content-center`), where they used to stay 40px beside a 60px one.
+    expect(screen.getByRole('toolbar')).toHaveClass('content-center', 'items-center');
+    expect(screen.getByRole('button', { name: 'Day' })).toHaveClass('h-auto', 'self-stretch');
+    expect(screen.getByRole('button', { name: 'Day' })).not.toHaveClass('h-fit');
+    expect(screen.getByRole('button', { name: 'Week' })).toHaveClass('h-12');
+  });
+
   it('spans its container in the connected variant, and a consumer can narrow it', () => {
     const { rerender } = render(
       <ButtonGroup variant="connected" aria-label="View">
@@ -691,6 +706,24 @@ describe('ButtonGroup press expansion', () => {
     expect(one.style.flexBasis).toBe('100px');
     await act(() => vi.advanceTimersByTimeAsync(200));
     expect(one.style.flex).toBe('');
+    vi.useRealTimers();
+  });
+
+  it('holds each label’s line breaks while widths move, since the spring passes its end', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<Three />);
+    const buttons = screen.getAllByRole('button');
+    const contents = buttons.map((button) => button.firstElementChild as HTMLElement);
+    stubWidths(buttons, 100, 60);
+    contents[0]!.style.maxWidth = '90%';
+    await user.pointer({ keys: '[MouseLeft>]', target: buttons[1]! });
+    // As wide as at rest, whatever room the button has for a few frames (a hair more, so
+    // rounding never wraps it).
+    for (const content of contents) expect(content.style.maxWidth).toBe('60.1px');
+    await user.pointer({ keys: '[/MouseLeft]', target: buttons[1]! });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(contents.map((content) => content.style.maxWidth)).toEqual(['90%', '', '']);
     vi.useRealTimers();
   });
 

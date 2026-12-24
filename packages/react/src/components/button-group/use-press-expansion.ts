@@ -9,15 +9,25 @@ import { OVERFLOW_HIDDEN } from './use-overflow';
  */
 const PINNED = 'data-pinned';
 
-interface Pinned {
+interface Measured {
   /** Width at rest, before the group changed it. */
   rest: number;
   /** How much the item may give up to a pressed neighbour. */
   limit: number;
+  /** The width of its content (an icon and a label) at rest. */
+  content: number;
+}
+
+interface Pinned extends Measured {
   /** The consumer's inline `flex` and `min-width`, restored afterwards. */
   flex: string;
   minWidth: string;
+  /** The content's own inline `max-width`, restored afterwards. */
+  maxWidth: string;
 }
+
+/** An item's content: a button's icon and label, in one wrapper. */
+const contentOf = (element: HTMLElement) => element.firstElementChild as HTMLElement | null;
 
 /**
  * An item's layout width, and how much of it the item may give up: half the space around its
@@ -25,15 +35,14 @@ interface Pinned {
  * since the group sets layout widths. The used `width` is in the item's own box sizing, as
  * `flex-basis` is.
  */
-function measure(element: HTMLElement): { rest: number; limit: number } {
+function measure(element: HTMLElement): Measured {
   const box = element.getBoundingClientRect().width;
   const layout = Number.parseFloat(getComputedStyle(element).width);
   const width = Number.isFinite(layout) ? layout : box;
   const scale = box > 0 ? width / box : 1;
-  const content = element.firstElementChild
-    ? element.firstElementChild.getBoundingClientRect().width * scale
-    : width;
-  return { rest: width, limit: Math.max(0, (width - content) / 2) };
+  const inner = contentOf(element);
+  const content = inner ? inner.getBoundingClientRect().width * scale : width;
+  return { rest: width, limit: Math.max(0, (width - content) / 2), content };
 }
 
 /**
@@ -90,15 +99,23 @@ export function usePressExpansion(groupRef: RefObject<HTMLElement | null>, expan
     let pressed: HTMLElement | null = null;
     let settle: ReturnType<typeof setTimeout> | undefined;
 
-    const pin = (element: HTMLElement, size: { rest: number; limit: number }): Pinned => {
+    const pin = (element: HTMLElement, size: Measured): Pinned => {
       const existing = pinned.get(element);
       if (existing) return existing;
+      const content = contentOf(element);
       const entry = {
         rest: size.rest,
         limit: size.limit,
+        content: size.content,
         flex: element.style.flex,
         minWidth: element.style.minWidth,
+        maxWidth: content?.style.maxWidth ?? '',
       };
+      // The content keeps its width at rest, so a label keeps its lines while widths move. Its
+      // own limit follows the button, and the expressive spring passes its end by 9%: a
+      // neighbour is narrower than its compression limit for a few frames, and its label
+      // wrapped for them (2026-12-24). 0.1px more, so rounding never wraps it.
+      if (content) content.style.maxWidth = `${size.content + 0.1}px`;
       // Like Compose, the group sets exact widths: a shrinking neighbour may go below its
       // minimum width, its label overlapping the padding it gives up.
       resizeInstantly(element, `0 0 ${entry.rest}px`, '0px');
@@ -108,7 +125,11 @@ export function usePressExpansion(groupRef: RefObject<HTMLElement | null>, expan
 
     // Every item at once, in one task, so no frame shows some of them unpinned.
     const unpin = () => {
-      for (const [element, entry] of pinned) resizeInstantly(element, entry.flex, entry.minWidth);
+      for (const [element, entry] of pinned) {
+        resizeInstantly(element, entry.flex, entry.minWidth);
+        const content = contentOf(element);
+        if (content) content.style.maxWidth = entry.maxWidth;
+      }
       pinned.clear();
       group.removeAttribute(PINNED);
     };

@@ -122,6 +122,13 @@ export const buttonVariantClasses = {
     forcedBoundary,
 } as const;
 
+/**
+ * Connected buttons are as tall as their row, so a wrapped label (200% text) grows them all and
+ * their inner corners stay level (2026-12-24). While the press bump lays the group out as a flex
+ * row, whose line is as tall as the group, they keep their own height.
+ */
+const connectedHeight = 'h-auto self-stretch in-data-pinned:self-center';
+
 /** Variant definitions for {@link Button}; extend them to add variants. */
 export const buttonStyles = tv({
   slots: {
@@ -193,7 +200,12 @@ export const buttonStyles = tv({
       false: {},
     },
     /** Position in a connected button group, set by `ButtonGroup`. */
-    connected: { none: {}, leading: {}, middle: {}, trailing: {} },
+    connected: {
+      none: {},
+      leading: { root: connectedHeight },
+      middle: { root: connectedHeight },
+      trailing: { root: connectedHeight },
+    },
   },
   compoundVariants: [
     ...shapeVariants,
