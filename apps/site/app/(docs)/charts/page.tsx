@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CodeBlock } from '@windmorph/react-pro';
 import { chartTokenSet } from '@windmorph/react-pro/charts';
 import { highlightSource } from '../../../lib/highlight';
+import { minimumVersion, PRO_PACKAGE } from '../../../lib/pro-package';
 import { guideMetadata } from '../../../lib/site-metadata';
 import { InlineCode } from '../../../components/inline-code';
 import { TokenTable } from '../../../components/token-table';
@@ -150,8 +151,9 @@ export default async function ChartsPage() {
         <ul className={LIST}>
           <li>
             The charts arrived in <InlineCode>@windmorph/react-pro</InlineCode> 0.2.10; this page
-            describes 0.2.31, which needs <InlineCode>@windmorph/react</InlineCode> 0.2.21 and{' '}
-            <InlineCode>motion</InlineCode> 14.12 or later. Only an app that imports{' '}
+            describes {PRO_PACKAGE.version}, which needs <InlineCode>@windmorph/react</InlineCode>{' '}
+            {minimumVersion(PRO_PACKAGE.coreRange)} and <InlineCode>motion</InlineCode>{' '}
+            {minimumVersion(PRO_PACKAGE.motionRange)}, or later. Only an app that imports{' '}
             <InlineCode>/charts</InlineCode> loads them.
           </li>
           <li>
@@ -195,7 +197,8 @@ export default async function ChartsPage() {
           </li>
           <li>
             A theme made with <InlineCode>createTheme</InlineCode> gets its own palette through{' '}
-            <InlineCode>withChartColors</InlineCode>. Without it, its charts use the baseline
+            <InlineCode>withChartColors</InlineCode>, made with the theme&apos;s own colour spec (
+            <InlineCode>{"spec: '2021'"}</InlineCode> too). Without it, its charts use the baseline
             theme&apos;s slots with its own primary.
           </li>
         </ul>

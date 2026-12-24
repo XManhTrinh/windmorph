@@ -20,6 +20,19 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'app/(docs)/charts/page.tsx',
+    // Only the version the charts arrived in is typed: the rest come from the installed package.
+    not: [/describes \d/, /needs @windmorph\/react \d/, /motion \d/],
+    says: [/spec: '2021'/],
+    why: "the versions are the installed package's, and the palette follows a theme's spec",
+  },
+  {
+    file: 'app/(docs)/pro/page.tsx',
+    not: [/The same minor version/, /at the same minor version/, /both are released together/],
+    says: [/update both packages together/i],
+    why: "Pro needs a core in its peer range, releases alone too, and its compiled CSS holds the core's",
+  },
+  {
     file: 'content/components/video-player.tsx',
     says: [/wm-on-media-container/],
     why: "a pill in topEnd takes the controls' own container from a class, not a private variable",
