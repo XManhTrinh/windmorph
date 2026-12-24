@@ -139,28 +139,29 @@ export function ExampleViewer({
   // focus leaves it. Its focus indicator is a solid outline: Tailwind's `outline-none` sets the
   // outline style that `outline-2` reads, which drew a 2px outline of style `none`.
   const preview = (
-    <div
-      ref={setPreviewElement}
-      onFocus={(event) => {
-        if (event.target === event.currentTarget) setPreviewFocused(true);
-      }}
-      onBlur={(event) => {
-        if (event.target === event.currentTarget) setPreviewFocused(false);
-      }}
-      {...(tabStop && {
-        role: 'region',
-        'aria-label': title ?? 'Example',
-        tabIndex: 0,
-      })}
-      data-overflows={overflows || undefined}
-      className={cn(
-        'flex min-w-0 flex-wrap items-center gap-4 rounded-corner-large',
-        // The browser scrolls a preview that overflows, so that swipe isn't the tabs' either.
-        overflows ? 'overflow-x-auto overflow-y-hidden' : LIVE_GESTURES,
-        'bg-surface-container-low p-6 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-secondary',
-      )}
-    >
-      {children}
+    <div className={LIVE_GESTURES}>
+      <div
+        ref={setPreviewElement}
+        onFocus={(event) => {
+          if (event.target === event.currentTarget) setPreviewFocused(true);
+        }}
+        onBlur={(event) => {
+          if (event.target === event.currentTarget) setPreviewFocused(false);
+        }}
+        {...(tabStop && {
+          role: 'region',
+          'aria-label': title ?? 'Example',
+          tabIndex: 0,
+        })}
+        data-overflows={overflows || undefined}
+        className={cn(
+          'flex min-w-0 flex-wrap items-center gap-4 rounded-corner-large',
+          overflows && 'overflow-x-auto overflow-y-hidden',
+          'bg-surface-container-low p-6 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-secondary',
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 

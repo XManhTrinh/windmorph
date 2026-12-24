@@ -81,6 +81,20 @@ describe('a swipe on a component page', () => {
     expect(selected()).toHaveTextContent('Overview');
   });
 
+  it('stays on it from an example wider than its box, which scrolls sideways itself', async () => {
+    const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
+    page(
+      <ExampleViewer title="Wide" code="const a = 1;" html="<pre>const a = 1;</pre>">
+        <button>Try it</button>
+      </ExampleViewer>,
+    );
+    // The class would keep the scroller itself from being swiped.
+    expect(await screen.findByRole('region', { name: 'Wide' })).not.toHaveClass('touch-pan-y');
+    swipe(screen.getByRole('button', { name: 'Try it' }));
+    expect(selected()).toHaveTextContent('Overview');
+    width.mockRestore();
+  });
+
   it('stays on it from the playground', () => {
     page(
       <DisplaySettingsProvider>
