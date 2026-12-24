@@ -651,6 +651,29 @@ describe('useCloseOnBack', () => {
         expect(index()).toBe(0);
       });
 
+      it.each(['the page lets it through', "the page's own guard refuses it"])(
+        'is asked for once when the browser refuses the step down: %s',
+        async (how) => {
+          const { traverseTo, index, leave, listen } = fakeNavigation();
+          traverseTo.mockImplementation(() => {
+            const committed = Promise.reject<void>(new DOMException('Cancelled', 'AbortError'));
+            return { committed, finished: committed };
+          });
+          const held: boolean[] = [];
+          const load = stubLoad((url) => void held.push(leave(url).defaultPrevented));
+          const { getByTestId } = open();
+          const refuses = how !== 'the page lets it through';
+          if (refuses) listen('navigate', (event) => event.preventDefault());
+          leave('/list');
+          await settled();
+          expect(traverseTo).toHaveBeenCalledTimes(1);
+          expect(load).toHaveBeenCalledExactlyOnceWith('/list');
+          expect(held).toEqual([refuses]);
+          expect(getByTestId('state').textContent).toBe('open');
+          expect(index()).toBe(1);
+        },
+      );
+
       it('is left alone when the page has refused it already', async () => {
         const { traverseTo, index, leave, listen } = fakeNavigation();
         const load = stubLoad(() => {});

@@ -603,12 +603,14 @@ let leaving: { to: string; url: string } | null = null;
 function loadLeft() {
   const left = leaving;
   if (!left) return;
-  leaving = null;
   noteOwnStep(false);
   // The page may stay all the same: its own navigation guard refuses the load as it's asked, or
   // the person answers the browser's question about unsaved changes, asked in `beforeunload`, with
-  // Stay (a task set there runs after the answer). A load that turns out to be a download is told
-  // to no one, so the surface has no entry then.
+  // Stay (a task set there runs after the answer). That task runs after Leave too, and nothing
+  // tells the two apart in every browser (Chromium alone is known to fire `navigateerror` on
+  // Stay), so a press while the next page loads then adds an entry: one more stop for Back,
+  // rather than a surface with none. A load that turns out to be a download is told to no one,
+  // so the surface has no entry then.
   let asked: Event | undefined;
   const onNavigate = (event: Event) => (asked = event);
   const onUnload = (event: BeforeUnloadEvent) => {
@@ -617,7 +619,13 @@ function loadLeft() {
   const navigation = navigationApi();
   navigation?.addEventListener?.('navigate', onNavigate);
   window.addEventListener('beforeunload', onUnload, { once: true });
-  location.replace(left.url);
+  // Still `leaving` as the load is asked for: where the browser refused the step, the page is on
+  // the overlay's entry yet, and the module would hold its own load back and step again.
+  try {
+    location.replace(left.url);
+  } finally {
+    leaving = null;
+  }
   navigation?.removeEventListener?.('navigate', onNavigate);
   if (!asked?.defaultPrevented) return;
   window.removeEventListener('beforeunload', onUnload);
