@@ -115,7 +115,8 @@ export async function TopAppBarBody(): Promise<ComponentDoc> {
             Wrap the title in a heading element when it names the page. Add{' '}
             <InlineCode>scrollBehavior</InlineCode> and point <InlineCode>scrollRef</InlineCode> at
             the scroll container to react to content scrolling under the bar; leave them out for a
-            static bar you position.
+            static bar you position. The container can mount later or be replaced: the bar looks it
+            up again each time it renders.
           </p>
         </section>
       </>

@@ -160,8 +160,9 @@ export async function ButtonGroupBody(): Promise<ComponentDoc> {
               the last ones fold first.
             </li>
             <li>
-              In a connected group, a label that wraps makes every button as tall as its own, so the
-              joined corners stay level.
+              In a connected group, a label that wraps makes every button as tall as its own, icon
+              buttons too, so the joined corners stay level. In a connected group taller than its
+              buttons, <InlineCode>h-full</InlineCode> on them makes them fill it.
             </li>
           </ul>
         </section>

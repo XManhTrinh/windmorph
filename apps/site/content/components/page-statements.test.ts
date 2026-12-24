@@ -21,6 +21,28 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/tabs.tsx',
+    not: [/avoid it when the panel holds swipeable content/],
+    says: [/keeps its swipes/, /touch-action: pan-y or none/],
+    why: 'a swipeable panel leaves alone what is swiped itself',
+  },
+  {
+    file: 'content/components/accessibility/tabs.ts',
+    not: [/Leave `swipeable` off/],
+    says: [/two fingers zoom the page/],
+    why: 'a swipeable panel leaves alone what is swiped itself',
+  },
+  {
+    file: 'content/components/menu.tsx',
+    says: [/In a bottom sheet a menu shows the standard colours/],
+    why: "a menu in a sheet lies on the sheet's own surface",
+  },
+  {
+    file: 'content/components/top-app-bar.tsx',
+    says: [/looks it up again each time it renders/],
+    why: 'the scroll container can come later than the bar',
+  },
+  {
     file: 'content/components/slider.tsx',
     says: [/go back together/],
     why: "a form's reset sets a range at once",
@@ -121,7 +143,7 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/button-group.tsx',
-    says: [/makes every button as tall as its own/],
+    says: [/makes every button as tall as its own, icon buttons too/, /h-full on them/],
     why: 'a connected group stays level when a label wraps',
   },
   {
@@ -182,7 +204,12 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/button.tsx',
-    says: [/A height class of your own/, /whitespace-nowrap/],
+    not: [/A height class of your own/],
+    says: [
+      /A height class with a length/,
+      /h-auto, h-full and the like keep it/,
+      /whitespace-nowrap/,
+    ],
     why: "an app's height and one-line label win over the wrapping label",
   },
   {
