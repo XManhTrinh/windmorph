@@ -2,7 +2,6 @@
 
 import {
   CalendarDate,
-  createCalendar,
   getLocalTimeZone,
   maxDate,
   minDate,
@@ -39,6 +38,7 @@ import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageDateFormatter } from '../../primitives/use-page-date-formatter';
+import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { useSizeTransform } from './use-size-transform';
 import { useViewExit } from './use-view-exit';
 import { usePresence } from '../../primitives/use-presence';
@@ -59,6 +59,7 @@ import type { Density } from '../../tokens/density';
 import { DateInput, type DateInputLabels } from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
+import { createGregorianCalendar, GregorianLocale } from './gregorian';
 import { PickerDialogContext } from './picker-dialog-context';
 import {
   ArrowDropDownIcon,
@@ -230,7 +231,8 @@ export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
  * M3 modal date picker (Compose's `DatePicker`): a header with the selected date, a month
  * grid you page with the arrows, a horizontal swipe or Page Up / Down, a year list, and a
  * text input mode. Put it in a {@link PickerDialog} for the modal form; {@link DateField}
- * is the docked form. Values are `@internationalized/date` dates.
+ * is the docked form. Values are `@internationalized/date` dates, and the picker shows the
+ * Gregorian calendar in every locale, in the locale's words and digits.
  *
  * @example
  * <DatePicker value={date} onChange={setDate} />
@@ -238,7 +240,11 @@ export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
 export function DatePicker(props: DatePickerProps) {
   return (
     <DomDirectionLocale>
-      {(directionRef) => <SingleDatePicker {...props} directionRef={directionRef} />}
+      {(directionRef) => (
+        <GregorianLocale>
+          <SingleDatePicker {...props} directionRef={directionRef} />
+        </GregorianLocale>
+      )}
     </DomDirectionLocale>
   );
 }
@@ -253,7 +259,11 @@ export function DatePicker(props: DatePickerProps) {
 export function DateRangePicker(props: DateRangePickerProps) {
   return (
     <DomDirectionLocale>
-      {(directionRef) => <RangeDatePicker {...props} directionRef={directionRef} />}
+      {(directionRef) => (
+        <GregorianLocale>
+          <RangeDatePicker {...props} directionRef={directionRef} />
+        </GregorianLocale>
+      )}
     </DomDirectionLocale>
   );
 }
@@ -275,7 +285,7 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
     maxValue: props.max,
     isDateUnavailable: props.isDateUnavailable,
     locale,
-    createCalendar,
+    createCalendar: createGregorianCalendar,
   });
   const formatter = usePageDateFormatter({ dateStyle: 'medium' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
@@ -339,7 +349,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     isDateUnavailable: props.isDateUnavailable,
     visibleDuration: scroll ? { months: monthsBetween(listStart, listEnd) + 1 } : undefined,
     locale,
-    createCalendar,
+    createCalendar: createGregorianCalendar,
   });
   const formatter = usePageDateFormatter({ month: 'short', day: 'numeric' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
@@ -815,6 +825,8 @@ function YearList({
 }) {
   const current = today(getLocalTimeZone()).year;
   const focusedYear = state.focusedDate.year;
+  // The locale's digits, as the month and year above the list.
+  const digits = usePageNumberFormatter({ useGrouping: false });
   const minYear = state.minValue?.year ?? -Infinity;
   const maxYear = state.maxValue?.year ?? Infinity;
   return (
@@ -848,7 +860,7 @@ function YearList({
               onPick();
             }}
           >
-            {year}
+            {digits.format(year)}
           </ChoiceButton>
         ),
       )}

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  createCalendar,
   getLocalTimeZone,
   toCalendarDate,
   type CalendarDate,
@@ -22,6 +21,7 @@ import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageDateFormatter } from '../../primitives/use-page-date-formatter';
+import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { cn } from '../../utils/cn';
 import {
   ariaFlag,
@@ -47,6 +47,7 @@ import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
 import { datePickerStyles, dockedDatePickerStyles } from './date-picker-styles';
+import { createGregorianCalendar, GregorianLocale } from './gregorian';
 import {
   ArrowDropDownIcon,
   CalendarIcon,
@@ -260,6 +261,9 @@ const compactDialog = onDemand<CompactDateDialogProps>(() =>
  * code loads on demand, only on a compact window: when the browser is next idle, or as soon
  * as the pointer or focus reaches the field, so it's in before the first press.
  *
+ * Dates are typed, shown and given in the Gregorian calendar in every locale, in the locale's
+ * words and digits.
+ *
  * @example
  * <DateField label="Date" value={date} onChange={setDate} />
  */
@@ -429,21 +433,23 @@ function DateFieldInner({
           popoverRef={popoverRef}
           closeOnBack={closeOnBack}
         >
-          <DockedCalendar
-            value={value}
-            onCommit={(date) => {
-              setValue(date);
-              overlay.close();
-            }}
-            onCancel={overlay.close}
-            min={min}
-            max={max}
-            isDateUnavailable={isDateUnavailable}
-            yearRange={yearRange}
-            labels={labels}
-            className={calendar}
-            classNames={{ menuButton, weekday, day, item }}
-          />
+          <GregorianLocale>
+            <DockedCalendar
+              value={value}
+              onCommit={(date) => {
+                setValue(date);
+                overlay.close();
+              }}
+              onCancel={overlay.close}
+              min={min}
+              max={max}
+              isDateUnavailable={isDateUnavailable}
+              yearRange={yearRange}
+              labels={labels}
+              className={calendar}
+              classNames={{ menuButton, weekday, day, item }}
+            />
+          </GregorianLocale>
         </OptionPopover>
       )}
     </>
@@ -486,7 +492,7 @@ function DockedCalendar({
     isDateUnavailable,
     autoFocus: true,
     locale,
-    createCalendar,
+    createCalendar: createGregorianCalendar,
   });
   const { calendarProps, prevButtonProps, nextButtonProps } = useCalendar({}, state);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -501,6 +507,7 @@ function DockedCalendar({
   const shortMonth = usePageDateFormatter({ month: 'short' });
   const longMonth = usePageDateFormatter({ month: 'long' });
   const yearFormat = usePageDateFormatter({ year: 'numeric' });
+  const digits = usePageNumberFormatter({ useGrouping: false });
   const shown = state.focusedDate;
   const at = (date: CalendarDate) => date.toDate(getLocalTimeZone());
   const min = minValue ? toCalendarDate(minValue) : undefined;
@@ -638,7 +645,7 @@ function DockedCalendar({
                 onPick={() => pick(shown.set({ year }), 'years')}
               >
                 <Check selected={year === shown.year} styles={styles} />
-                {year}
+                {digits.format(year)}
               </ChoiceButton>
             ))}
           </ChoiceList>
