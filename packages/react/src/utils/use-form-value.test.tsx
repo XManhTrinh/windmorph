@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '../components/checkbox/Checkbox';
 import { List, ListItem } from '../components/list/List';
 import { Radio, RadioGroup } from '../components/radio/RadioGroup';
+import { SelectItem } from '../components/select/option-list';
+import { Select, type SelectProps } from '../components/select/Select';
+import type { SelectionMode } from 'react-stately/useSelectState';
 import { RangeSlider, Slider } from '../components/slider/Slider';
 import { Switch } from '../components/switch/Switch';
 import { TextField } from '../components/text-field/TextField';
@@ -116,6 +119,48 @@ const radios = (Field: Kind['Field']): Kind => ({
   shown: () => find('label[data-checked] [name="field"]')?.value ?? '',
 });
 
+/** A Select or Autocomplete beside a text input: React's own select never takes a new default. */
+const NativeText: Kind['Native'] = ({ value }) => <input name="native" defaultValue={value} />;
+const editNativeText: Kind['editNative'] = (value) => typeInto('[name="native"]', value);
+const listOf = (value: string) => value.split(',').filter(Boolean);
+const select = (props: Partial<SelectProps<object, SelectionMode>>, options = COLOURS): Kind => {
+  const isMultiple = props.selectionMode === 'multiple';
+  const shown = () =>
+    COLOURS.filter((colour) => find('button[aria-haspopup]').textContent?.includes(colour));
+  return {
+    values: isMultiple ? ['Red', 'Red,Green', 'Green,Blue'] : ['Red', 'Green', 'Blue'],
+    Field: ({ value, onChange }) => (
+      <Select<object, SelectionMode>
+        label="Field"
+        name="field"
+        defaultValue={isMultiple ? listOf(value) : value}
+        onChange={onChange}
+        {...props}
+      >
+        {options.map((option) => (
+          <SelectItem key={option}>{option}</SelectItem>
+        ))}
+      </Select>
+    ),
+    Native: NativeText,
+    edit: async (value) => {
+      const wanted = listOf(value);
+      const had = shown();
+      await userEvent.click(find('button[aria-haspopup]'));
+      const pressed = isMultiple
+        ? [
+            ...had.filter((option) => !wanted.includes(option)),
+            ...wanted.filter((option) => !had.includes(option)),
+          ]
+        : wanted;
+      for (const name of pressed) await userEvent.click(screen.getByRole('option', { name }));
+      if (isMultiple) await userEvent.keyboard('{Escape}');
+    },
+    editNative: editNativeText,
+    shown: () => shown().join(),
+  };
+};
+
 /** Moves a thumb as a screen reader does. */
 const slide = (name: string, index: number, value: string | undefined) =>
   fireEvent.change(document.querySelectorAll(`[name="${name}"]`)[index] as Element, {
@@ -180,6 +225,14 @@ const KINDS: Record<string, Kind> = {
       ))}
     </List>
   )),
+  Select: select({}),
+  'Select, multiple': select({ selectionMode: 'multiple' }),
+  'Select, multiple with a cap': select({ selectionMode: 'multiple', maxSelections: 2 }),
+  // Past 300 options React Aria sends them through hidden inputs instead of a native select.
+  'Select, with many options': select({}, [
+    ...COLOURS,
+    ...Array.from({ length: 300 }, (_, index) => `Shade ${index}`),
+  ]),
   Slider: {
     values: ['40', '55', '70'],
     Field: ({ value, onChange }) => (
