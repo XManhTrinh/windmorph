@@ -153,7 +153,10 @@ export function useAppBarScroll({
       const next = { scrolled: scroll > 0, collapsed: twoRows && fraction >= 0.5 };
       if (next.scrolled !== current?.scrolled || next.collapsed !== current.collapsed) {
         current = next;
-        setState(next);
+        // The first look, at mount or at another scroll container, may find nothing changed.
+        setState((shown) =>
+          shown.scrolled === next.scrolled && shown.collapsed === next.collapsed ? shown : next,
+        );
       }
     };
     const onScroll = () => {

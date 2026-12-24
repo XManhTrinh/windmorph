@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useRef } from 'react';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { Profiler, useRef } from 'react';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { IconButton } from '../icon-button/IconButton';
 import { TopAppBar } from './TopAppBar';
@@ -272,6 +272,17 @@ describe('TopAppBar', () => {
     expect(bar).toHaveAttribute('inert');
     await scrollWindow(10);
     expect(bar).not.toHaveAttribute('inert');
+  });
+
+  it('renders once as it mounts at the top of the page', async () => {
+    const onRender = vi.fn();
+    render(
+      <Profiler id="bar" onRender={onRender}>
+        <TopAppBar title="Inbox" scrollBehavior="enter-always" />
+      </Profiler>,
+    );
+    await nextFrame();
+    expect(onRender).toHaveBeenCalledTimes(1);
   });
 
   it('follows a scroll container that mounts later, or is replaced by another', async () => {
