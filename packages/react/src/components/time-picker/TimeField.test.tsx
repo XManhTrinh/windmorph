@@ -113,6 +113,44 @@ describe('TimeField', () => {
   });
 
   // An app's own words (a translation) keep the `{hint}` the types document, and get the format.
+  it('goes back to its default time when its form is reset, a refused text too', async () => {
+    const onChange = vi.fn();
+    render(
+      <form>
+        <Sample name="opens" defaultValue={new Time(9)} max={new Time(20)} onChange={onChange} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const reset = () => userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await userEvent.clear(field());
+    await userEvent.type(field(), '10:30');
+    await reset();
+    expect(field()).toHaveValue('09:00');
+    expect(onChange.mock.calls.map(([time]) => String(time))).toEqual(['10:30:00', '09:00:00']);
+    await userEvent.clear(field());
+    await userEvent.type(field(), '22:00');
+    await userEvent.tab();
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    await reset();
+    expect(field()).toHaveValue('09:00');
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(onChange).toHaveBeenLastCalledWith(new Time(9));
+  });
+
+  it('empties a refused text on its form’s reset when it began with no time', async () => {
+    render(
+      <form>
+        <Sample max={new Time(20)} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    await userEvent.type(field(), '22:00');
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field()).toHaveValue('');
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('fills {hint} in the app’s own words for an unreadable time', async () => {
     render(<Sample labels={{ invalidTime: 'Geben Sie eine Zeit wie {hint} ein ({hint})' }} />);
     await userEvent.type(field(), 'soon');

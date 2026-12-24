@@ -22,6 +22,7 @@ import { cn } from '../../utils/cn';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
+import { useFormReset } from '../../utils/use-form-reset';
 import { useLoaded } from '../../utils/use-loaded';
 import { withHint } from '../../utils/with-hint';
 import {
@@ -89,7 +90,12 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
   /**
    * A time was typed and committed, or picked and confirmed; `null` when cleared, and when the
    * typed text is refused (not a time, before `min`, after `max`): the field then shows its
-   * error and holds no time.
+   * error and holds no time. Answer in the same update: a `null` set later is taken for the app's
+   * own and empties the field. The reset of a form it's in calls it too, with the default time (a
+   * controlled field's first one).
+   *
+   * After a refusal the value is already `null`, so setting `null` changes nothing: to clear the
+   * refused text from the app, give the field a new `key`.
    */
   onChange?: (value: Time | null) => void;
   /** Earliest time allowed. */
@@ -283,6 +289,9 @@ function TimeFieldInner({
   };
 
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  // What a form's reset goes back to, as `DateField`'s.
+  const [firstValue] = useState(value);
+  const resetValue = valueProp === undefined ? (defaultValue ?? null) : firstValue;
   const show = (time: Time | null) => (time ? formatTime(time, locale, hourCycle) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
@@ -322,6 +331,12 @@ function TimeFieldInner({
   });
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const domInputRef = useObjectRef(inputRef);
+  // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
+  // written again from the value the app answers with.
+  useFormReset(domInputRef, () => {
+    if (resetValue?.toString() !== value?.toString()) setValue(resetValue);
+    setShown('');
+  });
   // A docked list needs room under the field; a compact window gets the dialog, full screen.
   const compact = useMediaQuery(COMPACT_WINDOW);
   const docked = presentation === 'docked' && !compact;

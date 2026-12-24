@@ -432,6 +432,99 @@ describe('DateField (docked date picker)', () => {
     expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
   });
 
+  describe('in a form that is reset', () => {
+    const resetForm = () => userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    it('goes back to its default date, and says so', async () => {
+      const onChange = vi.fn();
+      render(
+        <form>
+          <DateField label="Date" name="date" defaultValue={march} onChange={onChange} />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '4 15 2031');
+      await resetForm();
+      expect(input).toHaveValue('03/10/2030');
+      expect(onChange.mock.calls.map(([date]) => String(date))).toEqual([
+        '2031-04-15',
+        '2030-03-10',
+      ]);
+      // The calendar opens on the same date as the text.
+      await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+      expect(screen.getByRole('button', { name: /March 10, 2030 selected/ })).toBeInTheDocument();
+    });
+
+    it('asks a controlled app for its first date, and shows what the app answers', async () => {
+      function Controlled({ keep = false }: { keep?: boolean }) {
+        const [value, setValue] = useState<CalendarDate | null>(null);
+        return (
+          <form>
+            <DateField
+              label="Date"
+              value={value}
+              onChange={(next) => (keep && !next ? undefined : setValue(next))}
+            />
+            <button type="reset">Reset</button>
+            <output>{String(value)}</output>
+          </form>
+        );
+      }
+      const { rerender } = render(<Controlled />);
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.type(input, '04152031');
+      await resetForm();
+      expect(input).toHaveValue('');
+      expect(screen.getByRole('status')).toHaveTextContent('null');
+      rerender(<Controlled key="keep" keep />);
+      const kept = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.type(kept, '04152031');
+      await resetForm();
+      expect(kept).toHaveValue('04/15/2031');
+      expect(screen.getByRole('status')).toHaveTextContent('2031-04-15');
+    });
+
+    it('drops a refused text and its error, and is valid again', async () => {
+      const onInvalidChange = vi.fn();
+      render(
+        <form>
+          <DateField
+            label="Date"
+            min={new CalendarDate(2030, 1, 1)}
+            onInvalidChange={onInvalidChange}
+          />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.type(input, '01012020');
+      await userEvent.tab();
+      expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+      await resetForm();
+      expect(input).toHaveValue('');
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    });
+
+    it('stays as it is when the app stops the reset', async () => {
+      const onChange = vi.fn();
+      render(
+        <form onResetCapture={(event) => event.preventDefault()}>
+          <DateField label="Date" defaultValue={march} onChange={onChange} />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '04152031');
+      await resetForm();
+      expect(input).toHaveValue('04/15/2031');
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // The types document `invalidDate` as "Enter a date as {hint}"; an app's own words (a
   // translation) get the format in the same place.
   it('fills {hint} in the app’s own words for text that is not a date', async () => {

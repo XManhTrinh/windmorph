@@ -11,9 +11,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { mergeRefs } from 'react-aria';
+import { mergeRefs, useObjectRef } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
+import { useFormReset } from '../../utils/use-form-reset';
 import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
@@ -58,6 +59,8 @@ export interface DateInputProps {
    * it holds a date: the value should become `null`. The text and its error stay.
    */
   onRefuse?: () => void;
+  /** The form the field is in is reset: the value should go back to its first one. */
+  onReset?: () => void;
   /**
    * The text the field holds was refused, or stopped being: called with `true` and the reason
    * when a commit refuses it, and with `false` and `null` when a commit, the calendar or a
@@ -108,6 +111,7 @@ export function DateInput({
   onCommit,
   onEnter,
   onRefuse,
+  onReset,
   onInvalidChange,
   min: minValue,
   max: maxValue,
@@ -257,6 +261,13 @@ export function DateInput({
       }),
     [inputRef],
   );
+  const inputBox = useObjectRef(fieldInputRef);
+  // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
+  // written again from the value the app answers with.
+  useFormReset(inputBox, () => {
+    onReset?.();
+    setShown('');
+  });
   // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
   // whether an IME is composing, which is left alone until it's done.
   const inputType = useRef<string | undefined>(undefined);
@@ -351,7 +362,7 @@ export function DateInput({
         {...(id !== undefined && { id })}
         ref={ref}
         style={style}
-        inputRef={fieldInputRef}
+        inputRef={inputBox}
         variant="outlined"
         {...(density !== undefined && { density })}
         label={label}

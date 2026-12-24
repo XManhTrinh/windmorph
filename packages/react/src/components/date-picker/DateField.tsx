@@ -132,13 +132,19 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   /**
    * A date was typed and committed, or picked and confirmed; `null` when cleared, and when the
    * typed text is refused (not a date, before `min`, after `max`, unavailable): the field then
-   * shows its error and holds no date.
+   * shows its error and holds no date. Answer in the same update: a `null` set later is taken for
+   * the app's own and empties the field. The reset of a form it's in calls it too, with the
+   * default date (a controlled field's first one).
+   *
+   * After a refusal the value is already `null`, so setting `null` changes nothing: to clear the
+   * refused text from the app, give the field a new `key`.
    */
   onChange?: (value: CalendarDate | null) => void;
   /**
    * The typed text was refused, or is valid again: `true` with the reason (`format`,
    * `outOfRange` or `unavailable`) when leaving the field or Enter commits text it refuses, and
-   * `false` with `null` when a commit, a date picked in the calendar or a reset leaves it valid.
+   * `false` with `null` when a commit, a date picked in the calendar, a new value or the form's
+   * reset leaves it valid. (A new `key` starts the field valid, without a call.)
    * `onChange(null)` can't tell a refused date from a cleared field, and isn't called when the
    * field held no date; this is, so an optional date can still hold a form back.
    */
@@ -329,6 +335,10 @@ function DateFieldInner({
     ...(details !== undefined && { 'aria-details': details }),
   };
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  // What a form's reset goes back to, as a native input's: the default, or a controlled field's
+  // first value.
+  const [firstValue] = useState(value);
+  const resetValue = valueProp === undefined ? (defaultValue ?? null) : firstValue;
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const fieldRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -377,6 +387,9 @@ function DateFieldInner({
         value={value}
         onCommit={setValue}
         onRefuse={() => setValue(null)}
+        onReset={() => {
+          if (resetValue?.toString() !== value?.toString()) setValue(resetValue);
+        }}
         onInvalidChange={onInvalidChange}
         min={min}
         max={max}
