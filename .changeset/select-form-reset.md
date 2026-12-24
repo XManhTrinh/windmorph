@@ -2,4 +2,4 @@
 '@windmorph/react': patch
 ---
 
-Fixed: a `Select` in a form sends the choice it shows after the form is reset or its action is done, also when nobody touched it; the next save sent an empty value.
+Fixed: a `Select` with a `defaultValue` sends the choice it shows after its form is reset or the form's action is done, also when nobody touched it; the next save sent an empty value.
