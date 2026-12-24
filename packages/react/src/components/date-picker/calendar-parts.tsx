@@ -2,6 +2,7 @@
 
 import type { CalendarDate } from '@internationalized/date';
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type HTMLAttributes,
@@ -163,11 +164,43 @@ export function moveFocus(event: KeyboardEvent<HTMLElement>, steps: Record<strin
 }
 
 /**
+ * Opens a year or month list on its Tab stop: scrolled to the middle and, opened from the
+ * keyboard, focused. Only as it opens (or is asked for again from the keyboard), so a render of
+ * the app's leaves the person where they went since.
+ */
+export function useOpenOnTabStop(autoFocus: boolean, open = true) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const option = listRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]');
+    option?.scrollIntoView?.({ block: 'center' });
+    if (autoFocus) option?.focus({ preventScroll: true });
+  }, [autoFocus, open]);
+  return listRef;
+}
+
+/**
+ * The year a year list opens on: the calendar's or, when the list doesn't hold it, the nearest
+ * one that can be picked, so the list always has a Tab stop.
+ */
+export function openingYear(
+  year: number,
+  [first, last]: [number, number],
+  min: CalendarDate | undefined,
+  max: CalendarDate | undefined,
+) {
+  if (year >= first && year <= last) return year;
+  const allowed = Math.min(Math.max(year, min?.year ?? year), max?.year ?? Infinity);
+  return Math.min(Math.max(allowed, first), last);
+}
+
+/**
  * One option of a year or month list: a radio in a roving group, with M3 state layers,
  * disabled (still focusable, announced as unavailable) outside the allowed dates.
  */
 export function ChoiceButton({
   selected,
+  tabStop = selected,
   disabled,
   steps,
   onPick,
@@ -176,6 +209,8 @@ export function ChoiceButton({
   'data-current': current,
 }: {
   selected: boolean;
+  /** The option Tab reaches: the selected one, unless the list holds none. */
+  tabStop?: boolean;
   disabled: boolean;
   /** Arrow keys and how many options each moves. */
   steps: Record<string, number>;
@@ -200,7 +235,7 @@ export function ChoiceButton({
       role="radio"
       aria-checked={selected}
       aria-disabled={disabled || undefined}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={tabStop ? 0 : -1}
       data-selected={selected || undefined}
       data-current={current}
       data-disabled={disabled || undefined}

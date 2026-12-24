@@ -22,6 +22,7 @@ import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageDateFormatter } from '../../primitives/use-page-date-formatter';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { cn } from '../../utils/cn';
 import {
   ariaFlag,
@@ -41,7 +42,14 @@ import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useLoaded } from '../../utils/use-loaded';
 import { TooltipTrigger } from '../tooltip/tooltip-trigger';
 import { CalendarGrid } from './CalendarGrid';
-import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
+import {
+  ChoiceButton,
+  openingYear,
+  ShortcutIconButton,
+  useMonthSwipe,
+  useOpenOnTabStop,
+  usePickerKeys,
+} from './calendar-parts';
 import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
 import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
@@ -340,7 +348,7 @@ function DateFieldInner({
   const [firstValue] = useState(value);
   const resetValue = valueProp === undefined ? (defaultValue ?? null) : firstValue;
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
-  const fieldRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRootRef(ref, directionRef);
   const popoverRef = useRef<HTMLDivElement>(null);
   // M3: "On compact breakpoints … a full-screen modal date picker is recommended". Below
   // 600px the docked calendar's header was cut off and its day targets overlapped.
@@ -376,12 +384,7 @@ function DateFieldInner({
   return (
     <>
       <DateInput
-        ref={(element) => {
-          fieldRef.current = element;
-          directionRef(element);
-          if (typeof ref === 'function') ref(element);
-          else if (ref) ref.current = element;
-        }}
+        ref={fieldRef}
         inputRef={inputRef}
         label={label}
         value={value}
@@ -527,6 +530,7 @@ function DockedCalendar({
   const max = maxValue ? toCalendarDate(maxValue) : undefined;
   const firstYear = Math.max(yearRange[0], min?.year ?? -Infinity);
   const lastYear = Math.min(yearRange[1], max?.year ?? Infinity);
+  const openYear = openingYear(shown.year, yearRange, min, max);
 
   const openList = (next: View, byKeyboard: boolean) => {
     setFocusList(byKeyboard);
@@ -652,6 +656,7 @@ function DockedCalendar({
               <ChoiceButton
                 key={year}
                 selected={year === shown.year}
+                tabStop={year === openYear}
                 disabled={year < firstYear || year > lastYear}
                 steps={LIST_STEPS}
                 className={styles.item({ class: classNames.item })}
@@ -739,17 +744,9 @@ function ChoiceList({
   styles: ReturnType<typeof dockedDatePickerStyles>;
   children: ReactNode;
 }) {
+  const listRef = useOpenOnTabStop(autoFocus);
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={styles.list()}
-      ref={(element) => {
-        const selected = element?.querySelector<HTMLElement>('[aria-checked="true"]');
-        selected?.scrollIntoView?.({ block: 'center' });
-        if (autoFocus) selected?.focus({ preventScroll: true });
-      }}
-    >
+    <div ref={listRef} role="radiogroup" aria-label={label} className={styles.list()}>
       {children}
     </div>
   );

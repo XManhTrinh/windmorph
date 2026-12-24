@@ -13,6 +13,7 @@ import {
 import {
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -23,6 +24,7 @@ import {
 } from 'react';
 import {
   mergeProps,
+  mergeRefs,
   useCalendar,
   useLocale,
   useRangeCalendar,
@@ -54,7 +56,14 @@ import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
 import { TooltipTrigger } from '../tooltip/tooltip-trigger';
 import { CalendarGrid } from './CalendarGrid';
-import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
+import {
+  ChoiceButton,
+  openingYear,
+  ShortcutIconButton,
+  useMonthSwipe,
+  useOpenOnTabStop,
+  usePickerKeys,
+} from './calendar-parts';
 import type { Density } from '../../tokens/density';
 import { DateInput, type DateInputLabels } from './DateInput';
 import type { DateOrder } from './date-format';
@@ -456,6 +465,10 @@ function PickerFrame({
   // The picker's height follows the view on the default spatial spring (Compose's
   // `SizeTransform` in its display mode animation), as the views swap.
   const { attach: attachSize, capture: captureSize } = useSizeTransform<HTMLDivElement>(mode);
+  const rootRef = useMemo(
+    () => mergeRefs<HTMLDivElement>(ref, attachSize, directionRef),
+    [ref, attachSize, directionRef],
+  );
   // The outgoing view fades out as it slides away (Compose: up 48px as the input comes in,
   // down by its whole height as the calendar comes back), clipped with the new one.
   const {
@@ -481,12 +494,7 @@ function PickerFrame({
     <div
       {...data}
       id={id}
-      ref={(element) => {
-        attachSize(element);
-        directionRef(element);
-        if (typeof ref === 'function') ref(element);
-        else if (ref) ref.current = element;
-      }}
+      ref={rootRef}
       style={style}
       // The modal date picker's component tokens (date-picker-tokens.ts).
       data-tokens={mergeDataTokens('md-comp-date-picker-modal', data)}
@@ -844,6 +852,14 @@ function YearList({
   const digits = usePageNumberFormatter({ useGrouping: false });
   const minYear = state.minValue?.year ?? -Infinity;
   const maxYear = state.maxValue?.year ?? Infinity;
+  const openYear = openingYear(
+    focusedYear,
+    yearRange,
+    state.minValue ? toCalendarDate(state.minValue) : undefined,
+    state.maxValue ? toCalendarDate(state.maxValue) : undefined,
+  );
+  // Open on the focused year, as Compose scrolls the year list to it.
+  const listRef = useOpenOnTabStop(autoFocus, !exiting);
   return (
     <div
       {...exitProps}
@@ -853,19 +869,14 @@ function YearList({
       inert={exiting || undefined}
       data-exiting={exiting || undefined}
       className={styles.years()}
-      ref={(element) => {
-        if (exiting) return;
-        // Open on the focused year, as Compose scrolls the year list to it.
-        const selected = element?.querySelector<HTMLElement>('[aria-checked="true"]');
-        selected?.scrollIntoView?.({ block: 'center' });
-        if (autoFocus) selected?.focus({ preventScroll: true });
-      }}
+      ref={listRef}
     >
       {Array.from({ length: yearRange[1] - yearRange[0] + 1 }, (_, i) => yearRange[0] + i).map(
         (year) => (
           <ChoiceButton
             key={year}
             selected={year === focusedYear}
+            tabStop={year === openYear}
             disabled={year < minYear || year > maxYear}
             data-current={year === current || undefined}
             steps={YEAR_STEPS}

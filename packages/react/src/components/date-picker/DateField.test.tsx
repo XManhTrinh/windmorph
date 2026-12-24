@@ -734,6 +734,53 @@ describe('DateField (docked date picker)', () => {
     expect(calendar.textContent).not.toMatch(/[\u0400-\u04FF]/);
   });
 
+  // Each render ran the list's scroll and focus again: a parent's clock pulled the person back.
+  it('leaves an open list where the person is as the app renders again', async () => {
+    const field = () => <DateField label="Date" defaultValue={march} defaultOpen />;
+    const { rerender } = render(field());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /March 10, 2030/ })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{Shift>}Y{/Shift}{ArrowDown}{ArrowDown}');
+    const year = screen.getByRole('radio', { name: '2032' });
+    expect(year).toHaveFocus();
+    const scroll = vi.fn();
+    year.parentElement!.querySelectorAll('button').forEach((option) => {
+      option.scrollIntoView = scroll;
+    });
+    rerender(field());
+    expect(year).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('opens the year list on the nearest year that can be picked when it lacks the date’s', async () => {
+    render(
+      <DateField
+        label="Date"
+        defaultValue={march}
+        defaultOpen
+        yearRange={[2032, 2040]}
+        min={new CalendarDate(2030, 1, 1)}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /March 10, 2030/ })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{Shift>}Y{/Shift}');
+    expect(screen.getByRole('radio', { name: '2032' })).toHaveFocus();
+  });
+
+  it('calls a ref of the app’s once, and its cleanup as the field leaves', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_element: HTMLDivElement | null) => cleanup);
+    const { rerender, unmount } = render(<DateField ref={ref} label="Date" />);
+    rerender(<DateField ref={ref} label="Day" />);
+    expect(ref).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
   it('moves to the month and year menus with Shift+M and Shift+Y', async () => {
     render(<DateField label="Date" defaultValue={march} defaultOpen />);
     await waitFor(() =>

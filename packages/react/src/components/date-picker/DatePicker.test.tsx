@@ -285,6 +285,50 @@ describe('DatePicker', () => {
     expect(screen.getByRole('button', { name: /March 10, 2031/ })).toHaveFocus();
   });
 
+  // Each render ran the list's scroll and focus again: a parent's clock pulled the person back.
+  it('leaves the open year list where the person is as the app renders again', async () => {
+    const picker = () => <DatePicker defaultValue={march} yearRange={[2020, 2040]} />;
+    const { rerender } = render(picker());
+    screen.getByRole('button', { name: /March 10, 2030/ }).focus();
+    await userEvent.keyboard('{Shift>}Y{/Shift}{ArrowDown}{ArrowDown}');
+    const year = screen.getByRole('radio', { name: '2036' });
+    expect(year).toHaveFocus();
+    const scroll = vi.fn();
+    year.parentElement!.querySelectorAll('button').forEach((option) => {
+      option.scrollIntoView = scroll;
+    });
+    rerender(picker());
+    expect(year).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('opens the year list on the nearest year that can be picked when it lacks the date’s', async () => {
+    render(
+      <DatePicker
+        defaultValue={march}
+        yearRange={[2020, 2028]}
+        max={new CalendarDate(2030, 12, 31)}
+      />,
+    );
+    screen.getByRole('button', { name: /March 10, 2030/ }).focus();
+    await userEvent.keyboard('{Shift>}Y{/Shift}');
+    const year = screen.getByRole('radio', { name: '2028' });
+    expect(year).toHaveFocus();
+    expect(year).not.toBeChecked();
+    expect(screen.getAllByRole('radio').filter((option) => option.tabIndex === 0)).toEqual([year]);
+  });
+
+  it('calls a ref of the app’s once, and its cleanup as the picker leaves', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_element: HTMLDivElement | null) => cleanup);
+    const { rerender, unmount } = render(<DatePicker ref={ref} defaultValue={march} />);
+    rerender(<DatePicker ref={ref} defaultValue={march} header={false} />);
+    expect(ref).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
   it('takes a typed date in an outlined field, adding the separators as it is typed', async () => {
     const onChange = vi.fn();
     const { container } = render(<DatePicker defaultValue={march} onChange={onChange} />);
