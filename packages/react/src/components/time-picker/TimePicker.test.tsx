@@ -41,6 +41,17 @@ describe('TimePicker', () => {
     expect(numbers.join('')).not.toMatch(/[0-9]/);
   });
 
+  // The digits of a few scripts (Adlam, here) aren't read: one gave the app the time "NaN:05".
+  it('takes no digit it can’t read', () => {
+    const onChange = vi.fn();
+    render(<TimePicker defaultValue={new Time(14, 5)} hourCycle={24} onChange={onChange} />);
+    const hour = screen.getByRole('textbox', { name: 'Hour' });
+    fireEvent.change(hour, { target: { value: '\u{1e955}' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(hour);
+    expect(hour).toHaveValue('14');
+  });
+
   it('shows typeable selectors, AM / PM and a dial of number buttons', async () => {
     const { container } = render(
       <TimePicker defaultValue={new Time(14, 5)} hourCycle={12} data-testid="picker" />,

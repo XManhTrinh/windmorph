@@ -570,7 +570,8 @@ function NumberField({
         const text = event.target.value.replace(/\P{Nd}/gu, '');
         setDraft(text);
         const next = Number(toLatinDigits(text));
-        if (text === '' || next < min || next > max) return;
+        // Also a digit that couldn't be read (`NaN`), which is neither below nor above them.
+        if (text === '' || !(next >= min && next <= max)) return;
         onCommit(next);
         if (text.length === 2 || next * 10 > max) onComplete?.();
       }}
