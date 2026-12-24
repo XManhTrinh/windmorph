@@ -329,6 +329,23 @@ describe('Select', () => {
     expect(third).not.toHaveAttribute('aria-disabled');
   });
 
+  it('lets choices above maxSelections go one at a time', async () => {
+    const onChange = vi.fn();
+    render(
+      <Sort
+        selectionMode="multiple"
+        maxSelections={1}
+        defaultValue={['newest', 'low', 'high']}
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(sortField());
+    await userEvent.click(screen.getByRole('option', { name: /low to high/ }));
+    expect(onChange).toHaveBeenLastCalledWith(['newest', 'high']);
+    await userEvent.click(screen.getByRole('option', { name: /high to low/ }));
+    expect(onChange).toHaveBeenLastCalledWith(['newest']);
+  });
+
   it("nests the first and last options' outer corners in the panel's, as Menu does", async () => {
     render(<Sort />);
     await userEvent.click(sortField());

@@ -491,6 +491,24 @@ describe('Autocomplete', () => {
     await waitFor(() => expect(input()).toHaveFocus());
   });
 
+  it('removes one choice at a time above maxSelections', async () => {
+    const onChange = vi.fn();
+    render(
+      <Cities
+        selectionMode="multiple"
+        maxSelections={1}
+        defaultValue={['zrh', 'krk', 'ldn']}
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Kraków' }));
+    expect(onChange).toHaveBeenLastCalledWith(['zrh', 'ldn']);
+    await userEvent.click(input());
+    await userEvent.keyboard('{Backspace}');
+    expect(onChange).toHaveBeenLastCalledWith(['zrh']);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);
