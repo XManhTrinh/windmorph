@@ -639,6 +639,52 @@ describe('DateRangePicker', () => {
     expect(end).toHaveValue('02/10/2030');
   });
 
+  // The calendar's last day is its own next day, so the walk to it never ended.
+  it('takes 12/31/9999 as a typed end, and a start typed before it', async () => {
+    const onChange = vi.fn();
+    let asked = 0;
+    const isDateUnavailable = () => {
+      asked += 1;
+      if (asked > 5000) throw new Error('still walking');
+      return false;
+    };
+    render(
+      <DateRangePicker
+        monthLayout="paged"
+        defaultMode="input"
+        defaultValue={{ start: new CalendarDate(9999, 12, 1), end: new CalendarDate(9999, 12, 5) }}
+        isDateUnavailable={isDateUnavailable}
+        onChange={onChange}
+      />,
+    );
+    const last = new CalendarDate(9999, 12, 31);
+    const end = screen.getByRole('textbox', { name: 'End date' });
+    await userEvent.clear(end);
+    await userEvent.type(end, '12319999{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({ start: new CalendarDate(9999, 12, 1), end: last });
+    const start = screen.getByRole('textbox', { name: 'Start date' });
+    await userEvent.clear(start);
+    await userEvent.type(start, '12109999{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({ start: new CalendarDate(9999, 12, 10), end: last });
+  });
+
+  // Each day the pointer passed asked about every day of the 200 years again.
+  it('asks about the days a range can take once, as its start is picked', async () => {
+    const isDateUnavailable = vi.fn(() => false);
+    render(
+      <DateRangePicker
+        defaultValue={{ start: march, end: march }}
+        isDateUnavailable={isDateUnavailable}
+      />,
+    );
+    await userEvent.click(day(12));
+    isDateUnavailable.mockClear();
+    await userEvent.hover(day(14));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(day(15)).toHaveFocus();
+    expect(isDateUnavailable.mock.calls.length).toBeLessThan(5000);
+  });
+
   it('pages month by month with monthLayout="paged"', async () => {
     render(
       <DateRangePicker

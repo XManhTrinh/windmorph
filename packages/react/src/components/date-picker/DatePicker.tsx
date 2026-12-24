@@ -351,13 +351,17 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     new CalendarDate(lastYear, 12, 31),
     props.max ? toCalendarDate(props.max) : null,
   )!;
+  const months = scroll ? monthsBetween(listStart, listEnd) + 1 : 1;
+  // The same object each render: React Stately asks `isDateUnavailable` about every day of it
+  // again when it changes, on each day the pointer passes while a range is being picked.
+  const visibleDuration = useMemo(() => ({ months }), [months]);
   const state = useRangeCalendarState({
     value,
     onChange: (range) => setValue(range as DateRange),
     minValue: scroll ? listStart : props.min,
     maxValue: scroll ? listEnd : props.max,
     isDateUnavailable: props.isDateUnavailable,
-    visibleDuration: scroll ? { months: monthsBetween(listStart, listEnd) + 1 } : undefined,
+    visibleDuration,
     locale,
     createCalendar: createGregorianCalendar,
   });
@@ -376,10 +380,11 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const { isDateUnavailable } = props;
   const isBroken = ({ start, end }: DateRange) => {
     if (!isDateUnavailable) return false;
-    for (let day = start; day.compare(end) <= 0; day = day.add({ days: 1 })) {
+    // The end is looked for before the next day: after 9999-12-31, the calendar's last, there is none.
+    for (let day = start; ; day = day.add({ days: 1 })) {
       if (isDateUnavailable(day)) return true;
+      if (day.compare(end) >= 0) return false;
     }
-    return false;
   };
   const withStart = (start: CalendarDate): DateRange => {
     const range = { start, end: value && value.end.compare(start) >= 0 ? value.end : start };
