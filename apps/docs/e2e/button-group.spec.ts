@@ -157,6 +157,43 @@ test.describe('ButtonGroup labels', () => {
     });
   }
 
+  // 2026-12-24: while widths move, a label was held to the width of the one before it.
+  test('a label that changes on the press stays on one line in every frame', async ({ page }) => {
+    await openStory(page, 'components-buttongroup--standard');
+    const group = page.getByRole('toolbar', { name: 'Actions' });
+    const toggle = group.getByRole('button').nth(1);
+    await relabel(toggle, 'Play');
+    // As a toggle's: "Play" to "Pause" once the press ends, while the widths still settle.
+    await toggle.evaluate((el) => {
+      const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
+      const seen = { lines: 0, held: 0 };
+      (window as unknown as { seen: typeof seen }).seen = seen;
+      el.addEventListener('click', () => (text.textContent = 'Pause'));
+      const tick = () => {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const tops = [...range.getClientRects()].map((rect) => Math.round(rect.top));
+        seen.lines = Math.max(seen.lines, new Set(tops).size);
+        if (text.textContent === 'Pause' && el.style.flex !== '') seen.held += 1;
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    const box = (await toggle.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await settle(page);
+    await page.mouse.up();
+    await settle(page);
+    await expect(toggle).toHaveText('Pause');
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: { lines: number; held: number } }).seen,
+    );
+    // The new label showed while the group still held the widths.
+    expect(seen.held).toBeGreaterThan(0);
+    expect(seen.lines).toBe(1);
+  });
+
   // 2026-12-24: each button kept its own height, so a wrapped one stood taller than the rest.
   test('a wrapped label in a connected group grows every button in its row, and only the row', async ({
     page,
@@ -172,7 +209,10 @@ test.describe('ButtonGroup labels', () => {
     expect(await heights()).toEqual([40, 40, 40, 40]);
     const [outer, inner] = [(await group.boundingBox())!, (await radios.first().boundingBox())!];
     expect(inner.y - outer.y).toBeCloseTo(30, 0);
-    await group.evaluate((el) => (el.style.height = ''));
+    // `content-stretch` makes them fill it.
+    await group.evaluate((el) => (el.style.alignContent = 'stretch'));
+    expect(await heights()).toEqual([100, 100, 100, 100]);
+    await group.evaluate((el) => el.removeAttribute('style'));
     // 200% text in a narrow column.
     await page.addStyleTag({ content: 'html { font-size: 32px; }' });
     await page.getByTestId('connected').evaluate((el) => (el.style.width = '320px'));
@@ -181,6 +221,23 @@ test.describe('ButtonGroup labels', () => {
     const [first, ...others] = await heights();
     expect(first).toBeGreaterThan(40);
     for (const height of others) expect(height).toBeCloseTo(first!, 1);
+  });
+
+  test('a wrapped label in a connected group grows the icon buttons too', async ({ page }) => {
+    await openStory(page, 'components-buttongroup--content-sized');
+    const group = page.getByRole('toolbar', { name: 'Reply with icons' });
+    const heights = () =>
+      group
+        .getByRole('button')
+        .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+    expect(await heights()).toEqual([40, 40, 40]);
+    await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+    await page.getByTestId('content-sized').evaluate((el) => (el.style.width = '360px'));
+    expect((await labelLines(group))[2]).toBeGreaterThan(1);
+    const [star, edit, later] = await heights();
+    expect(later).toBeGreaterThan(40);
+    expect(star).toBeCloseTo(later!, 1);
+    expect(edit).toBeCloseTo(later!, 1);
   });
 });
 

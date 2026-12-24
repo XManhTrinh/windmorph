@@ -69,6 +69,56 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
+    test("the Back button of a vibrant menu's submenu in place", async ({ page }) => {
+      await openStory(
+        page,
+        'components-menu--player-settings',
+        { mode, contrast: 'high' },
+        { variant: 'vibrant' },
+      );
+      await page.getByRole('button', { name: 'Settings' }).press('Enter');
+      const quality = page.getByRole('menuitem', { name: /^Quality/ });
+      await expect(quality).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('[role="menuitemradio"]:focus')).toHaveCount(1);
+      // Tab closes a menu, so what reaches Back here is a screen reader's cursor.
+      const back = page.getByRole('button', { name: 'Back' });
+      await back.focus();
+      await expect(back).toBeFocused();
+      await settle(page);
+      expect(await ring(back)).toEqual({
+        color: await role(back, 'on-tertiary-container'),
+        style: 'solid',
+        width: '3px',
+        offset: '2px',
+      });
+    });
+
+    test('a vibrant menu in a sheet, in the standard colours', async ({ page }) => {
+      await openStory(
+        page,
+        'components-menu--submenus',
+        { mode, contrast: 'high' },
+        { variant: 'vibrant', presentation: 'sheet' },
+      );
+      await page.getByRole('button', { name: 'File' }).press('Enter');
+      const sheet = page.getByRole('dialog', { name: 'File' });
+      await expect(sheet.getByRole('menuitem').first()).toBeFocused();
+      const share = sheet.getByRole('menuitem', { name: 'Share' });
+      await share.focus();
+      await settle(page);
+      const colour = (element: Locator) => element.evaluate((el) => getComputedStyle(el).color);
+      expect(await colour(share)).toBe(await role(share, 'on-surface'));
+      expect((await ring(share)).color).toBe(await role(share, 'secondary'));
+      await page.keyboard.press('ArrowRight');
+      await expect(sheet.getByRole('menuitem', { name: 'Email' })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      const back = page.getByRole('button', { name: 'Back' });
+      await expect(back).toBeFocused();
+      expect(await colour(back)).toBe(await role(back, 'on-surface-variant'));
+      expect((await ring(back)).color).toBe(await role(back, 'secondary'));
+    });
+
     test('the controls on a vibrant toolbar', async ({ page }) => {
       await openStory(page, 'components-toolbar--docked', { mode, contrast: 'high' });
       for (const [name, colour] of [
