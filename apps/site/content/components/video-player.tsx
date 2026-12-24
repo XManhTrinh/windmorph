@@ -186,9 +186,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>--wm-video-player-skip-total-stay</InlineCode>), and the total is said
               once then (&quot;Forward 15 seconds&quot;; &quot;Skip undone&quot; when the presses
               cancel out; &quot;Start of video&quot; or &quot;End of video&quot; when nothing
-              moved), never press by press. Captions lift above it. A double tap keeps its side
-              mark, with the total on it, and so does a key where the scrubber isn&apos;t on screen.
-              Under reduced motion the pill comes and goes at once.
+              moved), never press by press. The scrubber&apos;s own arrows, once it has focus, count
+              in the same total; the scrubber says its new time for them, so no total is said as
+              well. Captions lift above it. A double tap keeps its side mark, with the total on it,
+              and so does a key where the scrubber isn&apos;t on screen. Under reduced motion the
+              pill comes and goes at once.
             </li>
             <li>
               Full screen takes the whole frame, controls and captions included; a phone without
