@@ -70,7 +70,7 @@ export const splitButtonStyles = tv({
     label: 'min-w-0',
     icon: 'inline-flex shrink-0 items-center justify-center [&>svg]:size-full [&>:only-child:has(>svg)]:size-full',
     // The checked layer is the state layer's menu-open layer (`MenuTrigger` sets
-    // `data-menu-open`), which adds to the hover and focus layers.
+    // `data-menu-open`), which takes the place of the weaker hover and focus layers.
     trailing: half,
     // Optically centred: offset by --m3-optical (logical, so it mirrors in RTL).
     menuIcon: [
