@@ -287,6 +287,30 @@ describe('ButtonGroup', () => {
     expect(screen.getByRole('button', { name: 'Week' })).toHaveClass('h-12');
   });
 
+  it('lets full-height buttons fill a connected group, unless the app places the row', () => {
+    const group = (className?: string) => (
+      <ButtonGroup variant="connected" aria-label="View" className={className}>
+        <Button className="h-full">Day</Button>
+        <IconButton icon={<Icon />} aria-label="Search" className="h-full" />
+      </ButtonGroup>
+    );
+    const { rerender } = render(group('h-14'));
+    const toolbar = screen.getByRole('toolbar');
+    // The group's rule reads its own children's classes; an icon button's tooltip adds no
+    // element between them.
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.parentElement).toBe(toolbar);
+      expect(button).toHaveClass('h-full');
+      expect(button).not.toHaveClass('h-auto');
+    }
+    const rule = [...toolbar.classList].find((name) => name.endsWith(':content-stretch'));
+    expect(rule).toMatch(/^\[&\.content-center:has\(/);
+    expect(toolbar).toHaveClass('content-center');
+    rerender(group('h-14 content-start'));
+    expect(toolbar).toHaveClass('content-start');
+    expect(toolbar).not.toHaveClass('content-center');
+  });
+
   it('gives connected icon buttons the height of a wrapped label beside them', () => {
     const height = 'h-[var(--m3-icon-button-height)]';
     const minimum = `min-${height}`;

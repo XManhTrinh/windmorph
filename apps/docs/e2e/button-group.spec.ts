@@ -209,9 +209,6 @@ test.describe('ButtonGroup labels', () => {
     expect(await heights()).toEqual([40, 40, 40, 40]);
     const [outer, inner] = [(await group.boundingBox())!, (await radios.first().boundingBox())!];
     expect(inner.y - outer.y).toBeCloseTo(30, 0);
-    // `content-stretch` makes them fill it.
-    await group.evaluate((el) => (el.style.alignContent = 'stretch'));
-    expect(await heights()).toEqual([100, 100, 100, 100]);
     await group.evaluate((el) => el.removeAttribute('style'));
     // 200% text in a narrow column.
     await page.addStyleTag({ content: 'html { font-size: 32px; }' });
@@ -221,6 +218,89 @@ test.describe('ButtonGroup labels', () => {
     const [first, ...others] = await heights();
     expect(first).toBeGreaterThan(40);
     for (const height of others) expect(height).toBeCloseTo(first!, 1);
+  });
+
+  // An app's `h-full` buttons fill a group with a height of its own; the others keep theirs, also
+  // where a flex row stretches the group. `cn()` puts the app's class in place of `h-auto`.
+  test('full-height buttons fill a connected group, and the others keep their height', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-buttongroup--connected-single-selection');
+    const group = page.getByRole('radiogroup', { name: 'Calendar view' });
+    const radios = group.getByRole('radio');
+    const heights = () =>
+      radios.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+    const swap = (from: string, to: string) =>
+      radios.evaluateAll(
+        (all, [before, after]) => all.forEach((el) => el.classList.replace(before!, after!)),
+        [from, to],
+      );
+    await group.evaluate((el) => {
+      Object.assign(el.parentElement!.style, {
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'stretch',
+        height: '100px',
+      });
+    });
+    expect((await group.boundingBox())!.height).toBe(100);
+    expect(await heights()).toEqual([40, 40, 40, 40]);
+    const [outer, inner] = [(await group.boundingBox())!, (await radios.first().boundingBox())!];
+    expect(inner.y - outer.y).toBeCloseTo(30, 0);
+    await group.evaluate((el) => {
+      el.parentElement!.removeAttribute('style');
+      el.style.height = '56px';
+    });
+    expect(await heights()).toEqual([40, 40, 40, 40]);
+    for (const full of ['h-full', 'size-full']) {
+      await swap('h-auto', full);
+      expect(await heights()).toEqual([56, 56, 56, 56]);
+      await swap(full, 'h-auto');
+    }
+    // Every way to write it, and not what only limits a height. An app's `content-*` wins.
+    const row = () => group.evaluate((el) => getComputedStyle(el).alignContent);
+    for (const [name, value] of [
+      ['md:h-full', 'stretch'],
+      ['h-full!', 'stretch'],
+      ['min-h-full', 'stretch'],
+      ['max-h-full', 'center'],
+      ['h-12', 'center'],
+    ] as const) {
+      await swap('h-auto', name);
+      expect([name, await row()]).toEqual([name, value]);
+      await swap(name, 'h-auto');
+    }
+    await swap('h-auto', 'h-full');
+    await group.evaluate((el) => {
+      el.classList.remove('content-center');
+      el.style.alignContent = 'start';
+    });
+    expect(await row()).toBe('start');
+  });
+
+  // Their tooltips add no element around them, so the group sees them as its own children.
+  test('full-height icon buttons fill a connected group too', async ({ page }) => {
+    await openStory(page, 'components-buttongroup--content-sized');
+    const group = page.getByRole('toolbar', { name: 'Reply with icons' });
+    await group.evaluate((el) => (el.style.height = '56px'));
+    const heights = () =>
+      group
+        .getByRole('button')
+        .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+    expect(await heights()).toEqual([40, 40, 40]);
+    await group
+      .getByRole('button')
+      .first()
+      .evaluate((el) => {
+        // The classes of an icon button with an app's height.
+        el.classList.remove(
+          'min-h-[var(--m3-icon-button-height)]',
+          'self-stretch',
+          'in-data-pinned:self-center',
+        );
+        el.classList.replace('h-auto', 'h-full');
+      });
+    expect(await heights()).toEqual([56, 56, 56]);
   });
 
   test('a wrapped label in a connected group grows the icon buttons too', async ({ page }) => {

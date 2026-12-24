@@ -27,8 +27,14 @@ export const buttonGroupStyles = tv({
     variant: {
       standard: 'inline-flex',
       // `content-center`: in a group stretched taller than its buttons, the row stays as tall as
-      // they are (they fill it), in the middle.
-      connected: 'grid grid-flow-col auto-cols-[1fr] content-center gap-[2px] data-pinned:flex',
+      // they are (they fill it), in the middle. A button with an app's full height (`h-full`,
+      // `size-full`, `min-h-full`, behind a variant too; not `max-h-full`) asks for the group's,
+      // so the row fills it, as it did before the buttons filled the row (2026-12-24). Read with
+      // `content-center` itself, which an app's own `content-*` takes off.
+      connected: [
+        'grid grid-flow-col auto-cols-[1fr] content-center gap-[2px] data-pinned:flex',
+        '[&.content-center:has(>[class*=h-full]:not([class*=x-h-full]),>[class*=size-full])]:content-stretch',
+      ],
     },
     size: { xs: '', sm: '', md: '', lg: '', xl: '' },
     fullWidth: { true: '', false: '' },
