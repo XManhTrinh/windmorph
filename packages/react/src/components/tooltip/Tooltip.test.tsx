@@ -48,20 +48,28 @@ describe('Tooltip', () => {
     );
   }
 
-  it('stays 1.5s after the pointer leaves', async () => {
-    render(
-      <TooltipTrigger>
-        <IconButton icon={<Icon />} aria-label="Favourite" />
-        <Tooltip>Add to favourites</Tooltip>
-      </TooltipTrigger>,
-    );
-    const trigger = screen.getByRole('button', { name: 'Favourite' });
-    await hover(trigger);
-    await screen.findByRole('tooltip');
-    await userEvent.unhover(trigger);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    expect(screen.getByRole('tooltip')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull(), { timeout: 2000 });
+  it('stays 1.5s after the pointer leaves', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <TooltipTrigger>
+          <IconButton icon={<Icon />} aria-label="Favourite" />
+          <Tooltip>Add to favourites</Tooltip>
+        </TooltipTrigger>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Favourite' });
+      fireEvent.pointerMove(document.body);
+      fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.pointerLeave(trigger, { pointerType: 'mouse' });
+      act(() => vi.advanceTimersByTime(1400));
+      expect(screen.getByRole('tooltip')).not.toHaveAttribute('data-exiting');
+      act(() => vi.advanceTimersByTime(200));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens on a touch long press without pressing the button, closing 1.5s after release', () => {
@@ -541,11 +549,20 @@ describe('RichTooltip', () => {
     );
     await userEvent.tab();
     await screen.findByRole('tooltip');
-    act(() => screen.getByRole('button', { name: 'Learn more' }).focus());
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(screen.getByRole('tooltip')).toBeInTheDocument();
-    act(() => screen.getByRole('button', { name: 'Learn more' }).blur());
-    await gone('tooltip');
+    const action = screen.getByRole('button', { name: 'Learn more' });
+    vi.useFakeTimers();
+    try {
+      act(() => action.focus());
+      act(() => vi.advanceTimersByTime(5000));
+      expect(screen.getByRole('tooltip')).not.toHaveAttribute('data-exiting');
+      act(() => action.blur());
+      act(() => vi.advanceTimersByTime(200));
+      // Then its exit, which starts once React has rendered it closing.
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
