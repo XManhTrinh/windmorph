@@ -1207,6 +1207,36 @@ describe('DateField formats the date as it is typed', () => {
     expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(1991, 11, 27));
   });
 
+  // The rest's width was kept free in every layout: in a narrow field the digits lost it for
+  // nothing where they start on the left.
+  it('keeps room after the digits only where they are aligned to the right', async () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 64, 24));
+    const { input } = britishField();
+    await userEvent.type(input, '27');
+    expect(input.style.paddingRight).toBe('');
+    input.style.textAlign = 'right';
+    await userEvent.type(input, '1');
+    expect(input.style.paddingRight).toBe('64px');
+    await userEvent.type(input, '11991');
+    expect(input.style.paddingRight).toBe('');
+    width.mockRestore();
+  });
+
+  it('writes the rest in the type an app gives the input, in its own colour', async () => {
+    const { input } = britishField({
+      classNames: { input: 'font-mono text-title-large text-error bg-surface' },
+    });
+    await userEvent.type(input, '27');
+    const overlay = rest()!.closest('[data-slot="input-overlay"]')!;
+    expect(overlay).toHaveClass('font-mono', 'text-title-large', 'text-on-surface-variant');
+    expect(overlay).not.toHaveClass('text-body-large');
+    expect(overlay).not.toHaveClass('text-error');
+    // It lies over the input, so a background would hide the digits.
+    expect(overlay).not.toHaveClass('bg-surface');
+  });
+
   it('formats the same way with reduced motion, since nothing in it moves', async () => {
     setMediaQueries({ '(prefers-reduced-motion: reduce)': true });
     const { input } = britishField();

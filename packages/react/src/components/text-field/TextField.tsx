@@ -512,7 +512,14 @@ export function TextField(props: TextFieldProps) {
             // The overlay shares the input's grid cell, so it lies on the input's text.
             <span className={styles.inputStack()}>
               {input}
-              <span aria-hidden="true" data-slot="input-overlay" className={styles.inputOverlay()}>
+              <span
+                aria-hidden="true"
+                data-slot="input-overlay"
+                className={cn(
+                  styles.inputOverlay({ class: classNames?.input }),
+                  styles.inputOverlayColor(),
+                )}
+              >
                 {overlay.content}
               </span>
             </span>

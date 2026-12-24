@@ -348,10 +348,12 @@ export function DateInput({
   const rest = focused ? remainingHint(text, format.order, format.separators, hintParts(hint)) : '';
   const restRef = useRef<HTMLSpanElement>(null);
   // The input's text ends where the overlay's copy of it does, also when both are aligned to
-  // the right (right to left): the input keeps the rest's width free after its text.
+  // the right (right to left): there the input keeps the rest's width free after its text. On
+  // the left the text needs no room after it, and a narrow field has none to spare.
   useLayoutEffect(() => {
     if (!inputElement) return;
-    const width = rest ? (restRef.current?.getBoundingClientRect().width ?? 0) : 0;
+    const atRight = ['right', 'end'].includes(getComputedStyle(inputElement).textAlign);
+    const width = rest && atRight ? (restRef.current?.getBoundingClientRect().width ?? 0) : 0;
     if (width) inputElement.style.setProperty('padding-right', `${width}px`);
     else inputElement.style.removeProperty('padding-right');
   }, [rest, text, inputElement]);
