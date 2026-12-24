@@ -31,7 +31,8 @@ function setNativeDefault(element: Element | null, value: unknown) {
         option.defaultSelected = option.selected = isDefault(option.value);
       }
     } else if ('checked' in control && /checkbox|radio/.test(control.type)) {
-      control.defaultChecked = control.checked = isDefault(control.value);
+      // Nothing chosen is a select's blank option, but no radio, not even one whose value is ''.
+      control.defaultChecked = control.checked = value != null && isDefault(control.value);
     }
   }
 }
@@ -165,7 +166,11 @@ export function useFormValue<T, C = T>(
       if (isControlled) return;
       setNativeDefault(element, defaultValue);
       // The same choices in another list are no change to tell the app of.
-      setValue((current: T) => (asText(current) === asText(defaultValue) ? current : defaultValue));
+      setValue((current: T) =>
+        (current == null) === (defaultValue == null) && asText(current) === asText(defaultValue)
+          ? current
+          : defaultValue,
+      );
     },
     value,
     defaultValue,

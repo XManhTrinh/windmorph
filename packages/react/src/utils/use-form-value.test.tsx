@@ -722,7 +722,6 @@ it('puts back its own radios only, not those of a group inside an option', async
   expect([sent('delivery'), sent('speed')]).toEqual(['ship', 'fast']);
 });
 
-// What the app holds is the app's: it hears of the reset, as before, and decides.
 // Its choice comes back first, and its text once React Stately has written the option's over it.
 it('takes a default choice with a text of its own back, and one that comes later', async () => {
   function Edit() {
@@ -807,6 +806,7 @@ describe.each(Object.entries(KINDS).filter(([, kind]) => kind.isSent ?? true))(
   },
 );
 
+// What the app holds is the app's: it hears of the reset, as before, and decides.
 it('leaves a controlled TextField in a form with an action to the app', async () => {
   const onChange = vi.fn();
   let accept = false;
@@ -842,4 +842,70 @@ it('leaves a controlled TextField in a form with an action to the app', async ()
   accept = true;
   await press('Save');
   expect(sent('field')).toBe('Old');
+});
+
+// Nothing chosen is no value, which isn't the empty one that such an option has.
+describe.each([
+  [
+    'RadioGroup',
+    (props: { value?: string | null; onChange?: (value: string) => void }) => (
+      <RadioGroup label="Field" name="field" {...props}>
+        <Radio value="">None</Radio>
+        <Radio value="a">A</Radio>
+      </RadioGroup>
+    ),
+  ],
+  [
+    'List of radios',
+    (props: { value?: string | null; onChange?: (value: string) => void }) => (
+      <List aria-label="Field" name="field" {...props}>
+        <ListItem value="">None</ListItem>
+        <ListItem value="a">A</ListItem>
+      </List>
+    ),
+  ],
+] as const)('%s with an option of an empty value', (_, Field) => {
+  const entries = () => new FormData(find<HTMLFormElement>('form')).getAll('field');
+  const pick = (name: string) => userEvent.click(screen.getByRole('radio', { name }));
+
+  it.each([
+    ['None', 'a reset button', resetAsAPersonDoes],
+    ['None', 'a script', () => press('Reset')],
+    ['A', 'a reset button', resetAsAPersonDoes],
+    ['A', 'a script', () => press('Reset')],
+  ])('goes back from %s to nothing chosen with %s', async (name, _by, reset) => {
+    render(
+      <form>
+        <Field onChange={() => {}} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    expect(entries()).toEqual([]);
+    await pick(name);
+    expect(entries()).toEqual([name === 'A' ? 'a' : '']);
+    await reset();
+    expect(entries()).toEqual([]);
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+  });
+
+  it('sends nothing once the app has cleared it', async () => {
+    function Edit() {
+      const [value, setValue] = useState<string | null>('a');
+      return (
+        <form>
+          <Field value={value} onChange={setValue} />
+          <button type="button" onClick={() => setValue(null)}>
+            Clear
+          </button>
+        </form>
+      );
+    }
+    render(<Edit />);
+    await press('Clear');
+    expect(entries()).toEqual([]);
+    await pick('None');
+    expect(entries()).toEqual(['']);
+    await press('Clear');
+    expect(entries()).toEqual([]);
+  });
 });
