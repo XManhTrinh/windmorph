@@ -361,6 +361,54 @@ describe('Button', () => {
     expect(heights('Neither')).toEqual(['h-fit', 'min-h-[56px]']);
   });
 
+  it.each([
+    // A length replaces the size's minimum.
+    ['h-12', false],
+    ['h-2.5', false],
+    ['h-px', false],
+    ['h-dvh', false],
+    ['size-12', false],
+    ['h-[48px]', false],
+    ['h-[length:48px]', false],
+    ['h-(--app-height)', false],
+    ['h-[var(--content-height)]', false],
+    ['h-12!', false],
+    ['!h-12', false],
+    // What follows the label or the parent keeps it, as it did while the minimum always won: at
+    // `h-auto` a 56px button fell to its line of text, 32px.
+    ['h-auto', true],
+    ['h-full', true],
+    ['h-fit', true],
+    ['h-min', true],
+    ['h-max', true],
+    ['h-1/2', true],
+    ['size-full', true],
+    ['h-auto!', true],
+    ['!h-full', true],
+    ['h-[50%]', true],
+    ['h-[calc(100%-8px)]', true],
+    ['h-[fit-content]', true],
+    ['h-[-webkit-fill-available]', true],
+    // The height comes after the size in the stylesheet.
+    ['size-12 h-auto', true],
+    ['size-full h-12', false],
+    // No height of the button's: a limit, and a state's or a breakpoint's.
+    ['max-h-12', true],
+    ['md:h-12', true],
+    ['data-open:size-12', true],
+  ] as const)('with %s keeps the minimum height of its size: %s', (height, kept) => {
+    render(
+      <Button size="md" className={height}>
+        Save
+      </Button>,
+    );
+    const classes = screen.getByRole('button').className.split(' ');
+    expect(classes).toEqual(expect.arrayContaining(height.split(' ')));
+    expect(classes.filter((name) => name.startsWith('min-h-'))).toEqual([
+      kept ? 'min-h-[56px]' : 'min-h-0',
+    ]);
+  });
+
   it('lets an app keep a label on one line, cut or not', async () => {
     render(
       <>

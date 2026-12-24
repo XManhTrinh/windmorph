@@ -65,9 +65,11 @@ interface ButtonOwnProps {
   variant?: ButtonVariant;
   /**
    * Height, padding and label size, from extra small to extra large. The height is a minimum:
-   * a label too long for its button wraps, and the button grows. A height class (`h-12`)
-   * replaces the minimum of `md`, `lg` and `xl`; behind a variant (`md:h-12`), and at `xs` and
-   * `sm`, pass the minimum with it (`md:min-h-0`). @default "sm"
+   * a label too long for its button wraps, and the button grows. A height class with a length
+   * (`h-12`, `size-12`, `h-[48px]`) replaces the minimum of `md`, `lg` and `xl`; `h-auto`,
+   * `h-full` and other heights that follow the label or the parent keep it. Pass the minimum
+   * too for a height behind a variant (`md:h-12 md:min-h-0`), in `style` or as `[height:48px]`
+   * (with `min-h-0`), and at `xs` and `sm`. @default "sm"
    */
   size?: ButtonSize;
   /** Fully round corners, or square ones (still rounded, but less). @default "round" */
@@ -125,16 +127,31 @@ export interface ButtonToggleProps
 export type ButtonProps =
   ButtonActionProps | ButtonLinkProps | ButtonRenderProps | ButtonToggleProps;
 
-/** A height class of the app's (`h-12`, `size-12`), not behind a variant. */
-const HEIGHT_CLASS = /(?:^|\s)!?(?:h|size)-/;
+/** A height class of the app's (`h-12`, `size-12!`), not behind a variant: its utility and value. */
+const HEIGHT_CLASS = /^!?(h|size)-(.+?)!?$/;
+
+/** The heights that follow the label or the parent: `h-auto`, `h-full`, `h-1/2`, `h-[50%]`. */
+const FLEXIBLE_HEIGHT =
+  /^(?:auto|full|fit|min|max|\d+\/\d+|\[(?:auto|stretch|[\w-]+-(?:content|available))\]|\[.*%.*\])$/;
+
+/** Whether the app's classes give the button a height in lengths. An `h-*` beats a `size-*`, as in CSS. */
+function hasOwnHeight(appClass: string): boolean {
+  const heights = appClass.split(/\s+/).flatMap((name) => {
+    const [, utility, value] = HEIGHT_CLASS.exec(name) ?? [];
+    return utility && value ? [{ utility, value }] : [];
+  });
+  const height = heights.find(({ utility }) => utility === 'h') ?? heights[0];
+  return height !== undefined && !FLEXIBLE_HEIGHT.test(height.value);
+}
 
 /**
  * An M, L or XL button's height is a minimum, so a wrapped label can grow it. `cn` keeps a
  * minimum beside a height, and in CSS the minimum wins: an app's `h-12` left a 56px button at
- * 56px. So the minimum goes when the app gives a height (2026-12-24).
+ * 56px. So the minimum goes when the app gives a height (2026-12-24), but not for one that
+ * follows the label or the parent, which it still holds to the size.
  */
 function rootClass(size: ButtonSize, appClass: string): string {
-  const ownHeight = size !== 'xs' && size !== 'sm' && HEIGHT_CLASS.test(appClass);
+  const ownHeight = size !== 'xs' && size !== 'sm' && hasOwnHeight(appClass);
   return cn(ownHeight && 'min-h-0', appClass);
 }
 
