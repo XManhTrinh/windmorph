@@ -545,6 +545,9 @@ function StandardSideSheet({
   // close button, Escape in content, or the app closing it): the closed sheet is `inert`, and
   // focus would otherwise drop to the page.
   const returnFocus = useRef<HTMLElement | null>(null);
+  // What had focus last in the sheet, or in a menu or a dialog opened from it: React hands the
+  // sheet their focus events too, and focus coming from there didn't come from outside.
+  const lastFocus = useRef<EventTarget | null>(null);
   useLayoutEffect(() => {
     const root = rootRef.current;
     const active = root?.ownerDocument.activeElement;
@@ -570,9 +573,14 @@ function StandardSideSheet({
       onFocus={(event: FocusEvent<HTMLDivElement>) => {
         (rest as { onFocus?: (event: FocusEvent<HTMLDivElement>) => void }).onFocus?.(event);
         const from = event.relatedTarget;
-        if (from instanceof HTMLElement && !event.currentTarget.contains(from)) {
+        if (
+          from instanceof HTMLElement &&
+          from !== lastFocus.current &&
+          !event.currentTarget.contains(from)
+        ) {
           returnFocus.current = from;
         }
+        lastFocus.current = event.target;
       }}
       ref={attachRef}
       role="dialog"

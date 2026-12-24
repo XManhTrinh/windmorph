@@ -584,7 +584,8 @@ function BottomSheetPanel({
 
   // Without a handle the top 48px of the sheet still drags it (m3.material.io).
   const onZonePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!swipeable) return;
+    // React hands the sheet the presses in what is opened from it too, such as a dialog.
+    if (!swipeable || !event.currentTarget.contains(event.target as Node)) return;
     const top = event.currentTarget.getBoundingClientRect().top;
     if (event.clientY - top <= DRAG_ZONE) startPointer(event, false);
   };

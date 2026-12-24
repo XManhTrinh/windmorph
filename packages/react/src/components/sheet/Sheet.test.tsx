@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { axeViolations } from '../../../test/axe';
 import { Autocomplete } from '../autocomplete/Autocomplete';
 import { Button } from '../button/Button';
 import { Dialog } from '../dialog/Dialog';
+import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
 import { AutocompleteItem } from '../select/option-list';
 import { BottomSheet } from './BottomSheet';
 import { SheetTrigger } from './SheetTrigger';
@@ -322,6 +323,23 @@ describe('BottomSheet', () => {
     fireEvent.pointerMove(dialog, { clientY: 640, pointerId: 2 });
     fireEvent.pointerUp(dialog, { clientY: 640, pointerId: 2 });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('stays put while a dialog opened from it is dragged on', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+    render(
+      <BottomSheet variant="standard" aria-label="Now playing" dragHandle={false}>
+        <Dialog aria-label="Queue" defaultOpen>
+          Up next
+        </Dialog>
+      </BottomSheet>,
+    );
+    const sheet = document.querySelector('[data-tokens~="md-comp-sheet-bottom-docked"]')!;
+    const text = screen.getByText('Up next');
+    fireEvent.pointerDown(text, { button: 0, clientY: 20, pointerId: 1 });
+    fireEvent.pointerMove(text, { clientY: 60, pointerId: 1 });
+    expect(sheet).not.toHaveAttribute('data-dragging');
+    fireEvent.pointerUp(text, { clientY: 60, pointerId: 1 });
   });
 
   it('shows a close button once a modal sheet fills the window', async () => {
@@ -746,6 +764,38 @@ describe('SideSheet', () => {
     const close = screen.getByRole('button', { name: 'Close' });
     expect(close).toHaveFocus();
     await userEvent.keyboard('{Enter}');
+    expect(show).toHaveFocus();
+  });
+
+  it('returns focus past a menu opened in it, to where it came from', async () => {
+    function Demo() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button type="button">Show details</button>
+          <button type="button">Between</button>
+          <SideSheet variant="standard" title="Details" open={open} onOpenChange={setOpen}>
+            <MenuTrigger>
+              <Button>Sort</Button>
+              <Menu>
+                <MenuItem key="name">By name</MenuItem>
+                <MenuItem key="date">By date</MenuItem>
+              </Menu>
+            </MenuTrigger>
+          </SideSheet>
+        </>
+      );
+    }
+    render(<Demo />);
+    const show = screen.getByRole('button', { name: 'Show details' });
+    const sort = screen.getByRole('button', { name: 'Sort' });
+    act(() => show.focus());
+    act(() => sort.focus());
+    await userEvent.keyboard('{Enter}{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'By date' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(sort).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(show).toHaveFocus();
   });
 

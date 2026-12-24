@@ -560,6 +560,8 @@ export function Carousel({
     dragged.current = false;
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const scroller = event.currentTarget;
+    // React hands the carousel the presses in what is opened from it too, such as a dialog.
+    if (!scroller.contains(event.target as Node)) return;
     drag.current = {
       start: vertical ? event.clientY : event.clientX,
       scroll: vertical ? scroller.scrollTop : scroller.scrollLeft,
