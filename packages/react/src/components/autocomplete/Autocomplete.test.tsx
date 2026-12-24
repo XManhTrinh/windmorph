@@ -378,6 +378,31 @@ describe('Autocomplete', () => {
     expect(input()).toHaveValue('lon');
   });
 
+  it('closes the list on Escape with maxSelections and only its text controlled', async () => {
+    function Remote() {
+      const [query, setQuery] = useState('');
+      const items = query === '' ? [] : CITIES.filter((c) => c.name.toLowerCase().includes(query));
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          maxSelections={3}
+          items={items}
+          inputValue={query}
+          onInputChange={setQuery}
+        >
+          {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(input()).toHaveAttribute('aria-expanded', 'false'));
+    expect(input()).toHaveValue('lon');
+  });
+
   it('shows a chosen option’s chip once its items load, without opening the list', () => {
     const field = (items: City[], value: string[]) => (
       <Autocomplete label="City" selectionMode="multiple" items={items} value={value}>
@@ -405,6 +430,51 @@ describe('Autocomplete', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+  });
+
+  it('keeps the typed text when the app passes a new value array on every render', async () => {
+    const people = [CITIES[0]!];
+    function Remote() {
+      const [query, setQuery] = useState('');
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          items={CITIES.filter((c) => c.name.toLowerCase().includes(query))}
+          onInputChange={setQuery}
+          value={people.map((person) => person.id)}
+        >
+          {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveValue('lon');
+    expect(screen.getByRole('option', { name: 'London' })).toBeInTheDocument();
+  });
+
+  it('calls onChange only for a change, not as focus leaves a fully controlled field', async () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <Cities
+          selectionMode="multiple"
+          value={['zrh']}
+          onChange={onChange}
+          inputValue=""
+          onInputChange={() => {}}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    await userEvent.click(input());
+    await userEvent.click(screen.getByText('After'));
+    await waitFor(() => expect(input()).not.toHaveFocus());
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.click(input());
+    await userEvent.click(screen.getByRole('option', { name: 'London' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['zrh', 'ldn']);
   });
 
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {

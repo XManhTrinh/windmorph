@@ -86,6 +86,24 @@ interface Chip extends SeenOption {
   key: Key;
 }
 
+/**
+ * The chosen keys as first passed, for as long as they're the same keys. React Stately compares
+ * a multiple selection by identity and empties the input when it changes, so an app that builds
+ * the array while rendering (`value={people.map((person) => person.id)}`) lost each letter as it
+ * was typed (2026-12-24).
+ */
+function useSameKeys<V>(value: V): V {
+  const [held, setHeld] = useState(value);
+  const same =
+    value === held ||
+    (Array.isArray(value) &&
+      Array.isArray(held) &&
+      value.length === held.length &&
+      value.every((key, index) => key === held[index]));
+  if (!same) setHeld(value);
+  return same ? held : value;
+}
+
 /** Elements that keep their own presses; a press anywhere else on the field opens it. */
 const INTERACTIVE = 'input, textarea, button, a, [role="button"]';
 
@@ -320,12 +338,14 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const labels = useLabels('Autocomplete', DEFAULT_LABELS, labelsProp);
   const stately = rest as Omit<ComboBoxProps<T, M>, RenamedProps>;
   const multiple = stately.selectionMode === 'multiple';
+  const value = useSameKeys(stately.value);
+  const { onChange } = stately;
   const cap = useSelectionCap({
     multiple,
     maxSelections,
-    value: stately.value,
+    value,
     defaultValue: stately.defaultValue,
-    onChange: stately.onChange,
+    onChange,
   });
 
   const inputRef = useObjectRef(inputRefProp);
@@ -338,6 +358,15 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
 
   const ariaProps = {
     ...stately,
+    value,
+    // With the text and the choices both controlled, React Stately hands the choices back as
+    // they are when focus leaves the field, which an app took for a change (2026-12-24).
+    onChange:
+      multiple && onChange
+        ? (next: typeof value) => {
+            if (next !== value) onChange(next as never);
+          }
+        : onChange,
     ...cap.valueProps,
     label,
     description: supportingText,
@@ -378,11 +407,14 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   // its remembered text to the (empty) chosen text while the app's text stays as typed, then
   // reopen the list because the two differ: Escape never closed it. In multiple mode the text
   // is independent of the choices, so these only close the list (`toggle` leaves the text alone).
-  // The popover gets the same state, for its outside press and the back gesture.
+  // The popover gets the same state, for its outside press and the back gesture. With
+  // `maxSelections` the choices are always controlled for React Stately (the cap holds them),
+  // whether or not the app passes a `value`.
   const closeList = () => {
     if (state.isOpen) state.toggle();
   };
-  const closeOnly = multiple && stately.inputValue !== undefined && stately.value !== undefined;
+  const chosen = cap.valueProps.value ?? value;
+  const closeOnly = multiple && stately.inputValue !== undefined && chosen !== undefined;
   const comboState: typeof state = closeOnly
     ? {
         ...state,
