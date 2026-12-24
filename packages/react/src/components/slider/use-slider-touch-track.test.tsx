@@ -24,6 +24,33 @@ const touch = (type: string, x: number, y: number) =>
     bubbles: true,
   });
 
+// A slider with stops took a click held with a modifier (Control's opens a Mac's context menu),
+// which React Aria leaves alone on the continuous one (2026-12-24).
+describe('Slider mouse press on the track', () => {
+  it.each([
+    ['continuous', {}, '75'],
+    ['with stops', { step: 20, ticks: true }, '80'],
+  ])('%s: a press with a modifier key changes nothing', (_, props, pressed) => {
+    render(<Slider aria-label="Volume" defaultValue={20} data-testid="s" {...props} />);
+    const track = screen.getByTestId('s').firstElementChild as HTMLElement;
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 44 }),
+    );
+    const press = (keys: PointerEventInit) => {
+      const init = { pointerId: 1, pointerType: 'mouse', clientX: 150, bubbles: true, ...keys };
+      fireEvent(track, new PointerEvent('pointerdown', { ...init, buttons: 1 }));
+      act(() => window.dispatchEvent(new PointerEvent('pointerup', init)));
+    };
+    const input = screen.getByRole('slider', { name: 'Volume' });
+    for (const key of ['ctrlKey', 'altKey', 'metaKey']) {
+      press({ [key]: true });
+      expect(input, key).toHaveValue('20');
+    }
+    press({});
+    expect(input).toHaveValue(pressed);
+  });
+});
+
 describe('Slider touch on the track', () => {
   it('lets the page scroll horizontal sliders vertically and vertical ones sideways', () => {
     const { track } = setup();
