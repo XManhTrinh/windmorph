@@ -164,6 +164,13 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
   Omit<WrapperRootDOMProps, keyof ComboBoxProps<T, M>> & {
     /** The `<input>`'s id, for a `<label for>` or an error summary's link. */
     id?: string;
+    /**
+     * The `<input>`'s name in its form, which sends the text shown ("Red"), not the chosen
+     * option's key. With `selectionMode="multiple"` that text is only what's typed, so the
+     * choices aren't sent: render a hidden `<input>` with this name for each key of `value`
+     * instead of passing `name` here.
+     */
+    name?: string;
     /** The container style, as `TextField`'s: a filled surface or an outline. @default "filled" */
     variant?: TextFieldVariant;
     /**
