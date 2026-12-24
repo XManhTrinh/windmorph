@@ -40,10 +40,14 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { BadgedBox, type BadgeProps } from '../badge/Badge';
+import { ownsGesture } from '../sheet/sheet-gesture';
 import { tabsStyles, type TabsVariant } from './tabs-styles';
 
 /** How far (px) a horizontal swipe on a swipeable panel travels before it changes tab. */
 export const TAB_SWIPE_THRESHOLD = 56;
+
+/** How far (px) a finger moves sideways before it's a swipe and no longer a press (Android's). */
+const TOUCH_SLOP = 8;
 
 /** Props of a {@link Tab}; the React `key` identifies it for selection. */
 export interface TabProps {
@@ -587,23 +591,42 @@ function adjacentKey(state: TabListState<object>, forward: boolean) {
 /**
  * A horizontal touch or pen swipe of at least {@link TAB_SWIPE_THRESHOLD} px selects the
  * neighbouring tab: towards the end edge for the previous one, as content follows the
- * finger. Mouse drags are left to text selection.
+ * finger. Mouse drags are left to text selection, two fingers to zooming, and a drag that
+ * starts on content that takes it (a slider, a calendar) to that content.
+ *
+ * It listens in the capture phase, since pressable content keeps its pointer events.
  */
 function useSwipeToSelect(
   state: TabListState<object>,
   rtl: boolean,
   enabled: boolean,
 ): HTMLAttributes<HTMLDivElement> {
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const start = useRef<{ x: number; y: number; id: number; swiping?: boolean } | null>(null);
   if (!enabled) return {};
   return {
-    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+    onPointerDownCapture: (event: PointerEvent<HTMLDivElement>) => {
+      const panel = event.currentTarget;
+      const target = event.target as Element;
       start.current =
-        event.pointerType === 'mouse'
+        event.pointerType === 'mouse' ||
+        !event.isPrimary ||
+        // React also hands the panel the events of what is opened from it: a picker, a sheet.
+        !panel.contains(target) ||
+        ownsGesture(target, panel, 'x')
           ? null
           : { x: event.clientX, y: event.clientY, id: event.pointerId };
     },
-    onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
+    onPointerMoveCapture: (event: PointerEvent<HTMLDivElement>) => {
+      const origin = start.current;
+      if (!origin || origin.swiping || origin.id !== event.pointerId) return;
+      const dx = Math.abs(event.clientX - origin.x);
+      if (dx < TOUCH_SLOP || dx <= Math.abs(event.clientY - origin.y)) return;
+      origin.swiping = true;
+      // Taking the pointer cancels the press underneath, so a swipe that starts on a row
+      // doesn't also open it.
+      event.currentTarget.setPointerCapture?.(origin.id);
+    },
+    onPointerUpCapture: (event: PointerEvent<HTMLDivElement>) => {
       const origin = start.current;
       start.current = null;
       if (!origin || origin.id !== event.pointerId || state.isDisabled) return;
@@ -613,7 +636,7 @@ function useSwipeToSelect(
       const key = adjacentKey(state, rtl ? dx > 0 : dx < 0);
       if (key != null) state.setSelectedKey(key);
     },
-    onPointerCancel: () => {
+    onPointerCancelCapture: () => {
       start.current = null;
     },
   };

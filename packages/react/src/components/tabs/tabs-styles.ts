@@ -123,7 +123,7 @@ export const tabsStyles = tv({
       false: { list: 'auto-cols-fr' },
     },
     // A swipeable panel takes horizontal gestures and leaves vertical ones to scrolling.
-    swipeable: { true: { panel: 'touch-pan-y' }, false: {} },
+    swipeable: { true: { panel: 'touch-pan-y touch-pinch-zoom' }, false: {} },
     align: {
       stretch: {},
       start: {
