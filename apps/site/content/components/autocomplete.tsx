@@ -169,8 +169,10 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
               <InlineCode>value</InlineCode>.
             </li>
             <li>
-              <SavedDefault /> With <InlineCode>allowCustomValue</InlineCode>, give it the saved
-              text as <InlineCode>defaultInputValue</InlineCode> instead.
+              <SavedDefault value="option" /> The field itself sends that option&apos;s text;
+              several choices are shown, and sent by your hidden inputs. With{' '}
+              <InlineCode>allowCustomValue</InlineCode>, give it the saved text as{' '}
+              <InlineCode>defaultInputValue</InlineCode> instead.
             </li>
             <li>
               <InlineCode>validate</InlineCode> and <InlineCode>validationBehavior</InlineCode> as

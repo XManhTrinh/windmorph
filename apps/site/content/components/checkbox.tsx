@@ -96,7 +96,7 @@ export async function CheckboxBody(): Promise<ComponentDoc> {
             when there is no visible text (the types enforce one).
           </p>
           <p className="text-body-large text-on-surface-variant">
-            <SavedDefault name="checkbox" prop="defaultChecked" />
+            <SavedDefault name="checkbox" value="state" prop="defaultChecked" />
           </p>
         </section>
         <section className="flex flex-col gap-3">

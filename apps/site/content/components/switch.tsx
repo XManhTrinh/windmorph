@@ -93,7 +93,7 @@ export async function SwitchBody(): Promise<ComponentDoc> {
             (the types enforce one).
           </p>
           <p className="text-body-large text-on-surface-variant">
-            <SavedDefault name="switch" prop="defaultChecked" />
+            <SavedDefault name="switch" value="state" prop="defaultChecked" />
           </p>
         </section>
       </>

@@ -308,8 +308,8 @@ export async function ListBody(): Promise<ComponentDoc> {
           <p className="text-body-large text-on-surface-variant">
             Switch, checkbox and radio items in a form are sent by their{' '}
             <InlineCode>name</InlineCode> (the list&apos;s, for a radio list).{' '}
-            <SavedDefault name="item" prop="defaultChecked" /> For a radio list, that&apos;s the
-            list&apos;s <InlineCode>defaultValue</InlineCode>.
+            <SavedDefault name="item" value="state" prop="defaultChecked" /> For a radio list,
+            that&apos;s the list&apos;s <InlineCode>defaultValue</InlineCode>.
           </p>
         </section>
       </>
