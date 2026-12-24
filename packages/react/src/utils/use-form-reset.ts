@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useInsertionEffect, useRef, type RefObject } from 'react';
 
 /**
  * Calls `onReset` when the form `input` is in is reset (its reset button, `form.reset()`, a form
@@ -17,7 +17,10 @@ export function useFormReset(
 ) {
   const resetting = useRef(false);
   const latest = useRef(onReset);
-  useEffect(() => {
+  // React resets a `<form action>` in the commit that brings the `defaultValue` its action gave,
+  // before that commit's layout and passive effects: in those, the reset would still find the
+  // default from before, and put a date back over the one just saved.
+  useInsertionEffect(() => {
     latest.current = onReset;
   });
   useEffect(() => {

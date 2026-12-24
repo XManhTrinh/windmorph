@@ -1,0 +1,193 @@
+import { CalendarDate, Time } from '@internationalized/date';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, useActionState, useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { DateField } from '../components/date-picker/DateField';
+import { DateRangePicker, type DateRange } from '../components/date-picker/DatePicker';
+import { TimeField } from '../components/time-picker/TimeField';
+
+/*
+ * React resets a `<form action>` once its action is done, in the same commit that brings the
+ * `defaultValue` the action gave. Each form here has React's own `<input defaultValue>` beside the
+ * field, typed into the same way: the field has to show what that shows, and send it.
+ */
+type Value = CalendarDate | Time;
+interface Kind {
+  /** The texts and what they stand for: the first is the default there is. */
+  values: [string, Value][];
+  Field: (props: {
+    defaultValue: Value | null;
+    onChange: (value: Value | null) => void;
+  }) => React.JSX.Element;
+}
+const KINDS: Record<string, Kind> = {
+  DateField: {
+    values: [
+      ['03/05/2030', new CalendarDate(2030, 3, 5)],
+      ['11/27/2030', new CalendarDate(2030, 11, 27)],
+      ['12/24/2031', new CalendarDate(2031, 12, 24)],
+    ],
+    Field: ({ defaultValue, onChange }) => (
+      <DateField
+        label="Field"
+        name="field"
+        defaultValue={defaultValue as CalendarDate | null}
+        onChange={onChange}
+      />
+    ),
+  },
+  TimeField: {
+    values: [
+      ['9:00 AM', new Time(9)],
+      ['3:30 PM', new Time(15, 30)],
+      ['4:15 PM', new Time(16, 15)],
+    ],
+    Field: ({ defaultValue, onChange }) => (
+      <TimeField
+        label="Field"
+        name="field"
+        defaultValue={defaultValue as Time | null}
+        onChange={onChange}
+      />
+    ),
+  },
+};
+
+const box = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+
+describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values, Field }) => {
+  const [[first], [second], [third]] = values as [
+    [string, Value],
+    [string, Value],
+    [string, Value],
+  ];
+  const valueOf = (text: string | null) => values.find(([known]) => known === text)?.[1] ?? null;
+
+  /** What the action answers: the text to edit next, or `undefined` to give nothing back. */
+  type Answer = (sent: string) => string | null | undefined;
+
+  function open(answer: Answer, { strict = false, initial = first as string | null } = {}) {
+    const sent: [field: string, native: string][] = [];
+    const onChange = vi.fn();
+    function Edit() {
+      const [saved, action] = useActionState(async (before: string | null, data: FormData) => {
+        sent.push([String(data.get('field')), String(data.get('native'))]);
+        const next = await Promise.resolve(answer(String(data.get('field'))));
+        return next === undefined ? before : next;
+      }, initial);
+      return (
+        <form action={action}>
+          <Field defaultValue={valueOf(saved)} onChange={onChange} />
+          <input aria-label="Native" name="native" defaultValue={saved ?? undefined} />
+          <button>Save</button>
+        </form>
+      );
+    }
+    render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+    return { sent, onChange };
+  }
+
+  const type = async (text: string) => {
+    for (const name of ['Native', 'Field']) {
+      await userEvent.clear(box(name));
+      await userEvent.type(box(name), text);
+    }
+  };
+  const save = async () => {
+    await press('Save');
+    // The action's answer, and the reset that comes with it.
+    await act(async () => {});
+  };
+  const expectBoth = (text: string) => {
+    expect(box('Native')).toHaveValue(text);
+    expect(box('Field')).toHaveValue(text);
+  };
+
+  describe.each([
+    ['without StrictMode', false],
+    ['in StrictMode', true],
+  ])('%s', (_mode, strict) => {
+    it('shows what was saved, and sends that again', async () => {
+      const { sent, onChange } = open((text) => text, { strict });
+      await type(second);
+      await save();
+      expectBoth(second);
+      await save();
+      expectBoth(second);
+      await type(third);
+      await save();
+      expectBoth(third);
+      await save();
+      expect(sent).toEqual([second, second, third, third].map((text) => [text, text]));
+      // The reset changed nothing, so it tells the app nothing.
+      expect(onChange.mock.calls.map(([value]) => String(value))).toEqual(
+        [second, third].map((text) => String(valueOf(text))),
+      );
+    });
+
+    it('keeps what was sent when an error gives it back, from an empty field too', async () => {
+      const { sent } = open((text) => text, { strict, initial: null });
+      await type(second);
+      await save();
+      expectBoth(second);
+      await save();
+      expect(sent.at(-1)).toEqual([second, second]);
+    });
+
+    it('goes back to its default when an error gives nothing back', async () => {
+      const { sent, onChange } = open(() => undefined, { strict });
+      await type(second);
+      await save();
+      expectBoth(first);
+      expect(onChange).toHaveBeenLastCalledWith(valueOf(first));
+      await save();
+      expect(sent.at(-1)).toEqual([first, first]);
+    });
+
+    it('shows what the action made of it, or nothing', async () => {
+      const answers = [third, null];
+      const { onChange } = open(() => answers.shift(), { strict });
+      await type(second);
+      await save();
+      expectBoth(third);
+      expect(onChange).toHaveBeenLastCalledWith(valueOf(third));
+      await type(second);
+      await save();
+      expectBoth('');
+      expect(onChange).toHaveBeenLastCalledWith(null);
+    });
+  });
+});
+
+// A range picker's typed fields have no `name`, so the form neither sends nor resets them.
+it('leaves the dates of a range picker as they are after a form action', async () => {
+  const range: DateRange = {
+    start: new CalendarDate(2030, 3, 5),
+    end: new CalendarDate(2030, 3, 9),
+  };
+  function Edit() {
+    const [saved, setSaved] = useState(range);
+    const [, action] = useActionState(async () => setSaved(edited), undefined);
+    const [edited, setEdited] = useState(range);
+    return (
+      <form action={action}>
+        <DateRangePicker defaultMode="input" defaultValue={saved} onChange={setEdited} />
+        <button>Save</button>
+        <output>{String(saved.end)}</output>
+      </form>
+    );
+  }
+  render(<Edit />);
+  const end = box('End date');
+  await userEvent.clear(end);
+  await userEvent.type(end, '03/20/2030');
+  for (let i = 0; i < 2; i++) {
+    await press('Save');
+    await act(async () => {});
+    expect(screen.getByRole('status')).toHaveTextContent('2030-03-20');
+    expect(box('Start date')).toHaveValue('03/05/2030');
+    expect(end).toHaveValue('03/20/2030');
+  }
+});
