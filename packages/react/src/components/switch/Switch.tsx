@@ -28,6 +28,7 @@ import type { ControlPlacement } from '../../primitives/selection-control-styles
 import { densityAttribute, type Density } from '../../tokens/density';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { pickWidgetAria, splitRootProps, type WrapperRootDOMProps } from '../../utils/root-props';
+import { useFormValue } from '../../utils/use-form-reset';
 import { switchStyles } from './switch-styles';
 import { restartRipple, useRippleHold } from '../../primitives/use-m3-interaction';
 import {
@@ -70,7 +71,11 @@ interface SwitchOwnProps
     Pick<AriaAttributes, 'aria-expanded' | 'aria-required' | 'aria-invalid' | 'aria-readonly'> {
   /** Controlled on state (`checked`, as an HTML checkbox). */
   checked?: boolean;
-  /** Initial on state when uncontrolled. */
+  /**
+   * Initial on state when uncontrolled, and the one a reset of its form goes back to (React resets
+   * a form once its action is done). Changed after a reset, it's shown too until the next edit, as
+   * an `<input>`'s. @default false
+   */
   defaultChecked?: boolean;
   /** Called when the user switches it on or off. */
   onCheckedChange?: (checked: boolean) => void;
@@ -164,12 +169,18 @@ export function Switch({
   // DOM attributes for the whole control go on the root; the rest goes to the input.
   const { root: data, rest } = splitRootProps(otherProps, { wrapper: true });
   const domInputRef = useObjectRef(inputRef);
+  const [value, setValue] = useFormValue(
+    domInputRef,
+    checked,
+    defaultChecked ?? false,
+    onCheckedChange,
+  );
   const options: AriaSwitchProps = {
     ...rest,
     children,
-    isSelected: checked,
+    isSelected: value,
     defaultSelected: defaultChecked,
-    onChange: onCheckedChange,
+    onChange: setValue,
     isDisabled: disabled,
     isReadOnly: readOnly,
     isRequired: required,

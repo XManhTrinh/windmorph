@@ -2,6 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useActionState, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { Checkbox } from '../components/checkbox/Checkbox';
+import { List, ListItem } from '../components/list/List';
+import { Switch } from '../components/switch/Switch';
 import { TextField } from '../components/text-field/TextField';
 
 /*
@@ -50,9 +53,54 @@ const text = (multiline: boolean): Kind => ({
   shown: () => find('[name="field"]').value,
 });
 
+/** A checkbox or switch: on, or nothing. `isOnFirst` starts it on, to be turned off. */
+const toggle = (Field: Kind['Field'], isOnFirst = false): Kind => {
+  const isOn = (name: string) => find(`[name="${name}"]`).checked;
+  const turn = async (name: string, value: string) => {
+    if (isOn(name) !== (value === 'on')) await userEvent.click(find(`[name="${name}"]`));
+  };
+  return {
+    values: isOnFirst ? ['on', '', 'on'] : ['', 'on', ''],
+    Field,
+    Native: ({ value }) => <input type="checkbox" name="native" defaultChecked={value === 'on'} />,
+    edit: (value) => turn('field', value),
+    editNative: (value) => turn('native', value),
+    shown: () => (find('[name="field"]').closest('label')?.matches('[data-checked]') ? 'on' : ''),
+  };
+};
+const checkbox: Kind['Field'] = ({ value, onChange }) => (
+  <Checkbox name="field" defaultChecked={value === 'on'} onCheckedChange={onChange}>
+    Field
+  </Checkbox>
+);
+const listItem =
+  (control: 'checkbox' | 'switch'): Kind['Field'] =>
+  ({ value, onChange }) => (
+    <List aria-label="Settings">
+      <ListItem
+        key="field"
+        control={control}
+        name="field"
+        defaultChecked={value === 'on'}
+        onCheckedChange={onChange}
+      >
+        Field
+      </ListItem>
+    </List>
+  );
+
 const KINDS: Record<string, Kind> = {
   TextField: text(false),
   'TextField, multiline': text(true),
+  Checkbox: toggle(checkbox),
+  'Checkbox, on at first': toggle(checkbox, true),
+  Switch: toggle(({ value, onChange }) => (
+    <Switch name="field" defaultChecked={value === 'on'} onCheckedChange={onChange}>
+      Field
+    </Switch>
+  )),
+  'ListItem with a checkbox': toggle(listItem('checkbox')),
+  'ListItem with a switch': toggle(listItem('switch')),
 };
 
 /** What the form would send under a name. */
@@ -111,12 +159,12 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     await kind.edit(value);
     await kind.editNative(value);
   };
+  const expectField = (value: string) => {
+    expect({ shown: kind.shown(), sent: sent('field') }).toEqual({ shown: value, sent: value });
+  };
   const expectBoth = (value: string) => {
-    expect({ native: sent('native'), shown: kind.shown(), sent: sent('field') }).toEqual({
-      native: value,
-      shown: value,
-      sent: value,
-    });
+    expect({ native: sent('native') }).toEqual({ native: value });
+    expectField(value);
   };
   const heard = (onChange: ReturnType<typeof vi.fn>) =>
     onChange.mock.calls.map(([value]) => String(value ?? ''));
@@ -177,8 +225,9 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     await press('Reset');
     expectBoth(first);
     expect(heard(onChange)).toEqual([word(first)]);
-    await edit(third);
-    expectBoth(third);
+    // An edit is never taken for part of the reset.
+    await kind.edit(third);
+    expectField(third);
   });
 
   // A new default shows after a reset, as in an input: the save's own may come after it.
@@ -195,14 +244,14 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     expectBoth(second);
     expect(heard(onChange)).toEqual([word(second)]);
     // Changed and changed back, it's still the person's choice.
-    await edit(third);
-    await edit(second);
-    await edit(third);
-    await refresh(first);
-    await refresh(second);
+    await kind.edit(third);
+    await kind.edit(second);
+    onChange.mockClear();
     await refresh(third);
-    await refresh(second);
-    expect({ shown: kind.shown(), sent: sent('field') }).toEqual({ shown: third, sent: third });
+    expectField(second);
+    await refresh(first);
+    expectField(second);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
