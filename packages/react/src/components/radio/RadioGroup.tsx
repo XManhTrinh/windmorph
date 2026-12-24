@@ -3,7 +3,6 @@
 import {
   createContext,
   useContext,
-  useMemo,
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
@@ -12,7 +11,6 @@ import {
 } from 'react';
 import {
   mergeProps,
-  mergeRefs,
   useFocusRing,
   useHover,
   useObjectRef,
@@ -24,6 +22,7 @@ import {
 import { useRadioGroupState, type RadioGroupState } from 'react-stately';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { ErrorText, SupportingText } from '../../primitives/Field';
+import { useRootRef } from '../../primitives/use-root-ref';
 import {
   SelectionControl,
   type SelectionControlClassNames,
@@ -38,6 +37,7 @@ import {
   type RootDOMProps,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useFormValue } from '../../utils/use-form-reset';
 import { radioGroupStyles, radioStyles } from './radio-styles';
 import { useRippleHold } from '../../primitives/use-m3-interaction';
 import { RadioRing } from './radio-ring';
@@ -66,6 +66,7 @@ type RenamedGroupProps =
   | 'isInvalid'
   | 'description'
   | 'label'
+  | 'defaultValue'
   | 'onChange'
   // The deprecated `validationState` is left out: `invalid` replaces it.
   | 'validationState';
@@ -78,6 +79,12 @@ interface RadioGroupOwnProps
   label?: ReactNode;
   /** Helper text below the options. */
   supportingText?: ReactNode;
+  /**
+   * The initially selected option's value when uncontrolled, and the one a reset of the group's
+   * form goes back to (React resets a form once its action is done). Changed after a reset, it's
+   * shown too until the next edit, as an `<input>`'s.
+   */
+  defaultValue?: string | null;
   /** Called with the selected option's value when the selection changes. */
   onChange?: (value: string) => void;
   /** Turns every option off: none can be selected or focused. @default false */
@@ -157,6 +164,8 @@ function RadioGroupRoot({
   label,
   supportingText,
   errorMessage,
+  value: valueProp,
+  defaultValue,
   onChange,
   disabled = false,
   readOnly,
@@ -175,16 +184,21 @@ function RadioGroupRoot({
 }: RadioGroupProps & { directionRef: RefCallback<HTMLElement> }) {
   // The root is the radio group itself: its DOM attributes join the hook's.
   const { root: data, rest } = splitRootProps(otherProps);
-  const rootRef = useMemo(
-    () => mergeRefs<HTMLDivElement>(ref, directionRef as RefCallback<HTMLDivElement>),
-    [ref, directionRef],
+  const rootRef = useRootRef(ref, directionRef);
+  const [value, setValue] = useFormValue(
+    rootRef,
+    valueProp,
+    defaultValue ?? null,
+    onChange as (value: string | null) => void,
   );
   const options: AriaRadioGroupProps = {
     ...rest,
+    value,
+    defaultValue,
     label,
     description: supportingText,
     errorMessage,
-    onChange,
+    onChange: setValue,
     orientation,
     isDisabled: disabled,
     isReadOnly: readOnly,

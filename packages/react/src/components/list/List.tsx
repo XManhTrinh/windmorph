@@ -456,7 +456,11 @@ interface ListOwnProps extends RootDOMProps {
    * buttons, each with a `value`.
    */
   value?: string | null;
-  /** The radio list's initially selected item value (uncontrolled). */
+  /**
+   * The radio list's initially selected item value (uncontrolled), and the one a reset of its form
+   * goes back to (React resets a form once its action is done). Changed after a reset, it's shown
+   * too until the next edit, as an `<input>`'s.
+   */
   defaultValue?: string;
   /** Called with the chosen item's value when a radio list's selection changes. */
   onChange?: (value: string) => void;
@@ -2138,7 +2142,7 @@ function RadioList({
   className,
   style,
   ref,
-  value,
+  value: valueProp,
   defaultValue,
   onChange,
   name,
@@ -2153,13 +2157,20 @@ function RadioList({
     'aria-label'?: string;
     'aria-labelledby'?: string;
   };
+  const rootRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const [value, setValue] = useFormValue(
+    rootRef,
+    valueProp,
+    defaultValue ?? null,
+    onChange as (value: string | null) => void,
+  );
   const options: AriaRadioGroupProps = {
     id: rest.id,
     'aria-label': label,
     'aria-labelledby': labelledBy,
     value,
     defaultValue,
-    onChange,
+    onChange: setValue,
     name,
     isRequired: required,
     isDisabled: disabled,
@@ -2170,7 +2181,7 @@ function RadioList({
     <div
       {...mergeProps(data, radioGroupProps)}
       {...tokenAttributes(variant, data)}
-      ref={ref as Ref<HTMLDivElement>}
+      ref={rootRef}
       style={style}
       className={listStyles({ variant }).root({ class: cn(classNames?.root, className) })}
     >

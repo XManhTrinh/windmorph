@@ -4,6 +4,7 @@ import { StrictMode, useActionState, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '../components/checkbox/Checkbox';
 import { List, ListItem } from '../components/list/List';
+import { Radio, RadioGroup } from '../components/radio/RadioGroup';
 import { Switch } from '../components/switch/Switch';
 import { TextField } from '../components/text-field/TextField';
 
@@ -89,6 +90,25 @@ const listItem =
     </List>
   );
 
+const COLOURS = ['Red', 'Green', 'Blue'];
+const radios = (Field: Kind['Field']): Kind => ({
+  values: ['Red', 'Green', 'Blue'],
+  Field,
+  Native: ({ value }) =>
+    COLOURS.map((colour) => (
+      <input
+        key={colour}
+        type="radio"
+        name="native"
+        value={colour}
+        defaultChecked={colour === value}
+      />
+    )),
+  edit: (value) => userEvent.click(find(`[name="field"][value="${value}"]`)),
+  editNative: (value) => userEvent.click(find(`[name="native"][value="${value}"]`)),
+  shown: () => find('label[data-checked] [name="field"]')?.value ?? '',
+});
+
 const KINDS: Record<string, Kind> = {
   TextField: text(false),
   'TextField, multiline': text(true),
@@ -101,6 +121,24 @@ const KINDS: Record<string, Kind> = {
   )),
   'ListItem with a checkbox': toggle(listItem('checkbox')),
   'ListItem with a switch': toggle(listItem('switch')),
+  RadioGroup: radios(({ value, onChange }) => (
+    <RadioGroup label="Field" name="field" defaultValue={value} onChange={onChange}>
+      {COLOURS.map((colour) => (
+        <Radio key={colour} value={colour}>
+          {colour}
+        </Radio>
+      ))}
+    </RadioGroup>
+  )),
+  'List of radios': radios(({ value, onChange }) => (
+    <List aria-label="Field" name="field" defaultValue={value} onChange={onChange}>
+      {COLOURS.map((colour) => (
+        <ListItem key={colour} value={colour}>
+          {colour}
+        </ListItem>
+      ))}
+    </List>
+  )),
 };
 
 /** What the form would send under a name. */
@@ -113,6 +151,22 @@ const press = async (name: string) => {
   await userEvent.click(screen.getByRole('button', { name }));
   // The action's answer, and the reset that comes with it.
   await act(async () => {});
+};
+
+/**
+ * A press on a reset button in a browser: React renders what the `reset` event changed before the
+ * browser resets the controls. A script's press, as user-event's, has it the other way round.
+ */
+const resetAsAPersonDoes = async () => {
+  const form = find<HTMLFormElement>('form');
+  await act(async () => {
+    form.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }));
+  });
+  window.addEventListener('reset', (event) => event.stopImmediatePropagation(), {
+    capture: true,
+    once: true,
+  });
+  form.reset();
 };
 
 describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
@@ -188,6 +242,9 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
       expectBoth(saved);
       // Nothing changed, so the app hears nothing.
       expect(onChange).not.toHaveBeenCalled();
+      await kind.edit(saved === second ? third : first);
+      await resetAsAPersonDoes();
+      expectField(saved);
     }
   });
 
@@ -230,6 +287,40 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     expectField(third);
   });
 
+  // Nothing renders between these saves, so nothing but the reset puts the native control right.
+  it('sends what it shows after resets that change nothing', async () => {
+    const onChange = vi.fn();
+    render(
+      <form action={async () => {}}>
+        <Field value={second} onChange={onChange} />
+        <Native value={second} />
+        <button>Save</button>
+        <button
+          type="button"
+          onClick={async (event) => {
+            const { form } = event.currentTarget;
+            await Promise.resolve();
+            form?.reset();
+          }}
+        >
+          Reset later
+        </button>
+      </form>,
+    );
+    for (const reset of ['Save', 'Save', 'Reset later', 'Reset later']) {
+      await press(reset);
+      expectBoth(second);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    for (const reset of [() => press('Reset later'), resetAsAPersonDoes]) {
+      await edit(third);
+      onChange.mockClear();
+      await reset();
+      expectBoth(second);
+      expect(heard(onChange)).toEqual([word(second)]);
+    }
+  });
+
   // A new default shows after a reset, as in an input: the save's own may come after it.
   it('shows a default that comes after the reset, and never over an edit', async () => {
     const onChange = open(() => undefined);
@@ -253,6 +344,27 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     expectField(second);
     expect(onChange).not.toHaveBeenCalled();
   });
+});
+
+it('puts back its own radios only, not those of a group inside an option', async () => {
+  render(
+    <form>
+      <RadioGroup label="Delivery" name="delivery" defaultValue="ship">
+        <Radio value="pickup">Pick up</Radio>
+        <Radio value="ship">Ship</Radio>
+        <RadioGroup label="Speed" name="speed" defaultValue="fast">
+          <Radio value="slow">Slow</Radio>
+          <Radio value="fast">Fast</Radio>
+        </RadioGroup>
+      </RadioGroup>
+      <button type="reset">Reset</button>
+    </form>,
+  );
+  await userEvent.click(screen.getByRole('radio', { name: 'Pick up' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Slow' }));
+  expect([sent('delivery'), sent('speed')]).toEqual(['pickup', 'slow']);
+  await press('Reset');
+  expect([sent('delivery'), sent('speed')]).toEqual(['ship', 'fast']);
 });
 
 // What the app holds is the app's: it hears of the reset, as before, and decides.
