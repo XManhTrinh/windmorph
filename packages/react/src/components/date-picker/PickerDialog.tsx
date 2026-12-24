@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type Ref,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { mergeProps, useDialog, useModalOverlay, useObjectRef } from 'react-aria';
 import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
@@ -243,11 +244,10 @@ function PickerDialogModal({
     return {
       requestConfirm: () => {
         setTimeout(() => {
-          // The first typed field with no date to give holds the dialog open.
-          for (const check of checks) if (!check()) return;
-          // A check may have read a date just typed, which the consumer has yet to render.
-          if (checks.size) setTimeout(confirm);
-          else confirm();
+          // The first typed field with no date to give holds the dialog open. A check may read a
+          // date just typed: the consumer renders it at once, for `onConfirm` to have it.
+          const isReady = flushSync(() => [...checks].every((check) => check()));
+          if (isReady) confirm();
         });
       },
       addCheck: (check: () => boolean) => {

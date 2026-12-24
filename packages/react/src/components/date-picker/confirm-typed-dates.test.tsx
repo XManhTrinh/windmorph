@@ -129,6 +129,28 @@ describe('confirming a typed date', () => {
     );
   });
 
+  // React renders what a timer changed when it gets to it, which may be after the next timer: here
+  // the timers run one after another, with no time for React in between.
+  it('saves the date just read, not the one rendered before', async () => {
+    const saved = vi.fn();
+    render(<SingleDialog saved={saved} />);
+    const field = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(field);
+    await userEvent.type(field, '03142030');
+    const testing = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(save());
+      testing.IS_REACT_ACT_ENVIRONMENT = false;
+      vi.runAllTimers();
+    } finally {
+      testing.IS_REACT_ACT_ENVIRONMENT = true;
+      vi.useRealTimers();
+    }
+    await settle();
+    expect(saved).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2030, 3, 14));
+  });
+
   it('holds a range for either of its ends', async () => {
     const saved = vi.fn();
     render(<RangeDialog saved={saved} />);
