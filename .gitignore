@@ -24,3 +24,4 @@ apps/docs/test-results/
 CLAUDE.md
 AGENTS.md
 .claude/
+.kiro/
