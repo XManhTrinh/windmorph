@@ -199,10 +199,14 @@ function revealInRow(row: HTMLElement, focused: Element | null) {
 /**
  * Keeps focus in the set when the focused chip goes away, e.g. after Backspace or Delete
  * removes it (WCAG 2.4.3): focus moves to the next stop, or the previous one at the end,
- * or the set itself once it's empty. The stops are read whenever focus enters a stop or a
- * key is pressed, so the removed one's neighbours are known after it has left the DOM.
+ * or the set itself once it's empty (or `emptyRef`: the input of a field that holds the chips).
+ * The stops are read whenever focus enters a stop or a key is pressed, so the removed one's
+ * neighbours are known after it has left the DOM.
  */
-function useFocusNextChipAfterRemoval(rootRef: { current: HTMLDivElement | null }) {
+export function useFocusNextChipAfterRemoval(
+  rootRef: { current: HTMLElement | null },
+  emptyRef: { current: HTMLElement | null } = rootRef,
+) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -210,7 +214,7 @@ function useFocusNextChipAfterRemoval(rootRef: { current: HTMLDivElement | null 
     let stops: HTMLElement[] = [];
     const remember = () => {
       const active = root.ownerDocument.activeElement;
-      stops = focusables(root);
+      stops = focusables(root).filter((stop) => stop !== emptyRef.current);
       focused = active instanceof HTMLElement && stops.includes(active) ? active : null;
     };
     const forget = (event: globalThis.FocusEvent) => {
@@ -234,7 +238,7 @@ function useFocusNextChipAfterRemoval(rootRef: { current: HTMLDivElement | null 
           .find((stop) => stop.isConnected);
       // The neighbour sits beside the removed chip: focus it without scrolling the page
       // (a press on a partly hidden chip's remove button scrolled it, 2026-10-15).
-      (next ?? root).focus({ preventScroll: true });
+      (next ?? emptyRef.current)?.focus({ preventScroll: true });
     };
     const observer = new MutationObserver(restore);
     observer.observe(root, { childList: true, subtree: true });
@@ -247,7 +251,7 @@ function useFocusNextChipAfterRemoval(rootRef: { current: HTMLDivElement | null 
       root.removeEventListener('keydown', remember, true);
       root.removeEventListener('focusout', forget);
     };
-  }, [rootRef]);
+  }, [rootRef, emptyRef]);
 }
 
 /**

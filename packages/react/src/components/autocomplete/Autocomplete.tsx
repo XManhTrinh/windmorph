@@ -43,6 +43,7 @@ import {
 } from '../../utils/root-props';
 import { usePreloadLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { InputChip } from '../chip/Chip';
+import { useFocusNextChipAfterRemoval } from '../chip/ChipSet';
 import {
   DropdownArrow,
   FieldShell,
@@ -492,6 +493,9 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   ) {
     setSeen(nextSeen);
   }
+  // A chip removed by its own button takes focus with it: on to the next chip, or the input.
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useFocusNextChipAfterRemoval(chipsRef, inputRef);
   const removeChip = (key: Key) => state.selectionManager.toggleSelection(key);
   // Backspace in an empty input removes the last chosen option, as in other chip inputs.
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -619,6 +623,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
         multiline={multiple}
       >
         <div
+          ref={chipsRef}
           className={cn(
             // Chips 8px apart in a row; rows 48px apart, top to top, so the 48px touch targets
             // of two rows never overlap, as in a wrapping `ChipSet` (2026-11-15: 8px apart, a

@@ -477,6 +477,20 @@ describe('Autocomplete', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['zrh', 'ldn']);
   });
 
+  it('keeps focus in the field when a chip is removed from the keyboard', async () => {
+    render(<Cities selectionMode="multiple" defaultValue={['zrh', 'krk', 'ldn']} />);
+    const remove = (name: string) => screen.getByRole('button', { name: 'Remove ' + name });
+    // The next chip, then the one before it, as in a chip set.
+    remove('Kraków').focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(remove('London')).toHaveFocus());
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => expect(remove('Zürich')).toHaveFocus());
+    // With no chip left, the input.
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(input()).toHaveFocus());
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);
