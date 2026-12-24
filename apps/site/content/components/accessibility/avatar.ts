@@ -29,7 +29,8 @@ export const avatar: ComponentAccessibility = {
     'On an avatar with a status ring the indicator moves out past the ring. In an `AvatarGroup`, the avatar that holds keyboard focus is drawn above the others, so no neighbour, ring or badge covers its indicator.',
   ],
   touchTarget: [
-    'A linked or pressable avatar always has a touch target of at least 48 × 48px, invisible and outside its layout: `xs`, `sm` and `md` (24, 32 and 40px), a number below 48 (`size={28}`) and a size set from CSS (`--wm-avatar-size`) get one 48px square, and larger avatars are their own target. Sizes and targets are in px, so they hold at larger text sizes.',
+    'A linked or pressable avatar has a touch target of at least 48 × 48px, invisible and outside its layout: `xs`, `sm` and `md` (24, 32 and 40px), a number below 48 (`size={28}`) and a size set from CSS (`--wm-avatar-size`) get one 48px square, and larger avatars are their own target. Sizes and targets are in px, so they hold at larger text sizes.',
+    "`touchTarget={false}` keeps the press to the picture's own box, for an avatar beside controls of its own. At 24px or more that still meets WCAG 2.5.8; a smaller picture needs an equivalent control beside it, such as the name linking to the same place.",
     'When two or more avatars in an `AvatarGroup` are links or buttons (the "+N" one included), the group stops overlapping and spaces them 48px minus the avatar size apart (at least 4px), so their touch targets never overlap; a size given as a number or from CSS is spaced the same way. Decorative avatars in a group let presses through to a link they overlap.',
   ],
   motion: [

@@ -11,6 +11,7 @@ export const videoPlayer: ComponentAccessibility = {
     { keys: ['C'], action: 'Turns captions on or off, with `captions`.' },
     { keys: ['0 to 9'], action: 'Goes to that tenth of the video: 5 to its middle.' },
     { keys: ['<', '>'], action: 'Slower or faster, through `playbackRates`.' },
+    { keys: ['Shift + P'], action: 'Previous, with `onPrevious`.' },
     { keys: ['Shift + N'], action: 'Next, with `onNext`.' },
     {
       keys: ['R', 'Shift + R'],
@@ -31,7 +32,8 @@ export const videoPlayer: ComponentAccessibility = {
     states:
       'On and off controls (Captions, Autoplay, Theater) report `aria-pressed` with a name that doesn\'t change; the tooltip says the state. Play, the sound button and full screen change their name ("Pause", "Unmute", "Exit full screen"). The scrubber is read in words, the volume as "Volume 55%". Settings reports `aria-haspopup="dialog"`, `aria-expanded` and, while open, `aria-controls`.',
     notes: [
-      'What a key or a gesture did is said politely, each time, the same words twice included ("Forward 10 seconds", "Volume 55%", "Captions on: English").',
+      'What a key or a gesture did is said politely as it happens, the same words twice included ("Forward 10 seconds", "Volume 55%", "Captions on: English").',
+      'With `skipMark="scrubber"` a run of skips is said once, as it ends ("Forward 15 seconds"), not press by press. When the scrubber\'s own arrows joined the run it says its new time instead, and no total. The pill holding the total is hidden from assistive tech.',
       'A turn is said and marked on the picture ("Rotated 90°", "Upright") whether it came from R, the Rotate button or the settings\' Rotate row.',
       'Failed and offline are said at once, in an alert region mounted with the player.',
       '"Resumed from…" is said in words ("Resumed from 12 minutes, 34 seconds").',
@@ -39,9 +41,10 @@ export const videoPlayer: ComponentAccessibility = {
     ],
   },
   focus: [
-    "The picture's own button and the big Play in the middle are out of the tab order: the bar's Play is the one keyboards reach.",
+    "The picture's own button and the big Play in the middle are out of the tab order: the bar's Play is the one keyboards reach. Where `layout` puts `playPause` in the middle, that Play is one of the controls, and a tab stop.",
+    'Tab goes through the top bar, the middle, the foot, wherever `layout` puts the controls.',
     'Hidden controls stay in the tab order; keyboard focus arriving shows them, and they stay while focus is among them.',
-    "When Play in the middle, Replay, Try again or the resumed note goes while it holds focus, focus moves first to the bar's Play, without scrolling.",
+    'When Play in the middle, Replay, Try again, the resumed note or what `topEnd` holds goes while it has focus, focus moves first to the Play among the controls, without scrolling.',
     'Every control shows the two-tone on-media focus ring (light inside a dark edge, 3:1 over any picture) on keyboard focus only.',
   ],
   touchTarget: [
@@ -50,14 +53,14 @@ export const videoPlayer: ComponentAccessibility = {
     'Nothing needs a drag or a double tap alone (WCAG 2.5.7): the scrubber and the volume take single presses and keys, and J and L skip.',
   ],
   motion: [
-    "Under reduced motion the controls, the marks, the poster, the volume's opening and Rotate change at once; fades stay.",
+    "Under reduced motion the controls, the marks, the skip total's pill, the poster, the volume's opening and Rotate change at once; fades stay.",
     'An animated icon of yours passed through `icons` is told `reducedMotion`.',
     'A player with `inView="play"` doesn\'t start by itself under reduced motion.',
   ],
   consumer: [
     "Name the player with the video's title.",
     "Give captions for speech (`captions`, WebVTT), named by `label` where the language alone isn't enough.",
-    'With `autoPlay` or `inView="play"`, the video starts muted where the browser insists; it can always be paused without turning the sound on.',
+    'With `autoPlay`, the video starts muted where the browser insists. With `inView="play"` it starts muted unless the person turned the sound on, or `muted={false}` asks for sound where the browser allows it. It can always be paused without turning the sound on.',
     "Name a locked speed preset's mark (`playbackRatePresets`) if it means something, and tell the person why the speed didn't change from `onPlaybackRatePresetPress`.",
     'Translate `labels`, or set them once for the app with a `LabelsProvider`: the player says many words, from its role description to the marks its keys leave.',
     'In forced-colours mode the containers, marks and notices are drawn on `Canvas` with a `CanvasText` border, and an on control has a `Highlight` ground.',
