@@ -127,7 +127,9 @@ export const buttonStyles = tv({
   slots: {
     root: [
       'inline-flex shrink-0 cursor-pointer items-center justify-center align-middle',
-      'font-plain whitespace-nowrap select-none',
+      // The label takes its wrapping from here, so a consumer's `truncate` on the label, or
+      // `whitespace-nowrap` on the button, keeps it on one line (2026-12-24).
+      'font-plain whitespace-normal select-none',
       'state-layer focus-ring container-motion',
       'data-disabled:cursor-default data-disabled:text-on-surface-variant/38 data-disabled:shadow-elevation-0',
       forcedColorClasses.disabled,
@@ -140,7 +142,7 @@ export const buttonStyles = tv({
     // taller, so text never crosses the container's edge (200% text in a narrow button,
     // WCAG 1.4.4; 2026-12-19).
     content: 'relative inline-flex shrink-0 items-center justify-center',
-    label: 'min-w-0 text-center break-words whitespace-normal',
+    label: 'min-w-0 text-center break-words',
     icon: 'inline-flex shrink-0 items-center justify-center [&>svg]:size-full [&>:only-child:has(>svg)]:size-full',
   },
   variants: {
