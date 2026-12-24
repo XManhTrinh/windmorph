@@ -473,6 +473,40 @@ describe('DateRangePicker', () => {
     expect(screen.getByText('Mar 20 – Mar 24')).toBeInTheDocument();
   });
 
+  // The calendar stops a range at the first unavailable day after its start; typing its ends
+  // went past it.
+  it('refuses a typed end past an unavailable day, and starts a new range at a typed start', async () => {
+    const onChange = vi.fn();
+    render(
+      <DateRangePicker
+        defaultMode="input"
+        defaultValue={{ start: new CalendarDate(2030, 3, 10), end: new CalendarDate(2030, 3, 13) }}
+        isDateUnavailable={(date) => date.day === 15}
+        onChange={onChange}
+      />,
+    );
+    const start = screen.getByRole('textbox', { name: 'Start date' });
+    const end = screen.getByRole('textbox', { name: 'End date' });
+    await userEvent.clear(end);
+    await userEvent.type(end, '03202030{Enter}');
+    expect(end).toHaveAccessibleDescription(/Date not available/);
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.clear(end);
+    await userEvent.type(end, '03142030{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new CalendarDate(2030, 3, 10),
+      end: new CalendarDate(2030, 3, 14),
+    });
+    // An earlier start whose way to the end is broken is a new range, as in the calendar.
+    await userEvent.clear(start);
+    await userEvent.type(start, '02102030{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new CalendarDate(2030, 2, 10),
+      end: new CalendarDate(2030, 2, 10),
+    });
+    expect(end).toHaveValue('02/10/2030');
+  });
+
   it('pages month by month with monthLayout="paged"', async () => {
     render(
       <DateRangePicker

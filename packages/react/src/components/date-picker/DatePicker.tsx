@@ -363,10 +363,26 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     : value
       ? `${format(value.start)} – ${format(value.end)}`
       : (labels.noSelection ?? 'Start date – End date');
+  // A range holds no unavailable day, as in the calendar, which ends it before the first one.
+  const { isDateUnavailable } = props;
+  const isBroken = ({ start, end }: DateRange) => {
+    if (!isDateUnavailable) return false;
+    for (let day = start; day.compare(end) <= 0; day = day.add({ days: 1 })) {
+      if (isDateUnavailable(day)) return true;
+    }
+    return false;
+  };
+  const withStart = (start: CalendarDate): DateRange => {
+    const range = { start, end: value && value.end.compare(start) >= 0 ? value.end : start };
+    return isBroken(range) ? { start, end: start } : range;
+  };
+  const withEnd = (end: CalendarDate): DateRange => ({
+    start: value && value.start.compare(end) <= 0 ? value.start : end,
+    end,
+  });
   const common = {
     min: props.min,
     max: props.max,
-    isDateUnavailable: props.isDateUnavailable,
     dateOrder: props.dateOrder,
     labels,
     density: props.density,
@@ -386,17 +402,15 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             {...common}
             label={labels.startDateLabel ?? 'Start date'}
             value={value?.start ?? null}
-            onCommit={(start) =>
-              start && setValue({ start, end: value && value.end >= start ? value.end : start })
-            }
+            isDateUnavailable={isDateUnavailable}
+            onCommit={(start) => start && setValue(withStart(start))}
           />
           <DateInput
             {...common}
             label={labels.endDateLabel ?? 'End date'}
             value={value?.end ?? null}
-            onCommit={(end) =>
-              end && setValue({ start: value && value.start <= end ? value.start : end, end })
-            }
+            isDateUnavailable={(end) => isBroken(withEnd(toCalendarDate(end)))}
+            onCommit={(end) => end && setValue(withEnd(end))}
             onEnter={() => value && confirm?.requestConfirm()}
           />
         </>
