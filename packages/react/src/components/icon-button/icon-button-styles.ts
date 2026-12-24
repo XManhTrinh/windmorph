@@ -154,6 +154,14 @@ const sizeVariants = SIZES.flatMap((size) => [
   })),
 ]);
 
+/**
+ * A connected icon button fills its row, as the buttons beside it do, so a label that wraps there
+ * (200% text) leaves no short button and their inner corners stay level. Its own height is the
+ * minimum, and what it has while the press bump lays the group out as a flex row (2026-12-24).
+ */
+export const connectedIconButtonHeight =
+  'h-auto min-h-[var(--m3-icon-button-height)] self-stretch in-data-pinned:self-center';
+
 /** Variant definitions for {@link IconButton}; extend them to add variants. */
 export const iconButtonStyles = tv({
   slots: {

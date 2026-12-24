@@ -287,6 +287,38 @@ describe('ButtonGroup', () => {
     expect(screen.getByRole('button', { name: 'Week' })).toHaveClass('h-12');
   });
 
+  it('gives connected icon buttons the height of a wrapped label beside them', () => {
+    const height = 'h-[var(--m3-icon-button-height)]';
+    const minimum = `min-${height}`;
+    render(
+      <>
+        <ButtonGroup variant="connected" aria-label="View">
+          <Button>Every other week</Button>
+          <IconButton icon={<Icon />} aria-label="Search" />
+          <IconButton icon={<Icon />} aria-label="Small" className="h-8" />
+          <IconButton icon={<Icon />} aria-label="Later" classNames={{ root: 'md:size-8' }} />
+          <IconButton icon={<Icon />} aria-label="Cut" className="max-h-8" />
+          <IconButton icon={<Icon />} aria-label="Style" style={{ height: 32 }} />
+        </ButtonGroup>
+        <ButtonGroup aria-label="Actions">
+          <IconButton icon={<Icon />} aria-label="Apart" />
+        </ButtonGroup>
+      </>,
+    );
+    const classes = (name: string) => screen.getByRole('button', { name }).className.split(' ');
+    // Its own height is the least it has, and it fills the row as the buttons do.
+    expect(classes('Search')).toEqual(expect.arrayContaining(['h-auto', minimum, 'self-stretch']));
+    expect(classes('Search')).not.toContain(height);
+    // An app's own height is a height, not a minimum, so its button keeps to it, in the middle.
+    for (const name of ['Later', 'Cut', 'Style', 'Apart']) {
+      expect(classes(name)).toContain(height);
+      expect(classes(name)).not.toContain('self-stretch');
+    }
+    expect(classes('Small')).toContain('h-8');
+    expect(classes('Small')).not.toContain(minimum);
+    expect(classes('Small')).not.toContain('self-stretch');
+  });
+
   it('spans its container in the connected variant, and a consumer can narrow it', () => {
     const { rerender } = render(
       <ButtonGroup variant="connected" aria-label="View">
@@ -717,13 +749,24 @@ describe('ButtonGroup press expansion', () => {
     const contents = buttons.map((button) => button.firstElementChild as HTMLElement);
     stubWidths(buttons, 100, 60);
     contents[0]!.style.maxWidth = '90%';
+    contents[1]!.style.maxWidth = '80%';
     await user.pointer({ keys: '[MouseLeft>]', target: buttons[1]! });
-    // As wide as at rest, whatever room the button has for a few frames (a hair more, so
-    // rounding never wraps it).
-    for (const content of contents) expect(content.style.maxWidth).toBe('60.1px');
+    // At least as wide as at rest, whatever room the button has for a few frames (a hair more,
+    // so rounding never wraps it), and never held to less than its own limit: a label that
+    // changes on the press ("Play" to "Pause") was cut to the old one's width. Content with no
+    // limit needs none.
+    expect(contents.map((content) => content.style.maxWidth)).toEqual([
+      'max(60.1px, 90%)',
+      'max(60.1px, 80%)',
+      '',
+    ]);
+    // Pressing the next one while the first settles doesn't take the group's own value for theirs.
     await user.pointer({ keys: '[/MouseLeft]', target: buttons[1]! });
+    await user.pointer({ keys: '[MouseLeft>]', target: buttons[0]! });
+    expect(contents[1]!.style.maxWidth).toBe('max(60.1px, 80%)');
+    await user.pointer({ keys: '[/MouseLeft]', target: buttons[0]! });
     await act(() => vi.advanceTimersByTimeAsync(1000));
-    expect(contents.map((content) => content.style.maxWidth)).toEqual(['90%', '', '']);
+    expect(contents.map((content) => content.style.maxWidth)).toEqual(['90%', '80%', '']);
     vi.useRealTimers();
   });
 

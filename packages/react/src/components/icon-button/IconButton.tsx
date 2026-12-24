@@ -25,12 +25,19 @@ import {
   WithoutDescription,
 } from '../tooltip/tooltip-trigger';
 import {
+  connectedIconButtonHeight,
   iconButtonStyles,
   type IconButtonVariant,
   type IconButtonWidth,
 } from './icon-button-styles';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { pendingClasses, useButtonPending, type ButtonLabels } from '../button/button-pending';
+
+/**
+ * A height or height limit of the app's, behind a variant too. The minimum a connected icon button
+ * takes would beat a smaller one, so a button with its own keeps to it.
+ */
+const HEIGHT_CLASS = /(?:^|[\s:!])(?:(?:max-)?h|size)-/;
 
 export interface IconButtonClassNames {
   /** The button element itself; merged with `className`. */
@@ -220,6 +227,11 @@ export function IconButton(props: IconButtonProps) {
   );
   const variant = variantProp ?? context.iconButtonVariant ?? 'filled';
   const density = densityProp ?? context.density;
+  const appClass = cn(classNames?.root, className);
+  const fillsRow =
+    context.connected !== undefined &&
+    base.style?.height === undefined &&
+    !HEIGHT_CLASS.test(appClass);
   const styles = iconButtonStyles({
     variant,
     size,
@@ -255,7 +267,7 @@ export function IconButton(props: IconButtonProps) {
     ...pending.rootProps,
     ...densityAttribute(density),
     disabled: disabledProp ?? context.disabled ?? false,
-    className: styles.root({ class: cn(classNames?.root, className) }),
+    className: styles.root({ class: cn(fillsRow && connectedIconButtonHeight, appClass) }),
   } as ButtonBaseProps;
 
   const button = (

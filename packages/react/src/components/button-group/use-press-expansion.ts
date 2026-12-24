@@ -114,8 +114,13 @@ export function usePressExpansion(groupRef: RefObject<HTMLElement | null>, expan
       // The content keeps its width at rest, so a label keeps its lines while widths move. Its
       // own limit follows the button, and the expressive spring passes its end by 9%: a
       // neighbour is narrower than its compression limit for a few frames, and its label
-      // wrapped for them (2026-12-24). 0.1px more, so rounding never wraps it.
-      if (content) content.style.maxWidth = `${size.content + 0.1}px`;
+      // wrapped for them (2026-12-24). 0.1px more, so rounding never wraps it. Its own limit
+      // still applies where it leaves more room: a label can change on the press ("Play" to
+      // "Pause") and be longer than the one that was measured.
+      const ownLimit = content ? getComputedStyle(content).maxWidth : '';
+      if (content && ownLimit && ownLimit !== 'none') {
+        content.style.maxWidth = `max(${size.content + 0.1}px, ${ownLimit})`;
+      }
       // Like Compose, the group sets exact widths: a shrinking neighbour may go below its
       // minimum width, its label overlapping the padding it gives up.
       resizeInstantly(element, `0 0 ${entry.rest}px`, '0px');
