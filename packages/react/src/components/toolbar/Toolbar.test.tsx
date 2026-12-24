@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { IconButton } from '../icon-button/IconButton';
@@ -671,6 +672,35 @@ describe('useToolbarScrollExpansion', () => {
     expect(result.current).toBe(false);
     scrollTo(250);
     expect(result.current).toBe(true);
+  });
+
+  it('follows a list that mounts later, or is replaced by another', () => {
+    function Mail({ list }: { list?: string }) {
+      const scrollRef = useRef<HTMLUListElement>(null);
+      const expanded = useToolbarScrollExpansion({ scrollRef });
+      return (
+        <>
+          <output>{expanded ? 'expanded' : 'collapsed'}</output>
+          {list && <ul key={list} aria-label={list} ref={scrollRef} />}
+        </>
+      );
+    }
+    const scrollList = (name: string, y: number) => {
+      const list = screen.getByRole('list', { name });
+      list.scrollTop = y;
+      fireEvent.scroll(list);
+    };
+    const { rerender } = render(<Mail />);
+    const shown = screen.getByRole('status');
+    // Its rows arrive: the list wasn't there as the hook first looked for it.
+    rerender(<Mail list="Inbox" />);
+    scrollList('Inbox', 200);
+    expect(shown).toHaveTextContent('collapsed');
+    // Another list is at its top, so the toolbar starts over with it, and follows it.
+    rerender(<Mail list="Sent" />);
+    expect(shown).toHaveTextContent('expanded');
+    scrollList('Sent', 200);
+    expect(shown).toHaveTextContent('collapsed');
   });
 });
 

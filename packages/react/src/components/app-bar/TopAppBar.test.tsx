@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRef } from 'react';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { IconButton } from '../icon-button/IconButton';
@@ -249,6 +250,43 @@ describe('TopAppBar', () => {
     expect(bar).toHaveAttribute('inert');
     await scrollWindow(10);
     expect(bar).not.toHaveAttribute('inert');
+  });
+
+  it('follows a scroll container that mounts later, or is replaced by another', async () => {
+    function Mail({ list }: { list?: string }) {
+      const scrollRef = useRef<HTMLUListElement>(null);
+      return (
+        <>
+          <TopAppBar
+            title="Mail"
+            scrollBehavior="enter-always"
+            scrollRef={scrollRef}
+            data-testid="bar"
+          />
+          {list && <ul key={list} aria-label={list} ref={scrollRef} />}
+        </>
+      );
+    }
+    const scrollList = async (name: string, y: number) => {
+      const list = screen.getByRole('list', { name });
+      list.scrollTop = y;
+      fireEvent.scroll(list);
+      await nextFrame();
+    };
+    const { rerender } = render(<Mail />);
+    const bar = screen.getByTestId('bar');
+    Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
+    rerender(<Mail list="Inbox" />);
+    await scrollList('Inbox', 200);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');
+    expect(bar).toHaveAttribute('data-scrolled', 'true');
+    // Another list is at its top: the bar is back over it, with nothing scrolled under it.
+    rerender(<Mail list="Sent" />);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('0px');
+    expect(bar).not.toHaveAttribute('data-scrolled');
+    expect(bar).not.toHaveAttribute('inert');
+    await scrollList('Sent', 40);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-40px');
   });
 
   it('collapses a two-row bar with the scroll and swaps the announced title', async () => {

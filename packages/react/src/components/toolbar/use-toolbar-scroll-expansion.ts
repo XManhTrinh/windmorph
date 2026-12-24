@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type RefObject } from 'react';
+import { useRefChanges } from '../../utils/use-ref-changes';
 
 interface ScrollToggleOptions {
   scrollRef?: RefObject<HTMLElement | null>;
@@ -26,6 +27,7 @@ function useScrollToggle({
   initial,
 }: ScrollToggleOptions): boolean {
   const [on, setOn] = useState(initial);
+  const scrollerChanges = useRefChanges(scrollRef);
 
   useEffect(() => {
     const element = scrollRef?.current;
@@ -51,14 +53,18 @@ function useScrollToggle({
       }
     };
     target.addEventListener('scroll', onScroll, { passive: true });
-    return () => target.removeEventListener('scroll', onScroll);
-  }, [scrollRef, onThreshold, offThreshold, reverse, initial]);
+    return () => {
+      target.removeEventListener('scroll', onScroll);
+      // Another scroll container starts as the first one did.
+      setOn(initial);
+    };
+  }, [scrollRef, scrollerChanges, onThreshold, offThreshold, reverse, initial]);
 
   return on;
 }
 
 export interface ToolbarScrollExpansionOptions {
-  /** The scroll container. Defaults to the window. */
+  /** The scroll container, looked up again at each render. Defaults to the window. */
   scrollRef?: RefObject<HTMLElement | null>;
   /** Scroll distance (px) back towards the top before the toolbar expands. @default 40 */
   expandThreshold?: number;
@@ -100,7 +106,7 @@ export function useToolbarScrollExpansion({
 }
 
 export interface ToolbarScrollExitOptions {
-  /** The scroll container. Defaults to the window. */
+  /** The scroll container, looked up again at each render. Defaults to the window. */
   scrollRef?: RefObject<HTMLElement | null>;
   /** Scroll distance (px) back towards the top before the toolbar returns. @default 40 */
   showThreshold?: number;

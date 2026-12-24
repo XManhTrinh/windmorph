@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { animate, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { Badge } from '../badge/Badge';
@@ -998,6 +998,39 @@ describe('NavigationBar', () => {
     frames.splice(0).forEach((callback) => callback(0));
     expect(nav.style.getPropertyValue('--m3-nav-bar-offset')).toBe('0px');
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    vi.restoreAllMocks();
+  });
+
+  it('follows a scroll container that mounts later, or is replaced by another', () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(64);
+    function Mail({ list }: { list?: string }) {
+      const scrollRef = useRef<HTMLElement>(null);
+      return (
+        <>
+          {list && <section key={list} aria-label={list} ref={scrollRef} />}
+          <Bar scrollBehavior="hide-on-scroll" scrollRef={scrollRef} />
+        </>
+      );
+    }
+    const scrollList = (name: string, y: number) => {
+      const list = screen.getByRole('region', { name });
+      list.scrollTop = y;
+      fireEvent.scroll(list);
+    };
+    const { rerender } = render(<Mail />);
+    const nav = screen.getByRole('navigation');
+    rerender(<Mail list="Inbox" />);
+    scrollList('Inbox', 200);
+    expect(nav.style.getPropertyValue('--m3-nav-bar-offset')).toBe('-64px');
+    rerender(<Mail list="Sent" />);
+    expect(nav.style.getPropertyValue('--m3-nav-bar-offset')).toBe('0px');
+    expect(nav).not.toHaveAttribute('inert');
+    scrollList('Sent', 40);
+    expect(nav.style.getPropertyValue('--m3-nav-bar-offset')).toBe('-40px');
     vi.restoreAllMocks();
   });
 
