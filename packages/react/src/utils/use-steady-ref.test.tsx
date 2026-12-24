@@ -8,6 +8,7 @@ import { ButtonGroup } from '../components/button-group/ButtonGroup';
 import { PickerDialog } from '../components/date-picker/PickerDialog';
 import { Dialog } from '../components/dialog/Dialog';
 import { IconButton } from '../components/icon-button/IconButton';
+import { List, ListItem } from '../components/list/List';
 import { Menu, MenuItem, MenuTrigger } from '../components/menu/Menu';
 import { NavigationBar, NavigationBarItem } from '../components/navigation/NavigationBar';
 import { PullToRefresh } from '../components/pull-to-refresh/PullToRefresh';
@@ -131,6 +132,44 @@ describe('a ref written in the JSX', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(sort).toBeVisible();
     expect(sort).toHaveFocus();
+  });
+
+  it.each<[string, () => ReactElement, () => HTMLElement]>([
+    [
+      'an open menu',
+      () => (
+        <MenuTrigger defaultOpen>
+          <Button>Sort</Button>
+          <Menu aria-label="Sort by" ref={inlineRef()}>
+            <MenuItem key="name">Name</MenuItem>
+            <MenuItem key="date">Date</MenuItem>
+          </Menu>
+        </MenuTrigger>
+      ),
+      () => screen.getByRole('menuitem', { name: 'Date' }),
+    ],
+    [
+      'a control inside a list item',
+      () => (
+        <List aria-label="Files" selectionMode="single" ref={inlineRef()}>
+          <ListItem key="notes" trailing={<IconButton icon={<svg />} aria-label="Delete" />}>
+            Notes
+          </ListItem>
+        </List>
+      ),
+      () => screen.getByRole('button', { name: 'Delete' }),
+    ],
+  ])('leaves focus in %s', async (_name, element, focused) => {
+    const again = renderTwice(element);
+    await flush();
+    const target = focused();
+    // Twice: a list sends the first focus from outside to its row.
+    act(() => target.focus());
+    act(() => target.focus());
+    expect(target).toHaveFocus();
+    again();
+    await flush();
+    expect(target).toHaveFocus();
   });
 
   it('leaves a menu opened from a persistent rich tooltip its Escape', async () => {
