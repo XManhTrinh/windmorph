@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setMediaQueries } from '../../../test/setup';
 import { Button } from '../button/Button';
-import { DateField } from './DateField';
+import { DateField, type DateFieldProps } from './DateField';
 import { DatePicker, DateRangePicker, type DateRange } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
 import { COMPACT_WINDOW } from './use-media-query';
@@ -157,9 +157,19 @@ describe('confirming a typed date', () => {
 describe('DateField’s picker on a compact window', () => {
   afterEach(() => act(() => setMediaQueries({})));
 
-  async function openTyped(onChange: (date: CalendarDate | null) => void) {
+  async function openTyped(
+    onChange: (date: CalendarDate | null) => void,
+    onInvalidChange?: DateFieldProps['onInvalidChange'],
+  ) {
     setMediaQueries({ [COMPACT_WINDOW]: true });
-    render(<DateField label="Start date" defaultValue={march} onChange={onChange} />);
+    render(
+      <DateField
+        label="Start date"
+        defaultValue={march}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Choose a date' });
     await userEvent.click(within(dialog).getByRole('button', { name: /Switch to text input/ }));
@@ -185,9 +195,11 @@ describe('DateField’s picker on a compact window', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledExactlyOnceWith(null));
   });
 
+  // The field behind still holds its date, so the app is told nothing until a date is saved.
   it('stays open on a refused one, and closing it keeps the field’s date', async () => {
     const onChange = vi.fn();
-    const field = await openTyped(onChange);
+    const onInvalidChange = vi.fn();
+    const field = await openTyped(onChange, onInvalidChange);
     await userEvent.clear(field);
     await userEvent.type(field, '13452030');
     await userEvent.click(save());
@@ -195,6 +207,7 @@ describe('DateField’s picker on a compact window', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null));
     expect(onChange).not.toHaveBeenCalled();
+    expect(onInvalidChange).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'Start date' })).toHaveValue('03/10/2030');
   });
 });
