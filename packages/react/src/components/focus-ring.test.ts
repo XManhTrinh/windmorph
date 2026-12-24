@@ -9,6 +9,7 @@ import { datePickerStyles } from './date-picker/date-picker-styles';
 import { datePickerTokenSet } from './date-picker/date-picker-tokens';
 import { listStyles } from './list/list-styles';
 import { listTokenSet } from './list/list-tokens';
+import { menuPageStyles } from './menu/menu-page-styles';
 import { menuStyles } from './menu/menu-styles';
 import { menuTokenSet } from './menu/menu-tokens';
 import { searchBarStyles } from './search/search-styles';
@@ -116,6 +117,17 @@ const PLACES: Record<string, Place> = {
     from: [
       [vibrantMenu['menu-item-selected-label-text-color'], 'on-tertiary'],
       [vibrantMenu['menu-item-selected-container-color'], 'tertiary'],
+    ],
+  },
+  "the Back button of a vibrant menu's submenu, shown in place": {
+    classes: menuStyles({ variant: 'vibrant' }).sheetBack({ class: menuPageStyles().back() }),
+    ringClass: '[--_wm-focus-ring-color:currentColor]',
+    ring: 'on-tertiary-container',
+    ground: 'tertiary-container',
+    from: [
+      'text-[color:var(--_md-comp-menus-menu-item-leading-icon-color)]',
+      [vibrantMenu['menu-item-leading-icon-color'], 'on-tertiary-container'],
+      [vibrantMenu['container-color'], 'tertiary-container'],
     ],
   },
   'a selected list item, and the controls in it': {

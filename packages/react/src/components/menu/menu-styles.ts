@@ -192,6 +192,8 @@ export const menuStyles = tv({
       },
       vibrant: {
         heading: 'text-on-tertiary-container',
+        // The Back button of a page in place lies on the menu, as the items do.
+        sheetBack: '[--_wm-focus-ring-color:currentColor]',
         item: [
           '[--_wm-focus-ring-color:currentColor]',
           'data-disabled:text-on-tertiary-container/38',
