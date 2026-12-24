@@ -97,22 +97,26 @@ export const Docked: Story = {
 
 /**
  * A date of birth: `autoComplete="bday"`, so the browser can fill it in (WCAG 1.3.5). A date it
- * fills in is read at once, through the typed checks; one after today is refused.
+ * fills in is read at once, through the typed checks; one after today is refused. Its `locale`
+ * decides the order and the separators.
  */
-export const DateOfBirth: Story = {
-  render: function DateOfBirthStory() {
+export const DateOfBirth: StoryObj<{ locale: string }> = {
+  args: { locale: 'en-US' },
+  render: function DateOfBirthStory({ locale }) {
     const [value, setValue] = useState<CalendarDate | null>(null);
     return (
       <div className="flex min-h-[560px] flex-col gap-4">
-        <DateField
-          label="Date of birth"
-          autoComplete="bday"
-          name="birthday"
-          value={value}
-          onChange={setValue}
-          min={new CalendarDate(1900, 1, 1)}
-          max={new CalendarDate(2026, 12, 18)}
-        />
+        <LocaleProvider locale={locale}>
+          <DateField
+            label="Date of birth"
+            autoComplete="bday"
+            name="birthday"
+            value={value}
+            onChange={setValue}
+            min={new CalendarDate(1900, 1, 1)}
+            max={new CalendarDate(2026, 12, 18)}
+          />
+        </LocaleProvider>
         <p className="text-body-medium" data-testid="value">
           Value {value?.toString() ?? 'none'}
         </p>

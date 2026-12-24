@@ -53,7 +53,7 @@ describe('parseTimeText', () => {
   });
 });
 
-/** Each script, clock and separator of the languages the library is used in, and then some. */
+/** Languages of many scripts, separators and day periods. */
 const LOCALES = [
   ...['af', 'am', 'ar', 'ar-EG', 'az', 'bg-BG', 'bn-BD', 'ca-ES', 'cs-CZ', 'cy', 'da-DK', 'de-DE'],
   ...['el-GR', 'en-AU', 'en-CA', 'en-GB', 'en-IN', 'en-US', 'es-ES', 'es-MX', 'et-EE', 'eu-ES'],

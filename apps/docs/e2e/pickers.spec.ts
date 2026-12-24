@@ -1154,6 +1154,79 @@ test.describe('Month swipes', () => {
       await expect.poll(() => month(page)).toBe('April 2030');
     });
 
+    test('a swipe along the month button pages and leaves the year list closed', async ({
+      page,
+    }) => {
+      const dialog = await openFullScreen(page);
+      const button = dialog.getByRole('button', { name: /Switch to selecting a year/ });
+      const box = (await button.boundingBox())!;
+      // Starts and ends on the button, which is wider than a swipe.
+      expect(box.width).toBeGreaterThan(80);
+      await swipe(page, box.x + box.width - 8, box.y + box.height / 2, -64);
+      await expect.poll(() => month(page)).toBe('April 2030');
+      // The press would come up to 80ms after the finger lifts.
+      await page.waitForTimeout(300);
+      await expect(dialog.getByRole('radiogroup')).toHaveCount(0);
+      await button.tap();
+      await expect(dialog.getByRole('radiogroup')).toBeVisible();
+    });
+
+    test('two fingers are left to zoom the page', async ({ page }) => {
+      const dialog = await openFullScreen(page);
+      const grid = dialog.getByRole('grid');
+      const box = (await grid.boundingBox())!;
+      const shown = await month(page);
+      const client = await page.context().newCDPSession(page);
+      const fingers = (apart: number) => [
+        { x: 195 - apart, y: box.y + 120, id: 1 },
+        { x: 195 + apart, y: box.y + 120, id: 2 },
+      ];
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: fingers(20),
+      });
+      for (const apart of [50, 80, 110, 140]) {
+        await client.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: fingers(apart),
+        });
+      }
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(400);
+      expect(await month(page)).toBe(shown);
+      // The areas that page a month let the browser zoom, one inside the other.
+      const areas = await grid.evaluate((element) => {
+        const found: string[] = [];
+        for (let node = element.parentElement; node; node = node.parentElement) {
+          const { touchAction } = getComputedStyle(node);
+          if (touchAction !== 'auto') found.push(touchAction);
+          if (node.getAttribute('role') === 'dialog') break;
+        }
+        return found;
+      });
+      expect(areas.length).toBeGreaterThan(0);
+      for (const area of areas) expect(area).toMatch(/pinch-zoom|manipulation/);
+    });
+
+    test('Save stays on a typed date it refuses, and saves none for a cleared one', async ({
+      page,
+    }) => {
+      const dialog = await openFullScreen(page);
+      await dialog.getByRole('button', { name: 'Switch to text input mode' }).tap();
+      const input = dialog.getByRole('textbox', { name: 'Date' });
+      await input.fill('');
+      await input.pressSequentially('13452030');
+      await dialog.getByRole('button', { name: 'Save' }).tap();
+      await expect(input).toBeFocused();
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await expect(dialog).toBeVisible();
+      await expect(page.getByTestId('value')).toHaveText('Value 2030-03-14');
+      await input.fill('');
+      await dialog.getByRole('button', { name: 'Save' }).tap();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByTestId('value')).toHaveText('Value none');
+    });
+
     test('Page Down still pages from the keyboard', async ({ page }) => {
       const dialog = await openFullScreen(page);
       await dialog.getByRole('button', { name: /March 14, 2030/ }).focus();
@@ -1307,6 +1380,33 @@ test.describe('Typed dates formatted as typed', () => {
       return part.getBoundingClientRect().left - textEnd;
     });
     expect(Math.abs(gap)).toBeLessThan(0.5);
+    // On the left the digits keep the field's whole width.
+    await expect(input).toHaveCSS('padding-right', '0px');
+  });
+
+  // An Arabic locale writes a mark before each separator, which turned the date around.
+  test('an Arabic date is written day first, left to right, once it is committed', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-of-birth', { dir: 'rtl' }, { locale: 'ar-EG' });
+    const input = field(page);
+    await input.click();
+    await input.pressSequentially('27111991');
+    await input.press('Tab');
+    await expect(page.getByTestId('value')).toHaveText('Value 1991-11-27');
+    await expect(input).toHaveValue('27/11/1991');
+    await expect(input).toHaveCSS('direction', 'ltr');
+    await expect(input).toHaveCSS('text-align', 'right');
+    // An edit in place changes only its own part.
+    await input.focus();
+    await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(5, 5));
+    await input.press('Backspace');
+    await input.press('Backspace');
+    await expect(input).toHaveValue('27//1991');
+    await input.pressSequentially('05');
+    await expect(input).toHaveValue('27/05/1991');
+    await input.press('Tab');
+    await expect(page.getByTestId('value')).toHaveText('Value 1991-05-27');
   });
 
   test('right to left, the date reads left to right from the field’s start', async ({ page }) => {
