@@ -202,6 +202,14 @@ export function DateInput({
    * `null` when empty), or `undefined` when unusable.
    */
   const commit = (typed: string = text): CalendarDate | null | undefined => {
+    if (readOnly) return value;
+    // Unchanged text needs no reading: it's the date the field was given, which may lie outside
+    // the limits (an earlier booking), and only what is typed is refused.
+    if (value && typed === show(value)) {
+      setError(null);
+      setRefusal(null);
+      return value;
+    }
     if (typed.trim() === '') {
       setText(typed);
       setError(null);

@@ -167,6 +167,57 @@ describe('DateField (docked date picker)', () => {
     },
   );
 
+  // The date of a booking being edited can lie before today's `min`: going through the field
+  // isn't typing in it, and told the app `null`, so saving the form lost the date.
+  it.each([
+    ['before min', { min: new CalendarDate(2030, 4, 1) }],
+    ['unavailable', { isDateUnavailable: () => true }],
+    ['before min, read-only', { min: new CalendarDate(2030, 4, 1), readOnly: true }],
+  ])('keeps a date it was given when nothing is typed (%s)', async (_name, rules) => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateField
+        label="Date"
+        defaultValue={march}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+        {...rules}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('03/10/2030');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('takes back the refusal when the date it was given is typed again', async () => {
+    const onInvalidChange = vi.fn();
+    // Controlled by an app that keeps its date.
+    render(
+      <DateField
+        label="Date"
+        value={march}
+        min={new CalendarDate(2030, 1, 1)}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '1 1 2020');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    await userEvent.clear(input);
+    await userEvent.type(input, '03102030');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   // `onChange(null)` says "cleared" or "refused" and is only called when a date was held:
   // `onInvalidChange` says what the field shows, also for a field that held no date.
   it('tells the app the field’s validity as it changes, with no date held', async () => {
