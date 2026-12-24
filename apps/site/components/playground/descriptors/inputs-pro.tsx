@@ -381,6 +381,8 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         "Ranges of seconds (pairs, or a media element's `buffered`); the preview shows two, and the snippet writes them.",
       chapters:
         'A list of starts and titles; the Video player page’s "Captions, chapters" example shows them on its scrubber.',
+      thumbLabel:
+        'A short text the handle grows into a pill to hold, set by your app as it changes; the Video player page’s "running total" example shows it.',
     },
     codeSlots: {
       'aria-label': '"Position"',

@@ -261,8 +261,8 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         chapters: chapters === true ? VIDEO_CHAPTERS : undefined,
         className: 'aspect-[1152/720] w-full max-w-xl rounded-corner-large',
       }),
-    defaultProps: { look: 'grouped', loop: false, rotatable: false },
-    surfacedProps: ['look', 'loop', 'rotatable', 'captions', 'chapters'],
+    defaultProps: { look: 'grouped', loop: false, rotatable: false, skipMark: 'side' },
+    surfacedProps: ['look', 'skipMark', 'loop', 'rotatable', 'captions', 'chapters'],
     controlKinds: { captions: 'boolean', chapters: 'boolean' },
     toggledSlots: {
       captions: `[\n    { lang: 'en', src: '/media/captions/tour-en.vtt' },\n    { lang: 'fr', src: '/media/captions/tour-fr.vtt' },\n  ]`,

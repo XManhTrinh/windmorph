@@ -19,6 +19,7 @@ const SLOTS = [
   'thumb',
   'bubbleAnchor',
   'bubble',
+  'thumbLabel',
 ];
 
 /** MediaTimeSlider page body: examples, when to use it, behaviour, parts and tokens. */
@@ -113,6 +114,19 @@ export async function MediaTimeSliderBody(): Promise<ComponentDoc> {
               <InlineCode>transparent</InlineCode> turns it off). Forced colours hide it.{' '}
               <InlineCode>--wm-media-time-slider-thumb-size-rest</InlineCode> keeps a dot at rest
               (none by default), so a paused player shows where it is.
+            </li>
+            <li>
+              <InlineCode>thumbLabel</InlineCode> grows the handle into a pill holding a short text
+              (a total, <InlineCode>+15</InlineCode>), centred on the position and kept inside the
+              bar, in bold tabular digits that run left to right. It grows on the fast spatial
+              spring, a little past its size; a new text moves and widens it; and{' '}
+              <InlineCode>null</InlineCode> fades the text, then shrinks it back to the handle with
+              no bounce (at once under reduced motion). It is hidden from screen readers, so say the
+              text another way, and takes no presses. Its ground is the played part&apos;s colour at
+              the position and its text that colour&apos;s on-colour (
+              <InlineCode>--wm-media-time-slider-pill-color</InlineCode>,{' '}
+              <InlineCode>-pill-content-color</InlineCode>). The video player&apos;s{' '}
+              <InlineCode>skipMark=&quot;scrubber&quot;</InlineCode> uses it.
             </li>
             <li>
               The bar runs left to right in every language, as media progress does: on a

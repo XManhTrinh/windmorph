@@ -73,6 +73,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
       name: 'VideoPlayerTeaser',
     },
     {
+      title: 'The running total of a skip on the scrubber',
+      file: 'video-player/video-player-skip-total',
+      name: 'VideoPlayerSkipTotal',
+    },
+    {
       title: 'A stream an engine drives',
       file: 'video-player/video-player-engine',
       name: 'VideoPlayerEngine',
@@ -163,7 +168,27 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               A tap shows the controls, or hides them over a playing video. Two taps within 300ms on
-              the left third go back 10 seconds, on the right third forward 10.
+              the left third go back 10 seconds, on the right third forward 10, with a mark at that
+              side.
+            </li>
+            <li>
+              Skips by key (the arrows&apos; 5 seconds, J and L&apos;s 10) and double taps add up: a
+              press within 1.5 seconds of the last one is counted from where that press went, so
+              quick presses add up even when the video is slow to catch up.{' '}
+              <InlineCode>skipMark</InlineCode> says where their mark shows:{' '}
+              <InlineCode>side</InlineCode> (the default) is a round mark at the side of the
+              picture, with its icon. <InlineCode>scrubber</InlineCode> grows the scrubber&apos;s
+              handle into a pill holding the running total (<InlineCode>+15</InlineCode>,{' '}
+              <InlineCode>−10</InlineCode>, <InlineCode>0</InlineCode>), and the scrubber shows by
+              itself, without the row of controls. Pressing the other way takes away, and only time
+              really moved counts: 3 seconds from the end, a skip forward says{' '}
+              <InlineCode>+3</InlineCode>. The pill goes 1.5 seconds after the last press (
+              <InlineCode>--wm-video-player-skip-total-stay</InlineCode>), and the total is said
+              once then (&quot;Forward 15 seconds&quot;; &quot;Skip undone&quot; when the presses
+              cancel out; &quot;Start of video&quot; or &quot;End of video&quot; when nothing
+              moved), never press by press. Captions lift above it. A double tap keeps its side
+              mark, with the total on it, and so does a key where the scrubber isn&apos;t on screen.
+              Under reduced motion the pill comes and goes at once.
             </li>
             <li>
               Full screen takes the whole frame, controls and captions included; a phone without
