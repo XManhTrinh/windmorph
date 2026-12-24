@@ -1,6 +1,6 @@
 # Plan: List items that are real links (`@windmorph/react`, M3)
 
-Status: approved (2026-10-10).
+Status: approved (2026-10-10) and built.
 
 ## Problem
 

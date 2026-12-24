@@ -1,6 +1,6 @@
 # Component tokens (`--md-comp-*`) for `@windmorph/react`: plan
 
-Status: approved 2026-10-14 with the decisions in §9. Phase 0 (the engine, the generator, the tests, the docs wiring and Card) is built. Written 2026-10-13 against `release/0.1.0` (`7d0390a`), so the file and line references below are as of that commit. **The verified names in §5.0 replace the planned names in §5.1–§5.12.**
+Status: approved 2026-10-14 with the decisions in §9. Built: Phase 0 (the engine, the generator, the tests, the docs wiring and Card) first, then the component groups. Written 2026-10-13 against `release/0.1.0` (`7d0390a`), so the file and line references below are as of that commit. **The verified names in §5.0 replace the planned names in §5.1–§5.12.**
 
 **Goal.** An app can restyle every instance of a component, globally or within a scope, from CSS only, without a `className` on each instance. It uses M3's own component token names:
 

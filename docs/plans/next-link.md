@@ -1,6 +1,6 @@
 # Plan: library links are `next/link`
 
-Status: **approved and built 2026-12-03** on `feat/next-link`, waiting for its audit and release. Before the build, a throwaway trial ran on this design and was removed (see "What the trial showed").
+Status: **approved and built 2026-12-03, released in 0.2.19** the same day. Before the build, a throwaway trial ran on this design and was removed (see "What the trial showed").
 
 ## Goal
 
