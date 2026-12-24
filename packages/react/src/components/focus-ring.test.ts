@@ -11,6 +11,8 @@ import { listStyles } from './list/list-styles';
 import { listTokenSet } from './list/list-tokens';
 import { menuStyles } from './menu/menu-styles';
 import { menuTokenSet } from './menu/menu-tokens';
+import { searchBarStyles } from './search/search-styles';
+import { searchBarTokenSet } from './search/search-tokens';
 import { timePickerStyles } from './time-picker/time-picker-styles';
 import { timePickerTokenSet } from './time-picker/time-picker-tokens';
 import { dockedToolbarStyles, floatingToolbarStyles } from './toolbar/toolbar-styles';
@@ -241,6 +243,17 @@ describe('the focus ring on a coloured ground', () => {
   it('stays `secondary` for a vibrant toolbar’s FAB, which sits on the page', () => {
     expect(floatingToolbarStyles({ color: 'vibrant', hasFab: true }).root()).not.toContain(
       '--_wm-focus-ring-color',
+    );
+  });
+
+  it('stays `secondary` in a search field, whose own surface it lies on wherever the field sits', () => {
+    expect(searchBarStyles().field().split(' ')).toContain(
+      '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]',
+    );
+    expect(searchBarTokenSet.tokens['container-color'].value).toBe(role('surface-container-high'));
+    // The colour it would take over from a vibrant toolbar doesn't show there.
+    expect(tooFaint('on-primary-container', 'surface-container-high', 'on-surface')).not.toEqual(
+      [],
     );
   });
 
