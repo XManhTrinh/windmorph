@@ -37,9 +37,12 @@ function setNativeDefault(element: Element | null, value: unknown) {
   }
 }
 
-/** What a value is compared by: a list is a new one on each render. */
+/**
+ * What a value is compared by: a list is a new one on each render, and nothing chosen isn't the
+ * empty value a "None" option can have.
+ */
 export const asText = (value: unknown) =>
-  Array.isArray(value) ? JSON.stringify(value) : String(value ?? '');
+  Array.isArray(value) ? JSON.stringify(value) : String(value ?? '\0');
 
 /**
  * Calls `onReset` when the form a field is in is reset (its reset button, `form.reset()`, a form
@@ -169,11 +172,7 @@ export function useFormValue<T, C = T>(
       if (isControlled) return;
       setNativeDefault(element, defaultValue);
       // The same choices in another list are no change to tell the app of.
-      setValue((current: T) =>
-        (current == null) === (defaultValue == null) && asText(current) === asText(defaultValue)
-          ? current
-          : defaultValue,
-      );
+      setValue((current: T) => (asText(current) === asText(defaultValue) ? current : defaultValue));
     },
     value,
     defaultValue,

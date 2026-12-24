@@ -913,11 +913,16 @@ it('leaves a controlled TextField in a form with an action to the app', async ()
   expect(sent('field')).toBe('Old');
 });
 
+interface EmptyValueProps {
+  value?: string | null;
+  defaultValue?: string | undefined;
+  onChange?: (value: string) => void;
+}
 // Nothing chosen is no value, which isn't the empty one that such an option has.
 describe.each([
   [
     'RadioGroup',
-    (props: { value?: string | null; onChange?: (value: string) => void }) => (
+    (props: EmptyValueProps) => (
       <RadioGroup label="Field" name="field" {...props}>
         <Radio value="">None</Radio>
         <Radio value="a">A</Radio>
@@ -926,7 +931,7 @@ describe.each([
   ],
   [
     'List of radios',
-    (props: { value?: string | null; onChange?: (value: string) => void }) => (
+    (props: EmptyValueProps) => (
       <List aria-label="Field" name="field" {...props}>
         <ListItem value="">None</ListItem>
         <ListItem value="a">A</ListItem>
@@ -936,6 +941,7 @@ describe.each([
 ] as const)('%s with an option of an empty value', (_, Field) => {
   const entries = () => new FormData(find<HTMLFormElement>('form')).getAll('field');
   const pick = (name: string) => userEvent.click(screen.getByRole('radio', { name }));
+  const drawn = () => find('label[data-checked]')?.textContent;
 
   it.each([
     ['None', 'a reset button', resetAsAPersonDoes],
@@ -954,7 +960,54 @@ describe.each([
     expect(entries()).toEqual([name === 'A' ? 'a' : '']);
     await reset();
     expect(entries()).toEqual([]);
+    expect(drawn()).toBe(undefined);
     for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+  });
+
+  it('goes from nothing chosen to a default of an empty value that comes after a reset', async () => {
+    function Edit() {
+      const [saved, setSaved] = useState<string>();
+      return (
+        <form>
+          <Field defaultValue={saved} onChange={() => {}} />
+          <button type="reset">Reset</button>
+          <button type="button" onClick={() => setSaved('')}>
+            Refresh
+          </button>
+        </form>
+      );
+    }
+    render(<Edit />);
+    await pick('A');
+    await press('Reset');
+    expect(entries()).toEqual([]);
+    await press('Refresh');
+    expect(drawn()).toBe('None');
+    expect(entries()).toEqual(['']);
+  });
+
+  it.each([
+    ['a reset button', resetAsAPersonDoes],
+    ['a script', () => press('Reset')],
+  ])('sends the empty value the app takes back with %s', async (_by, reset) => {
+    function Edit() {
+      const [value, setValue] = useState<string | null>('');
+      return (
+        <form>
+          <Field value={value} onChange={setValue} />
+          <button type="button" onClick={() => setValue(null)}>
+            Clear
+          </button>
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Edit />);
+    await press('Clear');
+    expect(entries()).toEqual([]);
+    await reset();
+    expect(drawn()).toBe('None');
+    expect(entries()).toEqual(['']);
   });
 
   it('sends nothing once the app has cleared it', async () => {
