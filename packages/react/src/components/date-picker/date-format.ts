@@ -132,6 +132,16 @@ export function withoutSuffix(text: string, suffix: string) {
   return suffix && text.endsWith(suffix) && WHOLE.test(text) ? text.slice(0, -suffix.length) : text;
 }
 
+/** A time at the end of a copied date: "10:30 AM", "14 h 05", the one of "2026-03-05T10:30:00Z". */
+const TIME =
+  /(?<!\d)\d{1,2}(?::|\s?h\s?)\d{1,2}(?:(?::|\s?min\s?)\d{1,2}(?:[.,]\d+)?)?(?:[\s\p{L}\p{M}.)]*|[+-]\d{2}:?\d{2})$/iu;
+/**
+ * One with full stops, as Danish and Finnish write it: only right after a whole date, its numbers
+ * held together by one separator (which a lookbehind meets from the right).
+ */
+const DOTTED_TIME =
+  /(?<=\d\1\d+(\. ?|[/-])\d+\.?,?\s+(?:klo?\.?\s+)?)\d{1,2}\.\d{2}(?:\.\d{2})?\s*$/iu;
+
 /** A two-digit year in the window from 80 years ago to 19 years ahead. */
 function expandYear(year: number, digits: number, thisYear: number) {
   if (digits > 2) return year;
@@ -177,7 +187,7 @@ export function yearFirstDigits(digits: string, order: Part[], yearRange: [numbe
  * date read wrongly; eight digits are when only so their year is one of `yearRange`. Words
  * around a date with a four-digit year are left out ("Tue, 03/05/2030"), but one with its month
  * as a word is none ("Mar 5, 2026", whose numbers would be read in the wrong places), nor is one
- * in a year before 1000, which is a year with a digit missing.
+ * in a year before 1000, which is a year with a digit missing. A time after the date is left out.
  */
 export function parseDate(
   typed: string,
@@ -185,7 +195,10 @@ export function parseDate(
   thisYear = new Date().getFullYear(),
   yearRange: [number, number] = YEAR_RANGE,
 ): CalendarDate | null {
-  const text = toLatinDigits(typed).replace(BIDI_MARKS, '');
+  const text = toLatinDigits(typed)
+    .replace(BIDI_MARKS, '')
+    .replace(TIME, '')
+    .replace(DOTTED_TIME, '');
   let numbers: string[] = text.match(/\d+/g) ?? [];
   if (LETTER.test(text)) {
     if (!AMONG_WORDS.test(text) || !numbers.some((number) => number.length === 4)) return null;

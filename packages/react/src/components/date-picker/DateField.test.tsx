@@ -1192,6 +1192,30 @@ describe('DateField classNames', () => {
 // A phone's number keypad (`inputMode="decimal"`) may have no "/": the separators come as the
 // digits are typed, as Material's own date input adds them (2026-12-19).
 describe('DateField formats the date as it is typed', () => {
+  it.each([
+    ['en-US', '3/5/2026, 10:30:00 AM', '03/05/2026'],
+    ['de-DE', '05.03.2026, 14:05', '05.03.2026'],
+    ['sv-SE', '2026-03-05T10:30', '2026-03-05'],
+  ])('leaves the time of a pasted date out (%s)', async (locale, pasted, shown) => {
+    for (const held of [null, march]) {
+      const onChange = vi.fn();
+      const { unmount } = render(
+        <LocaleProvider locale={locale}>
+          <DateField label="Start date" defaultValue={held} onChange={onChange} />
+        </LocaleProvider>,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Start date' });
+      await userEvent.click(input);
+      input.select();
+      await userEvent.paste(pasted);
+      await userEvent.tab();
+      expect(input).toHaveValue(shown);
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2026, 3, 5));
+      unmount();
+    }
+  });
+
   const britishField = (props: Partial<Parameters<typeof DateField>[0]> = {}) => {
     const onChange = vi.fn();
     render(

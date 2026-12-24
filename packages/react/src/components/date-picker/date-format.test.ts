@@ -179,6 +179,53 @@ describe('parseDate', () => {
     }
   });
 
+  it('leaves out a time after the date', () => {
+    const march5 = new CalendarDate(2026, 3, 5);
+    for (const [locale, text] of [
+      ['en-US', '03/05/2026 10:30'],
+      ['en-US', '3/5/2026, 10:30:00\u{202f}AM'],
+      ['en-US', '3/5/26 9:05 p.m. '],
+      ['en-US', '2026-03-05T10:30:00.000Z'],
+      ['en-US', 'Thu, 03/05/2026 10:30'],
+      ['de-DE', '05.03.2026, 14:05'],
+      ['hr-HR', '05. 03. 2026. 14:05'],
+      ['sv-SE', '2026-03-05 10:30'],
+      ['sv-SE', '2026-03-05T10:30+01:00'],
+      ['ja-JP', '2026年3月5日 10:30'],
+      ['ar-EG', '٥/٣/٢٠٢٦ ١٠:٣٠'],
+      ['ar-EG', '٥\u{200f}/٣\u{200f}/٢٠٢٦، ٢:٠٥ م'],
+      ['bg-BG', '5.03.2026 г., 14:05:09 ч.'],
+      ['da-DK', '05.03.2026, 14.05'],
+      ['da-DK', '05.03.2026 kl. 14.05.09'],
+      ['el-GR', '05/03/2026, 02:05 μ.μ.'],
+      ['fi-FI', '5.3.2026 klo 14.05.09'],
+      ['fr-CA', '2026-03-05 14 h 05 min 09 s'],
+      ['id-ID', '05/03/2026, 14.05'],
+      ['ko-KR', '2026. 3. 5. 오후 2:05'],
+      ['zh-TW', '2026/03/05 下午02:05'],
+    ] as const) {
+      const { order, suffix } = dateFormat(locale);
+      expect(parseDate(withoutSuffix(text, suffix), order), text).toEqual(march5);
+    }
+    // A time alone is no date, nor is a text with two dates or two times.
+    for (const text of [
+      '10:30',
+      '03/05 10:30',
+      '03/05/2026 10',
+      '03/05/2026 10:30 - 11:30',
+      '03/05/2026 - 03/06/2026 10:30',
+      '3.5.2026 - 6.12.26',
+      '3.5.2026 to 6.12.26',
+    ]) {
+      expect(parseDate(text, order), text).toBe(null);
+    }
+    // The end of a date with full stops is no time.
+    const german = dateFormat('de-DE').order;
+    for (const text of ['5. 3.26', '5. 3. 26', '5 3.26', '5. 03.26', '5.3. 2026']) {
+      expect(parseDate(text, german, 2026), text).toEqual(march5);
+    }
+  });
+
   it('reads eight digits year first only when their year is out of range otherwise', () => {
     const british = dateFormat('en-GB').order;
     expect(parseDate('20101112', british)).toEqual(new CalendarDate(2010, 11, 12));
