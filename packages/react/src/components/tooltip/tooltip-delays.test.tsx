@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Button } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
+import { preloadTooltip } from './lazy-tooltip';
 import { RichTooltip, RichTooltipTrigger, Tooltip, TooltipTrigger } from './Tooltip';
 import { TooltipProvider } from './TooltipProvider';
 
@@ -34,7 +35,6 @@ const user = {
   hover: async (element: Element) => hover(element),
   unhover: async (element: Element) => unhover(element),
 };
-const tooltip = () => screen.queryByRole('tooltip');
 /** The texts of the tooltips shown, not on their way out. */
 const showing = () =>
   screen
@@ -52,6 +52,7 @@ function Plain({
   openDelay?: number;
   closeDelay?: number;
   delay?: number;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <TooltipTrigger {...props}>
@@ -82,25 +83,25 @@ describe('TooltipProvider', () => {
   });
 
   it('reaches the tooltips the components draw themselves: an icon button’s label', async () => {
-    vi.useRealTimers();
+    // The button's own tooltip loads on demand; loaded ahead, it opens on time.
+    await preloadTooltip();
     render(
       <TooltipProvider openDelay={300} closeDelay={500}>
         <IconButton icon={<Icon />} aria-label="Search" />
       </TooltipProvider>,
     );
     const trigger = screen.getByRole('button', { name: 'Search' });
-    fireEvent.pointerMove(document.body);
-    await userEvent.hover(trigger);
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(tooltip()).toBeNull();
-    expect(await screen.findByRole('tooltip', {}, { timeout: 1000 })).toHaveTextContent('Search');
-    await userEvent.unhover(trigger);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    hover(trigger);
+    wait(250);
+    expect(shown()).toBe(false);
+    wait(100);
+    expect(showing()).toEqual(['Search']);
+    unhover(trigger);
+    wait(450);
     expect(shown()).toBe(true);
     // Closed by 500ms, where the default would hold it 1.5s.
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    wait(100);
     expect(shown()).toBe(false);
-    vi.useFakeTimers();
   });
 
   it('sets a transient rich tooltip’s delays too', async () => {
@@ -220,6 +221,59 @@ describe('TooltipProvider', () => {
   });
 });
 
+describe('A wait that ends early', () => {
+  it('starts again when the pointer comes back before the tooltip has shown', () => {
+    render(<Plain openDelay={300} />);
+    const trigger = screen.getByRole('button', { name: 'Favourite' });
+    // A pass over the trigger on the way elsewhere, twice: no tooltip has shown yet.
+    hover(trigger);
+    wait(100);
+    unhover(trigger);
+    wait(100);
+    hover(trigger);
+    wait(250);
+    expect(shown()).toBe(false);
+    wait(100);
+    expect(shown()).toBe(true);
+    // Left closed: a tooltip still open as its trigger unmounts would keep the next one from waiting.
+    unhover(trigger);
+    wait(1600);
+    expect(shown()).toBe(false);
+  });
+
+  it('ends with its trigger: an unmounted one opens nothing', () => {
+    const onOpenChange = vi.fn();
+    const { unmount } = render(<Plain openDelay={300} onOpenChange={onOpenChange} />);
+    hover(screen.getByRole('button', { name: 'Favourite' }));
+    wait(100);
+    unmount();
+    wait(1000);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves another trigger’s wait alone as one unmounts', () => {
+    const page = (first: boolean) => (
+      <TooltipProvider openDelay={300}>
+        {first && <Plain key="first">First</Plain>}
+        <TooltipTrigger key="second">
+          <IconButton icon={<Icon />} aria-label="Share" tooltip={false} />
+          <Tooltip>Second</Tooltip>
+        </TooltipTrigger>
+      </TooltipProvider>
+    );
+    const { rerender } = render(page(true));
+    const first = screen.getByRole('button', { name: 'Favourite' });
+    hover(first);
+    wait(100);
+    unhover(first);
+    hover(screen.getByRole('button', { name: 'Share' }));
+    wait(100);
+    rerender(page(false));
+    wait(250);
+    expect(showing()).toEqual(['Second']);
+  });
+});
+
 describe('Leaving by pointer', () => {
   it('waits at least 100ms, so the pointer can move onto the tooltip, which stays', async () => {
     render(
@@ -274,6 +328,50 @@ describe('The touch long press', () => {
     await wait(1400);
     expect(shown()).toBe(true);
     await wait(150);
+    expect(shown()).toBe(false);
+  });
+
+  it.each(['focus moving into it', 'a pointer coming over its trigger'])(
+    'gives way to %s',
+    (how) => {
+      render(
+        <RichTooltipTrigger>
+          <IconButton icon={<Icon />} aria-label="Storage" tooltip={false} />
+          <RichTooltip title="Storage" action={<Button variant="text">Learn more</Button>}>
+            Your files take 4 GB.
+          </RichTooltip>
+        </RichTooltipTrigger>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Storage' });
+      fireEvent.pointerDown(trigger, { pointerType: 'touch', pointerId: 1, button: 0 });
+      wait(500);
+      fireEvent.pointerUp(window, { pointerType: 'touch', pointerId: 1 });
+      wait(300);
+      const action = screen.getByRole('button', { name: 'Learn more' });
+      if (how.startsWith('focus')) act(() => action.focus());
+      else hover(trigger);
+      // Past the 1.5s after the finger lifted: it's held another way now.
+      wait(3000);
+      expect(shown()).toBe(true);
+      if (how.startsWith('focus')) {
+        expect(action).toHaveFocus();
+        act(() => action.blur());
+      } else unhover(trigger);
+      wait(1600);
+      expect(shown()).toBe(false);
+    },
+  );
+
+  it('closes after the browser takes the touch over too, as for a scroll', () => {
+    render(<Plain />);
+    const trigger = screen.getByRole('button', { name: 'Favourite' });
+    fireEvent.pointerDown(trigger, { pointerType: 'touch', pointerId: 1, button: 0 });
+    wait(500);
+    expect(shown()).toBe(true);
+    fireEvent.pointerCancel(window, { pointerType: 'touch', pointerId: 1 });
+    wait(1400);
+    expect(shown()).toBe(true);
+    wait(150);
     expect(shown()).toBe(false);
   });
 

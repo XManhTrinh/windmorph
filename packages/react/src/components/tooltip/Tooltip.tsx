@@ -24,11 +24,7 @@ import {
   useTooltipTrigger,
   type Placement,
 } from 'react-aria';
-import {
-  useOverlayTriggerState,
-  useTooltipTriggerState,
-  type OverlayTriggerState,
-} from 'react-stately';
+import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { Overlay } from '../../primitives/Overlay';
 import {
   TriggerContext,
@@ -48,7 +44,7 @@ import {
   TooltipTrigger,
   useInTooltipTrigger,
   useResolvedDelays,
-  useTouchLongPress,
+  useTooltipState,
   type RichContextValue,
   type TooltipContextValue,
   type TooltipTriggerProps,
@@ -329,14 +325,9 @@ function TransientRichTrigger({
     defaultOpen,
     onOpenChange,
   };
-  const state = useTooltipTriggerState(options);
+  const [state, longPressProps] = useTooltipState(options);
   const triggerRef = useRef<HTMLElement>(null);
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
-  const longPressProps = useTouchLongPress(
-    () => state.open(true),
-    () => state.close(true),
-    disabled,
-  );
   const triggerValue = useTriggerProps({
     ...(mergeProps(triggerProps, longPressProps) as TriggerContextValue),
     ref: triggerRef,

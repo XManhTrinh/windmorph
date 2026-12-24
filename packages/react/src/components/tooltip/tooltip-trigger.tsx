@@ -13,6 +13,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type DOMAttributes,
@@ -20,7 +21,7 @@ import {
   type ReactNode,
 } from 'react';
 import { mergeProps, useLongPress, useTooltipTrigger } from 'react-aria';
-import { useTooltipTriggerState } from 'react-stately';
+import { useTooltipTriggerState, type TooltipTriggerState } from 'react-stately';
 import { RichContext, TooltipContext } from '../../primitives/TooltipTriggerContext';
 import {
   TriggerContext,
@@ -71,49 +72,78 @@ export function useResolvedDelays(
 }
 
 /**
- * The spec's touch trigger: "tap and hold the element on mobile". A touch long press opens
- * the tooltip (without pressing the button), and it closes 1.5s after the finger lifts, on a
- * timer of its own: the trigger's `closeDelay` (or an app's shorter one) is the pointer's.
+ * A tooltip's state and its touch trigger, shared by the plain and the transient rich tooltip.
+ *
+ * Touch, the spec's "tap and hold the element on mobile": a long press opens the tooltip
+ * (without pressing the button), and it closes 1.5s after the finger lifts, or the browser takes
+ * the touch over (a scroll), on a timer of its own: the trigger's `closeDelay` (or an app's
+ * shorter one) is the pointer's. Hover or focus holding the tooltip open ends that timer, so it
+ * never closes under a pointer or takes focus with it (WCAG 1.4.13; 2026-12-24).
+ *
+ * The rest is React Stately's, but for the wait before a tooltip shows (2026-12-24): a pointer
+ * that leaves first ends it, so the next hover waits `openDelay` again (it opened at once within
+ * `closeDelay`), and so does the trigger unmounting (its `onOpenChange` was still called).
  */
-export function useTouchLongPress(
-  open: () => void,
-  closeNow: () => void,
-  isDisabled: boolean | undefined,
-): DOMAttributes<HTMLElement> {
-  const release = useRef<(() => void) | null>(null);
+export function useTooltipState(
+  options: Parameters<typeof useTooltipTriggerState>[0] & { isDisabled?: boolean },
+): [state: TooltipTriggerState, longPressProps: DOMAttributes<HTMLElement>] {
+  const inner = useTooltipTriggerState(options);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touch = useRef<AbortController | null>(null);
+  // Whether the wait running, one for the page, is this trigger's.
+  const waiting = useRef(false);
+  const latest = useRef(inner);
+  useLayoutEffect(() => {
+    latest.current = inner;
+    if (inner.isOpen) waiting.current = false;
+  });
   const stopTimer = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
   useEffect(
     () => () => {
-      if (release.current) window.removeEventListener('pointerup', release.current);
+      touch.current?.abort();
       if (timer.current) clearTimeout(timer.current);
+      if (waiting.current) latest.current.close(true);
     },
     [],
   );
+
+  const state: TooltipTriggerState = {
+    ...inner,
+    open: (immediate) => {
+      stopTimer();
+      waiting.current = !immediate && !inner.isOpen;
+      inner.open(immediate);
+    },
+    close: (immediate) => {
+      waiting.current = false;
+      inner.close(immediate || !inner.isOpen);
+    },
+  };
   const { longPressProps } = useLongPress({
-    isDisabled,
+    isDisabled: options.isDisabled,
     pointerType: 'touch',
     onLongPress: () => {
-      stopTimer();
-      open();
-      if (release.current) window.removeEventListener('pointerup', release.current);
-      const onRelease = () => {
-        release.current = null;
+      state.open(true);
+      touch.current?.abort();
+      const lift = new AbortController();
+      touch.current = lift;
+      const onLift = () => {
+        lift.abort();
         stopTimer();
         timer.current = setTimeout(() => {
           timer.current = null;
-          closeNow();
+          state.close(true);
         }, CLOSE_DELAY);
       };
-      release.current = onRelease;
-      window.addEventListener('pointerup', onRelease, { once: true });
+      window.addEventListener('pointerup', onLift, { signal: lift.signal });
+      window.addEventListener('pointercancel', onLift, { signal: lift.signal });
     },
   });
   // Only the pointer side: its keyboard handling would compete with the trigger's own.
-  return { onPointerDown: longPressProps.onPointerDown };
+  return [state, { onPointerDown: longPressProps.onPointerDown }];
 }
 
 /**
@@ -203,14 +233,9 @@ export function TooltipTrigger({
     defaultOpen,
     onOpenChange,
   };
-  const state = useTooltipTriggerState(options);
+  const [state, longPressProps] = useTooltipState(options);
   const triggerRef = useRef<HTMLElement>(null);
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
-  const longPressProps = useTouchLongPress(
-    () => state.open(true),
-    () => state.close(true),
-    disabled,
-  );
   const [trigger, ...tooltip] = Children.toArray(children);
   const triggerValue = useTriggerProps({
     // A tooltip that only repeats the trigger's name (an icon button's label) stays closed on a
