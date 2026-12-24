@@ -20,7 +20,7 @@ export const autocomplete: ComponentAccessibility = {
     {
       keys: ['Escape'],
       action:
-        "Closes the menu and puts back the chosen option's text, or empties the input when nothing is chosen. When the app controls both `inputValue` and `value` of a multiple Autocomplete, the text and the choices stay as they are.",
+        "Closes the menu and puts back the chosen option's text, or empties the input when nothing is chosen. In a multiple Autocomplete whose app controls `inputValue`, and `value` too unless `maxSelections` is set, the text and the choices stay as they are.",
     },
     {
       keys: ['Backspace'],
@@ -48,6 +48,7 @@ export const autocomplete: ComponentAccessibility = {
   focus: [
     "Focus stays in the input while the menu is open; the options are highlighted, not focused. Disabled options can be highlighted but can't be chosen, as M3 asks of menu items, and so can options past `maxSelections`.",
     'The arrow and clear buttons keep focus in the input when pressed. Clearing puts focus back in the input.',
+    'Removing a chip with its own button moves focus to the next chip, or to the input once none is left.',
     'The field shows focus as a text field does: its indicator line or border thickens to 2px and takes the focus colour. Options show focus drawn inside the row.',
   ],
   touchTarget: [

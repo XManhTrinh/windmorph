@@ -21,6 +21,17 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/accessibility/autocomplete.ts',
+    says: [/`maxSelections` is set/, /moves focus to the next chip/],
+    why: 'Escape with maxSelections, and where focus goes after a chip',
+  },
+  {
+    file: 'content/components/tooltip.tsx',
+    not: [/until 500ms after the last one closed/],
+    says: [/until 500ms after the pointer or focus left the last one/],
+    why: 'the quick reopening counts from the leaving, not the closing',
+  },
+  {
     file: 'content/components/alert.tsx',
     not: [/the alert is at least 480px wide/],
     says: [/480px for its content/],

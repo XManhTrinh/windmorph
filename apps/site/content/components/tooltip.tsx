@@ -89,11 +89,12 @@ export async function TooltipBody(): Promise<ComponentDoc> {
             the page.
           </p>
           <p className="text-body-large text-on-surface-variant">
-            Once one tooltip has shown, the next opens without the delay, until 500ms after the last
-            one closed. Keyboard focus always opens at once, and Escape closes at once. A pointer
-            leaving waits at least 100ms, whatever <InlineCode>closeDelay</InlineCode> says (0 is
-            read as 100), so the pointer can move onto the tooltip and keep it open (WCAG 1.4.13). A
-            touch long press keeps its 1.5s after the finger lifts.
+            Once one tooltip has shown, the next opens without the delay, until 500ms after the
+            pointer or focus left the last one. Keyboard focus always opens at once, and Escape
+            closes at once. A pointer leaving waits at least 100ms, whatever{' '}
+            <InlineCode>closeDelay</InlineCode> says (0 is read as 100), so the pointer can move
+            onto the tooltip and keep it open (WCAG 1.4.13). A touch long press keeps its 1.5s after
+            the finger lifts.
           </p>
         </section>
       </>
