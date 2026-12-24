@@ -378,6 +378,35 @@ describe('Autocomplete', () => {
     expect(input()).toHaveValue('lon');
   });
 
+  it('shows a chosen option’s chip once its items load, without opening the list', () => {
+    const field = (items: City[], value: string[]) => (
+      <Autocomplete label="City" selectionMode="multiple" items={items} value={value}>
+        {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+      </Autocomplete>
+    );
+    const { rerender } = render(field([], ['ldn']));
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+    rerender(field(CITIES, ['ldn']));
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+    // A choice the app adds, and an option it renames, while the list is closed.
+    rerender(field(CITIES, ['ldn', 'krk']));
+    expect(screen.getByRole('button', { name: 'Remove Kraków' })).toBeInTheDocument();
+    rerender(field([{ id: 'krk', name: 'Cracow' }], ['ldn', 'krk']));
+    expect(screen.getByRole('button', { name: 'Remove Cracow' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+  });
+
+  it('shows the chips of chosen options its filter leaves out', () => {
+    render(
+      <Cities
+        selectionMode="multiple"
+        defaultValue={['ldn']}
+        filter={(text, typed) => typed.length > 1 && text.includes(typed)}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);

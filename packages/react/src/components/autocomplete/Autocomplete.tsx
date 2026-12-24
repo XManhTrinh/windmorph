@@ -431,10 +431,14 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   // (loaded for what was typed) no longer hold it. React Stately's `selectedItems` drops it.
   const [seen, setSeen] = useState<ReadonlyMap<Key, SeenOption>>(() => new Map());
   const chosenKeys = multiple ? [...(state.selectionManager.selectedKeys as Set<Key>)] : [];
+  // From every loaded option, not `collection`: that is the list as shown, which a filter
+  // narrows and a closed list keeps as it was, so a choice whose option loaded (or was renamed)
+  // while the list was closed had no chip (2026-12-24).
+  const chosenOptions = new Map(state.selectedItems.map((item) => [item.key, item]));
   const chips: Chip[] = [];
   const nextSeen = new Map<Key, SeenOption>();
   for (const key of chosenKeys) {
-    const item = collection.getItem(key);
+    const item = chosenOptions.get(key);
     const live: SeenOption | undefined = item
       ? {
           textValue: item.textValue,
