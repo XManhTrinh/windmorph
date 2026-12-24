@@ -105,10 +105,7 @@ export const DateOfBirth: StoryObj<{ locale: string }> = {
   render: function DateOfBirthStory({ locale }) {
     const [value, setValue] = useState<CalendarDate | null>(null);
     return (
-      <form
-        className="flex min-h-[560px] flex-col gap-4"
-        onSubmit={(event) => event.preventDefault()}
-      >
+      <div className="flex min-h-[560px] flex-col gap-4">
         <LocaleProvider locale={locale}>
           <DateField
             label="Date of birth"
@@ -123,7 +120,7 @@ export const DateOfBirth: StoryObj<{ locale: string }> = {
         <p className="text-body-medium" data-testid="value">
           Value {value?.toString() ?? 'none'}
         </p>
-      </form>
+      </div>
     );
   },
 };

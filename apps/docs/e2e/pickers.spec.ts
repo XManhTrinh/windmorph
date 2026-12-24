@@ -1450,6 +1450,16 @@ test.describe('Typed dates formatted as typed', () => {
   test('a form’s reset leaves a controlled date as it is, and drops a refused text', async ({
     page,
   }) => {
+    // The story in a form, there before React draws it.
+    await page.addInitScript(() => {
+      document.addEventListener('readystatechange', () => {
+        const root = document.querySelector('#storybook-root');
+        if (!root || root.closest('form')) return;
+        const form = document.createElement('form');
+        root.before(form);
+        form.append(root);
+      });
+    });
     await openStory(page, 'components-pickers--date-of-birth');
     const input = field(page);
     const reset = () => input.evaluate((element: HTMLInputElement) => element.form!.reset());
