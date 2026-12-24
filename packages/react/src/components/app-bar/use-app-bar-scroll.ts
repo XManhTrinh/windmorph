@@ -52,7 +52,9 @@ export interface AppBarScrollState {
  * readers leave them out; it's restored as the bar comes back. While keyboard focus is in
  * the bar it stays on screen (M3: people should "maintain access to app bar actions when
  * the content is scrolled"; WCAG 2.4.11 Focus Not Obscured), and focusing a partly hidden
- * bar brings it back.
+ * bar brings it back. Other focus in it (an action pressed with a pointer) doesn't hold it on
+ * screen, but the bar isn't made `inert` until focus leaves it, so that focus never drops to
+ * the page, as in a navigation bar that hides on scroll.
  */
 export function useAppBarScroll({
   behavior: requested,
@@ -87,7 +89,18 @@ export function useAppBarScroll({
     let hide = 0;
     let frame = 0;
     let current: AppBarScrollState | undefined;
-    let hidden = false;
+    let isInert = false;
+    let inertFrame = 0;
+
+    const syncInert = () => {
+      const height = root.offsetHeight;
+      const offScreen = height > 0 && -offset >= height - 0.5;
+      const inert = offScreen && !root.contains(document.activeElement);
+      if (inert !== isInert) {
+        isInert = inert;
+        root.toggleAttribute('inert', inert);
+      }
+    };
 
     const update = () => {
       frame = 0;
@@ -123,12 +136,7 @@ export function useAppBarScroll({
       // Compose clips the expanded title to the shrinking bar, so it never shows through a
       // see-through top row (`scrolledColor="transparent"`).
       if (twoRows) root.style.setProperty('--m3-app-bar-collapse', `${-collapse}px`);
-      const height = root.offsetHeight;
-      const offScreen = height > 0 && -offset >= height - 0.5;
-      if (offScreen !== hidden) {
-        hidden = offScreen;
-        root.toggleAttribute('inert', offScreen);
-      }
+      syncInert();
       // A pinned bar never collapses, so a two-row one fills like a single row (M3: app bars
       // "fill with a contrasting color on scroll").
       if (twoRows && behavior !== 'pinned') {
@@ -151,16 +159,24 @@ export function useAppBarScroll({
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
+    const onFocusOut = () => {
+      cancelAnimationFrame(inertFrame);
+      inertFrame = requestAnimationFrame(syncInert);
+    };
 
     update();
     target.addEventListener('scroll', onScroll, { passive: true });
     // Keyboard focus landing in a partly hidden bar brings it back.
     root.addEventListener('focusin', onScroll);
+    // Focus leaving a hidden bar makes it inert then.
+    root.addEventListener('focusout', onFocusOut);
     return () => {
       target.removeEventListener('scroll', onScroll);
       root.removeEventListener('focusin', onScroll);
+      root.removeEventListener('focusout', onFocusOut);
       cancelAnimationFrame(frame);
-      if (hidden) root.removeAttribute('inert');
+      cancelAnimationFrame(inertFrame);
+      if (isInert) root.removeAttribute('inert');
       for (const name of [
         '--m3-app-bar-offset',
         '--m3-app-bar-collapse',

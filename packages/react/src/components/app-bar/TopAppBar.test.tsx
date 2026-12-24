@@ -242,6 +242,28 @@ describe('TopAppBar', () => {
     expect(bar).not.toHaveAttribute('inert');
   });
 
+  it('isn’t made inert while focus from a press is in it, so focus never drops', async () => {
+    render(
+      <>
+        <TopAppBar title="Inbox" actions={search} scrollBehavior="enter-always" data-testid="bar" />
+        <button type="button">Content</button>
+      </>,
+    );
+    const bar = screen.getByTestId('bar');
+    Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
+    // Focus a pointer left (not `:focus-visible`): the bar still hides, but keeps the focus.
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await scrollWindow(400);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');
+    expect(bar).not.toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveFocus();
+    // Once focus leaves, the hidden bar becomes inert, and not shown again.
+    act(() => screen.getByRole('button', { name: 'Content' }).focus());
+    await nextFrame();
+    expect(bar).toHaveAttribute('inert');
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');
+  });
+
   it('makes a small exit-until-collapsed bar inert once it has scrolled away', async () => {
     render(<TopAppBar title="Inbox" scrollBehavior="exit-until-collapsed" data-testid="bar" />);
     const bar = screen.getByTestId('bar');
