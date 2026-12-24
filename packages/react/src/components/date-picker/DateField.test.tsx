@@ -233,6 +233,11 @@ describe('DateField (docked date picker)', () => {
     expect(input).toHaveValue('11//20');
     compose(input, ['11/4/20', '11//20']);
     expect(input).toHaveValue('11//20');
+    // Several digits kept at once, after what is there.
+    await userEvent.clear(input);
+    await userEvent.type(input, '11');
+    compose(input, ['11/0', '11/052030']);
+    expect(input).toHaveValue('11/05/2030');
   });
 
   it.each([

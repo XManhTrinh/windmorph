@@ -144,7 +144,34 @@ export function formatTypedDate(
 ): TypedText {
   const next = toLatinDigits(typed.next);
   const { previous } = typed;
-  const typedOn = next.startsWith(previous) && /^\d+$/.test(next.slice(previous.length));
+  const added = next.startsWith(previous) ? next.slice(previous.length) : '';
+  const typedOn = /^\d+$/.test(added);
+  // Digits an input method or a keyboard gives together, after what there is: each as if typed.
+  if (
+    typedOn &&
+    added.length > 1 &&
+    previous !== '' &&
+    typed.caret >= next.length &&
+    typed.inputType !== 'insertFromPaste'
+  ) {
+    let result: TypedText = {
+      text: previous,
+      caret: previous.length,
+      digitsAlone: typed.digitsAlone === true,
+    };
+    for (const digit of added) {
+      const { text, digitsAlone } = result;
+      const edit = { previous: text, next: text + digit, caret: text.length + 1, digitsAlone };
+      result = formatTypedDate(
+        { ...edit, inputType: typed.inputType },
+        order,
+        separators,
+        suffix,
+        yearRange,
+      );
+    }
+    return result;
+  }
   const digitsAlone =
     /^\d*$/.test(next) || (typed.digitsAlone === true && (typedOn || previous.startsWith(next)));
   const digits = next.replace(/\D/g, '');

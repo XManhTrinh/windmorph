@@ -399,6 +399,14 @@ describe('formatTypedDate', () => {
     expect(formatTypedDate(typed, order, separators, '', [1000, 2100]).text).toBe('20/10/1112');
   });
 
+  // An input method gives a few digits at a time, after what is there: as good as typed.
+  it('lets digits that come together flow on into the next parts, as typed ones do', () => {
+    expect(edit('ja-JP', '1991/', '1991/1127|', 'insertText')).toBe('1991/11/27|');
+    expect(edit('en-US', '12/', '12/052030|', 'insertText')).toBe('12/05/2030|');
+    // Pasted, they are judged with the text there is.
+    expect(edit('en-US', '12/', '12/2030|', 'insertFromPaste')).toBe('12/2030|');
+  });
+
   it('corrects the year of a date typed as digits alone, and never turns it round', () => {
     const { order, separators } = dateFormat('en-GB');
     let text = '';
@@ -547,21 +555,31 @@ describe('a typed or pasted date is the one written, or refused', () => {
 
   const numbersOf = (text: string) => text.match(/\d+/g) ?? [];
 
+  /** How it goes in: at once, a key at a time, or a few digits at a time (an input method's). */
+  const WAYS = ['pasted', 'typed', 'composed'] as const;
+  type Way = (typeof WAYS)[number];
+  const EDITS: Record<Way, { pieces: RegExp; inputType: string | undefined }> = {
+    pasted: { pieces: /[^]+/g, inputType: 'insertFromPaste' },
+    typed: { pieces: /[^]/g, inputType: 'insertText' },
+    composed: { pieces: /\d{1,4}|\D/g, inputType: undefined },
+  };
+
   /** Puts `written` into a field over `from` to `to` of `text`, and returns the text it leaves. */
   function put(
     { order, separators, suffix }: ReturnType<typeof dateFormat>,
     [text, from, to]: [string, number, number],
     written: string,
-    pasted: boolean,
+    way: Way,
   ) {
     let digitsAlone = false;
-    for (const piece of pasted ? [written] : written) {
+    const { pieces, inputType } = EDITS[way];
+    for (const piece of written.match(pieces)!) {
       const result = formatTypedDate(
         {
           previous: text,
           next: text.slice(0, from) + piece + text.slice(to),
           caret: from + piece.length,
-          inputType: pasted ? 'insertFromPaste' : 'insertText',
+          inputType,
           digitsAlone,
         },
         order,
@@ -572,6 +590,29 @@ describe('a typed or pasted date is the one written, or refused', () => {
       from = to = result.caret;
     }
     return text;
+  }
+
+  /**
+   * Whether typing over `from` to `to` of a held date left what it had to: every digit there was
+   * and every one typed, or the parts outside as they were, and in the ones typed over only digits
+   * typed, next to each other.
+   */
+  function leavesTheRest(
+    text: string,
+    [held, from, to]: [string, number, number],
+    written: string,
+  ) {
+    const parts = numbersOf(text);
+    const all = held.slice(0, from) + written + held.slice(to);
+    if (parts.join('') === numbersOf(all).join('')) return true;
+    const before = [...held.matchAll(/\d+/g)];
+    return before.every(({ 0: digits, index }, part) => {
+      const end = index + digits.length;
+      if (from >= end || to <= index) return parts[part] === digits;
+      // A part selected to its middle keeps the rest of its digits too.
+      if (from > index || to < end) return true;
+      return written.replace(/\D/g, '').includes(parts[part] ?? '');
+    });
   }
 
   // Each way a field writes a date once: many locales share theirs.
@@ -591,45 +632,49 @@ describe('a typed or pasted date is the one written, or refused', () => {
       parseDate(withoutSuffix(text, format.suffix), format.order, 2026)?.toString() ?? null;
     for (const written of DATES.flatMap((date) => [...writings(date)])) {
       const dates = readings(written, format.order);
-      for (const pasted of [true, false]) {
+      for (const way of WAYS) {
         const check = (
           field: [string, number, number],
-          allowed: (string | null)[],
-          required = false,
+          isRight: (stored: string | null, text: string) => boolean,
         ) => {
-          const text = put(format, field, written.text, pasted);
+          const text = put(format, field, written.text, way);
           const stored = read(text);
-          if (stored === null ? !required : allowed.includes(stored)) return;
+          if (isRight(stored, text)) return;
           const [held, from, to] = field;
           wrong.push(
-            `${pasted ? 'pasted' : 'typed'} "${written.text}" over "${held.slice(from, to)}" of "${held}": "${text}", ${stored}`,
+            `${way} "${written.text}" over "${held.slice(from, to)}" of "${held}": "${text}", ${stored}`,
           );
         };
         const required = isPlain(written, format.order);
-        check(['', 0, 0], dates, required);
-        for (const held of HELD) {
-          const text = format.format(held);
-          check([text, 0, text.length], dates, required);
+        for (const held of ['', ...HELD.map(format.format)]) {
+          check([held, 0, held.length], (stored) =>
+            stored === null ? !required : dates.includes(stored),
+          );
         }
-        // Over a part of the text, or none of it, what it then says as a whole is seen too.
-        const text = format.format(HELD[0]!);
-        const second = /\d+\D+/.exec(text)![0].length;
+        // Over a part of a date, or none of it, what the whole text then says is seen too.
+        const held = format.format(HELD[0]!);
+        const second = /\d+\D+/.exec(held)![0].length;
         for (const [from, to] of [
           [0, 2],
           [second, second + 2],
-          [second, text.length],
-          [text.length, text.length],
+          [second, held.length],
+          [held.length, held.length],
           [0, 0],
           [0, second],
         ] as const) {
-          const raw = pasted
-            ? text.slice(0, from) + written.text + text.slice(to)
-            : put(format, [text, from, to], written.text, false);
-          const seen = numbersOf(withoutSuffix(raw, format.suffix));
-          check(
-            [text, from, to],
-            [...dates, asWritten(seen, format.order), asWritten(seen, ORDERS[2]!)],
-          );
+          const field: [string, number, number] = [held, from, to];
+          check(field, (stored, text) => {
+            if (stored === null || dates.includes(stored)) return true;
+            // Pasted, that is the text as the browser makes it; typed, the field may turn away a
+            // digit too many, and has to leave the parts that aren't typed over as they were.
+            const spliced = held.slice(0, from) + written.text + held.slice(to);
+            const seen = numbersOf(withoutSuffix(way === 'pasted' ? spliced : text, format.suffix));
+            const says = [asWritten(seen, format.order), asWritten(seen, ORDERS[2]!)];
+            return (
+              says.includes(stored) &&
+              (way === 'pasted' || leavesTheRest(text, field, written.text))
+            );
+          });
         }
       }
     }
