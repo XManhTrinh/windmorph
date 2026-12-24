@@ -153,9 +153,12 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             rest of the format stays after the digits in the placeholder&apos;s colour (type 27 and
             see &quot;27/&quot; followed by &quot;MM/YYYY&quot;), hidden from screen readers, which
             read the format in the field&apos;s description. Backspace goes back over a separator, a
-            slash, dot, comma, dash or space typed between the parts still works, the caret stays
-            where it is when a part in the middle is corrected, and the year takes four digits. The
-            date is written in full on Enter or when the field loses focus.
+            slash, dot, comma, dash or space typed between the parts still works, and a part
+            corrected in the middle changes alone, with the caret where it is. The date is written
+            in full on Enter or when the field loses focus. A year-first date (2030-12-31), typed or
+            pasted, is read as that in every locale. Anything else pasted, such as &quot;Mar 5,
+            2026&quot;, stays as it is with the format error, and a year has four digits, from 1000
+            on. Digits of any script are read.
           </p>
           <p className="text-body-large text-on-surface-variant">
             A <InlineCode>DateField</InlineCode> holds no date its text refuses: a typed date before{' '}
@@ -171,6 +174,25 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             <InlineCode>labels.invalidDate</InlineCode> (or{' '}
             <InlineCode>labels.invalidTime</InlineCode> of a <InlineCode>TimeField</InlineCode>) is
             replaced by the format, in your own words too.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            Resetting the form a <InlineCode>DateField</InlineCode> is in takes it back to its
+            default date (a controlled field asks for its first one through{' '}
+            <InlineCode>onChange</InlineCode>) and clears the error. To clear a refused text from
+            the app, give the field a new <InlineCode>key</InlineCode>: its value is already{' '}
+            <InlineCode>null</InlineCode>, so setting <InlineCode>null</InlineCode> changes nothing.
+            A date you give it outside <InlineCode>min</InlineCode> and <InlineCode>max</InlineCode>{' '}
+            stays until the person edits it.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            In a <InlineCode>PickerDialog</InlineCode>, Enter in a typed date and the full-screen
+            Save don&apos;t confirm while the field shows a text it refuses, or was cleared while
+            the picker still has a date: the dialog stays open, with the error shown and the field
+            focused. The <InlineCode>onChange</InlineCode> of <InlineCode>DatePicker</InlineCode>{' '}
+            and <InlineCode>DateRangePicker</InlineCode> only gives dates, so a confirm button of
+            your own still saves the last one. <InlineCode>DateField</InlineCode>&apos;s own
+            full-screen picker saves a cleared date as <InlineCode>null</InlineCode>. A range typed
+            past an unavailable day is refused, as the calendar stops at it.
           </p>
         </section>
       </>
@@ -192,9 +214,9 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
               The modal picker pages months with the arrows, a horizontal swipe or the keyboard, and
               each month slides in from its side (a fade with reduced motion). A swipe counts
               anywhere over the month row, the weekday row and the six weeks, and in the full-screen
-              picker a phone opens, anywhere below the header; a vertical drag still scrolls and a
-              tap still picks a day. The range picker scrolls a vertical list of months, each under
-              a <InlineCode>title-small</InlineCode> subhead;{' '}
+              picker a phone opens, anywhere below the header; a vertical drag still scrolls, a tap
+              still picks a day, and two fingers zoom the page. The range picker scrolls a vertical
+              list of months, each under a <InlineCode>title-small</InlineCode> subhead;{' '}
               <InlineCode>monthLayout=&quot;paged&quot;</InlineCode> pages it instead.
             </li>
             <li>
@@ -222,6 +244,13 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
               on the <InlineCode>LocaleProvider</InlineCode>: the hint, the placeholder, the typed
               text and what a form submits follow it, with the locale&apos;s separators, and the
               calendar keeps the locale&apos;s words.
+            </li>
+            <li>
+              Every picker uses the Gregorian calendar, in locales with another one too (Thai,
+              Persian, Afghan Pashto, or a locale asking for one with{' '}
+              <InlineCode>-u-ca-</InlineCode>), as the typed date and its{' '}
+              <InlineCode>CalendarDate</InlineCode> do; the month and day names, the digits and the
+              first day of the week stay the locale&apos;s.
             </li>
           </ul>
         </section>

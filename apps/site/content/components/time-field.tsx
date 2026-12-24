@@ -46,8 +46,9 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
           </h2>
           <ul className={LIST}>
             <li>
-              It reads 9, 930, 0930, 9:30, 9.30, 9h30, 21:30, 9pm and 9:30 pm, with the
-              locale&apos;s digits and day periods, and normalizes them on blur and Enter.
+              It reads 9, 930, 0930, 9:30, 9.30, 9h30, 21:30, 9pm and 9:30 pm, and times as the
+              locale writes them (15 h 30 in Canadian French), with digits of any script and the
+              locale&apos;s day periods, and normalizes them on blur and Enter.
             </li>
             <li>
               The 12- or 24-hour clock is the locale&apos;s: the nearest{' '}
@@ -61,6 +62,9 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               the person to correct, with an inline error, and a field that held a time calls{' '}
               <InlineCode>onChange(null)</InlineCode>, as a cleared one does, so a form never sends
               the earlier time. <InlineCode>9:3</InlineCode> is refused: it could mean 9:03 or 9:30.
+              Resetting the form it&apos;s in takes it back to its default time and clears the
+              error; to clear a refused text from the app, give the field a new{' '}
+              <InlineCode>key</InlineCode>.
             </li>
             <li>
               <InlineCode>value</InlineCode> is a <InlineCode>Time</InlineCode> or{' '}

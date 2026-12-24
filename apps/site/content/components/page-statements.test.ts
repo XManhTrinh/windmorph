@@ -21,6 +21,45 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/date-picker.tsx',
+    not: [/the caret stays where it is when a part/],
+    says: [
+      /a part corrected in the middle changes alone/,
+      /read as that in every locale/,
+      /Resetting the form/,
+      /confirm button of your own still saves the last one/,
+      /Gregorian calendar/,
+      /two fingers zoom/,
+    ],
+    why: 'typed dates, form resets, Save and the calendar, as the fields have them now',
+  },
+  {
+    file: 'content/components/accessibility/date-picker.ts',
+    not: [/focus on the current year\./],
+    says: [
+      /nearest one that can be picked/,
+      /keeps the dialog open/,
+      /leaves the others as they are/,
+      /Two fingers zoom/,
+    ],
+    why: "the pickers' keys, focus and gestures, as they are now",
+  },
+  {
+    file: 'content/components/picker-dialog.tsx',
+    says: [/wait for a typed date the field refuses/],
+    why: 'the dialog never saves a date its field does not show',
+  },
+  {
+    file: 'content/components/accessibility/picker-dialog.ts',
+    says: [/keeps the dialog open/],
+    why: 'the dialog never saves a date its field does not show',
+  },
+  {
+    file: 'content/components/time-field.tsx',
+    says: [/15 h 30/, /digits of any script/, /Resetting the form/],
+    why: "it reads the locale's own writing, and follows a form's reset",
+  },
+  {
     file: 'content/components/accessibility/autocomplete.ts',
     says: [/`maxSelections` is set/, /moves focus to the next chip/],
     why: 'Escape with maxSelections, and where focus goes after a chip',
