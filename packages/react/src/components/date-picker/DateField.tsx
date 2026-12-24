@@ -55,7 +55,7 @@ import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
 import { datePickerStyles, dockedDatePickerStyles } from './date-picker-styles';
-import { createGregorianCalendar, GregorianLocale } from './gregorian';
+import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
 import {
   ArrowDropDownIcon,
   CalendarIcon,
@@ -280,8 +280,8 @@ const compactDialog = onDemand<CompactDateDialogProps>(() =>
  * code loads on demand, only on a compact window: when the browser is next idle, or as soon
  * as the pointer or focus reaches the field, so it's in before the first press.
  *
- * Dates are typed, shown and given in the Gregorian calendar in every locale, in the locale's
- * words and digits.
+ * Dates are typed, shown and given to `onChange` in the Gregorian calendar in every locale, in the
+ * locale's words and digits, whatever calendar `value`, `min` and `max` are in.
  *
  * @example
  * <DateField label="Date" value={date} onChange={setDate} />
@@ -296,12 +296,12 @@ export function DateField(props: DateFieldProps) {
 
 function DateFieldInner({
   label,
-  value: valueProp,
-  defaultValue,
+  value: givenValue,
+  defaultValue: givenDefault,
   onChange,
   onInvalidChange,
-  min,
-  max,
+  min: givenMin,
+  max: givenMax,
   isDateUnavailable,
   yearRange = [1900, 2100],
   open,
@@ -347,6 +347,10 @@ function DateFieldInner({
     ...(describedBy !== undefined && { 'aria-describedby': describedBy }),
     ...(details !== undefined && { 'aria-details': details }),
   };
+  const valueProp = toGregorian(givenValue);
+  const defaultValue = toGregorian(givenDefault);
+  const min = toGregorian(givenMin);
+  const max = toGregorian(givenMax);
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const fieldRef = useRootRef(ref, directionRef);

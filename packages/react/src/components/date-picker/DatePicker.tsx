@@ -68,7 +68,7 @@ import type { Density } from '../../tokens/density';
 import { DateInput, type DateInputLabels } from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
-import { createGregorianCalendar, GregorianLocale } from './gregorian';
+import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
 import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 import {
   ArrowDropDownIcon,
@@ -242,7 +242,8 @@ export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
  * grid you page with the arrows, a horizontal swipe or Page Up / Down, a year list, and a
  * text input mode. Put it in a {@link PickerDialog} for the modal form; {@link DateField}
  * is the docked form. Values are `@internationalized/date` dates, and the picker shows the
- * Gregorian calendar in every locale, in the locale's words and digits.
+ * Gregorian calendar in every locale, in the locale's words and digits, and gives `onChange`
+ * Gregorian dates, whatever calendar `value`, `min` and `max` are in.
  *
  * @example
  * <DatePicker value={date} onChange={setDate} />
@@ -285,15 +286,17 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   const confirm = useContext(PickerDialogContext);
   const clear = useContext(ClearDateContext);
   const [value, setValue] = useControlledState(
-    props.value,
-    props.defaultValue ?? null,
+    toGregorian(props.value),
+    toGregorian(props.defaultValue) ?? null,
     props.onChange as (value: CalendarDate | null) => void,
   );
+  const min = toGregorian(props.min);
+  const max = toGregorian(props.max);
   const state = useCalendarState({
     value,
     onChange: (date) => setValue(date as CalendarDate),
-    minValue: props.min,
-    maxValue: props.max,
+    minValue: min,
+    maxValue: max,
     isDateUnavailable: props.isDateUnavailable,
     locale,
     createCalendar: createGregorianCalendar,
@@ -316,8 +319,8 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
           value={value}
           onCommit={(date) => (date ? setValue(date) : clear?.())}
           onEnter={(date) => (date || value) && confirm?.requestConfirm()}
-          min={props.min}
-          max={props.max}
+          min={min}
+          max={max}
           isDateUnavailable={props.isDateUnavailable}
           yearRange={props.yearRange}
           dateOrder={props.dateOrder}
@@ -330,6 +333,10 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   );
 }
 
+/** A range the app gives, its ends in the Gregorian calendar. */
+const toGregorianRange = <T extends DateRange | null | undefined>(range: T): T =>
+  range && ({ start: toGregorian(range.start), end: toGregorian(range.end) } as T);
+
 /** Whole months from `from` to `to`. */
 const monthsBetween = (from: CalendarDate, to: CalendarDate) =>
   (to.year - from.year) * 12 + (to.month - from.month);
@@ -338,21 +345,17 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
   const [value, setValue] = useControlledState(
-    props.value,
-    props.defaultValue ?? null,
+    useMemo(() => toGregorianRange(props.value), [props.value]),
+    toGregorianRange(props.defaultValue) ?? null,
     props.onChange as (value: DateRange | null) => void,
   );
+  const min = toGregorian(props.min);
+  const max = toGregorian(props.max);
   // The scrolling list shows every month of the year range (within min / max) at once.
   const [firstYear, lastYear] = props.yearRange ?? [1900, 2100];
   const scroll = monthLayout === 'scroll';
-  const listStart = maxDate(
-    new CalendarDate(firstYear, 1, 1),
-    props.min ? toCalendarDate(props.min) : null,
-  )!;
-  const listEnd = minDate(
-    new CalendarDate(lastYear, 12, 31),
-    props.max ? toCalendarDate(props.max) : null,
-  )!;
+  const listStart = maxDate(new CalendarDate(firstYear, 1, 1), min ? toCalendarDate(min) : null)!;
+  const listEnd = minDate(new CalendarDate(lastYear, 12, 31), max ? toCalendarDate(max) : null)!;
   const months = scroll ? monthsBetween(listStart, listEnd) + 1 : 1;
   // The same object each render: React Stately asks `isDateUnavailable` about every day of it
   // again when it changes, on each day the pointer passes while a range is being picked.
@@ -360,8 +363,8 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const state = useRangeCalendarState({
     value,
     onChange: (range) => setValue(range as DateRange),
-    minValue: scroll ? listStart : props.min,
-    maxValue: scroll ? listEnd : props.max,
+    minValue: scroll ? listStart : min,
+    maxValue: scroll ? listEnd : max,
     isDateUnavailable: props.isDateUnavailable,
     visibleDuration,
     locale,
@@ -397,8 +400,8 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     end,
   });
   const common = {
-    min: props.min,
-    max: props.max,
+    min,
+    max,
     yearRange: props.yearRange,
     dateOrder: props.dateOrder,
     labels,

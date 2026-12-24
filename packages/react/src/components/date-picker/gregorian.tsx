@@ -1,6 +1,6 @@
 'use client';
 
-import { GregorianCalendar } from '@internationalized/date';
+import { GregorianCalendar, toCalendar, type DateValue } from '@internationalized/date';
 import { useMemo, type ReactNode } from 'react';
 import { I18nProvider, useLocale } from 'react-aria';
 import { PageLocaleContext, usePageLocaleInfo } from '../../primitives/use-page-locale';
@@ -15,14 +15,25 @@ import { PageLocaleContext, usePageLocaleInfo } from '../../primitives/use-page-
 /** For React Stately's `createCalendar`: the Gregorian calendar, whatever the locale's own is. */
 export const createGregorianCalendar = () => new GregorianCalendar();
 
+/**
+ * A date the app gives, which can be in any calendar, in the pickers' own: they read, show and
+ * compare its year, and React Stately gives dates in the calendar its value came in.
+ */
+export function toGregorian<T extends DateValue | null | undefined>(date: T): T {
+  if (!date || date.calendar.identifier === 'gregory') return date;
+  return toCalendar(date, new GregorianCalendar()) as T;
+}
+
 const tags = new Map<string, string>();
 
 /** `locale` with its dates in the Gregorian calendar; the same tag when they already are. */
 function gregorian(locale: string): string {
   let tag = tags.get(locale);
   if (tag === undefined) {
-    // Only where it changes something: React Aria's words are looked up by the plain tag.
-    const own = new Intl.DateTimeFormat(locale).resolvedOptions().calendar === 'gregory';
+    // Only where it changes something: React Aria's words are looked up by the plain tag, and the
+    // ISO calendar is the Gregorian one with its weeks from Monday.
+    const { calendar } = new Intl.DateTimeFormat(locale).resolvedOptions();
+    const own = calendar === 'gregory' || calendar === 'iso8601';
     tag = own ? locale : new Intl.Locale(locale, { calendar: 'gregory' }).toString();
     tags.set(locale, tag);
   }
