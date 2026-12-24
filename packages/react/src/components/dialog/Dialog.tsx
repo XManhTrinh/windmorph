@@ -44,6 +44,7 @@ import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
 import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { useWarnOnce } from '../../utils/warn-once';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
@@ -125,9 +126,11 @@ function measureOrigin(origin: Element | DOMRectReadOnly): OriginBox {
 function useOpened(
   scrimRef: RefObject<HTMLElement | null>,
   motionRef: RefObject<HTMLElement | null>,
-  panelRef: RefObject<HTMLElement | null>,
+  surfaceRef: RefObject<HTMLElement | null>,
   onOpened: (() => void) | undefined,
 ) {
+  // Another ref of the app's isn't another opening.
+  const panelRef = useSteadyRef(surfaceRef);
   const latest = useRef(onOpened);
   useLayoutEffect(() => {
     latest.current = onOpened;

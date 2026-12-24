@@ -3,6 +3,7 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, type RefObject } from 'react';
 import { hasVisibleFocusWithin } from '../../utils/focus-visible';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 
 /** How long after the last scroll event the scroll counts as ended where `scrollend` is missing. */
 const SCROLL_END_FALLBACK_MS = 150;
@@ -27,9 +28,11 @@ const SCROLL_END_FALLBACK_MS = 150;
  */
 export function useHideOnScroll(
   enabled: boolean,
-  barRef: RefObject<HTMLElement | null>,
+  navRef: RefObject<HTMLElement | null>,
   scrollRef?: RefObject<HTMLElement | null>,
 ) {
+  // The offset is kept here: another ref of the app's would bring a hidden bar back.
+  const barRef = useSteadyRef(navRef);
   const reducedMotion = useReducedMotion();
   const active = enabled && !reducedMotion;
   useEffect(() => {

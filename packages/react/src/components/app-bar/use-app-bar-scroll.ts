@@ -3,6 +3,7 @@
 import { cubicBezier, useReducedMotion } from 'motion/react';
 import { useEffect, useState, type RefObject } from 'react';
 import { hasVisibleFocusWithin } from '../../utils/focus-visible';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 
 /** How a top app bar responds to the content scrolling under it (Compose's scroll behaviours). */
 export type TopAppBarScrollBehavior = 'pinned' | 'enter-always' | 'exit-until-collapsed';
@@ -54,12 +55,15 @@ export interface AppBarScrollState {
  */
 export function useAppBarScroll({
   behavior: requested,
-  rootRef,
-  collapsibleRef,
+  rootRef: barRef,
+  collapsibleRef: partRef,
   scrollRef,
   twoRows,
 }: AppBarScrollOptions): AppBarScrollState {
   const [state, setState] = useState<AppBarScrollState>({ scrolled: false, collapsed: false });
+  // The offset is kept here: another ref of the app's would bring a hidden bar back.
+  const rootRef = useSteadyRef(barRef);
+  const collapsibleRef = useSteadyRef(partRef);
   const reducedMotion = useReducedMotion() ?? false;
   const behavior: TopAppBarScrollBehavior | undefined =
     requested === 'enter-always' && reducedMotion

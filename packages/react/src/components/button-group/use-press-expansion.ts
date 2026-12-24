@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, type RefObject } from 'react';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { OVERFLOW_HIDDEN } from './use-overflow';
 
 /**
@@ -90,7 +91,12 @@ function settleDuration(element: HTMLElement): number {
  * Buttons folded into the overflow menu don't take part. Under reduced motion there's no
  * bump at all: it's movement that only decorates the press (architecture §6).
  */
-export function usePressExpansion(groupRef: RefObject<HTMLElement | null>, expandedRatio: number) {
+export function usePressExpansion(
+  buttonsRef: RefObject<HTMLElement | null>,
+  expandedRatio: number,
+) {
+  // A press the app renders for keeps its widths, also when it passes another ref.
+  const groupRef = useSteadyRef(buttonsRef);
   useLayoutEffect(() => {
     const group = groupRef.current;
     if (!group || expandedRatio <= 0) return;

@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 import { focusInside } from './use-first-focus';
+import { useSteadyRef } from './use-steady-ref';
 
 const first = (el: HTMLElement) => el;
 
@@ -34,10 +35,12 @@ function popupOf(el: Element): Element | null {
  * the page beside a standard sheet), stays.
  */
 export function useFocusAfterRemoval(
-  panelRef: RefObject<HTMLElement | null>,
+  surfaceRef: RefObject<HTMLElement | null>,
   enabled: boolean,
   pick: (first: HTMLElement) => HTMLElement = first,
 ) {
+  // The render that takes the control away can bring another ref of the app's.
+  const panelRef = useSteadyRef(surfaceRef);
   useEffect(() => {
     const panel = panelRef.current;
     if (!enabled || !panel || typeof MutationObserver === 'undefined') return;
