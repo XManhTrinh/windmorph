@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const DateFieldExample = lazyExample('date-picker/date-field', 'DateFieldExample');
@@ -155,10 +156,18 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             read the format in the field&apos;s description. Backspace goes back over a separator, a
             slash, dot, comma, dash or space typed between the parts still works, and a part
             corrected in the middle changes alone, with the caret where it is. The date is written
-            in full on Enter or when the field loses focus. A year-first date (2030-12-31), typed or
-            pasted, is read as that in every locale. Anything else pasted, such as &quot;Mar 5,
-            2026&quot;, stays as it is with the format error, and a year has four digits, from 1000
-            on. Digits of any script are read.
+            in full on Enter or when the field loses focus.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            A year-first date (2030-12-31), typed or pasted, is read as that in every locale, and so
+            are eight digits alone (20301231) when the field&apos;s own order would give them a year
+            outside <InlineCode>yearRange</InlineCode>. Words around a date with a four-digit year
+            are left out (&quot;Tue, 03/05/2030&quot;), and so is a time after the date
+            (&quot;3/5/2026, 10:30 AM&quot;); &quot;2030年3月5日&quot; is read too. A date that
+            can&apos;t be read as it&apos;s written, such as &quot;Mar 5, 2026&quot; or a day-first
+            one in a year-first field, stays as it is with the format error, and is never stored as
+            another date. A year is typed with four digits, from 1000 on, or its last two
+            (&quot;3/5/30&quot;). Digits of any script are read.
           </p>
           <p className="text-body-large text-on-surface-variant">
             A <InlineCode>DateField</InlineCode> holds no date its text refuses: a typed date before{' '}
@@ -176,13 +185,18 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             replaced by the format, in your own words too.
           </p>
           <p className="text-body-large text-on-surface-variant">
-            Resetting the form a <InlineCode>DateField</InlineCode> is in takes it back to its
-            default date (a controlled field asks for its first one through{' '}
-            <InlineCode>onChange</InlineCode>) and clears the error. To clear a refused text from
-            the app, give the field a new <InlineCode>key</InlineCode>: its value is already{' '}
-            <InlineCode>null</InlineCode>, so setting <InlineCode>null</InlineCode> changes nothing.
-            A date you give it outside <InlineCode>min</InlineCode> and <InlineCode>max</InlineCode>{' '}
-            stays until the person edits it.
+            Resetting the form a <InlineCode>DateField</InlineCode> is in takes it back to its{' '}
+            <InlineCode>defaultValue</InlineCode>, or empties one without, through{' '}
+            <InlineCode>onChange</InlineCode>, and clears the error. <SavedDefault value="date" /> A
+            controlled one keeps its value, as a controlled input does, also when React resets a
+            form after its action: to empty it, set the value yourself.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            To clear a refused text from the app, give the field a new <InlineCode>key</InlineCode>:
+            its value is already <InlineCode>null</InlineCode>, so setting{' '}
+            <InlineCode>null</InlineCode> changes nothing. A date you give it outside{' '}
+            <InlineCode>min</InlineCode> and <InlineCode>max</InlineCode> stays until the person
+            edits it.
           </p>
           <p className="text-body-large text-on-surface-variant">
             In a <InlineCode>PickerDialog</InlineCode>, Enter in a typed date and the full-screen
@@ -250,7 +264,9 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
               Persian, Afghan Pashto, or a locale asking for one with{' '}
               <InlineCode>-u-ca-</InlineCode>), as the typed date and its{' '}
               <InlineCode>CalendarDate</InlineCode> do; the month and day names, the digits and the
-              first day of the week stay the locale&apos;s.
+              first day of the week stay the locale&apos;s. A <InlineCode>value</InlineCode>,{' '}
+              <InlineCode>min</InlineCode> or <InlineCode>max</InlineCode> in another calendar is
+              converted, and <InlineCode>onChange</InlineCode> always gives Gregorian dates.
             </li>
           </ul>
         </section>

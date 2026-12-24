@@ -1,5 +1,6 @@
 import type { ComponentDoc } from './doc';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { exampleSection } from './example-list';
 
 const TEXT = 'text-body-large text-on-surface-variant';
@@ -62,9 +63,14 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               the person to correct, with an inline error, and a field that held a time calls{' '}
               <InlineCode>onChange(null)</InlineCode>, as a cleared one does, so a form never sends
               the earlier time. <InlineCode>9:3</InlineCode> is refused: it could mean 9:03 or 9:30.
-              Resetting the form it&apos;s in takes it back to its default time and clears the
-              error; to clear a refused text from the app, give the field a new{' '}
+              To clear a refused text from the app, give the field a new{' '}
               <InlineCode>key</InlineCode>.
+            </li>
+            <li>
+              Resetting the form it&apos;s in takes it back to its{' '}
+              <InlineCode>defaultValue</InlineCode>, or empties one without, and clears the error.{' '}
+              <SavedDefault value="time" /> A controlled one keeps its value, as a controlled input
+              does, also when React resets a form after its action.
             </li>
             <li>
               <InlineCode>value</InlineCode> is a <InlineCode>Time</InlineCode> or{' '}

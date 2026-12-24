@@ -21,6 +21,34 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/date-picker.tsx',
+    not: [
+      /Anything else pasted/,
+      /asks for its first one through/,
+      /a year has four digits, from 1000 on\./,
+    ],
+    says: [
+      /eight digits alone \(20301231\)/,
+      /a time after the date/,
+      /day-first one in a year-first field/,
+      /its last two/,
+      /A controlled one keeps its value/,
+      /in another calendar is converted/,
+    ],
+    why: 'what a typed or pasted date is read as, and what a reset and another calendar do',
+  },
+  {
+    file: 'content/components/time-field.tsx',
+    not: [/back to its default time/],
+    says: [/A controlled one keeps its value/],
+    why: "a form's reset leaves a controlled time alone",
+  },
+  {
+    file: 'components/saved-default.tsx',
+    says: [/shows and sends that/, /in either order/],
+    why: 'a field takes the default that comes with a save, as an input does',
+  },
+  {
     file: 'content/components/accessibility/menu.ts',
     not: [/a 3px `secondary` outline drawn within/],
     says: [/content colour when it is selected|headline's colour on a selected item/],
@@ -328,6 +356,13 @@ describe("the package README's peer dependencies", () => {
 
   it.each(['motion', 'tailwindcss', 'next'])('names the lowest %s the package takes', (name) => {
     expect(line).toContain(`\`${name}\` ${minimumVersion(peerDependencies[name]!)} or later`);
+  });
+});
+
+describe('the pages of the fields a form sends', () => {
+  it.each(['date-picker', 'time-field'])('%s says what a saved default does', (page) => {
+    const source = readFileSync(resolve(process.cwd(), `content/components/${page}.tsx`), 'utf8');
+    expect(source.includes('<SavedDefault')).toBe(true);
   });
 });
 
