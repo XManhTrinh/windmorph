@@ -491,6 +491,28 @@ describe('Autocomplete', () => {
     await waitFor(() => expect(input()).toHaveFocus());
   });
 
+  it('keeps it there with an inputRef written in the JSX, a new function on each render', async () => {
+    function Trip() {
+      const [cities, setCities] = useState<string[]>(['krk', 'ldn']);
+      return (
+        <Cities
+          selectionMode="multiple"
+          value={cities}
+          onChange={(next) => setCities(next as string[])}
+          inputRef={(element) => void element}
+        />
+      );
+    }
+    render(<Trip />);
+    screen.getByRole('button', { name: 'Remove Kraków' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Remove London' })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(input()).toHaveFocus());
+  });
+
   it('removes one choice at a time above maxSelections', async () => {
     const onChange = vi.fn();
     render(

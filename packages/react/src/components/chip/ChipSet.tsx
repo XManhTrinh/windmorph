@@ -9,6 +9,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { useObjectRef } from 'react-aria';
 import { useToggleGroupState, type Key } from 'react-stately';
@@ -17,6 +18,7 @@ import { ToggleGroupStateContext } from '../../primitives/ButtonBase';
 import { ChipSetDisabledContext } from '../../primitives/ChipSetContext';
 import { cn } from '../../utils/cn';
 import { useSelectionChange } from '../../utils/use-selection-change';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import {
   focusCheckedRadio,
   notePointerDown,
@@ -199,14 +201,17 @@ function revealInRow(row: HTMLElement, focused: Element | null) {
 /**
  * Keeps focus in the set when the focused chip goes away, e.g. after Backspace or Delete
  * removes it (WCAG 2.4.3): focus moves to the next stop, or the previous one at the end,
- * or the set itself once it's empty (or `emptyRef`: the input of a field that holds the chips).
+ * or the set itself once it's empty (or `whenEmptyRef`: the input of a field that holds the chips).
  * The stops are read whenever focus enters a stop or a key is pressed, so the removed one's
  * neighbours are known after it has left the DOM.
  */
 export function useFocusNextChipAfterRemoval(
-  rootRef: { current: HTMLElement | null },
-  emptyRef: { current: HTMLElement | null } = rootRef,
+  setRef: RefObject<HTMLElement | null>,
+  whenEmptyRef: RefObject<HTMLElement | null> = setRef,
 ) {
+  // The removal renders the app again, and the watch has to outlast that.
+  const rootRef = useSteadyRef(setRef);
+  const emptyRef = useSteadyRef(whenEmptyRef);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;

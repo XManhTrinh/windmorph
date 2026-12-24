@@ -118,6 +118,34 @@ describe('ChipSet', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  // A ref written in the JSX is a new function on each render, the one a removal brings included:
+  // the set began its watch again then and forgot which chip had focus.
+  it('keeps focus in the set after a removal with a ref written in the JSX', async () => {
+    const roots: (HTMLDivElement | null)[] = [];
+    function Recipients() {
+      const [names, setNames] = useState(['Sam', 'Priya']);
+      return (
+        <ChipSet aria-label="Recipients" ref={(element) => void roots.push(element)}>
+          {names.map((name) => (
+            <InputChip
+              key={name}
+              onRemove={() => setNames((all) => all.filter((other) => other !== name))}
+            >
+              {name}
+            </InputChip>
+          ))}
+        </ChipSet>
+      );
+    }
+    render(<Recipients />);
+    screen.getByRole('button', { name: 'Remove Sam' }).focus();
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Priya' })).toHaveFocus());
+    expect(roots.at(-1)).toBe(screen.getByRole('group', { name: 'Recipients' }));
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Recipients' })).toHaveFocus());
+  });
+
   it('leaves focus alone when it has moved on before a chip goes', async () => {
     function Later() {
       const [shown, setShown] = useState(true);
