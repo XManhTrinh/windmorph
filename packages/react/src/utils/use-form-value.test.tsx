@@ -13,6 +13,17 @@ import { RangeSlider, Slider } from '../components/slider/Slider';
 import { Switch } from '../components/switch/Switch';
 import { TextField } from '../components/text-field/TextField';
 
+interface FieldProps {
+  value: string;
+  onChange: (value: unknown) => void;
+  /** Gives the field its value, not a default. */
+  isControlled?: boolean;
+}
+const given = <T,>(value: T, { isControlled }: FieldProps) =>
+  isControlled ? { value } : { defaultValue: value };
+const givenChecked = ({ value, isControlled }: FieldProps) =>
+  isControlled ? { checked: value === 'on' } : { defaultChecked: value === 'on' };
+
 /*
  * Every field that puts a value in a form, beside React's own input in the same form, changed the
  * same way: after a reset the field shows and sends what that does. React resets a `<form action>`
@@ -21,7 +32,7 @@ import { TextField } from '../components/text-field/TextField';
 interface Kind {
   /** What the field starts with, and two other values; a list's are joined with commas. */
   values: [first: string, second: string, third: string];
-  Field: (props: { value: string; onChange: (value: unknown) => void }) => ReactNode;
+  Field: (props: FieldProps) => ReactNode;
   Native: (props: { value: string }) => ReactNode;
   /** Changes the field, as a person does. */
   edit: (value: string) => Promise<void>;
@@ -41,13 +52,13 @@ const typeInto = async (selector: string, text: string) => {
 
 const text = (multiline: boolean): Kind => ({
   values: ['Old', 'New', 'Newer'],
-  Field: ({ value, onChange }) => (
+  Field: (props) => (
     <TextField
       label="Field"
       name="field"
       multiline={multiline}
-      defaultValue={value}
-      onChange={onChange}
+      {...given(props.value, props)}
+      onChange={props.onChange}
       inputRef={() => {}}
     />
   ),
@@ -77,11 +88,11 @@ const toggle = (Field: Kind['Field'], isOnFirst = false): Kind => {
     shown: () => (find('[name="field"]').closest('label')?.matches('[data-checked]') ? 'on' : ''),
   };
 };
-const checkbox: Kind['Field'] = ({ value, onChange }) => (
+const checkbox: Kind['Field'] = (props) => (
   <Checkbox
     name="field"
-    defaultChecked={value === 'on'}
-    onCheckedChange={onChange}
+    {...givenChecked(props)}
+    onCheckedChange={props.onChange}
     inputRef={() => {}}
   >
     Field
@@ -89,14 +100,14 @@ const checkbox: Kind['Field'] = ({ value, onChange }) => (
 );
 const listItem =
   (control: 'checkbox' | 'switch'): Kind['Field'] =>
-  ({ value, onChange }) => (
+  (props) => (
     <List aria-label="Settings">
       <ListItem
         key="field"
         control={control}
         name="field"
-        defaultChecked={value === 'on'}
-        onCheckedChange={onChange}
+        {...givenChecked(props)}
+        onCheckedChange={props.onChange}
       >
         Field
       </ListItem>
@@ -132,12 +143,12 @@ const select = (props: Partial<SelectProps<object, SelectionMode>>): Kind => {
     COLOURS.filter((colour) => find('button[aria-haspopup]').textContent?.includes(colour));
   return {
     values: isMultiple ? ['Red', 'Red,Green', 'Green,Blue'] : ['Red', 'Green', 'Blue'],
-    Field: ({ value, onChange }) => (
+    Field: (field) => (
       <Select<object, SelectionMode>
         label="Field"
         name="field"
-        defaultValue={isMultiple ? listOf(value) : value}
-        onChange={onChange}
+        {...given(isMultiple ? listOf(field.value) : field.value, field)}
+        onChange={field.onChange}
         {...props}
       >
         {COLOURS.map((option) => (
@@ -176,13 +187,21 @@ const autocomplete = (
     values: isMultiple ? ['Red', 'Red,Green', 'Green,Blue'] : values,
     // With several choices its name sends the text in the input, never the choices.
     isSent: !isMultiple,
-    Field: ({ value, onChange }) => (
+    Field: (field) => (
       <Autocomplete<object, SelectionMode>
         label="Field"
         name="field"
         {...(props.allowCustomValue
-          ? { defaultInputValue: value, onInputChange: onChange }
-          : { defaultValue: isMultiple ? listOf(value) : value, onChange })}
+          ? {
+              ...(field.isControlled
+                ? { inputValue: field.value }
+                : { defaultInputValue: field.value }),
+              onInputChange: field.onChange,
+            }
+          : {
+              ...given(isMultiple ? listOf(field.value) : field.value, field),
+              onChange: field.onChange,
+            })}
         {...props}
       >
         {COLOURS.map((colour) => (
@@ -224,12 +243,12 @@ const slide = (name: string, index: number, value: string | undefined) =>
   });
 const range = (values: Kind['values']): Kind => ({
   values,
-  Field: ({ value, onChange }) => (
+  Field: (props) => (
     <RangeSlider
       aria-label="Field"
       name="field"
-      defaultValue={value.split(',').map(Number) as [number, number]}
-      onChange={onChange}
+      {...given(props.value.split(',').map(Number) as [number, number], props)}
+      onChange={props.onChange}
     />
   ),
   Native: ({ value }) =>
@@ -256,15 +275,21 @@ const KINDS: Record<string, Kind> = {
   'TextField, multiline': text(true),
   Checkbox: toggle(checkbox),
   'Checkbox, on at first': toggle(checkbox, true),
-  Switch: toggle(({ value, onChange }) => (
-    <Switch name="field" defaultChecked={value === 'on'} onCheckedChange={onChange}>
+  Switch: toggle((props) => (
+    <Switch name="field" {...givenChecked(props)} onCheckedChange={props.onChange}>
       Field
     </Switch>
   )),
   'ListItem with a checkbox': toggle(listItem('checkbox')),
   'ListItem with a switch': toggle(listItem('switch')),
-  RadioGroup: radios(({ value, onChange }) => (
-    <RadioGroup label="Field" name="field" defaultValue={value} onChange={onChange} ref={() => {}}>
+  RadioGroup: radios((props) => (
+    <RadioGroup
+      label="Field"
+      name="field"
+      {...given(props.value, props)}
+      onChange={props.onChange}
+      ref={() => {}}
+    >
       {COLOURS.map((colour) => (
         <Radio key={colour} value={colour}>
           {colour}
@@ -272,8 +297,8 @@ const KINDS: Record<string, Kind> = {
       ))}
     </RadioGroup>
   )),
-  'List of radios': radios(({ value, onChange }) => (
-    <List aria-label="Field" name="field" defaultValue={value} onChange={onChange}>
+  'List of radios': radios((props) => (
+    <List aria-label="Field" name="field" {...given(props.value, props)} onChange={props.onChange}>
       {COLOURS.map((colour) => (
         <ListItem key={colour} value={colour}>
           {colour}
@@ -302,8 +327,13 @@ const KINDS: Record<string, Kind> = {
   }),
   Slider: {
     values: ['40', '55', '70'],
-    Field: ({ value, onChange }) => (
-      <Slider aria-label="Field" name="field" defaultValue={Number(value)} onChange={onChange} />
+    Field: (props) => (
+      <Slider
+        aria-label="Field"
+        name="field"
+        {...given(Number(props.value), props)}
+        onChange={props.onChange}
+      />
     ),
     Native: ({ value }) => <input type="range" name="native" defaultValue={value} />,
     edit: async (value) => void slide('field', 0, value),
@@ -582,6 +612,58 @@ it('puts back its own radios only, not those of a group inside an option', async
 });
 
 // What the app holds is the app's: it hears of the reset, as before, and decides.
+/*
+ * A controlled field's value is the app's: React Aria tells it the first one on a reset, and
+ * whatever the app does with that, the form is sent what the field draws.
+ */
+describe.each(Object.entries(KINDS).filter(([, kind]) => kind.isSent ?? true))(
+  '%s in a form, controlled',
+  (_, kind) => {
+    const { Field } = kind;
+    const [first, second, third] = kind.values;
+    const asValue = (next: unknown) =>
+      typeof next === 'boolean' ? (next ? 'on' : '') : String(next ?? '');
+
+    it.each([
+      ['takes the value it hears', undefined],
+      ['keeps its own', second],
+      ['gives another', third],
+    ])('sends what the app holds after a reset when it %s', async (_app, answer) => {
+      let isReset = false;
+      function Edit() {
+        const [value, setValue] = useState(first);
+        return (
+          <form action={async () => {}}>
+            <Field
+              isControlled
+              value={value}
+              onChange={(next) => setValue((isReset ? answer : undefined) ?? asValue(next))}
+            />
+            <button>Save</button>
+            <button type="reset">Reset</button>
+            <output>{value}</output>
+          </form>
+        );
+      }
+      render(<Edit />);
+      const expectHeld = () => {
+        const value = find('output').textContent;
+        expect({ shown: kind.shown(), sent: sent('field') }).toEqual({ shown: value, sent: value });
+      };
+      for (const reset of [() => press('Save'), () => press('Reset'), resetAsAPersonDoes]) {
+        if (kind.shown() !== second) await kind.edit(second);
+        isReset = true;
+        await reset();
+        expectHeld();
+        // Again, with nothing changed in between.
+        await reset();
+        expectHeld();
+        isReset = false;
+      }
+    });
+  },
+);
+
 it('leaves a controlled TextField in a form with an action to the app', async () => {
   const onChange = vi.fn();
   let accept = false;

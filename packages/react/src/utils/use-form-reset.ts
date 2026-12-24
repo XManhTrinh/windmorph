@@ -138,7 +138,7 @@ export function useFormReset(
  * Uncontrolled, it goes back to its default with its form as React's own inputs do
  * ({@link useFormReset}): to the default there is now, which a save has often just brought, where
  * React Aria goes back to the one of the first render. A controlled value is left to React Aria and
- * the app.
+ * the app; the form is sent the one the app holds after that.
  */
 export function useFormValue<T, C = T>(
   control: RefObject<Element | null>,
@@ -155,14 +155,22 @@ export function useFormValue<T, C = T>(
   const { resetting, edited } = useFormReset(
     control,
     (element) => {
+      setNativeDefault(element, isControlled ? value : defaultValue);
       if (isControlled) return;
-      setNativeDefault(element, defaultValue);
       // The same choices in another list are no change to tell the app of.
       setValue((current: T) => (asText(current) === asText(defaultValue) ? current : defaultValue));
     },
     value,
     defaultValue,
   );
+  // What the app answers a reset with is rendered before the browser resets the controls (a press
+  // on a reset button) or after it (a script, a form action): they go back to that either way.
+  const held = useRef(asText(value));
+  useLayoutEffect(() => {
+    if (held.current === asText(value)) return;
+    held.current = asText(value);
+    if (isControlled) setNativeDefault(control.current, value);
+  });
   return [
     value,
     (next) => {

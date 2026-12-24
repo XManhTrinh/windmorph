@@ -456,11 +456,16 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   // An app that gives a text alone goes by the text, whichever option it is of.
   const hasDefaultText = defaultInputValue !== undefined;
   const isByText = hasDefaultText && stately.defaultValue === undefined;
+  // The text is that of the choice the app holds, whatever the app does with the first one.
+  const isByChoice =
+    value !== undefined && stately.inputValue === undefined && !multiple && !allowCustomValue;
   const { resetting, edited } = useFormReset(
     inputRef,
     () => {
-      if (isControlled || (isByText && state.inputValue === defaultInputValue)) return;
       const ownText = multiple ? undefined : state.selectedItem?.textValue;
+      // An option that isn't loaded has no text to give.
+      if (isByChoice) state.setInputValue(ownText ?? (value === null ? '' : state.inputValue));
+      if (isControlled || (isByText && state.inputValue === defaultInputValue)) return;
       if (asText(state.value) === asText(defaultKeys)) {
         state.setInputValue(defaultInputValue ?? ownText ?? '');
         return;
@@ -478,18 +483,19 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
     state.setInputValue(textToRestore.current);
     textToRestore.current = null;
   });
-  const formState: typeof state = isControlled
-    ? state
-    : {
-        ...state,
-        // React Aria answers a reset with the text and the choice of the first render.
-        setValue: (next) => {
-          if (!resetting.current) state.setValue(next);
-        },
-        setInputValue: (next) => {
-          if (!resetting.current) state.setInputValue(next);
-        },
-      };
+  const formState: typeof state =
+    isControlled && !isByChoice
+      ? state
+      : {
+          ...state,
+          // React Aria answers a reset with the text and the choice of the first render.
+          setValue: (next) => {
+            if (isControlled || !resetting.current) state.setValue(next);
+          },
+          setInputValue: (next) => {
+            if (!resetting.current) state.setInputValue(next);
+          },
+        };
   const comboState: typeof state = closeOnly
     ? {
         ...state,
