@@ -786,12 +786,13 @@ function RangeMonthList({
     };
   }, []);
 
-  let from = Math.max(0, view.first - 1);
-  let to = Math.min(count - 1, view.last + 1);
-  if (state.isFocused) {
-    from = Math.min(from, focusedIndex);
-    to = Math.max(to, focusedIndex);
-  }
+  // The months in view and one either side. The focused day's month is always among them, on its
+  // own when it's further off: a scroll never takes the focus, or the calendar's Tab stop, away.
+  const from = Math.max(0, view.first - 1);
+  const to = Math.min(count - 1, view.last + 1);
+  const drawn = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  if (focusedIndex < from) drawn.unshift(focusedIndex);
+  if (focusedIndex > to) drawn.push(focusedIndex);
   const weekStart = startOfWeek(today(getLocalTimeZone()), locale);
 
   return (
@@ -815,11 +816,16 @@ function RangeMonthList({
         })}
       </div>
       <div ref={listRef} className={styles.months()}>
-        <div style={{ height: from * MONTH_HEIGHT }} />
-        {Array.from({ length: to - from + 1 }, (_, i) => {
-          const month = first.add({ months: from + i });
+        {drawn.map((index, i) => {
+          const month = first.add({ months: index });
+          // The room of the months left out before it.
+          const skipped = index - (i === 0 ? 0 : drawn[i - 1]! + 1);
           return (
-            <div key={month.toString()} className="h-[336px]">
+            <div
+              key={month.toString()}
+              className="h-[336px]"
+              style={{ marginTop: skipped * MONTH_HEIGHT }}
+            >
               <div
                 aria-hidden="true"
                 className={styles.monthSubhead({ class: classNames?.monthSubhead })}
@@ -830,7 +836,7 @@ function RangeMonthList({
             </div>
           );
         })}
-        <div style={{ height: (count - 1 - to) * MONTH_HEIGHT }} />
+        <div style={{ height: (count - 1 - drawn.at(-1)!) * MONTH_HEIGHT }} />
       </div>
     </div>
   );

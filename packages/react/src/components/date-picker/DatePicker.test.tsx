@@ -605,6 +605,38 @@ describe('DateRangePicker', () => {
     expect(screen.getByText('September 2030')).toBeInTheDocument();
   });
 
+  // Every month between the focused day's and the ones in view was drawn: 57 after four years.
+  it('draws the focused month on its own beside the months in view', () => {
+    render(<DateRangePicker defaultValue={{ start: march, end: march }} />);
+    const picked = screen.getByRole('button', { name: /March 10, 2030/ });
+    const list = screen.getAllByRole('grid')[0]!.parentElement!.parentElement!;
+    const height = () =>
+      [...list.children].reduce((sum, child) => {
+        const { height, marginTop } = (child as HTMLElement).style;
+        return (
+          sum +
+          (parseFloat(height) || (child.querySelector('table') ? 336 : 0)) +
+          parseFloat(marginTop || '0')
+        );
+      }, 0);
+    const [months, whole] = [screen.getAllByRole('grid').length, height()];
+    act(() => picked.focus());
+    for (const years of [4, -8, 4]) {
+      list.scrollTop += 336 * 12 * years;
+      fireEvent.scroll(list);
+      expect(screen.getAllByRole('grid').length).toBeLessThanOrEqual(months + 1);
+      // The same day, still in its place in a list of the same height.
+      expect(picked).toHaveFocus();
+      expect(picked).toBe(screen.getByRole('button', { name: /March 10, 2030/ }));
+      expect(height()).toBe(whole);
+    }
+    // Left by the pointer and scrolled away, the calendar still has its Tab stop.
+    act(() => picked.blur());
+    list.scrollTop += 336 * 48;
+    fireEvent.scroll(list);
+    expect(list.querySelectorAll('[data-slot="day"][tabindex="0"]')).toHaveLength(1);
+  });
+
   // The calendar stops a range at the first unavailable day after its start; typing its ends
   // went past it.
   it('refuses a typed end past an unavailable day, and starts a new range at a typed start', async () => {
