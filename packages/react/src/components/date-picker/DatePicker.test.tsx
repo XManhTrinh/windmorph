@@ -581,6 +581,30 @@ describe('DateRangePicker', () => {
     expect(screen.getByText('Mar 20 – Mar 24')).toBeInTheDocument();
   });
 
+  // Every scroll event rendered all the months in view again.
+  it('renders the scrolling months again only as others come into view', () => {
+    const isDateUnavailable = vi.fn(() => false);
+    render(
+      <DateRangePicker
+        defaultValue={{ start: march, end: march }}
+        isDateUnavailable={isDateUnavailable}
+        data-testid="picker"
+      />,
+    );
+    const grids = () => screen.getAllByRole('grid').length;
+    const list = screen.getAllByRole('grid')[0]!.parentElement!.parentElement!;
+    const before = grids();
+    isDateUnavailable.mockClear();
+    list.scrollTop += 1;
+    fireEvent.scroll(list);
+    expect(isDateUnavailable).not.toHaveBeenCalled();
+    expect(grids()).toBe(before);
+    list.scrollTop += 336 * 6;
+    fireEvent.scroll(list);
+    expect(isDateUnavailable).toHaveBeenCalled();
+    expect(screen.getByText('September 2030')).toBeInTheDocument();
+  });
+
   // The calendar stops a range at the first unavailable day after its start; typing its ends
   // went past it.
   it('refuses a typed end past an unavailable day, and starts a new range at a typed start', async () => {

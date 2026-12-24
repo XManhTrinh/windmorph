@@ -735,7 +735,8 @@ function RangeMonthList({
   const first = state.visibleRange.start;
   const count = monthsBetween(first, state.visibleRange.end) + 1;
   const focusedIndex = monthsBetween(first, state.focusedDate);
-  const [view, setView] = useState(() => ({ top: focusedIndex * MONTH_HEIGHT, height: 0 }));
+  // The months in view, as indexes: a scroll within them renders nothing.
+  const [view, setView] = useState({ first: focusedIndex, last: focusedIndex + 1 });
   const weekdays = usePageDateFormatter({ weekday: 'narrow' });
   const longWeekdays = usePageDateFormatter({ weekday: 'long' });
   const subhead = usePageDateFormatter({ month: 'long', year: 'numeric' });
@@ -746,7 +747,7 @@ function RangeMonthList({
   });
 
   // Open on the focused month (the range's start, or today), then follow the scroll.
-  const initialTop = useRef(view.top);
+  const initialTop = useRef(focusedIndex * MONTH_HEIGHT);
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -759,7 +760,10 @@ function RangeMonthList({
         opened = true;
         list.scrollTop = initialTop.current;
       }
-      setView({ top: list.scrollTop, height: list.clientHeight });
+      const first = Math.floor(list.scrollTop / MONTH_HEIGHT);
+      const bottom = list.scrollTop + (list.clientHeight || MONTH_HEIGHT);
+      const last = Math.floor(bottom / MONTH_HEIGHT);
+      setView((now) => (now.first === first && now.last === last ? now : { first, last }));
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -771,9 +775,8 @@ function RangeMonthList({
     };
   }, []);
 
-  const height = view.height || MONTH_HEIGHT;
-  let from = Math.max(0, Math.floor(view.top / MONTH_HEIGHT) - 1);
-  let to = Math.min(count - 1, Math.floor((view.top + height) / MONTH_HEIGHT) + 1);
+  let from = Math.max(0, view.first - 1);
+  let to = Math.min(count - 1, view.last + 1);
   if (state.isFocused) {
     from = Math.min(from, focusedIndex);
     to = Math.max(to, focusedIndex);
