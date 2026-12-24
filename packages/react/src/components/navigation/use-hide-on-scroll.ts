@@ -1,9 +1,9 @@
 'use client';
 
 import { useReducedMotion } from 'motion/react';
-import { useEffect, type RefObject } from 'react';
+import type { RefObject } from 'react';
 import { hasVisibleFocusWithin } from '../../utils/focus-visible';
-import { useRefChanges } from '../../utils/use-ref-changes';
+import { useElementEffect } from '../../utils/use-element-effect';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 
 /** How long after the last scroll event the scroll counts as ended where `scrollend` is missing. */
@@ -34,17 +34,15 @@ export function useHideOnScroll(
 ) {
   // The offset is kept here: another ref of the app's would bring a hidden bar back.
   const barRef = useSteadyRef(navRef);
-  const scrollerChanges = useRefChanges(scrollRef);
   const reducedMotion = useReducedMotion();
   const active = enabled && !reducedMotion;
-  useEffect(() => {
+  const follow = (scroller: HTMLElement | null) => {
     const bar = barRef.current;
     if (!bar) return;
     if (!active) {
       bar.style.removeProperty('--m3-nav-bar-offset');
       return;
     }
-    const scroller = scrollRef?.current;
     const target: HTMLElement | Window = scroller ?? window;
     const position = () => Math.max(0, scroller ? scroller.scrollTop : window.scrollY);
     let last = position();
@@ -119,5 +117,6 @@ export function useHideOnScroll(
       bar.removeAttribute('data-settling');
       bar.style.removeProperty('--m3-nav-bar-offset');
     };
-  }, [active, barRef, scrollRef, scrollerChanges]);
+  };
+  useElementEffect(scrollRef, follow, [active]);
 }

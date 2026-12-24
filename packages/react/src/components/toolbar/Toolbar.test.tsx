@@ -674,10 +674,56 @@ describe('useToolbarScrollExpansion', () => {
     expect(result.current).toBe(true);
   });
 
-  it('follows a list that mounts later, or is replaced by another', () => {
-    function Mail({ list }: { list?: string }) {
+  it('takes a new `defaultExpanded` as it is, whatever the scroll had made of the last', () => {
+    window.scrollY = 0;
+    const { result, rerender } = renderHook(
+      ({ defaultExpanded }) => useToolbarScrollExpansion({ defaultExpanded }),
+      { initialProps: { defaultExpanded: true } },
+    );
+    scrollTo(200);
+    expect(result.current).toBe(false);
+    rerender({ defaultExpanded: false });
+    expect(result.current).toBe(false);
+    scrollTo(400);
+    expect(result.current).toBe(false);
+    scrollTo(350);
+    expect(result.current).toBe(true);
+    scrollTo(0);
+    rerender({ defaultExpanded: true });
+    expect(result.current).toBe(true);
+  });
+
+  it('comes to rest in a page that mounts another list each time it renders', () => {
+    const onRender = vi.fn();
+    function Page() {
+      onRender();
+      const renders = onRender.mock.calls.length;
       const scrollRef = useRef<HTMLUListElement>(null);
       const expanded = useToolbarScrollExpansion({ scrollRef });
+      return (
+        <>
+          <output>{expanded ? 'expanded' : 'collapsed'}</output>
+          {/* Ends the loop this checks for, which React itself only warns of. */}
+          {renders < 50 && <ul key={renders} ref={scrollRef} />}
+        </>
+      );
+    }
+    const { rerender } = render(<Page />);
+    rerender(<Page />);
+    expect(onRender).toHaveBeenCalledTimes(2);
+    const list = screen.getByRole('list');
+    list.scrollTop = 200;
+    fireEvent.scroll(list);
+    expect(onRender.mock.calls.length).toBeLessThan(6);
+  });
+
+  it.each([
+    ['useToolbarScrollExpansion', useToolbarScrollExpansion],
+    ['useToolbarScrollExit', useToolbarScrollExit],
+  ])('%s follows a list that mounts later, or is replaced by another', (_, useToggle) => {
+    function Mail({ list }: { list?: string }) {
+      const scrollRef = useRef<HTMLUListElement>(null);
+      const expanded = useToggle({ scrollRef });
       return (
         <>
           <output>{expanded ? 'expanded' : 'collapsed'}</output>

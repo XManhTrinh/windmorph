@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, type RefObject } from 'react';
-import { useRefChanges } from '../../utils/use-ref-changes';
+import { useState, type RefObject } from 'react';
+import { useElementEffect } from '../../utils/use-element-effect';
 
 interface ScrollToggleOptions {
   scrollRef?: RefObject<HTMLElement | null>;
@@ -27,10 +27,8 @@ function useScrollToggle({
   initial,
 }: ScrollToggleOptions): boolean {
   const [on, setOn] = useState(initial);
-  const scrollerChanges = useRefChanges(scrollRef);
 
-  useEffect(() => {
-    const element = scrollRef?.current;
+  const follow = (element: HTMLElement | null) => {
     const target: HTMLElement | Window = element ?? window;
     const position = () => (element ? element.scrollTop : window.scrollY);
     const factor = reverse ? -1 : 1;
@@ -38,6 +36,8 @@ function useScrollToggle({
     let last = position();
     let contentOffset = 0;
     let threshold = isOn ? -offThreshold : onThreshold;
+    // Another scroll container, or another option, starts as the first did.
+    setOn(initial);
 
     const onScroll = () => {
       const current = position();
@@ -53,12 +53,9 @@ function useScrollToggle({
       }
     };
     target.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      target.removeEventListener('scroll', onScroll);
-      // Another scroll container starts as the first one did.
-      setOn(initial);
-    };
-  }, [scrollRef, scrollerChanges, onThreshold, offThreshold, reverse, initial]);
+    return () => target.removeEventListener('scroll', onScroll);
+  };
+  useElementEffect(scrollRef, follow, [onThreshold, offThreshold, reverse, initial]);
 
   return on;
 }
