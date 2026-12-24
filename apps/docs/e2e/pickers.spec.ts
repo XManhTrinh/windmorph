@@ -232,6 +232,35 @@ test.describe('Date picker', () => {
     await page.getByRole('button', { name: /April 5, 2030/ }).click();
     await expect(page.getByText('Apr 2 – Apr 5')).toBeVisible();
   });
+
+  // Every month between the focused day's and the ones in view was drawn.
+  test('the range picker keeps a day’s focus as the months scroll far from it', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-range');
+    const months = page.getByTestId('picker').getByRole('grid');
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    await page.getByRole('button', { name: /March 20, 2030/ }).focus();
+    const list = months.first().locator('xpath=../..');
+    const height = await list.evaluate((element) => element.scrollHeight);
+    for (const years of [4, -8]) {
+      await list.evaluate((element, by) => element.scrollBy(0, by), 336 * 12 * years);
+      await expect(
+        page.getByText(years > 0 ? 'March 2034' : 'March 2026').first(),
+      ).toBeInViewport();
+      expect(await months.count()).toBeLessThanOrEqual(6);
+      expect(await focused()).toContain('March 20, 2030');
+      expect(await list.evaluate((element) => element.scrollHeight)).toBe(height);
+    }
+    // An arrow key goes on from that day and brings it back into view.
+    await page.keyboard.press('ArrowRight');
+    expect(await focused()).toContain('March 21, 2030');
+    await expect(page.getByRole('button', { name: /March 21, 2030/ })).toBeInViewport();
+    // A year on, where nothing was drawn yet.
+    await page.keyboard.press('Shift+PageDown');
+    await expect.poll(focused).toContain('March 21, 2031');
+    await expect(page.getByRole('button', { name: /March 21, 2031/ })).toBeInViewport();
+  });
 });
 
 // Today's outline and primary text used to win over a selected day's on-primary text, so a
@@ -1382,6 +1411,61 @@ test.describe('Typed dates formatted as typed', () => {
     expect(Math.abs(gap)).toBeLessThan(0.5);
     // On the left the digits keep the field's whole width.
     await expect(input).toHaveCSS('padding-right', '0px');
+    // A background an app's class gives the input in some state never covers the digits.
+    await page.addStyleTag({
+      content: '.app-input { background: linear-gradient(red, red) red; color: red; }',
+    });
+    await overlay.evaluate((element) => element.classList.add('app-input'));
+    await expect(overlay).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(overlay).toHaveCSS('background-image', 'none');
+    expect(await overlay.evaluate((element) => getComputedStyle(element).color)).toBe(
+      colours.placeholder,
+    );
+  });
+
+  test('a date written in another order is read as written, or refused whole', async ({ page }) => {
+    const value = page.getByTestId('value');
+    await openStory(page, 'components-pickers--date-of-birth', {}, { locale: 'en-GB' });
+    const input = field(page);
+    await input.click();
+    await input.pressSequentially('20101112');
+    await expect(input).toHaveValue('2010-11-12');
+    await input.press('Tab');
+    await expect(value).toHaveText('Value 2010-11-12');
+    await expect(input).toHaveValue('12/11/2010');
+    // Over a date that starts with the same digits.
+    await input.selectText();
+    await page.keyboard.insertText('1211-02-03');
+    await expect(input).toHaveValue('1211-02-03');
+    await openStory(page, 'components-pickers--date-of-birth', {}, { locale: 'en-CA' });
+    await input.click();
+    await input.pressSequentially('27/11/1991');
+    await input.press('Tab');
+    await expect(input).toHaveValue('27-11-1991');
+    await expect(page.getByText('Enter a date as YYYY-MM-DD')).toBeVisible();
+    await expect(value).toHaveText('Value none');
+  });
+
+  // The browser puts an input's first text back; the date is the app's, and stays.
+  test('a form’s reset leaves a controlled date as it is, and drops a refused text', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-of-birth');
+    const input = field(page);
+    const reset = () => input.evaluate((element: HTMLInputElement) => element.form!.reset());
+    await input.click();
+    await input.pressSequentially('11271991');
+    await input.press('Tab');
+    await reset();
+    await expect(input).toHaveValue('11/27/1991');
+    await expect(page.getByTestId('value')).toHaveText('Value 1991-11-27');
+    await input.selectText();
+    await input.pressSequentially('99');
+    await input.press('Tab');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await reset();
+    await expect(input).toHaveValue('');
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   // An Arabic locale writes a mark before each separator, which turned the date around.
