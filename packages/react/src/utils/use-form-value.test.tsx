@@ -48,6 +48,8 @@ interface Kind {
   shown: () => string;
   /** `false` when the form isn't sent what the field draws. */
   isSent?: boolean;
+  /** `true` when `edit` ends with a step the app isn't told of, as a choice of the text typed. */
+  endsUnheard?: boolean;
 }
 
 const find = <E extends Element = HTMLInputElement>(selector: string) =>
@@ -322,11 +324,10 @@ const KINDS: Record<string, Kind> = {
     'Navy',
     'Plum',
   ]),
-  'Autocomplete, from a text of its own to an option': autocomplete({ allowCustomValue: true }, [
-    'Teal',
-    'Red',
-    'Navy',
-  ]),
+  'Autocomplete, from a text of its own to an option': {
+    ...autocomplete({ allowCustomValue: true }, ['Teal', 'Red', 'Navy']),
+    endsUnheard: true,
+  },
   'Autocomplete, multiple': autocomplete({ selectionMode: 'multiple' }),
   'Autocomplete, multiple with a cap': autocomplete({
     selectionMode: 'multiple',
@@ -593,6 +594,35 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     expectField(first);
   });
 
+  // The change is drawn at once and the reset waits for the action, but it was asked for after it.
+  it('goes back to its default when its own change resets the form in an action', async () => {
+    let finish = () => {};
+    const ended = new Promise<void>((resolve) => (finish = resolve));
+    const onChange = vi.fn();
+    render(
+      <form>
+        <Field
+          value={first}
+          onChange={(value) => {
+            onChange(value);
+            if (String(value ?? '') !== word(second)) return;
+            startTransition(async () => {
+              find<HTMLFormElement>('form').reset();
+              await ended;
+            });
+          }}
+        />
+      </form>,
+    );
+    await kind.edit(second);
+    expectField(second);
+    onChange.mockClear();
+    await act(async () => finish());
+    // A step after the one that asked for the reset is a later edit, and stays.
+    expectField(kind.endsUnheard ? second : first);
+    expect(heard(onChange)).toEqual(kind.endsUnheard ? [] : [word(first)]);
+  });
+
   // Such as the time it is: each `onChange` renders the app, which gives another.
   it('hears one default when each render of the app has a new one', async () => {
     const onChange = vi.fn();
@@ -721,6 +751,45 @@ it('puts back its own radios only, not those of a group inside an option', async
   await press('Reset');
   expect([sent('delivery'), sent('speed')]).toEqual(['ship', 'fast']);
 });
+
+// Its own button is an edit too, though nothing is typed and no choice changes.
+it.each<[string, Partial<AutocompleteProps<object, SelectionMode>>]>([
+  ['with a text of its own', { allowCustomValue: true }],
+  ['with several choices', { selectionMode: 'multiple' }],
+])(
+  'keeps an Autocomplete %s cleared while a reset waits for an action to end',
+  async (_, props) => {
+    let finish = () => {};
+    const ended = new Promise<void>((resolve) => (finish = resolve));
+    render(
+      <form>
+        <Autocomplete<object, SelectionMode>
+          label="Field"
+          clearable
+          defaultInputValue="Teal"
+          {...props}
+        >
+          <AutocompleteItem key="Red">Red</AutocompleteItem>
+        </Autocomplete>
+        <button
+          type="button"
+          onClick={({ currentTarget }) =>
+            startTransition(async () => {
+              currentTarget.form?.reset();
+              await ended;
+            })
+          }
+        >
+          Save
+        </button>
+      </form>,
+    );
+    await press('Save');
+    await press('Clear');
+    await act(async () => finish());
+    expect(find('[role="combobox"]')).toHaveValue('');
+  },
+);
 
 // Its choice comes back first, and its text once React Stately has written the option's over it.
 it('takes a default choice with a text of its own back, and one that comes later', async () => {

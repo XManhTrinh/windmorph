@@ -1,10 +1,20 @@
 import { CalendarDate, Time } from '@internationalized/date';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useActionState, useReducer, useState, useTransition } from 'react';
+import {
+  startTransition,
+  StrictMode,
+  useActionState,
+  useReducer,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { setMediaQueries } from '../../test/setup';
 import { DateField } from '../components/date-picker/DateField';
 import { DateRangePicker, type DateRange } from '../components/date-picker/DatePicker';
+import { COMPACT_WINDOW } from '../components/date-picker/use-media-query';
 import { TimeField } from '../components/time-picker/TimeField';
 
 /*
@@ -251,6 +261,41 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       expectBoth(third);
     });
 
+    // The change is drawn at once and the reset waits for the action, but it was asked for after it.
+    it('goes back to its default when its own change resets the form in an action', async () => {
+      let finish = () => {};
+      const ended = new Promise<void>((resolve) => (finish = resolve));
+      const onChange = vi.fn();
+      function Edit() {
+        const [, startTransition] = useTransition();
+        return (
+          <form>
+            <Field
+              defaultValue={valueOf(first)}
+              onChange={(value) => {
+                onChange(value);
+                if (String(value) !== String(valueOf(second))) return;
+                startTransition(async () => {
+                  box('Native').form?.reset();
+                  await ended;
+                });
+              }}
+            />
+            <input aria-label="Native" name="native" defaultValue={first} />
+          </form>
+        );
+      }
+      render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+      await type(second);
+      await userEvent.tab();
+      expect(box('Field')).toHaveValue(second);
+      onChange.mockClear();
+      finish();
+      await act(async () => {});
+      expectBoth(first);
+      expect(onChange.mock.calls).toEqual([[valueOf(first)]]);
+    });
+
     it('shows no new default before a reset', async () => {
       open(() => undefined, { strict });
       await press(`Refresh to ${second}`);
@@ -325,6 +370,87 @@ it('keeps a date picked after the reset when a new default comes', async () => {
   await press('OK');
   await press('Refresh');
   expect(box('Date')).toHaveValue('03/20/2030');
+});
+
+// The pick ends a reset that waits for its action too: it was made after it.
+it.each<
+  [string, { isCompact?: boolean; field: ReactNode; pick: () => Promise<void>; text: string }]
+>([
+  [
+    'date picked in the calendar',
+    {
+      field: <DateField label="Field" defaultValue={new CalendarDate(2030, 3, 5)} />,
+      pick: async () => {
+        await press('Open calendar');
+        await press('Wednesday, March 20, 2030');
+        await press('OK');
+      },
+      text: '03/20/2030',
+    },
+  ],
+  [
+    'date picked in the dialog of a compact window',
+    {
+      isCompact: true,
+      field: <DateField label="Field" defaultValue={new CalendarDate(2030, 3, 5)} />,
+      pick: async () => {
+        await press('Open calendar');
+        await screen.findByRole('dialog');
+        await press('Wednesday, March 20, 2030');
+        await press('Save');
+      },
+      text: '03/20/2030',
+    },
+  ],
+  [
+    'time picked in the list',
+    {
+      field: <TimeField label="Field" presentation="docked" defaultValue={new Time(9)} />,
+      pick: async () => {
+        await press('Open time picker');
+        await userEvent.click(await screen.findByRole('option', { name: '11:00 AM' }));
+      },
+      text: '11:00 AM',
+    },
+  ],
+  [
+    'time picked in the dialog',
+    {
+      field: <TimeField label="Field" defaultValue={new Time(9)} />,
+      pick: async () => {
+        await press('Open time picker');
+        const hour = (await screen.findByRole('dialog')).querySelector('input')!;
+        await userEvent.clear(hour);
+        await userEvent.type(hour, '11');
+        await press('OK');
+      },
+      text: '11:00 AM',
+    },
+  ],
+])('keeps a %s while a reset waits for an action to end', async (_, { isCompact, ...kind }) => {
+  if (isCompact) setMediaQueries({ [COMPACT_WINDOW]: true });
+  let finish = () => {};
+  const ended = new Promise<void>((resolve) => (finish = resolve));
+  render(
+    <form>
+      {kind.field}
+      <button
+        type="button"
+        onClick={({ currentTarget }) =>
+          startTransition(async () => {
+            currentTarget.form?.reset();
+            await ended;
+          })
+        }
+      >
+        Send
+      </button>
+    </form>,
+  );
+  await press('Send');
+  await kind.pick();
+  await act(async () => finish());
+  expect(box('Field')).toHaveValue(kind.text);
 });
 
 // A range picker's typed fields have no `name`, so the form neither sends nor resets them.

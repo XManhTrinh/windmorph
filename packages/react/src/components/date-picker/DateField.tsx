@@ -356,6 +356,11 @@ function DateFieldInner({
   const min = toGregorian(givenMin);
   const max = toGregorian(givenMax);
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const editedRef = useRef<() => void>(null);
+  const pick = (date: CalendarDate | null) => {
+    editedRef.current?.();
+    setValue(date);
+  };
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
   const fieldRef = useRootRef(ref, directionRef);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -405,6 +410,7 @@ function DateFieldInner({
           const isDefault = value?.toString() === defaultValue?.toString();
           if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
         }}
+        editedRef={editedRef}
         onInvalidChange={onInvalidChange}
         min={min}
         max={max}
@@ -444,7 +450,7 @@ function DateFieldInner({
             open={overlay.isOpen}
             onOpenChange={overlay.setOpen}
             value={value}
-            onCommit={setValue}
+            onCommit={pick}
             closeOnBack={closeOnBack}
             min={min}
             max={max}
@@ -466,7 +472,7 @@ function DateFieldInner({
             <DockedCalendar
               value={value}
               onCommit={(date) => {
-                setValue(date);
+                pick(date);
                 overlay.close();
               }}
               onCancel={overlay.close}

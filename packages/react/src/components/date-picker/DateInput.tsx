@@ -4,6 +4,7 @@ import { toCalendarDate, type CalendarDate, type DateValue } from '@internationa
 import {
   useContext,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -66,6 +67,8 @@ export interface DateInputProps {
    * a value of the field's own goes back to its default.
    */
   onReset?: () => void;
+  /** Holds what a field calls for a date picked, not typed: an edit too, which ends a reset. */
+  editedRef?: Ref<() => void> | undefined;
   /** The default `onReset` goes back to. */
   defaultValue?: CalendarDate | null | undefined;
   /**
@@ -121,6 +124,7 @@ export function DateInput({
   onEnter,
   onRefuse,
   onReset,
+  editedRef,
   defaultValue,
   onInvalidChange,
   min: minValue,
@@ -271,7 +275,7 @@ export function DateInput({
   const inputBox = useObjectRef(fieldInputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then.
-  const { resetting } = useFormReset(
+  const { resetting, edited } = useFormReset(
     inputBox,
     () => {
       onReset?.();
@@ -280,6 +284,7 @@ export function DateInput({
     value,
     defaultValue,
   );
+  useImperativeHandle(editedRef, () => edited, [edited]);
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);

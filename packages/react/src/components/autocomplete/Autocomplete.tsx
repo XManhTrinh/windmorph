@@ -602,6 +602,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const floated = focused || state.inputValue !== '' || chips.length > 0;
   const showClear = clearable && state.inputValue !== '' && !disabled && !readOnly;
   const clear = () => {
+    edited();
     if (!multiple) state.setValue(null);
     state.setInputValue('');
     // Back to the input in the same field, without scrolling the page (2026-10-15).

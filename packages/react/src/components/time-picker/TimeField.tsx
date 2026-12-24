@@ -335,7 +335,7 @@ function TimeFieldInner({
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then. A controlled value is the app's, and stays.
-  const { resetting } = useFormReset(
+  const { resetting, edited } = useFormReset(
     domInputRef,
     () => {
       const isDefault = value?.toString() === defaultValue?.toString();
@@ -376,6 +376,11 @@ function TimeFieldInner({
     setError(null);
     setText(show(time));
     if (time.toString() !== value?.toString()) setValue(time);
+  };
+
+  const pick = (time: Time) => {
+    edited();
+    accept(time);
   };
 
   const commit = () => {
@@ -473,7 +478,7 @@ function TimeFieldInner({
           triggerRef={fieldRef}
           id={listId}
           value={value}
-          onCommit={accept}
+          onCommit={pick}
           min={min}
           max={max}
           step={step}
@@ -488,7 +493,7 @@ function TimeFieldInner({
           open={overlay.isOpen}
           onOpenChange={overlay.setOpen}
           value={value}
-          onCommit={accept}
+          onCommit={pick}
           closeOnBack={closeOnBack}
           hourCycle={hourCycle}
           labels={labels}

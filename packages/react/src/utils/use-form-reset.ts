@@ -52,7 +52,7 @@ export const asText = (value: unknown) =>
  * React Aria's fields answer a reset too, by setting the value they first had. `resetting` is
  * `true` while the reset is under way, for the field to leave that out: it comes before the app can
  * stop the reset, and a controlled value isn't the form's to change. `edited` is for a field to
- * call when the person changes it other than by typing in `control`.
+ * call when the person changes it other than by typing in `control`, before it tells the app.
  */
 export function useFormReset(
   control: RefObject<Element | null>,
@@ -90,8 +90,9 @@ export function useFormReset(
       due.current = undefined;
     } else if (isChanged) {
       // An edit, or the field's own change to the last default. A default that comes with that one
-      // is made from it: following it would make the next, without end.
-      if (held !== shown.current) edited();
+      // is made from it: following it would make the next, without end. A reset not answered yet
+      // stays: the app may have asked for it as it heard of this very change.
+      if (held !== shown.current) shown.current = undefined;
       return;
     } else if (shown.current === undefined || shown.current === initial) {
       return;
@@ -124,8 +125,10 @@ export function useFormReset(
     const finish = (event: Event) => {
       if (isOwn(event)) settle(event);
     };
-    const type = (event: Event) => {
-      if (event.target === typedIn) edited();
+    // A checkbox says so once its click is over and the app has heard of it, and may have asked for
+    // a reset: its field has called `edited` before that.
+    const type = ({ target }: Event) => {
+      if (target === typedIn && !/checkbox|radio/.test((target as NativeControl).type)) edited();
     };
     root?.addEventListener('reset', start, true);
     root?.addEventListener('reset', finish);
