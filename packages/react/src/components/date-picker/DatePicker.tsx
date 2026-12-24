@@ -816,10 +816,11 @@ function RangeMonthList({
         })}
       </div>
       <div ref={listRef} className={styles.months()}>
+        <div style={{ height: drawn[0]! * MONTH_HEIGHT }} />
         {drawn.map((index, i) => {
           const month = first.add({ months: index });
-          // The room of the months left out before it.
-          const skipped = index - (i === 0 ? 0 : drawn[i - 1]! + 1);
+          // The room of the months left out between the focused one and the others.
+          const skipped = i === 0 ? 0 : index - drawn[i - 1]! - 1;
           return (
             <div
               key={month.toString()}
