@@ -26,6 +26,7 @@ import { useCloseOnBack } from '../../utils/close-on-back';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 
 type Naming =
   | {
@@ -211,7 +212,9 @@ function PickerDialogModal({
   exitProps: ReturnType<typeof usePresence>['exitProps'];
 }) {
   const labels = useLabels('PickerDialog', NO_DEFAULT_LABELS, labelsProp);
-  const panelRef = useObjectRef(ref);
+  const attachRef = useObjectRef(ref);
+  // React Aria moves focus in as the picker opens, not again whenever the app passes another ref.
+  const panelRef = useSteadyRef(attachRef);
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
     state,
@@ -273,7 +276,7 @@ function PickerDialogModal({
           >
             <div
               {...mergeProps(root, modalProps, dialogProps)}
-              ref={panelRef}
+              ref={attachRef}
               data-exiting={exiting}
               // The picker's component tokens (date-picker-tokens.ts, time-picker-tokens.ts)
               // paint the panel; `data-variant` is also a public styling hook.

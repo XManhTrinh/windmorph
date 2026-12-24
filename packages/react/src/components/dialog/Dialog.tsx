@@ -126,11 +126,9 @@ function measureOrigin(origin: Element | DOMRectReadOnly): OriginBox {
 function useOpened(
   scrimRef: RefObject<HTMLElement | null>,
   motionRef: RefObject<HTMLElement | null>,
-  surfaceRef: RefObject<HTMLElement | null>,
+  panelRef: RefObject<HTMLElement | null>,
   onOpened: (() => void) | undefined,
 ) {
-  // Another ref of the app's isn't another opening.
-  const panelRef = useSteadyRef(surfaceRef);
   const latest = useRef(onOpened);
   useLayoutEffect(() => {
     latest.current = onOpened;
@@ -498,7 +496,9 @@ function DialogModal({
     closedBy,
     fullScreen,
   });
-  const panelRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const attachRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  // What's below runs as the dialog opens, not again whenever the app passes another ref.
+  const panelRef = useSteadyRef(attachRef);
   const motionRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   useOpened(scrimRef, motionRef, panelRef, onOpened);
@@ -564,7 +564,7 @@ function DialogModal({
             <div
               {...mergeProps(rest, triggerOverlayProps ?? {}, modalProps, dialogProps)}
               aria-describedby={describedBy}
-              ref={panelRef}
+              ref={attachRef}
               data-exiting={exiting}
               // The component tokens' hook (dialog-tokens.ts).
               data-tokens={mergeDataTokens('md-comp-dialog', rest)}

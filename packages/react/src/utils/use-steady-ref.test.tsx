@@ -5,12 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TopAppBar } from '../components/app-bar/TopAppBar';
 import { Button } from '../components/button/Button';
 import { ButtonGroup } from '../components/button-group/ButtonGroup';
+import { PickerDialog } from '../components/date-picker/PickerDialog';
 import { Dialog } from '../components/dialog/Dialog';
 import { IconButton } from '../components/icon-button/IconButton';
+import { Menu, MenuItem, MenuTrigger } from '../components/menu/Menu';
 import { NavigationBar, NavigationBarItem } from '../components/navigation/NavigationBar';
 import { PullToRefresh } from '../components/pull-to-refresh/PullToRefresh';
 import { SearchBar } from '../components/search/SearchBar';
+import { BottomSheet } from '../components/sheet/BottomSheet';
 import { SideSheet } from '../components/sheet/SideSheet';
+import { RichTooltip, RichTooltipTrigger } from '../components/tooltip/Tooltip';
 import { LIVE_REGION_DELAY } from './announce';
 
 /*
@@ -72,6 +76,84 @@ describe('a ref written in the JSX', () => {
     again();
     await flush();
     expect(panel).toHaveFocus();
+  });
+
+  it.each<[string, (content: ReactElement) => ReactElement]>([
+    [
+      'Dialog',
+      (content) => <Dialog defaultOpen aria-label="Files" ref={inlineRef()} children={content} />,
+    ],
+    [
+      'BottomSheet',
+      (content) => (
+        <BottomSheet defaultOpen aria-label="Files" ref={inlineRef()} children={content} />
+      ),
+    ],
+    [
+      'SideSheet',
+      (content) => <SideSheet defaultOpen title="Files" ref={inlineRef()} children={content} />,
+    ],
+    [
+      'PickerDialog',
+      (content) => (
+        <PickerDialog
+          defaultOpen
+          variant="date"
+          confirmButton={<Button>OK</Button>}
+          aria-label="Files"
+          ref={inlineRef()}
+          children={content}
+        />
+      ),
+    ],
+  ])('leaves a menu opened from a %s its focus and its Escape', async (_name, surface) => {
+    const again = renderTwice(() =>
+      surface(
+        <MenuTrigger>
+          <Button>Sort</Button>
+          <Menu aria-label="Sort by">
+            <MenuItem key="name">Name</MenuItem>
+            <MenuItem key="date">Date</MenuItem>
+          </Menu>
+        </MenuTrigger>,
+      ),
+    );
+    const sort = screen.getByRole('button', { name: 'Sort' });
+    act(() => sort.focus());
+    await userEvent.keyboard('{Enter}{ArrowDown}');
+    const date = screen.getByRole('menuitem', { name: 'Date' });
+    expect(date).toHaveFocus();
+    again();
+    await flush();
+    expect(date).toHaveFocus();
+    // The menu is still the overlay on top: Escape closes it, not what it opened from.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(sort).toBeVisible();
+    expect(sort).toHaveFocus();
+  });
+
+  it('leaves a menu opened from a persistent rich tooltip its Escape', async () => {
+    const again = renderTwice(() => (
+      <RichTooltipTrigger persistent defaultOpen>
+        <Button>Storage</Button>
+        <RichTooltip title="Storage" ref={inlineRef()}>
+          <MenuTrigger>
+            <Button>Sort</Button>
+            <Menu aria-label="Sort by">
+              <MenuItem key="name">Name</MenuItem>
+            </Menu>
+          </MenuTrigger>
+        </RichTooltip>
+      </RichTooltipTrigger>
+    ));
+    await userEvent.click(screen.getByRole('button', { name: 'Sort' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    again();
+    await flush();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Sort' })).toBeInTheDocument();
   });
 
   it('keeps focus in a standard side sheet when the control holding it leaves', async () => {

@@ -3,8 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { firstTabbable } from './focus';
 import { focusInitially } from './initial-focus';
-import { useSteadyRef } from './use-steady-ref';
-
 /** A dialog's scrolling region is focusable for the keyboard, but it isn't a control. */
 const isScroller = (el: HTMLElement) => el.hasAttribute('data-scrollable');
 
@@ -38,11 +36,9 @@ export function focusInside(panel: HTMLElement, pick: (first: HTMLElement) => HT
  *   With no motion (reduced motion, `instant`) that's the next frame.
  */
 export function useFirstFocus(
-  surfaceRef: RefObject<HTMLElement | null>,
+  panelRef: RefObject<HTMLElement | null>,
   pick: (first: HTMLElement) => HTMLElement = (first) => first,
 ) {
-  // Once, as the surface opens, not again whenever the app passes another ref.
-  const panelRef = useSteadyRef(surfaceRef);
   const latestPick = useRef(pick);
   useLayoutEffect(() => {
     latestPick.current = pick;
