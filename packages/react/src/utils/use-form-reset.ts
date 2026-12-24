@@ -2,7 +2,6 @@
 
 import { useEffect, useInsertionEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useControlledState } from 'react-stately/useControlledState';
-import { useSteadyRef } from './use-steady-ref';
 
 type NativeControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -56,7 +55,7 @@ const asText = (value: unknown) =>
  */
 export function useFormReset(
   control: RefObject<Element | null>,
-  onReset: () => void,
+  onReset: (element: Element | null) => void,
   value: unknown,
   defaultValue: unknown,
 ) {
@@ -76,22 +75,27 @@ export function useFormReset(
     if (shown.current === null || shown.current === initial) return;
     const isEdited = held !== shown.current;
     shown.current = isEdited ? null : initial;
-    if (!isEdited) latest.current.onReset();
-  }, [held, initial]);
-  const field = useSteadyRef(control);
+    if (!isEdited) latest.current.onReset(control.current);
+  }, [held, initial, control]);
+  // React resets the form before it attaches a ref again that it took off for a new one, as it does
+  // on each render with a ref written in the JSX: the element is kept from the render before.
+  const element = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    element.current = control.current;
+  });
   useEffect(() => {
     // Heard above the form, on its way down before anything on the form itself, and on its way up
     // once the app has had its say: React calls `onReset` at its root.
-    const element = field.current;
-    const root = element?.getRootNode();
+    const typedIn = element.current;
+    const root = typedIn?.getRootNode();
     let missed: ReturnType<typeof setTimeout> | undefined;
-    const isOwn = (event: Event) => event.target === nativeControls(field.current)[0]?.form;
+    const isOwn = (event: Event) => event.target === nativeControls(element.current)[0]?.form;
     const settle = (event: Event) => {
       clearTimeout(missed);
       resetting.current = false;
       if (event.defaultPrevented) return;
       shown.current = latest.current.initial;
-      latest.current.onReset();
+      latest.current.onReset(element.current);
     };
     const start = (event: Event) => {
       if (!isOwn(event)) return;
@@ -103,19 +107,19 @@ export function useFormReset(
       if (isOwn(event)) settle(event);
     };
     const type = (event: Event) => {
-      if (event.target === element) shown.current = null;
+      if (event.target === typedIn) shown.current = null;
     };
     root?.addEventListener('reset', start, true);
     root?.addEventListener('reset', finish);
-    element?.addEventListener('input', type);
+    typedIn?.addEventListener('input', type);
     return () => {
       clearTimeout(missed);
       resetting.current = false;
       root?.removeEventListener('reset', start, true);
       root?.removeEventListener('reset', finish);
-      element?.removeEventListener('input', type);
+      typedIn?.removeEventListener('input', type);
     };
-  }, [field]);
+  }, []);
   const edited = () => {
     shown.current = null;
   };
@@ -143,9 +147,9 @@ export function useFormValue<T, C = T>(
   );
   const { resetting, edited } = useFormReset(
     control,
-    () => {
+    (element) => {
       if (isControlled) return;
-      setNativeDefault(control.current, defaultValue);
+      setNativeDefault(element, defaultValue);
       // The same choices in another list are no change to tell the app of.
       setValue((current: T) => (asText(current) === asText(defaultValue) ? current : defaultValue));
     },

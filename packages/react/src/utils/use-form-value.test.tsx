@@ -41,6 +41,7 @@ const text = (multiline: boolean): Kind => ({
       multiline={multiline}
       defaultValue={value}
       onChange={onChange}
+      inputRef={() => {}}
     />
   ),
   Native: ({ value }) =>
@@ -70,7 +71,12 @@ const toggle = (Field: Kind['Field'], isOnFirst = false): Kind => {
   };
 };
 const checkbox: Kind['Field'] = ({ value, onChange }) => (
-  <Checkbox name="field" defaultChecked={value === 'on'} onCheckedChange={onChange}>
+  <Checkbox
+    name="field"
+    defaultChecked={value === 'on'}
+    onCheckedChange={onChange}
+    inputRef={() => {}}
+  >
     Field
   </Checkbox>
 );
@@ -122,7 +128,7 @@ const KINDS: Record<string, Kind> = {
   'ListItem with a checkbox': toggle(listItem('checkbox')),
   'ListItem with a switch': toggle(listItem('switch')),
   RadioGroup: radios(({ value, onChange }) => (
-    <RadioGroup label="Field" name="field" defaultValue={value} onChange={onChange}>
+    <RadioGroup label="Field" name="field" defaultValue={value} onChange={onChange} ref={() => {}}>
       {COLOURS.map((colour) => (
         <Radio key={colour} value={colour}>
           {colour}
