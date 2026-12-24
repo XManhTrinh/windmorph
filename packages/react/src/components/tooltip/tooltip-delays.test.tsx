@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { StrictMode, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
@@ -271,6 +271,91 @@ describe('A wait that ends early', () => {
     rerender(page(false));
     wait(250);
     expect(showing()).toEqual(['Second']);
+  });
+});
+
+describe('A trigger that unmounts with its tooltip open', () => {
+  const page = (first: boolean, onOpenChange?: (open: boolean) => void) => (
+    <TooltipProvider openDelay={300} closeDelay={500}>
+      {first && (
+        <Plain key="first" onOpenChange={onOpenChange}>
+          First
+        </Plain>
+      )}
+      <TooltipTrigger key="second">
+        <IconButton icon={<Icon />} aria-label="Share" tooltip={false} />
+        <Tooltip>Second</Tooltip>
+      </TooltipTrigger>
+    </TooltipProvider>
+  );
+
+  it('lets the next tooltip wait openDelay once it has cooled down', () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(page(true, onOpenChange));
+    hover(screen.getByRole('button', { name: 'Favourite' }));
+    wait(300);
+    expect(showing()).toEqual(['First']);
+    // As a "Delete" button that leaves with its row: no pointer event says so.
+    rerender(page(false));
+    wait(1000);
+    const second = screen.getByRole('button', { name: 'Share' });
+    hover(second);
+    wait(250);
+    expect(shown()).toBe(false);
+    wait(100);
+    expect(showing()).toEqual(['Second']);
+    // The app took it away itself: it isn't told.
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+    unhover(second);
+  });
+
+  it('leaves the tooltip that focus opened in the same moment, and its warm-up', () => {
+    function Row({ first }: { first: boolean }) {
+      const second = useRef<HTMLButtonElement>(null);
+      useLayoutEffect(() => {
+        if (!first) second.current?.focus();
+      }, [first]);
+      return (
+        <TooltipProvider openDelay={300} closeDelay={500}>
+          {first && <Plain key="first">First</Plain>}
+          <TooltipTrigger key="second">
+            <IconButton ref={second} icon={<Icon />} aria-label="Share" tooltip={false} />
+            <Tooltip>Second</Tooltip>
+          </TooltipTrigger>
+          <TooltipTrigger key="third">
+            <IconButton icon={<Icon />} aria-label="Print" tooltip={false} />
+            <Tooltip>Third</Tooltip>
+          </TooltipTrigger>
+        </TooltipProvider>
+      );
+    }
+    const { rerender } = render(<Row first />);
+    hover(screen.getByRole('button', { name: 'Favourite' }));
+    wait(300);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    rerender(<Row first={false} />);
+    wait(3000);
+    expect(showing()).toEqual(['Second']);
+    // With one still shown, the next opens at once.
+    const third = screen.getByRole('button', { name: 'Print' });
+    hover(third);
+    wait(0);
+    expect(showing()).toEqual(['Third']);
+    unhover(third);
+    act(() => screen.getByRole('button', { name: 'Share' }).blur());
+  });
+
+  it('stays open from the start under StrictMode, which mounts effects twice', () => {
+    render(
+      <StrictMode>
+        <TooltipTrigger defaultOpen>
+          <IconButton icon={<Icon />} aria-label="Favourite" tooltip={false} />
+          <Tooltip>Add to favourites</Tooltip>
+        </TooltipTrigger>
+      </StrictMode>,
+    );
+    wait(1000);
+    expect(shown()).toBe(true);
   });
 });
 

@@ -12,7 +12,6 @@ import {
   Children,
   isValidElement,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -82,16 +81,28 @@ export function useResolvedDelays(
  *
  * The rest is React Stately's, but for the wait before a tooltip shows (2026-12-24): a pointer
  * that leaves first ends it, so the next hover waits `openDelay` again (it opened at once within
- * `closeDelay`), and so does the trigger unmounting (its `onOpenChange` was still called).
+ * `closeDelay`), and so does the trigger unmounting (its `onOpenChange` was still called). A
+ * trigger that unmounts with its tooltip open closes it, without a word to the app: React
+ * Stately starts its cool-down only on a close, so the page's next tooltip, however much later,
+ * opened at once.
  */
 export function useTooltipState(
   options: Parameters<typeof useTooltipTriggerState>[0] & { isDisabled?: boolean },
 ): [state: TooltipTriggerState, longPressProps: DOMAttributes<HTMLElement>] {
-  const inner = useTooltipTriggerState(options);
+  const { onOpenChange } = options;
+  const unmounting = useRef(false);
+  const inner = useTooltipTriggerState({
+    ...options,
+    onOpenChange: (open) => {
+      if (!unmounting.current) onOpenChange?.(open);
+    },
+  });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touch = useRef<AbortController | null>(null);
   // Whether the wait running, one for the page, is this trigger's.
   const waiting = useRef(false);
+  // Whether this trigger opened the tooltip (not `defaultOpen` or the app's `open`).
+  const opened = useRef(false);
   const latest = useRef(inner);
   useLayoutEffect(() => {
     latest.current = inner;
@@ -101,24 +112,29 @@ export function useTooltipState(
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
-  useEffect(
-    () => () => {
+  // A layout effect: a tooltip opening in the same commit (focus moved to another trigger as
+  // this one left) opens after this, so its own warm-up is the one that stays.
+  useLayoutEffect(() => {
+    unmounting.current = false;
+    return () => {
+      unmounting.current = true;
       touch.current?.abort();
       if (timer.current) clearTimeout(timer.current);
-      if (waiting.current) latest.current.close(true);
-    },
-    [],
-  );
+      if (waiting.current || (opened.current && latest.current.isOpen)) latest.current.close(true);
+    };
+  }, []);
 
   const state: TooltipTriggerState = {
     ...inner,
     open: (immediate) => {
       stopTimer();
       waiting.current = !immediate && !inner.isOpen;
+      opened.current = true;
       inner.open(immediate);
     },
     close: (immediate) => {
       waiting.current = false;
+      opened.current = false;
       inner.close(immediate || !inner.isOpen);
     },
   };
