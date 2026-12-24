@@ -257,7 +257,7 @@ describe('PullToRefresh', () => {
   });
 
   // Let go outside before the pull took the pointer, the area never hears the release: the mouse
-  // coming back with no button held pulled, and its next click refreshed (2026-12-24).
+  // coming back with no button held pulled the indicator out, and it stayed (2026-12-24).
   it('a mouse let go outside the area pulls nothing as it comes back', () => {
     const onRefresh = vi.fn();
     render(<Feed onRefresh={onRefresh} />);
