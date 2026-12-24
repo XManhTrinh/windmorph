@@ -20,6 +20,25 @@ describe('dateFormat', () => {
   });
 });
 
+// Every locale's numbers, separators and order: what a committed date is written as must be read
+// back as the same date, and laid out as it's written in the left-to-right text box.
+describe('what dateFormat writes', () => {
+  const LOCALES = [
+    ...['en-US', 'en-GB', 'en-CA', 'en-IN', 'de-DE', 'fr-FR', 'fr-CA', 'nl-NL', 'sv-SE', 'da-DK'],
+    ...['fi-FI', 'cs-CZ', 'hu-HU', 'hr-HR', 'bg-BG', 'mk-MK', 'sr-RS', 'lv-LV', 'lt-LT', 'pt-BR'],
+    ...['ar', 'ar-EG', 'ar-SA', 'ar-AE', 'ar-MA', 'fa-IR', 'ur-PK', 'ps-AF', 'he-IL', 'th-TH'],
+    ...['ja-JP', 'ko-KR', 'zh-CN', 'zh-TW', 'hi-IN', 'bn-BD', 'mr-IN', 'my-MM', 'eu-ES', 'mn-MN'],
+  ];
+
+  it.each(LOCALES)('%s: no direction marks, and read back as the same date', (locale) => {
+    const { format, order } = dateFormat(locale);
+    for (const date of [new CalendarDate(2030, 3, 5), new CalendarDate(1999, 12, 31)]) {
+      expect(format(date)).not.toMatch(/[\u{200e}\u{200f}\u{61c}]/u);
+      expect(parseDate(format(date), order)).toEqual(date);
+    }
+  });
+});
+
 describe('dateFormat with an order of its own', () => {
   const march4 = new CalendarDate(2030, 3, 4);
   it('reorders the parts and keeps the locale’s separators', () => {

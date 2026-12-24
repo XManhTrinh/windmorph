@@ -39,6 +39,7 @@ export interface DateFormat {
 }
 
 const HINT: Record<Part, string> = { day: 'DD', month: 'MM', year: 'YYYY' };
+/** The direction marks some locales (Arabic ones) put around the parts. */
 const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
 const SAMPLE = Date.UTC(2000, 10, 22);
 const cache = new Map<string, DateFormat>();
@@ -78,7 +79,6 @@ export function dateFormat(locale: string, order?: DateOrder): DateFormat {
   const hint = reorder(formatter.formatToParts(SAMPLE))
     .map((part) => (part.type === 'literal' ? part.value : (HINT[part.type as Part] ?? '')))
     .join('')
-    // Bidi marks some locales put around the parts; the hint is read, not typed back.
     .replace(BIDI_MARKS, '')
     .trim();
   // The literals between the parts, without the bidi marks (typed text carries none).
@@ -99,7 +99,9 @@ export function dateFormat(locale: string, order?: DateOrder): DateFormat {
     format: (date) =>
       reorder(formatter.formatToParts(Date.UTC(date.year, date.month - 1, date.day)))
         .map((part) => part.value)
-        .join(''),
+        .join('')
+        // In the left-to-right text box a mark would lay "05/03/2030" out as "052030/03/".
+        .replace(BIDI_MARKS, ''),
   };
   cache.set(cacheKey, result);
   return result;
