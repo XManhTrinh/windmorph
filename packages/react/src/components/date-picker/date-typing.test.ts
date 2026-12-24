@@ -424,6 +424,34 @@ describe('formatTypedDate', () => {
   });
 
   // Dropped as letters, the marks left "2030年1月12日" as the 2nd of November.
+  // Croatian ends its dates with the dot it also writes after the day: "1. 12. 1990.".
+  it.each([['hr-HR'], ['bs-BA'], ['sr-RS'], ['sr-Latn-RS'], ['hu-HU', 'day-month-year']] as const)(
+    'keeps the dot a keyboard gives with a one-digit day (%s)',
+    (locale, wanted?: 'day-month-year') => {
+      const { order, separators, suffix } = dateFormat(locale, wanted);
+      for (const pieces of [
+        ['1.', '12.', '1990'],
+        ['1.', '1', '2.', '1990.'],
+        ['1.', ' 3.', ' 1990'],
+      ]) {
+        let text = '';
+        for (const piece of pieces) {
+          const next = text + piece;
+          ({ text } = formatTypedDate(
+            { previous: text, next, caret: next.length },
+            order,
+            separators,
+            suffix,
+          ));
+        }
+        const month = pieces[1] === ' 3.' ? 3 : 12;
+        expect(parseDate(withoutSuffix(text, suffix), order), pieces.join()).toEqual(
+          new CalendarDate(1990, month, 1),
+        );
+      }
+    },
+  );
+
   it('takes the marks after a date’s numbers as separators', () => {
     expect(typeAtEnd('ja-JP', '2030年1月12日').at(-1)).toBe('2030/1/12');
     expect(paste('ja-JP', '2030年1月12日')).toBe('2030/1/12');

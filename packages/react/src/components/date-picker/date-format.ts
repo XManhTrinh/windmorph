@@ -119,9 +119,15 @@ function utcDay(date: CalendarDate) {
   return new Date(0).setUTCFullYear(date.year, date.month - 1, date.day);
 }
 
-/** A typed or pasted date without what the locale writes after it. */
+/** Text with a whole date in it: three numbers, or eight digits. */
+const WHOLE = /\d\D+\d+\D+\d|\d{8}/;
+
+/**
+ * A typed or pasted date without what the locale writes after it. In a text with less than a
+ * date it's a separator: the dot of a Croatian "1.", which also ends "1. 12. 1990.".
+ */
 export function withoutSuffix(text: string, suffix: string) {
-  return suffix && text.endsWith(suffix) ? text.slice(0, -suffix.length) : text;
+  return suffix && text.endsWith(suffix) && WHOLE.test(text) ? text.slice(0, -suffix.length) : text;
 }
 
 /** A two-digit year in the window from 80 years ago to 19 years ahead. */
