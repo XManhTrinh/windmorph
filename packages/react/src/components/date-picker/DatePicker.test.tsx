@@ -156,7 +156,13 @@ describe('DatePicker', () => {
     render(<DatePicker defaultValue={march} />);
     const grid = screen.getByRole('grid');
     const swipe = grid.parentElement!.parentElement!;
-    fireEvent.pointerDown(grid, { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 200 });
+    fireEvent.pointerDown(grid, {
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 250,
+      clientY: 200,
+    });
     fireEvent.pointerUp(grid, { pointerType: 'touch', pointerId: 1, clientX: 120, clientY: 210 });
     expect(screen.getByRole('button', { name: /^April 2030/ })).toBeInTheDocument();
     expect(swipe.firstElementChild).toHaveAttribute('data-direction', 'next');
@@ -164,6 +170,7 @@ describe('DatePicker', () => {
     fireEvent.pointerDown(swipe, {
       pointerType: 'touch',
       pointerId: 2,
+      isPrimary: true,
       clientX: 200,
       clientY: 100,
     });
@@ -172,6 +179,7 @@ describe('DatePicker', () => {
     fireEvent.pointerDown(swipe, {
       pointerType: 'touch',
       pointerId: 3,
+      isPrimary: true,
       clientX: 100,
       clientY: 200,
     });
@@ -187,6 +195,7 @@ describe('DatePicker', () => {
       fireEvent.pointerDown(from, {
         pointerType: 'touch',
         pointerId: id,
+        isPrimary: true,
         clientX: 250,
         clientY: 200,
       });
@@ -210,6 +219,55 @@ describe('DatePicker', () => {
     expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 4, 9));
   });
 
+  // Two fingers moving apart paged the month, and `touch-action` kept the page from zooming.
+  it('leaves two fingers to zoom the page', () => {
+    render(<DatePicker defaultValue={march} data-testid="picker" />);
+    const grid = screen.getByRole('grid');
+    const finger = (pointerId: number, clientX: number) => ({
+      pointerType: 'touch',
+      pointerId,
+      isPrimary: pointerId === 1,
+      clientX,
+      clientY: 200,
+    });
+    fireEvent.pointerDown(grid, finger(1, 150));
+    fireEvent.pointerDown(grid, finger(2, 170));
+    fireEvent.pointerUp(grid, finger(2, 300));
+    fireEvent.pointerUp(grid, finger(1, 20));
+    expect(screen.getByRole('button', { name: /^March 2030/ })).toBeInTheDocument();
+    const paging = screen.getByTestId('picker').querySelectorAll('.touch-pan-y');
+    expect(paging).toHaveLength(2);
+    for (const element of paging) expect(element).toHaveClass('touch-pinch-zoom');
+  });
+
+  // The month button is wider than a swipe, so one can start and end on it: React Aria clicks
+  // it for a press that lifts where it began, the browser's own click or not.
+  it('pages with a swipe along the month button without opening the year list', async () => {
+    render(<DatePicker defaultValue={march} />);
+    const touch = (clientX: number) => ({
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX,
+      clientY: 20,
+    });
+    const button = screen.getByRole('button', { name: /^March 2030/ });
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
+    fireEvent.pointerDown(button, touch(150));
+    fireEvent.pointerUp(button, touch(80));
+    expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    // A tap still opens it, and closes it.
+    fireEvent.pointerDown(button, touch(150));
+    fireEvent.pointerUp(button, touch(150));
+    expect(await screen.findByRole('radiogroup')).toBeInTheDocument();
+    fireEvent.pointerDown(button, touch(150));
+    fireEvent.pointerUp(button, touch(150));
+    await waitFor(() => expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument());
+  });
+
   // Right to left is checked in the browser (apps/docs/e2e/pickers.spec.ts): the direction comes
   // from the laid-out page, which jsdom doesn't lay out.
   it('still pages from the keyboard with Page Up and Page Down', async () => {
@@ -226,7 +284,13 @@ describe('DatePicker', () => {
     render(<DatePicker defaultValue={march} />);
     await userEvent.click(screen.getByRole('button', { name: /^March 2030/ }));
     const list = await screen.findByRole('radiogroup');
-    fireEvent.pointerDown(list, { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 200 });
+    fireEvent.pointerDown(list, {
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 250,
+      clientY: 200,
+    });
     fireEvent.pointerUp(list, { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 205 });
     expect(screen.getByRole('button', { name: /^March 2030/ })).toBeInTheDocument();
   });

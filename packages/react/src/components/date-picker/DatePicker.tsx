@@ -624,7 +624,7 @@ function CalendarBody({
   // Compose shrinks the year list and fades it out (`shrinkVertically` + `fadeOut`); the
   // first of the two transitions to end removes it.
   const yearsPresence = usePresence(years, ['clip-path', 'opacity']);
-  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state);
+  const { swipeProps, isSwipe, slideKey, slideDirection } = useMonthSwipe(state, years);
   const onKeyDownCapture = usePickerKeys(state, {
     onConfirm: confirm?.requestConfirm,
     onMonthMenu: () => menuRef.current?.focus(),
@@ -639,7 +639,7 @@ function CalendarBody({
       // The whole body takes the swipe while it shows days: the month row, the weekday row and
       // all six weeks, and in a full-screen dialog everything below the header's divider
       // (the body fills the window there). The year list scrolls instead.
-      {...(!years && swipeProps)}
+      {...swipeProps}
       ref={bodyRef}
       onKeyDownCapture={onKeyDownCapture}
       className={styles.body({ class: className })}
@@ -651,7 +651,8 @@ function CalendarBody({
             variant="text"
             className={cn('text-on-surface-variant', classNames?.yearButton)}
             aria-label={`${monthLabel}, ${years ? (labels.showDays ?? 'Switch to selecting a day') : (labels.showYears ?? 'Switch to selecting a year')}`}
-            onPress={() => {
+            onPress={(event) => {
+              if (isSwipe(event)) return;
               setFocusYears(false);
               setYears(!years);
             }}
