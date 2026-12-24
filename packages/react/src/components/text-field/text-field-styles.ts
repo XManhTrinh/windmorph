@@ -196,6 +196,9 @@ export const textFieldStyles = tv({
       filled: {
         container: [
           'rounded-t-[var(--_md-comp-text-field-container-shape)]',
+          // The buttons and chips in it lie on its own surface, where the ring colour a vibrant
+          // toolbar gives the controls on it doesn't show (WCAG 1.4.11).
+          '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]',
           'group-data-[field-state=disabled]/field:bg-on-surface/4',
         ],
         outline: 'hidden',

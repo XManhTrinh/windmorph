@@ -297,10 +297,12 @@ export const chipStyles = tv({
     },
     // A two-part chip's container is a plain element that never gets `data-hovered`; it rises
     // while either of its buttons is hovered, and not while one is pressed or keyboard-focused.
+    // Its remove button's ring lies on the chip's own surface, whatever the chip is on.
     {
       split: 'two',
       elevated: true,
       class: {
+        remove: '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]',
         root: 'has-data-hovered:not-has-data-pressed:not-has-data-focus-visible:not-data-dragged:shadow-elevation-2',
       },
     },

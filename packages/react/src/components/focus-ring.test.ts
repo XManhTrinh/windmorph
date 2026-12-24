@@ -14,6 +14,8 @@ import { menuStyles } from './menu/menu-styles';
 import { menuTokenSet } from './menu/menu-tokens';
 import { searchBarStyles } from './search/search-styles';
 import { searchBarTokenSet } from './search/search-tokens';
+import { textFieldStyles } from './text-field/text-field-styles';
+import { textFieldTokenSet } from './text-field/text-field-tokens';
 import { timePickerStyles } from './time-picker/time-picker-styles';
 import { timePickerTokenSet } from './time-picker/time-picker-tokens';
 import { dockedToolbarStyles, floatingToolbarStyles } from './toolbar/toolbar-styles';
@@ -267,6 +269,33 @@ describe('the focus ring on a coloured ground', () => {
     expect(tooFaint('on-primary-container', 'surface-container-high', 'on-surface')).not.toEqual(
       [],
     );
+  });
+
+  it('stays `secondary` for the buttons in a filled field, and on an elevated chip, which have a surface of their own', () => {
+    const reset = '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]';
+    const container = (variant: 'filled' | 'outlined') =>
+      textFieldStyles({ variant }).container().split(' ');
+    const remove = (elevated: boolean) =>
+      chipStyles({ kind: 'filter', split: 'two', elevated }).remove().split(' ');
+    expect(container('filled')).toContain(reset);
+    expect(remove(true)).toContain(reset);
+    // Neither an outlined field nor a flat chip has a fill: their buttons lie on what's behind.
+    expect(container('outlined')).not.toContain(reset);
+    expect(remove(false)).not.toContain(reset);
+    // A selected chip's fill still has its label's colour (a variant's class beats a plain one).
+    expect(remove(true)).toContain(
+      'group-data-selected/chip:[--_wm-focus-ring-color:currentColor]',
+    );
+    const field = textFieldTokenSet.scopes!.variant!.filled!.tokens!['container-color']!.value;
+    const elevated = filterChipTokenSet.tokens['elevated-unselected-container-color'].value;
+    expect([field, elevated]).toEqual([
+      role('surface-container-highest'),
+      role('surface-container-low'),
+    ]);
+    // A vibrant toolbar's colour doesn't show on either.
+    for (const ground of ['surface-container-highest', 'surface-container-low'] as const) {
+      expect(tooFaint('on-primary-container', ground, 'on-surface'), ground).not.toEqual([]);
+    }
   });
 
   it('is drawn by a chip that holds its button from the same colour', () => {
