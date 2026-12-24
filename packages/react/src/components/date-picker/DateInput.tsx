@@ -23,7 +23,7 @@ import { useDateOrder } from '../locale/date-order-context';
 import { dateFormat, parseDate, withoutSuffix, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
-import { PickerDialogContext } from './picker-dialog-context';
+import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -269,11 +269,12 @@ export function DateInput({
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);
+  const canBeCleared = useContext(ClearDateContext) !== null;
   const canConfirm = useRef<() => boolean>(() => true);
   useEffect(() => {
     canConfirm.current = () => {
       const date = commit();
-      if (date || (date === null && !value)) return true;
+      if (date || (date === null && (canBeCleared || !value))) return true;
       if (date === null) setError(formatError);
       inputBox.current?.focus();
       return false;

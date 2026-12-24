@@ -176,6 +176,15 @@ describe('DateField’s picker on a compact window', () => {
     expect(screen.getByRole('textbox', { name: 'Start date' })).toHaveValue('');
   });
 
+  // As a screen reader presses it: the field is still focused, and its text not read yet.
+  it('saves no date when Save is pressed with the cleared field still focused', async () => {
+    const onChange = vi.fn();
+    const field = await openTyped(onChange);
+    await userEvent.clear(field);
+    fireEvent.click(save());
+    await waitFor(() => expect(onChange).toHaveBeenCalledExactlyOnceWith(null));
+  });
+
   it('stays open on a refused one, and closing it keeps the field’s date', async () => {
     const onChange = vi.fn();
     const field = await openTyped(onChange);
