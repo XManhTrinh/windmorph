@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { minimumVersion } from '../../lib/pro-package';
 
 /**
  * Sentences a release made false, or left out, once stayed on the pages for weeks: the props
@@ -19,6 +20,16 @@ interface Statement {
 }
 
 const STATEMENTS: readonly Statement[] = [
+  ...[
+    'app/(docs)/getting-started/page.tsx',
+    '../../README.md',
+    '../../packages/react/README.md',
+  ].map((file) => ({
+    file,
+    not: [/0\.1\.0 is tested/, /tested on Chrome and Edge/],
+    says: [/Tested in Chromium, the engine of Chrome and Edge/],
+    why: 'the tests run in Chromium at every version, and in part in the other two engines',
+  })),
   {
     file: 'app/(docs)/charts/page.tsx',
     // Only the version the charts arrived in is typed: the rest come from the installed package.
@@ -116,6 +127,19 @@ function prose(file: string): string {
     .replaceAll('&gt;', '>')
     .replaceAll(/\s+/g, ' ');
 }
+
+describe("the package README's peer dependencies", () => {
+  const { peerDependencies } = JSON.parse(
+    readFileSync(resolve(process.cwd(), '../../packages/react/package.json'), 'utf8'),
+  ) as { peerDependencies: Record<string, string> };
+  const [, line = ''] = /Peer dependencies: (.*?later)\.\s/.exec(
+    prose('../../packages/react/README.md'),
+  )!;
+
+  it.each(['motion', 'tailwindcss', 'next'])('names the lowest %s the package takes', (name) => {
+    expect(line).toContain(`\`${name}\` ${minimumVersion(peerDependencies[name]!)} or later`);
+  });
+});
 
 describe('what the pages say', () => {
   it.each(STATEMENTS.map((statement) => [statement.file, statement.why, statement] as const))(
