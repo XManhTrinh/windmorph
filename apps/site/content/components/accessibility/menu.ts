@@ -91,7 +91,7 @@ export const menu: ComponentAccessibility = {
   },
   focus: [
     'Opening the menu focuses its first item, or its last with Arrow Up from the trigger. Focus stays inside the menu while it is open, moving between items with the arrows.',
-    "Keyboard focus shows M3's focus indicator inside the item, a 3px `secondary` outline drawn within its edges so the menu's clipping never hides it. Pointer presses show no ring.",
+    "Keyboard focus shows M3's focus indicator inside the item, a 3px outline drawn within its edges so the menu's clipping never hides it: in `secondary`, or in the item's own content colour when it is selected or the menu is vibrant, at least 3:1 on its fill (WCAG 1.4.11). Pointer presses show no ring.",
     'Choosing an action, or a single choice (unless with Space), Escape or a press outside closes the menu and returns focus to the trigger; toggling a multi-select item, or an item with `control="checkbox"`, keeps it open, with focus on the item. While the menu is open the trigger keeps its pressed state layer.',
     'In a sheet, or with `submenuPresentation="replace"`, a submenu replaces its menu below a back button (named by `labels.back`). A new page takes focus however it opened: its first item, or its selected item in a selectable page. Going back returns focus to the item that opened the page, and so does a choice in a submenu with `afterSelect="back"`, beside or in place.',
   ],

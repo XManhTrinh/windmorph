@@ -120,7 +120,10 @@ export default async function AccessibilityPage() {
           <InlineCode>focus-ring-inset</InlineCode> utilities), so an{' '}
           <InlineCode>overflow-hidden</InlineCode> on the component itself can&apos;t clip them. The
           inset ring is drawn inside the element, for full-bleed items such as list rows, where an
-          ancestor that clips its overflow would cut off an outer ring.
+          ancestor that clips its overflow would cut off an outer ring. The ring is{' '}
+          <InlineCode>secondary</InlineCode> on the page and its surfaces, and the item&apos;s own
+          content colour on a coloured fill, such as a selected list item or a vibrant toolbar, so
+          it keeps at least 3:1 (WCAG 1.4.11).
         </p>
       </section>
 

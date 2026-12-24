@@ -21,6 +21,67 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/accessibility/menu.ts',
+    not: [/a 3px `secondary` outline drawn within/],
+    says: [/content colour when it is selected|headline's colour on a selected item/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/list.ts',
+    not: [/a 3px `secondary` outline drawn within/],
+    says: [/content colour when it is selected|headline's colour on a selected item/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/chips.ts',
+    says: [/in the chip's content colour when the chip is selected/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/toolbars.ts',
+    says: [/on-primary-container/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/time-picker.ts',
+    says: [/in `on-primary` on the chosen number/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/date-picker.ts',
+    says: [/A day of a chosen range draws it inside/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/select.ts',
+    says: [/a chosen one in its label's colour/, /Choices can always be removed/],
+    why: 'the ring on a chosen option, and choices past the limit',
+  },
+  {
+    file: 'content/components/accessibility/autocomplete.ts',
+    says: [
+      /a chosen one in its label's colour/,
+      /Choices can always be removed/,
+      /the one before it when it was the last/,
+    ],
+    why: 'the ring on a chosen option, choices past the limit, and focus after a chip',
+  },
+  {
+    file: 'app/(docs)/accessibility/page.tsx',
+    says: [/own content colour on a coloured fill/],
+    why: "the focus ring takes the content's colour on a coloured fill",
+  },
+  {
+    file: 'content/components/accessibility/tooltip.ts',
+    says: [/as long as hover or focus holds the tooltip/],
+    why: 'a long press closes no tooltip held another way',
+  },
+  {
+    file: 'content/components/button-group.tsx',
+    says: [/makes every button as tall as its own/],
+    why: 'a connected group stays level when a label wraps',
+  },
+  {
     file: 'content/components/date-picker.tsx',
     not: [/the caret stays where it is when a part/],
     says: [

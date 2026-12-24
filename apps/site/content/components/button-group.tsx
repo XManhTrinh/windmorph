@@ -159,6 +159,10 @@ export async function ButtonGroupBody(): Promise<ComponentDoc> {
               the group and come back as it widens. Put the actions in order of importance, since
               the last ones fold first.
             </li>
+            <li>
+              In a connected group, a label that wraps makes every button as tall as its own, so the
+              joined corners stay level.
+            </li>
           </ul>
         </section>
       </>

@@ -100,7 +100,7 @@ export const datePicker: ComponentAccessibility = {
     'The docked calendar opens with focus on the selected day (or today), keeps focus inside while open, and returns it to the calendar button when it closes.',
     'In a {@link PickerDialog}, focus is contained in the dialog and returned to what opened it on close.',
     'The grid is one Tab stop: focus moves between days with the keys above. Each year or month list is one Tab stop, on the checked option (or the nearest year that can be picked when none is), with a roving `tabIndex`.',
-    "Days, years and months show M3's focus indicator on keyboard focus only: a 3px `secondary` outline 2px outside.",
+    "Days, years and months show M3's focus indicator on keyboard focus only: a 3px `secondary` outline 2px outside. A day of a chosen range draws it inside, in its number's colour, so it shows on the range's fill (WCAG 1.4.11).",
   ],
   touchTarget: [
     "Days are 40px circles with a 48 × 48px target filling their cell. Years are 72 × 36px pills whose target is 48px tall. The docked calendar's months and years are 48px rows.",
