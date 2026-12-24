@@ -15,9 +15,10 @@
  * are fine. Vietnamese dishes are welcome in food samples, so the words in `DISHES` are skipped.
  *
  * Product names match as whole words. Those that are also English words (the chat app named
- * like a loose rope, …) match only capitalised, and the bare team-chat name only mid-sentence
- * (after a lowercase word or a comma), so the plain word "teams", or "Teams" opening a
- * sentence, passes. Lockfiles and generated files aren't checked for them.
+ * like a loose rope, …) match only capitalised, and those a sentence may open with (the bare
+ * team-chat name, …) only mid-sentence (after a lowercase word or a comma), so the plain word
+ * "teams", or "Teams" opening a sentence, passes. Lockfiles and generated files aren't checked
+ * for them.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -29,19 +30,19 @@ const LIBRARY = decode('bXVp');
 const PREFIX = decode('dms=');
 /** Product names that are never English words: matched in any case. */
 const PRODUCTS = decode(
-  'RmFjZWJvb2ssV2hhdHNBcHAsSW5zdGFncmFtLGlNZXNzYWdlLFRpa1RvayxMaW5rZWRJbixUd2l0dGVyLEdtYWlsLE1pY3Jvc29mdCBUZWFtcyxHb29nbGUgUGhvdG9zLEFwcGxlIFBob3RvcyxDaGF0R1BU',
+  'RmFjZWJvb2ssV2hhdHNBcHAsSW5zdGFncmFtLGlNZXNzYWdlLFRpa1RvayxMaW5rZWRJbixUd2l0dGVyLEdtYWlsLE1pY3Jvc29mdCBUZWFtcyxHb29nbGUgUGhvdG9zLEFwcGxlIFBob3RvcyxDaGF0R1BULFlvdVR1YmUsVmltZW8sTmV0ZmxpeCxEYWlseW1vdGlvbixCaWxpYmlsaSxIdWx1LERpc25leSxTcG90aWZ5LFNvdW5kQ2xvdWQsRGVlemVyLEFwcGxlIE11c2ljLFNuYXBjaGF0LFJlZGRpdCxQaW50ZXJlc3QsTWFzdG9kb24sQmx1ZXNreSxUdW1ibHIsUXVvcmEsV2VDaGF0LFphbG8sVmliZXIsU2t5cGUsRmFjZVRpbWUsS2FrYW9UYWxrLEZpZ21hLERyb3Bib3g=',
 ).split(',');
 /** Product names that are also English words: matched only capitalised. */
 const CASED_PRODUCTS = decode(
-  'U2xhY2ssTWVzc2VuZ2VyLFRlbGVncmFtLERpc2NvcmQsR2VtaW5pLENsYXVkZQ==',
+  'U2xhY2ssTWVzc2VuZ2VyLFRlbGVncmFtLERpc2NvcmQsR2VtaW5pLENsYXVkZSxUd2l0Y2gsVGlkYWwsTm90aW9uLE91dGxvb2ssQ29waWxvdA==',
 ).split(',');
 /**
  * Allowed: the social-card metadata standard is named after a product, so its keys
  * (`<meta name="…:card">`, Next.js's `metadata.…` field) keep that name.
  */
 const SOCIAL_CARD_KEY = new RegExp(`\\b${PRODUCTS[6]}(?=:)`, 'gi');
-/** The team-chat product: matched only capitalised mid-sentence. */
-const TEAM_CHAT = decode('VGVhbXM=');
+/** Product names a sentence may well open with: matched only capitalised mid-sentence. */
+const MID_SENTENCE_PRODUCTS = decode('VGVhbXMsVGhyZWFkcyxTaWduYWw=').split(',');
 const VIETNAMESE = new RegExp('[\\u0103\\u01a1\\u01b0\\u0102\\u01a0\\u01af\\u1ea0-\\u1ef9]');
 
 /** Private files: they move to Windmorph Pro's repo and may keep the history. */
@@ -87,7 +88,9 @@ const RULES = [
     strip: [SOCIAL_CARD_KEY],
   },
   {
-    pattern: new RegExp(`\\b(?:${CASED_PRODUCTS.join('|')})\\b|(?<=[a-z,;] )${TEAM_CHAT}\\b`),
+    pattern: new RegExp(
+      `\\b(?:${CASED_PRODUCTS.join('|')})\\b|(?<=[a-z,;] )(?:${MID_SENTENCE_PRODUCTS.join('|')})\\b`,
+    ),
     reason: 'names another product',
     skip: new RegExp(`${PRO_ONLY.source}|${NOT_OURS.source}`),
   },
