@@ -1,7 +1,7 @@
 import { CalendarDate, Time } from '@internationalized/date';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useActionState, useReducer, useState } from 'react';
+import { StrictMode, useActionState, useReducer, useState, useTransition } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DateField } from '../components/date-picker/DateField';
 import { DateRangePicker, type DateRange } from '../components/date-picker/DatePicker';
@@ -175,6 +175,80 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       expectBoth(third);
       await save();
       expect(sent.at(-1)).toEqual([third, third]);
+    });
+
+    // React puts the app's new default and the field's answer to the reset in one commit.
+    it.each(['before', 'after', 'as'])(
+      'shows a default its app sets just %s it resets the form',
+      async (order) => {
+        const onChange = vi.fn();
+        function Edit() {
+          const [saved, setSaved] = useState(first);
+          const save = async (form: HTMLFormElement, next: string) => {
+            await Promise.resolve();
+            if (order === 'before') setSaved(next);
+            form.reset();
+            if (order === 'after') setSaved(next);
+          };
+          return (
+            <form
+              onReset={() => order === 'as' && setSaved(box('Native').value)}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save(event.currentTarget, box('Native').value);
+              }}
+            >
+              <Field defaultValue={valueOf(saved)} onChange={onChange} />
+              <input aria-label="Native" name="native" defaultValue={saved} />
+              <button>Save</button>
+            </form>
+          );
+        }
+        render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+        for (const text of [second, third]) {
+          await type(text);
+          await userEvent.tab();
+          onChange.mockClear();
+          for (let time = 0; time < 2; time += 1) {
+            await save();
+            expectBoth(text);
+          }
+          expect(onChange).not.toHaveBeenCalled();
+        }
+      },
+    );
+
+    // A state change made in an action waits for its end, so the reset's answer does too.
+    it('keeps an edit made after a reset that waits for an action to end', async () => {
+      let finish = () => {};
+      const ended = new Promise<void>((resolve) => (finish = resolve));
+      function Edit() {
+        const [isPending, startTransition] = useTransition();
+        const start = (form: HTMLFormElement | null) =>
+          startTransition(async () => {
+            form?.reset();
+            await ended;
+          });
+        return (
+          <form>
+            <Field defaultValue={valueOf(first)} onChange={() => {}} />
+            <input aria-label="Native" name="native" defaultValue={first} />
+            <button type="button" onClick={(event) => start(event.currentTarget.form)}>
+              Save
+            </button>
+            <output>{isPending ? 'Saving' : 'Ready'}</output>
+          </form>
+        );
+      }
+      render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+      await type(second);
+      await save();
+      expect(screen.getByRole('status')).toHaveTextContent('Saving');
+      await type(third);
+      finish();
+      await act(async () => {});
+      expect(screen.getByRole('status')).toHaveTextContent('Ready');
+      expectBoth(third);
     });
 
     it('shows no new default before a reset', async () => {

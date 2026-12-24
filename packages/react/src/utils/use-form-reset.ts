@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useInsertionEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useControlledState } from 'react-stately/useControlledState';
 
 type NativeControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -62,34 +62,44 @@ export function useFormReset(
   const held = asText(value);
   const initial = asText(defaultValue);
   const resetting = useRef(false);
-  const latest = useRef({ onReset, initial });
-  // React resets a `<form action>` in the commit that brings the `defaultValue` its action gave,
-  // before that commit's layout and passive effects: in those, the reset would still find the
-  // default from before, and put a date back over the one just saved.
-  useInsertionEffect(() => {
-    latest.current = { onReset, initial };
-  });
+  // A reset is only noted as it happens, and answered in the render that carries it: that one has
+  // the default its app or action gave with it, before it or after.
+  const [reset, setReset] = useState<object>();
+  const due = useRef<object>(undefined);
+  // The default a reset left in the field, until it's edited.
+  const shown = useRef<string>(undefined);
+  // An edit also ends a reset not answered yet: in a transition, that waits for the transition.
+  const edited = useCallback(() => {
+    due.current = undefined;
+    shown.current = undefined;
+  }, []);
   // React resets the form before it attaches a ref again that it took off for a new one, as it does
   // on each render with a ref written in the JSX: the element is kept from the render before.
   const element = useRef<Element | null>(null);
+  const drawn = useRef(value);
   useLayoutEffect(() => {
     element.current = control.current;
+    drawn.current = value;
   });
-  // The default a reset left in the field, until the person edits it (types, or picks another).
-  const shown = useRef<string | null>(null);
   const settled = useRef(held);
   useLayoutEffect(() => {
-    // The field's answer to one default renders the app, which may give another each time it
-    // renders (the time it is): taken too, the two would go on without end.
-    const isAnswering = settled.current !== held;
+    const isChanged = settled.current !== held;
     settled.current = held;
-    if (shown.current === null || shown.current === initial) return;
-    const isEdited = held !== shown.current;
-    if (!isEdited && isAnswering) return;
-    if (!isEdited) latest.current.onReset(element.current);
-    // After `onReset`, whose own change of the value may look like an edit to the field.
-    shown.current = isEdited ? null : initial;
-  }, [held, initial]);
+    if (due.current !== undefined && due.current === reset) {
+      due.current = undefined;
+    } else if (isChanged) {
+      // An edit, or the field's own change to the last default. A default that comes with that one
+      // is made from it: following it would make the next, without end.
+      if (held !== shown.current) edited();
+      return;
+    } else if (shown.current === undefined || shown.current === initial) {
+      return;
+    }
+    onReset(element.current);
+    // After `onReset`, whose own change of the value may count as an edit to the field.
+    shown.current = initial;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `onReset` is a new one on each render, and an answer to that would never end either.
+  }, [held, initial, reset]);
   useEffect(() => {
     // Heard above the form, on its way down before anything on the form itself, and on its way up
     // once the app has had its say: React calls `onReset` at its root.
@@ -100,13 +110,13 @@ export function useFormReset(
     const settle = (event: Event) => {
       clearTimeout(missed);
       resetting.current = false;
-      if (event.defaultPrevented) return;
-      latest.current.onReset(element.current);
-      shown.current = latest.current.initial;
+      if (!event.defaultPrevented) setReset((due.current = {}));
     };
     const start = (event: Event) => {
       if (!isOwn(event)) return;
       resetting.current = true;
+      // Until the reset is answered, the form is sent what the field draws.
+      setNativeDefault(element.current, drawn.current);
       // The app can keep the event from coming up, and the form is reset all the same.
       missed = setTimeout(() => settle(event));
     };
@@ -114,7 +124,7 @@ export function useFormReset(
       if (isOwn(event)) settle(event);
     };
     const type = (event: Event) => {
-      if (event.target === typedIn) shown.current = null;
+      if (event.target === typedIn) edited();
     };
     root?.addEventListener('reset', start, true);
     root?.addEventListener('reset', finish);
@@ -126,10 +136,7 @@ export function useFormReset(
       root?.removeEventListener('reset', finish);
       typedIn?.removeEventListener('input', type);
     };
-  }, []);
-  const edited = () => {
-    shown.current = null;
-  };
+  }, [edited]);
   return { resetting, edited };
 }
 
@@ -155,8 +162,8 @@ export function useFormValue<T, C = T>(
   const { resetting, edited } = useFormReset(
     control,
     (element) => {
-      setNativeDefault(element, isControlled ? value : defaultValue);
       if (isControlled) return;
+      setNativeDefault(element, defaultValue);
       // The same choices in another list are no change to tell the app of.
       setValue((current: T) => (asText(current) === asText(defaultValue) ? current : defaultValue));
     },

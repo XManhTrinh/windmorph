@@ -1,6 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useActionState, useReducer, useState, type ReactNode } from 'react';
+import {
+  startTransition,
+  StrictMode,
+  useActionState,
+  useReducer,
+  useState,
+  type ReactNode,
+} from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Autocomplete, type AutocompleteProps } from '../components/autocomplete/Autocomplete';
 import { Checkbox } from '../components/checkbox/Checkbox';
@@ -482,6 +489,110 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     expect(heard(onChange)).toEqual([word(first)]);
   });
 
+  // React puts the app's new default and the field's answer to the reset in one commit.
+  it.each([
+    ['before', false],
+    ['after', false],
+    ['before', true],
+    ['after', true],
+  ])(
+    'shows and sends a default set just %s the app resets the form (StrictMode: %s)',
+    async (order, strict) => {
+      const onChange = vi.fn();
+      function Edit() {
+        const [saved, setSaved] = useState(first);
+        const save = async (form: HTMLFormElement, next: string) => {
+          await Promise.resolve();
+          if (order === 'after') form.reset();
+          setSaved(next);
+          if (order === 'before') form.reset();
+        };
+        return (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save(event.currentTarget, kind.shown());
+            }}
+          >
+            <Field value={saved} onChange={onChange} />
+            <Native value={saved} />
+            <button>Save</button>
+          </form>
+        );
+      }
+      render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+      for (const saved of [second, third]) {
+        await edit(saved);
+        onChange.mockClear();
+        for (let time = 0; time < 2; time += 1) {
+          await press('Save');
+          expectBoth(saved);
+        }
+        expect(onChange).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it.each([
+    ['a script', () => press('Reset')],
+    ['a person', resetAsAPersonDoes],
+  ])('shows and sends a default the app sets as %s resets the form', async (_who, reset) => {
+    const onChange = vi.fn();
+    let next = first;
+    function Edit() {
+      const [initial, setInitial] = useState(first);
+      return (
+        <form onReset={() => setInitial(next)}>
+          <Field value={initial} onChange={onChange} />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Edit />);
+    await kind.edit(second);
+    onChange.mockClear();
+    next = second;
+    await reset();
+    expectField(second);
+    expect(onChange).not.toHaveBeenCalled();
+    next = third;
+    await reset();
+    expectField(third);
+    expect(heard(onChange)).toEqual([word(third)]);
+  });
+
+  // A state change made in an action waits for its end, so the reset's answer does too.
+  it('keeps an edit made after a reset that waits for an action to end', async () => {
+    let finish = () => {};
+    const ended = new Promise<void>((resolve) => (finish = resolve));
+    const onChange = vi.fn();
+    render(
+      <form>
+        <Field value={third} onChange={onChange} />
+        <button
+          type="button"
+          onClick={({ currentTarget }) =>
+            startTransition(async () => {
+              currentTarget.form?.reset();
+              await ended;
+            })
+          }
+        >
+          Save
+        </button>
+      </form>,
+    );
+    await kind.edit(second);
+    onChange.mockClear();
+    await press('Save');
+    // Not answered yet, and nothing rendered: the form is sent what is still drawn.
+    expect(onChange).not.toHaveBeenCalled();
+    expectField(second);
+    await kind.edit(first);
+    await act(async () => finish());
+    expectField(first);
+  });
+
   // Such as the time it is: each `onChange` renders the app, which gives another.
   it('hears one default when each render of the app has a new one', async () => {
     const onChange = vi.fn();
@@ -612,6 +723,38 @@ it('puts back its own radios only, not those of a group inside an option', async
 });
 
 // What the app holds is the app's: it hears of the reset, as before, and decides.
+// Its choice comes back first, and its text once React Stately has written the option's over it.
+it('takes a default choice with a text of its own back, and one that comes later', async () => {
+  function Edit() {
+    const [saved, setSaved] = useState(['Blue', 'Navy']);
+    return (
+      <form>
+        <Autocomplete
+          label="Field"
+          name="field"
+          defaultValue={saved[0]!}
+          defaultInputValue={saved[1]!}
+        >
+          {COLOURS.map((colour) => (
+            <AutocompleteItem key={colour}>{colour}</AutocompleteItem>
+          ))}
+        </Autocomplete>
+        <button type="reset">Reset</button>
+        <button type="button" onClick={() => setSaved(['Green', 'Olive'])}>
+          Refresh
+        </button>
+      </form>
+    );
+  }
+  render(<Edit />);
+  await typeInto('[role="combobox"]', 'Red');
+  await userEvent.click(screen.getByRole('option', { name: 'Red' }));
+  await press('Reset');
+  expect(sent('field')).toBe('Navy');
+  await press('Refresh');
+  expect(sent('field')).toBe('Olive');
+});
+
 /*
  * A controlled field's value is the app's: React Aria tells it the first one on a reset, and
  * whatever the app does with that, the form is sent what the field draws.

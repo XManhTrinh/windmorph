@@ -370,7 +370,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const value = useSameKeys(stately.value);
   const isControlled = value !== undefined || stately.inputValue !== undefined;
   const { defaultInputValue, onInputChange } = stately;
-  // The text a reset puts back, while React Stately writes that of the chosen option over it.
+  // The text a reset put back, while React Stately writes that of the chosen option over it.
   const textToRestore = useRef<string | null>(null);
   const onChange = (next: never) => {
     edited();
@@ -402,7 +402,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
       if (!multiple || next !== value) onChange(next as never);
     },
     onInputChange: (text: string) => {
-      if (textToRestore.current === null || textToRestore.current === text) onInputChange?.(text);
+      if (textToRestore.current === null) onInputChange?.(text);
     },
     ...cap.valueProps,
     label,
@@ -470,9 +470,11 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
         state.setInputValue(defaultInputValue ?? ownText ?? '');
         return;
       }
-      // React Stately writes the text of an option it's given, and an empty one for none.
       state.setValue(defaultKeys as never);
-      if (hasDefaultText) textToRestore.current = defaultInputValue;
+      if (!hasDefaultText) return;
+      state.setInputValue(defaultInputValue);
+      // React Stately writes the text of an option it's given, and an empty one for none.
+      textToRestore.current = defaultInputValue;
     },
     [isByText ? null : state.value, hasDefaultText ? state.inputValue : null],
     [isByText ? null : defaultKeys, defaultInputValue ?? null],
