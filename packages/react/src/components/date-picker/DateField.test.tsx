@@ -106,6 +106,33 @@ describe('DateField (docked date picker)', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  // Each ended as another date, stored with no error: 12/20/2030, 1203-01-03, 2020-12-05 and
+  // 2012-01-03, since the digits after an emptied or overfull part moved into it.
+  it.each([
+    ['the day emptied', 5, '{Backspace}{Backspace}', '12//2030', null],
+    ['the day typed again', 5, '{Backspace}{Backspace}05', '12/05/2030', [2030, 12, 5]],
+    ['the month typed again', 2, '{Backspace}{Backspace}01', '01/31/2030', [2030, 1, 31]],
+    ['a day typed before the one there', 3, '05{Delete}{Delete}', '12//2030', null],
+    ['a month typed before the one there', 0, '01{Delete}{Delete}', '/31/2030', null],
+    ['the year’s end corrected', 10, '{Backspace}1', '12/31/2031', [2031, 12, 31]],
+  ] as const)('corrects a date in place: %s', async (_name, caret, keys, shown, date) => {
+    const onChange = vi.fn();
+    render(
+      <DateField label="Date" defaultValue={new CalendarDate(2030, 12, 31)} onChange={onChange} />,
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Date' });
+    await userEvent.type(input, keys, {
+      initialSelectionStart: caret,
+      initialSelectionEnd: caret,
+    });
+    expect(input).toHaveValue(shown);
+    await userEvent.tab();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(date && new CalendarDate(...date));
+    if (date) expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    else expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveValue(shown);
+  });
+
   // A date the field refuses is not the app's value: the field shows an error for what is typed,
   // so the app is told `null`, as for a cleared field, and a form never sends the earlier date.
   it.each([

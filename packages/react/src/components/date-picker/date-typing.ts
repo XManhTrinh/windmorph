@@ -19,16 +19,20 @@ const LETTER = /\p{L}/u;
 /** The start of a `YYYY-MM-DD` date, which is read as that in every order. */
 const ISO_PREFIX = /^\d{4}-\d{0,2}(?:-\d{0,2})?$/;
 
-/** The typed text cut into its parts: those before `current` are done. */
+/** The typed text cut into its parts. */
 interface Parts {
   digits: string[];
-  /** The part being typed. */
+  /** The part being typed: the last one shown. */
   current: number;
 }
 
-function split(text: string, order: Part[]): Parts {
+/**
+ * Cuts `text` into its parts from the start: a separator ends a part, and a digit past a part's
+ * last goes to the next one. `from` is the part the text begins in.
+ */
+function split(text: string, order: Part[], from = 0): Parts {
   const digits = order.map(() => '');
-  let current = 0;
+  let current = from;
   for (const char of text) {
     const width = WIDTH[order[current]!];
     if (DIGIT.test(char)) {
@@ -55,6 +59,37 @@ function join({ digits, current }: Parts, order: Part[], separators: string[], t
   return text;
 }
 
+/** Where a part's digits start in the text `join` writes. */
+function startOf(part: number, digits: string[], separators: string[]) {
+  let start = 0;
+  for (let index = 0; index < part; index += 1) {
+    start += digits[index]!.length + (separators[index] ?? '').length;
+  }
+  return start;
+}
+
+/**
+ * The parts of a text this field wrote, each where its separators put it, empty ones too
+ * ("12//2030"); `null` for any other text (a `YYYY-MM-DD` date in a day-first field, a refused
+ * paste).
+ */
+function read(text: string, order: Part[], separators: string[]): Parts | null {
+  const digits = order.map(() => '');
+  let at = 0;
+  for (let part = 0; part < order.length; part += 1) {
+    while (digits[part]!.length < WIDTH[order[part]!] && DIGIT.test(text[at] ?? '')) {
+      digits[part] += text[at];
+      at += 1;
+    }
+    if (at === text.length) return { digits, current: part };
+    if (part === order.length - 1) break;
+    if (!text.startsWith(separators[part]!, at)) return null;
+    at += separators[part]!.length;
+  }
+  // What some locales write after the year ("31. 12. 2030.").
+  return /\d/.test(text.slice(at)) ? null : { digits, current: order.length - 1 };
+}
+
 export interface TypedText {
   text: string;
   /** Where the caret goes in `text`. */
@@ -77,32 +112,12 @@ export interface TypedEdit {
  * after the day and the month (in the locale's order), deleting goes back over a separator (a
  * Backspace just after one deletes it and the digit before it, Delete just before one, it and
  * the digit after), the year stops at four digits, and the caret stays among the same digits,
- * so a part corrected in the middle keeps it there. A `YYYY-MM-DD` date (an autofill, or one
+ * so a part corrected in the middle keeps it there. The other parts keep their digits, also
+ * while the edited one is empty ("12//2030"). A `YYYY-MM-DD` date (an autofill, or one
  * typed that way) is left as it is, since it's read as that in every order.
  */
 export function formatTypedDate(edit: TypedEdit, order: Part[], separators: string[]): TypedText {
-  let { next, caret } = edit;
-  const { previous, inputType } = edit;
-  const deleting = inputType?.startsWith('delete') ?? next.length < previous.length;
-  // A deletion that took only a separator takes the digit beside it too.
-  if (
-    (inputType === 'deleteContentBackward' || inputType === 'deleteContentForward') &&
-    next.length < previous.length
-  ) {
-    const removed = previous.slice(caret, caret + previous.length - next.length);
-    if (removed !== '' && !DIGIT.test(removed) && previous.startsWith(next.slice(0, caret))) {
-      if (inputType === 'deleteContentBackward') {
-        const before = lastDigitBefore(next, caret);
-        if (before >= 0) {
-          next = next.slice(0, before) + next.slice(caret);
-          caret = before;
-        }
-      } else {
-        const after = firstDigitFrom(next, caret);
-        if (after >= 0) next = next.slice(0, caret) + next.slice(after + 1);
-      }
-    }
-  }
+  const { previous, next, caret, inputType } = edit;
   // A year typed first in a day- or month-first field ("1990-…"): the separators added after its
   // first two digits come out again, and the text stays as typed. Only when those four digits
   // can't be the first two parts ("19" is no month), so "12/31/-" stays the 31st of December.
@@ -112,19 +127,115 @@ export function formatTypedDate(edit: TypedEdit, order: Part[], separators: stri
       return { text: plain.text, caret: plain.caret(caret) };
     }
   }
-  const parts = split(next, order);
-  const text = join(parts, order, separators, !deleting);
+  const edited = formatEditedPart(edit, order, separators);
+  if (edited) return edited;
+
+  // A new text, or one this field didn't write: read from the start.
+  const deleting = inputType?.startsWith('delete') ?? next.length < previous.length;
+  const text = join(split(next, order), order, separators, !deleting);
   if (caret >= next.length) return { text, caret: text.length };
   const digitsBefore = [...next.slice(0, caret)].filter((char) => DIGIT.test(char)).length;
-  let at = afterDigit(text, digitsBefore);
-  // Typing a part's last digit in the middle moves on past its separator, as at the end; a part
-  // still short keeps the caret for its next digit, and a deletion stays where it was.
-  if (!deleting && at > 0) {
-    const before = split(text.slice(0, at), order);
-    const full = before.digits[before.current]!.length === WIDTH[order[before.current]!];
-    if (full) while (at < text.length && !DIGIT.test(text[at]!)) at += 1;
+  return { text, caret: afterDigit(text, digitsBefore) };
+}
+
+/**
+ * An edit of a text this field wrote: only the part (or the selected parts) it was made in
+ * change. Read again from the start, an emptied day would take the year's digits, and another
+ * date be stored. `null` when the edit replaced the whole text, or can't be told from the two.
+ */
+function formatEditedPart(
+  { previous, next, caret, inputType }: TypedEdit,
+  order: Part[],
+  separators: string[],
+): TypedText | null {
+  const written = previous === next ? null : read(previous, order, separators);
+  // What follows the caret was there before; what comes before it is the same up to the edit.
+  const end = previous.length - (next.length - caret);
+  if (!written || end < 0 || previous.slice(end) !== next.slice(caret)) return null;
+  let start = 0;
+  while (start < end && start < caret && previous[start] === next[start]) start += 1;
+  if (start === 0 && end === previous.length) return null;
+
+  const inserted = next.slice(start, caret);
+  const removed = previous.slice(start, end);
+  const last = order.length - 1;
+  const { digits, current } = written;
+  const starts = order.map((_, part) => startOf(part, digits, separators));
+  // Among a separator's characters the edit is at the end of the part before it.
+  let part = current;
+  while (part > 0 && starts[part]! > start) part -= 1;
+  let offset = Math.min(start - starts[part]!, digits[part]!.length);
+
+  const kept = digits.map(
+    (text, index) =>
+      text.slice(0, Math.max(0, start - starts[index]!)) +
+      text.slice(Math.max(0, end - starts[index]!)),
+  );
+  if (inserted === '') {
+    // A deletion that took only a separator takes the digit beside it too; beside an empty part
+    // the caret moves into that first.
+    if (removed !== '' && !DIGIT.test(removed)) {
+      if (inputType === 'deleteContentForward') {
+        if (part < last) {
+          if (kept[part + 1] === '') [part, offset] = [part + 1, 0];
+          else kept[part + 1] = kept[part + 1]!.slice(1);
+        }
+      } else if (offset > 0) {
+        offset -= 1;
+        kept[part] = kept[part]!.slice(0, offset) + kept[part]!.slice(offset + 1);
+      }
+    }
+    // Deleted to the end, the text ends here; no separator is left after an empty part.
+    let shown = end === previous.length ? part : current;
+    while (shown > part && kept[shown] === '' && kept[shown - 1] === '') shown -= 1;
+    if (kept.every((text) => text === '')) return { text: '', caret: 0 };
+    return {
+      text: join({ digits: kept, current: shown }, order, separators, false),
+      caret: startOf(part, kept, separators) + offset,
+    };
   }
-  return { text, caret: Math.min(at, text.length) };
+
+  let shown = current;
+  if (part < last && kept.slice(part + 1).every((text) => text === '')) {
+    // Nothing after it: the digits flow on into the next parts, as when typing at the end.
+    const head = kept[part]!.slice(0, offset) + inserted;
+    const flowed = split(head + kept[part]!.slice(offset), order, part);
+    for (let index = part; index <= last; index += 1) kept[index] = flowed.digits[index]!;
+    shown = Math.max(flowed.current, part);
+    const typed = split(head, order, part);
+    [part, offset] = [typed.current, typed.digits[typed.current]!.length];
+  } else {
+    // The parts after it keep their digits, so one too many is dropped, as past the last part's.
+    let changed = false;
+    for (const char of inserted) {
+      const atEnd = offset === kept[part]!.length;
+      if (DIGIT.test(char)) {
+        const width = WIDTH[order[part]!];
+        const next = part < last ? kept[part + 1]! : null;
+        if (kept[part]!.length === width) {
+          // At the end of a full part, the next one takes the digit if it has room.
+          if (!atEnd || next === null || next.length === WIDTH[order[part + 1]!]) continue;
+          [part, offset] = [part + 1, 0];
+        }
+        kept[part] = kept[part]!.slice(0, offset) + char + kept[part]!.slice(offset);
+        offset += 1;
+        changed = true;
+      } else if (!LETTER.test(char) && atEnd && kept[part] !== '' && part < last) {
+        [part, offset] = [part + 1, 0];
+      }
+    }
+    if (!changed) {
+      return {
+        text: join({ digits: kept, current: shown }, order, separators, false),
+        caret: startOf(part, kept, separators) + offset,
+      };
+    }
+  }
+  const text = join({ digits: kept, current: shown }, order, separators, true);
+  // A part's last digit moves on past its separator, as at the end; a part still short keeps the
+  // caret for its next digit.
+  if (part < last && offset === WIDTH[order[part]!]) [part, offset] = [part + 1, 0];
+  return { text, caret: Math.min(startOf(part, kept, separators) + offset, text.length) };
 }
 
 /** Whether the first four digits of `text` can be its first two parts (a month and a day…). */
@@ -143,16 +254,6 @@ function afterDigit(text: string, count: number) {
     if (DIGIT.test(text[index]!) && ++seen === count) return index + 1;
   }
   return text.length;
-}
-
-function lastDigitBefore(text: string, index: number) {
-  for (let at = index - 1; at >= 0; at -= 1) if (DIGIT.test(text[at]!)) return at;
-  return -1;
-}
-
-function firstDigitFrom(text: string, index: number) {
-  for (let at = index; at < text.length; at += 1) if (DIGIT.test(text[at]!)) return at;
-  return -1;
 }
 
 /** `text` without the locale's separators, and where a caret in `text` lands in it. */
