@@ -25,6 +25,7 @@ import { usePageNumberFormatter } from '../../primitives/use-page-number-formatt
 import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
+import { useFormValue } from '../../utils/use-form-reset';
 import { sliderArrowRaises, sliderThumbInputProps } from './slider-thumb-input';
 import { useSliderTouchTrack } from './use-slider-touch-track';
 import {
@@ -120,7 +121,11 @@ export type SliderProps = SliderCommonProps &
   Naming & {
     /** The value (controlled). */
     value?: number;
-    /** The initial value when uncontrolled. @default min */
+    /**
+     * The initial value when uncontrolled, and the one a reset of its form goes back to (React
+     * resets a form once its action is done). Changed after a reset, it's shown too until the next
+     * edit, as an `<input>`'s. @default min
+     */
     defaultValue?: number;
     /** Called as the value changes, while dragging too. */
     onChange?: (value: number) => void;
@@ -154,7 +159,11 @@ export type RangeSliderProps = SliderCommonProps &
   Naming & {
     /** The range, as `[start, end]` (controlled). */
     value?: [number, number];
-    /** The initial range when uncontrolled. @default [min, max] */
+    /**
+     * The initial range when uncontrolled, and the one a reset of its form goes back to (React
+     * resets a form once its action is done). Changed after a reset, it's shown too until the next
+     * edit, as an `<input>`'s. @default [min, max]
+     */
     defaultValue?: [number, number];
     /** Called as the range changes, while dragging too. */
     onChange?: (value: [number, number]) => void;
@@ -265,6 +274,16 @@ function SliderRoot(props: RootProps) {
   const wrap = (v: number | [number, number] | undefined) =>
     v === undefined ? undefined : Array.isArray(v) ? v : [v];
   const unwrap = (v: number[]) => (range ? (v as [number, number]) : v[0]!);
+  const start = wrap(defaultValue) ?? (range ? [min, max] : [min]);
+  const rootRef = useObjectRef(ref);
+  // A reset of the form sets both thumbs at once: React Aria's moves one after the other, each
+  // held by where the other still is.
+  const [values, setValues] = useFormValue<number[]>(
+    rootRef,
+    wrap(value),
+    start,
+    onChange && ((v) => (onChange as (x: unknown) => void)(unwrap(v))),
+  );
   const ariaProps = {
     id,
     minValue: min,
@@ -276,13 +295,12 @@ function SliderRoot(props: RootProps) {
     'aria-labelledby': labelledBy,
     'aria-describedby': describedBy,
     'aria-details': details,
-    value: wrap(value),
-    defaultValue: wrap(defaultValue) ?? (range ? [min, max] : [min]),
-    onChange: onChange && ((v: number[]) => (onChange as (x: unknown) => void)(unwrap(v))),
+    value: values,
+    defaultValue: start,
+    onChange: setValues,
     onChangeEnd: onChangeEnd && ((v: number[]) => (onChangeEnd as (x: unknown) => void)(unwrap(v))),
   };
   const state = useSliderState({ ...ariaProps, numberFormatter });
-  const rootRef = useObjectRef(ref);
   const trackRef = useRef<HTMLDivElement>(null);
   const { groupProps, trackProps } = useSlider(ariaProps, state, trackRef);
   const { direction } = useLocale();

@@ -1,10 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useActionState, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '../components/checkbox/Checkbox';
 import { List, ListItem } from '../components/list/List';
 import { Radio, RadioGroup } from '../components/radio/RadioGroup';
+import { RangeSlider, Slider } from '../components/slider/Slider';
 import { Switch } from '../components/switch/Switch';
 import { TextField } from '../components/text-field/TextField';
 
@@ -115,6 +116,40 @@ const radios = (Field: Kind['Field']): Kind => ({
   shown: () => find('label[data-checked] [name="field"]')?.value ?? '',
 });
 
+/** Moves a thumb as a screen reader does. */
+const slide = (name: string, index: number, value: string | undefined) =>
+  fireEvent.change(document.querySelectorAll(`[name="${name}"]`)[index] as Element, {
+    target: { value },
+  });
+const range = (values: Kind['values']): Kind => ({
+  values,
+  Field: ({ value, onChange }) => (
+    <RangeSlider
+      aria-label="Field"
+      name="field"
+      defaultValue={value.split(',').map(Number) as [number, number]}
+      onChange={onChange}
+    />
+  ),
+  Native: ({ value }) =>
+    value
+      .split(',')
+      .map((part, index) => <input key={index} type="range" name="native" defaultValue={part} />),
+  edit: async (value) => {
+    const [start, end] = value.split(',');
+    // The end first and last: neither thumb passes the other.
+    slide('field', 1, end);
+    slide('field', 0, start);
+    slide('field', 1, end);
+  },
+  editNative: async (value) =>
+    value.split(',').forEach((part, index) => slide('native', index, part)),
+  shown: () =>
+    [...document.querySelectorAll('[name="field"]')]
+      .map((thumb) => thumb.getAttribute('aria-valuetext'))
+      .join(),
+});
+
 const KINDS: Record<string, Kind> = {
   TextField: text(false),
   'TextField, multiline': text(true),
@@ -145,6 +180,18 @@ const KINDS: Record<string, Kind> = {
       ))}
     </List>
   )),
+  Slider: {
+    values: ['40', '55', '70'],
+    Field: ({ value, onChange }) => (
+      <Slider aria-label="Field" name="field" defaultValue={Number(value)} onChange={onChange} />
+    ),
+    Native: ({ value }) => <input type="range" name="native" defaultValue={value} />,
+    edit: async (value) => void slide('field', 0, value),
+    editNative: async (value) => void slide('native', 0, value),
+    shown: () => find('[name="field"]').getAttribute('aria-valuetext') ?? '',
+  },
+  'RangeSlider, up': range(['10,20', '80,90', '30,40']),
+  'RangeSlider, down': range(['80,90', '10,20', '30,40']),
 };
 
 /** What the form would send under a name. */
