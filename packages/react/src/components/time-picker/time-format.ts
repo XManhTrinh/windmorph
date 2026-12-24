@@ -23,9 +23,23 @@ function dayPeriods(locale: string) {
   return { am: period(9), pm: period(21) };
 }
 
+/** What the locale writes after the minutes (Bulgarian "9:05 ч."), in lower case. */
+function hourMark(locale: string) {
+  const parts = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: 'h12',
+  }).formatToParts(at(new Time(9)));
+  return parts
+    .slice(parts.findIndex((part) => part.type === 'minute') + 1)
+    .find((part) => part.type === 'literal' && /\p{L}/u.test(part.value))
+    ?.value.trim()
+    .toLowerCase();
+}
+
 /**
  * Reads a time as people type or paste it: `9`, `930`, `0930`, `9:30`, `9.30`, `9h30`,
- * `21:30`, `9pm`, `9:30 pm`. Returns `null` for anything else, such as `9:3`, which could be
+ * `9 h 30`, `21:30`, `9pm`, `9:30 pm`, and as the locale writes it. Returns `null` for anything else, such as `9:3`, which could be
  * 9:03 or 9:30.
  */
 export function parseTimeText(text: string, locale: string): Time | null {
@@ -48,11 +62,13 @@ export function parseTimeText(text: string, locale: string): Time | null {
       rest = rest.slice(0, latin.index);
     }
   }
-  rest = rest.replace(/h$/, '');
+  const mark = hourMark(locale);
+  if (mark && rest.endsWith(mark)) rest = rest.slice(0, -mark.length).trim();
+  rest = rest.replace(/\s*h$/, '');
 
   let hour: number;
   let minute = 0;
-  const separated = /^(\d{1,2})[:.h\s](\d{2})(?:[:.]\d{2})?$/.exec(rest);
+  const separated = /^(\d{1,2})(?:\s*[:.h]\s*|\s+)(\d{2})(?:[:.]\d{2})?$/.exec(rest);
   if (separated) {
     hour = Number(separated[1]);
     minute = Number(separated[2]);
