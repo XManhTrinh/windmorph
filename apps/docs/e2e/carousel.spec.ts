@@ -243,6 +243,20 @@ test.describe('Carousel keylines', () => {
     expect(stop).toBe('normal');
   });
 
+  test('a mouse let go outside scrolls nothing as it comes back (2026-12-24)', async ({ page }) => {
+    await openStory(page, 'components-carousel--multi-browse');
+    const box = (await page.getByTestId('carousel').boundingBox())!;
+    const scroller = page.getByRole('group').first().locator('..');
+    // Out over the top edge in one move, so the carousel hears neither a move nor the release.
+    await page.mouse.move(box.x + 200, box.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 200, box.y - 8);
+    await page.mouse.up();
+    await page.mouse.move(box.x + 100, box.y + 40, { steps: 4 });
+    expect(await scroller.evaluate((element) => element.scrollLeft)).toBe(0);
+    await expect(scroller).not.toHaveAttribute('data-dragging');
+  });
+
   test('pressing an item activates it, with a state layer and tighter corners', async ({
     page,
   }) => {
