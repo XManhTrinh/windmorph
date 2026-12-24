@@ -175,7 +175,8 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
   dateOrder?: DateOrder;
   /**
    * First and last years of the year list (and of a range's month list). Years outside
-   * `min` / `max` are shown disabled. @default [1900, 2100]
+   * `min` / `max` are shown disabled. Eight digits typed alone are read year first
+   * (`20101112`) when only so their year is one of these. @default [1900, 2100]
    */
   yearRange?: [number, number];
   /**
@@ -318,6 +319,7 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
           min={props.min}
           max={props.max}
           isDateUnavailable={props.isDateUnavailable}
+          yearRange={props.yearRange}
           dateOrder={props.dateOrder}
           labels={labels}
           density={props.density}
@@ -397,6 +399,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const common = {
     min: props.min,
     max: props.max,
+    yearRange: props.yearRange,
     dateOrder: props.dateOrder,
     labels,
     density: props.density,

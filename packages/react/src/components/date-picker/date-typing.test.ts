@@ -1,20 +1,44 @@
 import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vitest';
-import { dateFormat, parseDate } from './date-format';
+import { dateFormat, parseDate, withoutSuffix } from './date-format';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
+
+const LOCALES = [
+  'en-US',
+  'en-GB',
+  'de-DE',
+  'fr-FR',
+  'nl-NL',
+  'sv-SE',
+  'en-CA',
+  'ko-KR',
+  'ja-JP',
+  'cs-CZ',
+  'hu-HU',
+  'hr-HR',
+  'bg-BG',
+  'sr-RS',
+  'lv-LV',
+  'pt-BR',
+  'ar-EG',
+  'th-TH',
+  'fa-IR',
+  'he-IL',
+];
 
 /** Types `keys` one by one at the end, as a keypad does, and returns each step's text. */
 function typeAtEnd(locale: string, keys: string, order?: Parameters<typeof dateFormat>[1]) {
   const format = dateFormat(locale, order);
   let text = '';
+  let digitsAlone = false;
   const steps: string[] = [];
   for (const key of keys) {
     const next = text + key;
-    text = formatTypedDate(
-      { previous: text, next, caret: next.length, inputType: 'insertText' },
+    ({ text, digitsAlone } = formatTypedDate(
+      { previous: text, next, caret: next.length, inputType: 'insertText', digitsAlone },
       format.order,
       format.separators,
-    ).text;
+    ));
     steps.push(text);
   }
   return steps;
@@ -145,6 +169,28 @@ describe('formatTypedDate', () => {
     expect(edit('en-US', '12/', '12/5 Mar 2026|', 'insertFromPaste')).toBe('12/5 Mar 2026|');
   });
 
+  // The digits the two texts start with were left out of what was judged: 2010-11-12 pasted over
+  // 20/12/2005 was "20/10/1112", stored as a date of the year 1112.
+  it('judges a paste over a date by itself, however much of that date it starts with', () => {
+    for (const [locale, text, previous] of [
+      ['en-GB', '2010-11-12', '20/12/2005'],
+      ['en-GB', '2030-03-05', '20/12/2005'],
+      ['en-US', '03/2030', '03/10/2030'],
+      ['ja-JP', '20/12/2005', '2005/12/20'],
+    ] as const) {
+      expect(paste(locale, text, previous)).toBe(text);
+    }
+    expect(paste('en-GB', '20/11/2010', '20/12/2005')).toBe('20/11/2010');
+    // Over one part (a double-click selects a number), or none: a whole date isn't cut to fit.
+    expect(edit('en-GB', '05/03/2030', '27/11/1991|/03/2030', 'insertFromPaste')).toBe(
+      '27/11/1991|/03/2030',
+    );
+    expect(edit('en-GB', '05/03/2030', '05/03/203027111991|', 'insertFromPaste')).toBe(
+      '05/03/203027111991|',
+    );
+    expect(edit('en-GB', '05/03/2030', '27|/03/2030', 'insertFromPaste')).toBe('27/|03/2030');
+  });
+
   it('leaves it alone as it’s edited too, until only digits are left', () => {
     expect(edit('en-US', 'Mar 5, 2026', 'Mar 5, 202|', 'deleteContentBackward')).toBe(
       'Mar 5, 202|',
@@ -230,28 +276,6 @@ describe('formatTypedDate', () => {
    * may change.
    */
   describe('an edit of one part never changes the others', () => {
-    const LOCALES = [
-      'en-US',
-      'en-GB',
-      'de-DE',
-      'fr-FR',
-      'nl-NL',
-      'sv-SE',
-      'en-CA',
-      'ko-KR',
-      'ja-JP',
-      'cs-CZ',
-      'hu-HU',
-      'hr-HR',
-      'bg-BG',
-      'sr-RS',
-      'lv-LV',
-      'pt-BR',
-      'ar-EG',
-      'th-TH',
-      'fa-IR',
-      'he-IL',
-    ];
     const DATES = [
       { day: '11', month: '11', year: '1111' },
       { day: '31', month: '12', year: '2030' },
@@ -342,6 +366,73 @@ describe('formatTypedDate', () => {
     }
   });
 
+  // The day was full after the year's first two digits: 27/11/1991 was the 19th of November 2027.
+  it('leaves a date typed with its year last in a year-first field as typed', () => {
+    expect(typeAtEnd('en-CA', '27/11/1991').at(-1)).toBe('27-11-1991');
+    expect(typeAtEnd('ja-JP', '27.11.1991').at(-1)).toBe('27/11/1991');
+    expect(typeAtEnd('sv-SE', '05-03-2030').at(-1)).toBe('05-03-2030');
+    expect(typeAtEnd('ko-KR', '5.3.2030').at(-1)).toBe('5. 3. 2030');
+    expect(parseDate('27-11-1991', dateFormat('en-CA').order)).toBe(null);
+    // A year with its four digits first is the field's own: a digit too many is dropped.
+    expect(typeAtEnd('ja-JP', '1991/11/271').at(-1)).toBe('1991/11/27');
+  });
+
+  // The person's own separators: "2711/1991" was their two numbers run together.
+  it('keeps a day and a month typed in the other order apart', () => {
+    expect(typeAtEnd('en-US', '27/11/1991').at(-1)).toBe('27/11/1991');
+    expect(typeAtEnd('en-GB', '12/31/2030').at(-1)).toBe('12/31/2030');
+    expect(typeAtEnd('en-US', '1931-11-27').at(-1)).toBe('1931-11-27');
+  });
+
+  it('writes eight digits alone year first when only so their year is one people mean', () => {
+    expect(typeAtEnd('en-GB', '20101112').slice(-2)).toEqual(['20/10/111', '2010-11-12']);
+    expect(typeAtEnd('en-US', '19991231').at(-1)).toBe('1999-12-31');
+    expect(paste('de-DE', '20101112')).toBe('2010-11-12');
+    expect(paste('de-DE', '20101112', '20.10.2005')).toBe('2010-11-12');
+    // Both the 20th of October 2012 and no year-first date.
+    expect(typeAtEnd('en-GB', '20102012').at(-1)).toBe('20/10/2012');
+    // The person's own separators say what the digits are.
+    expect(typeAtEnd('en-GB', '20/10/1112').at(-1)).toBe('20/10/1112');
+    // Within the years an app asks for, the field's own order is the one to read.
+    const { order, separators } = dateFormat('en-GB');
+    const typed = { previous: '', next: '20101112', caret: 8, inputType: 'insertFromPaste' };
+    expect(formatTypedDate(typed, order, separators, '', [1000, 2100]).text).toBe('20/10/1112');
+  });
+
+  it('corrects the year of a date typed as digits alone, and never turns it round', () => {
+    const { order, separators } = dateFormat('en-GB');
+    let text = '';
+    let digitsAlone = false;
+    for (const key of [...'20102012', '<', '<', '<', '<', ...'1112']) {
+      const next = key === '<' ? text.slice(0, -1) : text + key;
+      const inputType = key === '<' ? 'deleteContentBackward' : 'insertText';
+      ({ text, digitsAlone } = formatTypedDate(
+        { previous: text, next, caret: next.length, inputType, digitsAlone },
+        order,
+        separators,
+      ));
+    }
+    expect(text).toBe('20/10/1112');
+  });
+
+  // Dropped as letters, the marks left "2030年1月12日" as the 2nd of November.
+  it('takes the marks after a date’s numbers as separators', () => {
+    expect(typeAtEnd('ja-JP', '2030年1月12日').at(-1)).toBe('2030/1/12');
+    expect(paste('ja-JP', '2030年1月12日')).toBe('2030/1/12');
+    expect(typeAtEnd('ko-KR', '2030년 1월 12일').at(-1)).toBe('2030. 1. 12');
+    expect(typeAtEnd('en-GB', '2012年1月12日').at(-1)).toBe('2012年1月12日');
+    // A month and a day say so themselves: no year and month.
+    expect(paste('ja-JP', '12月5日')).toBe('12月5日');
+  });
+
+  // 1805-11-27 was the 18th of May 1127.
+  it('leaves a year-first date as typed when its year is not one the field asks for', () => {
+    expect(typeAtEnd('en-GB', '1805-11-27').at(-1)).toBe('18/05/11-27');
+    const { order, separators } = dateFormat('en-GB');
+    const edit = { previous: '18/05/11-', next: '18/05/11-2', caret: 10, inputType: 'insertText' };
+    expect(formatTypedDate(edit, order, separators, '', [1800, 2100]).text).toBe('1805-11-2');
+  });
+
   it('waits for the third part when the year’s digits can be a day and a month', () => {
     expect(typeAtEnd('en-GB', '2012-05-17')).toEqual([
       '2',
@@ -361,6 +452,188 @@ describe('formatTypedDate', () => {
     // Not a year people type first, nor one typed over the third part.
     expect(typeAtEnd('en-GB', '31/12/20.30').at(-1)).toBe('31/12/2030');
     expect(edit('en-GB', '20/12/05', '20/12/-|', 'insertText')).toBe('20/12/|');
+  });
+});
+
+/*
+ * The rule above all others: a typed or pasted date is what the person sees, or it's refused,
+ * never another date. Whole dates are written in every order, with every separator and with none,
+ * into fields of every order, and what the field reads is checked against the numbers as they were
+ * written: in the writer's order, or in the field's own, which its format hint asks for.
+ */
+describe('a typed or pasted date is the one written, or refused', () => {
+  type Order = ReturnType<typeof dateFormat>['order'];
+  const ORDERS: Order[] = [
+    ['day', 'month', 'year'],
+    ['month', 'day', 'year'],
+    ['year', 'month', 'day'],
+  ];
+  const DATES = (
+    [
+      [2010, 11, 12],
+      [2012, 5, 17],
+      [2012, 12, 12],
+      [1991, 11, 27],
+      [2030, 3, 5],
+      [1912, 10, 9],
+      [2020, 10, 20],
+      [1805, 11, 27],
+    ] as const
+  ).map(([year, month, day]) => new CalendarDate(year, month, day));
+  /** Dates a field may already hold: some start with the digits of the ones written. */
+  const HELD = [new CalendarDate(2005, 12, 20), new CalendarDate(2030, 3, 10)];
+  const inRange = (year: number) => year >= 1900 && year <= 2100;
+
+  /** The date three numbers make in an order, read apart from the field's own code. */
+  function asWritten(numbers: string[], order: Order) {
+    const part = (name: Order[number]) => numbers[order.indexOf(name)] ?? '';
+    if (numbers.length !== 3 || part('day').length > 2 || part('month').length > 2) return null;
+    if (![2, 4].includes(part('year').length)) return null;
+    const short = part('year').length === 2;
+    const year = Number(part('year')) + (short ? (Number(part('year')) > 45 ? 1900 : 2000) : 0);
+    const date = new Date(Date.UTC(year, Number(part('month')) - 1, Number(part('day'))));
+    if (year < 1000 || date.getUTCMonth() !== Number(part('month')) - 1) return null;
+    return date.getUTCDate() === Number(part('day')) ? date.toISOString().slice(0, 10) : null;
+  }
+
+  interface Writing {
+    text: string;
+    /** Its numbers, in the order they come. */
+    numbers: string[];
+    order: Order;
+    date: CalendarDate;
+    /** With two digits of its year. */
+    short: boolean;
+  }
+
+  /** Every way `date` is written. */
+  function* writings(date: CalendarDate): Generator<Writing> {
+    for (const order of ORDERS) {
+      for (const padded of [true, false]) {
+        for (const short of [false, true]) {
+          const numbers = order.map((name) => {
+            if (name === 'year') return String(date.year).slice(short ? 2 : 0);
+            return String(date[name]).padStart(padded ? 2 : 1, '0');
+          });
+          for (const separator of ['/', '-', '.', ' ', '. ', ', ']) {
+            yield { text: numbers.join(separator), numbers, order, date, short };
+          }
+          if (padded) yield { text: numbers.join(''), numbers, order, date, short };
+          if (order[0] === 'year' && !short) {
+            const [year, month, day] = numbers;
+            yield { text: `${year}年${month}月${day}日`, numbers, order, date, short };
+            yield { text: `${year}년 ${month}월 ${day}일`, numbers, order, date, short };
+          }
+        }
+      }
+    }
+  }
+
+  /** The dates a text may be read as: its numbers in the writer's order, or the field's. */
+  function readings({ text, numbers, order }: Writing, own: Order) {
+    const meant = asWritten(numbers, order);
+    if (!/^\d{8}$/.test(text)) return [meant, asWritten(numbers, own)];
+    let at = 0;
+    const cut = own.map((name) => text.slice(at, (at += name === 'year' ? 4 : 2)));
+    // Digits alone in the field's own order, unless that gives a year nobody means.
+    const plausible =
+      inRange(Number(cut[own.indexOf('year')])) || !inRange(Number(meant?.slice(0, 4)));
+    return [meant, plausible ? asWritten(cut, own) : null];
+  }
+
+  /** Whether the field has to read it: a whole year, in the field's own order or year first. */
+  const isPlain = ({ order, short, date }: Writing, own: Order) =>
+    !short && (order.join() === own.join() || (order[0] === 'year' && inRange(date.year)));
+
+  const numbersOf = (text: string) => text.match(/\d+/g) ?? [];
+
+  /** Puts `written` into a field over `from` to `to` of `text`, and returns the text it leaves. */
+  function put(
+    { order, separators, suffix }: ReturnType<typeof dateFormat>,
+    [text, from, to]: [string, number, number],
+    written: string,
+    pasted: boolean,
+  ) {
+    let digitsAlone = false;
+    for (const piece of pasted ? [written] : written) {
+      const result = formatTypedDate(
+        {
+          previous: text,
+          next: text.slice(0, from) + piece + text.slice(to),
+          caret: from + piece.length,
+          inputType: pasted ? 'insertFromPaste' : 'insertText',
+          digitsAlone,
+        },
+        order,
+        separators,
+        suffix,
+      );
+      ({ text, digitsAlone } = result);
+      from = to = result.caret;
+    }
+    return text;
+  }
+
+  // Each way a field writes a date once: many locales share theirs.
+  const FORMATS = new Map(
+    [...LOCALES, 'ar', 'eu-ES', 'mn-MN', 'mk-MK', 'sk-SK', 'lt-LT', 'fr-CA', 'my-MM'].flatMap(
+      (locale) =>
+        (['day-month-year', 'month-day-year', 'year-month-day'] as const).map((order) => {
+          const format = dateFormat(locale, order);
+          return [format.format(HELD[0]!), format] as const;
+        }),
+    ),
+  );
+
+  it.each([...FORMATS])('in a field that writes %s', (_, format) => {
+    const wrong: string[] = [];
+    const read = (text: string) =>
+      parseDate(withoutSuffix(text, format.suffix), format.order, 2026)?.toString() ?? null;
+    for (const written of DATES.flatMap((date) => [...writings(date)])) {
+      const dates = readings(written, format.order);
+      for (const pasted of [true, false]) {
+        const check = (
+          field: [string, number, number],
+          allowed: (string | null)[],
+          required = false,
+        ) => {
+          const text = put(format, field, written.text, pasted);
+          const stored = read(text);
+          if (stored === null ? !required : allowed.includes(stored)) return;
+          const [held, from, to] = field;
+          wrong.push(
+            `${pasted ? 'pasted' : 'typed'} "${written.text}" over "${held.slice(from, to)}" of "${held}": "${text}", ${stored}`,
+          );
+        };
+        const required = isPlain(written, format.order);
+        check(['', 0, 0], dates, required);
+        for (const held of HELD) {
+          const text = format.format(held);
+          check([text, 0, text.length], dates, required);
+        }
+        // Over a part of the text, or none of it, what it then says as a whole is seen too.
+        const text = format.format(HELD[0]!);
+        const second = /\d+\D+/.exec(text)![0].length;
+        for (const [from, to] of [
+          [0, 2],
+          [second, second + 2],
+          [second, text.length],
+          [text.length, text.length],
+          [0, 0],
+          [0, second],
+        ] as const) {
+          const raw = pasted
+            ? text.slice(0, from) + written.text + text.slice(to)
+            : put(format, [text, from, to], written.text, false);
+          const seen = numbersOf(withoutSuffix(raw, format.suffix));
+          check(
+            [text, from, to],
+            [...dates, asWritten(seen, format.order), asWritten(seen, ORDERS[2]!)],
+          );
+        }
+      }
+    }
+    expect(wrong.slice(0, 12), `${wrong.length} wrong`).toEqual([]);
   });
 });
 

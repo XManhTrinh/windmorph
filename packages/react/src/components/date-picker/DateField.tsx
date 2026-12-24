@@ -163,7 +163,11 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   max?: DateValue;
   /** Returns `true` for a day that can't be picked (it shows disabled). */
   isDateUnavailable?: (date: DateValue) => boolean;
-  /** First and last years of the year menu; years outside min / max are disabled. @default [1900, 2100] */
+  /**
+   * First and last years of the year menu; years outside min / max are disabled. Eight digits
+   * typed alone are read year first (`20101112`) when only so their year is one of these.
+   * @default [1900, 2100]
+   */
   yearRange?: [number, number];
   /** Whether the dropdown calendar is open (controlled). */
   open?: boolean;
@@ -397,6 +401,7 @@ function DateFieldInner({
         min={min}
         max={max}
         isDateUnavailable={isDateUnavailable}
+        yearRange={yearRange}
         labels={labels}
         supportingText={supportingText}
         invalid={invalid}

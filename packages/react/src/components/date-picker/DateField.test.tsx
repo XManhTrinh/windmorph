@@ -262,6 +262,71 @@ describe('DateField (docked date picker)', () => {
     },
   );
 
+  it.each([
+    ['en-GB', '2010-11-12', '12/11/2010', new CalendarDate(2010, 11, 12)],
+    ['en-GB', '20101112', '12/11/2010', new CalendarDate(2010, 11, 12)],
+    ['en-US', 'Tue, 03/05/2030', '03/05/2030', new CalendarDate(2030, 3, 5)],
+    ['ko-KR', '2030년 3월 5일', '2030. 03. 05.', new CalendarDate(2030, 3, 5)],
+  ] as const)(
+    'reads a date pasted over one that starts with its digits (%s, %s)',
+    async (locale, text, shown, date) => {
+      const onChange = vi.fn();
+      render(
+        <LocaleProvider locale={locale}>
+          <DateField
+            label="Date"
+            defaultValue={new CalendarDate(2005, 12, 20)}
+            onChange={onChange}
+          />
+        </LocaleProvider>,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Date' });
+      await userEvent.click(input);
+      input.select();
+      await userEvent.paste(text);
+      await userEvent.tab();
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(date);
+      expect(input).toHaveValue(shown);
+    },
+  );
+
+  // It was cut to "27-11-19", and the 19th of November 2027 stored.
+  it('refuses a date typed with its year last in a year-first field, whole', async () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="en-CA">
+        <DateField label="Date" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '27/11/1991');
+    await userEvent.tab();
+    expect(input).toHaveValue('27-11-1991');
+    expect(input).toHaveAccessibleDescription(/Enter a date as YYYY-MM-DD/);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reads eight digits typed year first, unless `yearRange` has the field’s own reading', async () => {
+    const onChange = vi.fn();
+    const field = (yearRange?: [number, number]) => (
+      <LocaleProvider locale="en-GB">
+        <DateField label="Date" onChange={onChange} {...(yearRange && { yearRange })} />
+      </LocaleProvider>
+    );
+    const { rerender } = render(field());
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '20101112');
+    expect(input).toHaveValue('2010-11-12');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2010, 11, 12));
+    expect(input).toHaveValue('12/11/2010');
+    await userEvent.clear(input);
+    rerender(field([1000, 2100]));
+    await userEvent.type(input, '20101112');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(1112, 10, 20));
+  });
+
   // Its letters were dropped and its year cut in two: "5/20/26", the 20th of May.
   it('keeps a pasted date with a month’s name to be corrected, and refuses it', async () => {
     const onChange = vi.fn();

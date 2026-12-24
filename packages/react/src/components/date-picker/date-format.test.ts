@@ -123,10 +123,59 @@ describe('parseDate', () => {
     for (const text of ['', '3/14', '13/14/2030', '2/30/2030', '3/14/203', '003/14/2030', 'soon']) {
       expect(parseDate(text, order)).toBe(null);
     }
-    // Words, even beside three numbers that would make a date.
-    for (const text of ['Mar 5, 2026', 'Q3 14 2030', '3/14/2030 to 3/18/2030']) {
-      expect(parseDate(text, order)).toBe(null);
+    // Words that are part of the date, or of something else: no order reads their numbers right.
+    for (const text of [
+      'Mar 5, 2026',
+      '5 March 2026',
+      'March 5-7, 2026',
+      '5-7 March 2026',
+      'Week 10, Mar 5, 2026',
+      'Q3 14 2030',
+      'Q3/14/2030',
+      'v3.5.2026',
+      'Tue 03/05/30',
+      '3/14/2030 to 3/18/2030',
+      '3月14日2030年',
+      '12月5日',
+    ]) {
+      for (const locale of ['en-US', 'en-GB', 'ja-JP']) {
+        expect(parseDate(text, dateFormat(locale).order), `${locale} ${text}`).toBe(null);
+      }
     }
+  });
+
+  // Copied with its weekday or a label, or with the marks of Chinese, Japanese and Korean.
+  it('reads a whole date among words', () => {
+    const march5 = new CalendarDate(2030, 3, 5);
+    for (const [locale, text, date] of [
+      ['en-US', 'Tue, 03/05/2030', march5],
+      ['en-GB', 'Tue 05/03/2030', march5],
+      ['de-DE', 'Di., 05.03.2030', march5],
+      ['hr-HR', 'uto, 05. 03. 2030.', march5],
+      ['hu-HU', '2030. 03. 05., kedd', march5],
+      ['ru-RU', '05.03.2030 г.', march5],
+      ['ar-EG', 'الثلاثاء، ٥\u{200f}/٣\u{200f}/٢٠٣٠', march5],
+      ['ko-KR', '2030년 3월 5일 화요일', march5],
+      ['ja-JP', '2030年11月25日', new CalendarDate(2030, 11, 25)],
+      ['zh-CN', '生日：2030年3月5日', march5],
+      ['en-US', '2030年3月5日', march5],
+      ['en-US', 'DOB: 03/05/1990', new CalendarDate(1990, 3, 5)],
+      ['en-GB', 'Due 2030-03-05', march5],
+    ] as const) {
+      expect(parseDate(text, dateFormat(locale).order), `${locale} ${text}`).toEqual(date);
+    }
+  });
+
+  it('reads eight digits year first only when their year is out of range otherwise', () => {
+    const british = dateFormat('en-GB').order;
+    expect(parseDate('20101112', british)).toEqual(new CalendarDate(2010, 11, 12));
+    expect(parseDate('20102012', british)).toEqual(new CalendarDate(2012, 10, 20));
+    expect(parseDate('19991231', order)).toEqual(new CalendarDate(1999, 12, 31));
+    // Neither year is in range, or both are: the field's own order.
+    expect(parseDate('18051127', british)).toEqual(new CalendarDate(1127, 5, 18));
+    expect(parseDate('20101112', british, 2026, [1000, 2100])).toEqual(
+      new CalendarDate(1112, 10, 20),
+    );
   });
 
   it('reads a year-first date whatever separates it', () => {

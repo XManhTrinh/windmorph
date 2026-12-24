@@ -7,12 +7,20 @@
  * still ends a part early ("3/" is the 3rd); a typed letter is dropped.
  *
  * Text that isn't in that shape stays as the person wrote it, to be read (or refused) as a whole
- * once they're done: a year-first date in a day- or month-first field ("1990-05-17"), and a
- * paste whose numbers don't fit the parts one by one ("Mar 5, 2026").
+ * once they're done: a year-first date in a day- or month-first field ("1990-05-17"), one with
+ * its year last in a year-first field ("27/11/1991"), and a paste whose numbers don't fit the
+ * parts one by one ("Mar 5, 2026"). Cut into the parts all the same, it would be another date.
  */
 
 import { toLatinDigits } from '../../utils/latin-digits';
-import { withoutSuffix, type DateFormat } from './date-format';
+import {
+  DATE_MARK,
+  LETTER,
+  withoutSuffix,
+  YEAR_RANGE,
+  yearFirstDigits,
+  type DateFormat,
+} from './date-format';
 
 type Part = DateFormat['order'][number];
 
@@ -20,7 +28,6 @@ type Part = DateFormat['order'][number];
 const WIDTH: Record<Part, number> = { day: 2, month: 2, year: 4 };
 
 const DIGIT = /\d/;
-const LETTER = /\p{L}/u;
 
 /** The typed text cut into its parts. */
 interface Parts {
@@ -93,10 +100,15 @@ function read(text: string, order: Part[], separators: string[]): Parts | null {
   return /\d/.test(text.slice(at)) ? null : { digits, current: order.length - 1 };
 }
 
-export interface TypedText {
+interface Written {
   text: string;
   /** Where the caret goes in `text`. */
   caret: number;
+}
+
+export interface TypedText extends Written {
+  /** Whether `text` is digits typed one after another so far, for the next edit. */
+  digitsAlone: boolean;
 }
 
 export interface TypedEdit {
@@ -108,6 +120,8 @@ export interface TypedEdit {
   caret: number;
   /** The `input` event's `inputType`, when known. */
   inputType?: string | undefined;
+  /** Whether `previous` is digits typed one after another, the field adding what's between. */
+  digitsAlone?: boolean | undefined;
 }
 
 /**
@@ -118,26 +132,57 @@ export interface TypedEdit {
  * so a part corrected in the middle keeps it there. The other parts keep their digits, also
  * while the edited one is empty ("12//2030"). Digits of any script are written as 0-9.
  * `suffix` is what the locale writes after the date ("31.12.2030 г."), which a copied one has.
+ * Eight digits alone that only make a date of `yearRange` with the year first become one
+ * ("20101112" is "2010-11-12").
  */
 export function formatTypedDate(
   typed: TypedEdit,
   order: Part[],
   separators: string[],
   suffix = '',
+  yearRange = YEAR_RANGE,
 ): TypedText {
-  const { previous, caret, inputType } = typed;
   const next = toLatinDigits(typed.next);
+  const { previous } = typed;
+  const typedOn = next.startsWith(previous) && /^\d+$/.test(next.slice(previous.length));
+  const digitsAlone =
+    /^\d*$/.test(next) || (typed.digitsAlone === true && (typedOn || previous.startsWith(next)));
+  const digits = next.replace(/\D/g, '');
+  if (digits.length === 8 && (digitsAlone || next.trim() === digits)) {
+    const text = yearFirstDigits(digits, order, yearRange)?.toString();
+    if (text) return { text, caret: text.length, digitsAlone: false };
+  }
+  return {
+    ...format({ ...typed, next }, order, separators, suffix, yearRange),
+    // A whole date is corrected from here on: its year typed again isn't the end of a new one.
+    digitsAlone: digitsAlone && digits.length < 8,
+  };
+}
+
+/** The text after an edit, in the field's own shape or as it was written. */
+function format(
+  typed: TypedEdit,
+  order: Part[],
+  separators: string[],
+  suffix: string,
+  yearRange: [number, number],
+): Written {
+  const { previous, next, caret, inputType } = typed;
   if (next === previous) return { text: next, caret };
+  const body = withoutSuffix(next, suffix);
   const change = findChange(previous, next, caret);
   if (change) {
     const written = read(previous, order, separators);
     // Kept as written so far, it stays so until only digits are left of it.
     if (!written && !/^\d*$/.test(next)) return { text: next, caret };
-    if (written) return editParts(written, change, { ...typed, next }, order, separators);
+    // A paste is judged by the whole text it makes, also when it starts as the text before it did
+    // or replaces a part: cut to the room there is, a pasted date would be another one.
+    if (written && (change.inserted.length < 2 || fits(body, order))) {
+      return editParts(written, change, typed, order, separators, yearRange);
+    }
   }
 
   // A new text: read from the start, unless it has more to it than the digits of the parts.
-  const body = withoutSuffix(next, suffix);
   if (!fits(body, order)) return { text: next, caret };
   const deleting = inputType?.startsWith('delete') ?? next.length < previous.length;
   const text = join(split(body, order), order, separators, !deleting);
@@ -148,17 +193,18 @@ export function formatTypedDate(
 
 /**
  * Whether a text of several characters (a paste, a keyboard's suggestion) can be cut into the
- * parts from `from` on without a digit landing in another part than the one it was written in:
- * digits alone, or numbers no longer than their parts, with no words. A single character always
- * can.
+ * parts without a digit landing in another part than the one it was written in, or being left
+ * out: digits alone, or numbers no longer than their parts, with no words. Numbers that say what
+ * they are ("2030年3月5日") have to be in the parts' order. A single character always can.
  */
-function fits(text: string, order: Part[], from = 0) {
+function fits(text: string, order: Part[]) {
   if (text.length < 2) return true;
   if (LETTER.test(text)) return false;
   const numbers = text.match(/\d+/g) ?? [];
-  if (numbers.length < 2) return true;
+  if (DATE_MARK.test(text) && (order[0] !== 'year' || numbers[0]?.length !== 4)) return false;
+  if (numbers.length < 2) return (numbers[0]?.length ?? 0) <= 8;
   return numbers.every((number, index) => {
-    const part = order[from + index];
+    const part = order[index];
     return part !== undefined && number.length <= WIDTH[part];
   });
 }
@@ -192,7 +238,8 @@ function editParts(
   { previous, next, caret, inputType }: TypedEdit,
   order: Part[],
   separators: string[],
-): TypedText {
+  yearRange: [number, number],
+): Written {
   const removed = previous.slice(start, end);
   const last = order.length - 1;
   const { digits, current } = written;
@@ -233,10 +280,22 @@ function editParts(
   }
 
   if (removed === '' && end === previous.length && order[0] !== 'year' && current === last) {
-    const text = typeYearFirst(digits, previous.slice(starts[last]!), inserted, next, order);
+    const tail = previous.slice(starts[last]!);
+    const text = typeYearFirst(digits, tail, inserted, next, order, yearRange);
     if (text) return { text, caret: text.length };
   }
-  if (!fits(inserted, order, part)) return { text: next, caret };
+  // A date typed with its year last in a year-first field: the day is full after the year's first
+  // two digits, and with the others dropped it would be another date ("27/11/19").
+  if (
+    order[0] === 'year' &&
+    digits[0]!.length < 4 &&
+    part === last &&
+    kept[last]!.length === WIDTH[order[last]!] &&
+    end === previous.length &&
+    DIGIT.test(inserted)
+  ) {
+    return { text: next, caret };
+  }
 
   let shown = current;
   if (part < last && kept.slice(part + 1).every((text) => text === '')) {
@@ -284,9 +343,11 @@ function editParts(
 /**
  * A year-first date typed in a day- or month-first field: its year came apart into the first two
  * parts, and it's put together again once a typed separator tells the two apart. Straight after
- * the year when its digits can't be those parts ("19/90/" and "-" is "1990-"), so "12/31/-" stays
- * the 31st of December; else with the third part ("20/12/05", "-" and "1" is "2012-05-1", where
- * the separator is kept meanwhile: a short year with a full stop after it is a date too).
+ * the year when its digits can't be a day and a month, whichever comes first ("19/90/" and "-" is
+ * "1990-"), so "12/31/-" stays the 31st of December, and "27/11/-" in a month-first field the 27th
+ * of November the person is writing; else with the third part ("20/12/05", "-" and "1" is
+ * "2012-05-1", where the separator is kept meanwhile: a short year with a full stop after it is a
+ * date too). A year nobody means there ("18/05/11-27") leaves the text as typed, to be refused.
  * `tail` is the third part and what follows it, `next` the whole text with `char` typed at its
  * end. `null` for any other edit.
  */
@@ -296,16 +357,25 @@ function typeYearFirst(
   char: string,
   next: string,
   order: Part[],
+  yearRange: [number, number],
 ): string | null {
   const [first, second, third] = digits as [string, string, string];
   if (char.length !== 1 || first.length < 2 || second.length < 2 || third.length > 2) return null;
   const isDigit = DIGIT.test(char);
   if (!isDigit && LETTER.test(char)) return null;
   const separator = tail.slice(third.length);
-  if (third === '') return isDigit || areParts(first, second, order) ? null : first + second + char;
-  if (first !== '19' && first !== '20') return null;
+  if (third === '') {
+    const isDate = areParts(first, second, order) || areParts(second, first, order);
+    return isDigit || isDate ? null : first + second + char;
+  }
+  const year = Number(first + second);
+  const isYear = first === '19' || first === '20' || (year >= yearRange[0] && year <= yearRange[1]);
+  if (!isYear && !(Number(third) >= 1 && Number(third) <= 12)) return null;
   if (!isDigit) return next;
-  return separator ? first + second + separator + third + separator + char : null;
+  if (!separator) return null;
+  if (!isYear) return next;
+  const afterYear = separator.replace('月', '年').replace('월', '년');
+  return first + second + afterYear + third + separator + char;
 }
 
 /** Whether the two can be the field's first two parts: a day and a month, in its order. */

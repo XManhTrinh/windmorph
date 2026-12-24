@@ -41,6 +41,9 @@ export interface DateFormat {
   suffix: string;
 }
 
+/** The pickers' own `yearRange`, when an app gives none. */
+export const YEAR_RANGE: [number, number] = [1900, 2100];
+
 const HINT: Record<Part, string> = { day: 'DD', month: 'MM', year: 'YYYY' };
 /** The direction marks some locales (Arabic ones) put around the parts. */
 const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
@@ -131,7 +134,31 @@ function expandYear(year: number, digits: number, thisYear: number) {
 
 /** A date with its year first, as a browser's autofill (`bday`) writes it: `1990-05-17`. */
 const YEAR_FIRST = /^\D*(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/;
-const LETTER = /\p{L}/u;
+
+/** The marks Chinese, Japanese and Korean write after a date's numbers ("2030年3月5日"). */
+export const DATE_MARK = /[年月日년월일]/;
+/** A letter of a word: any but those marks, which separate the numbers as "/" does. */
+export const LETTER = /(?![年月日년월일])\p{L}/u;
+/**
+ * A date among words, a weekday or a label ("Tue, 03/05/2030"): its numbers are held together by
+ * one separator or by their marks. In "March 5-7, 2026" or "5-7 March 2026" they aren't, and no
+ * order reads those right. A Latin letter straight before a number is part of a name ("Q3").
+ */
+const AMONG_WORDS =
+  /(?<![\p{Script=Latin}\d])(?:\d+\s*([/.-])\s*\d+\s*\1\s*\d+|\d+\s*[年년]\s*\d+\s*[月월]\s*\d+)/u;
+
+/**
+ * Eight digits alone as a year-first date ("20101112"), in a field of another order: only when
+ * that order would give them a year outside `yearRange` (the 20th of October 1112) and the year in
+ * front is inside it. `null` when the field's own order is the one to read them in.
+ */
+export function yearFirstDigits(digits: string, order: Part[], yearRange: [number, number]) {
+  const within = (year: number) => year >= yearRange[0] && year <= yearRange[1];
+  const at = order.indexOf('year') * 2;
+  const year = Number(digits.slice(0, 4));
+  if (within(Number(digits.slice(at, at + 4))) || !within(year)) return null;
+  return realDate(year, Number(digits.slice(4, 6)), Number(digits.slice(6)));
+}
 
 /**
  * Reads a typed date in the locale's part order. Returns `null` when the text isn't a
@@ -139,23 +166,32 @@ const LETTER = /\p{L}/u;
  * eight digits with none ("03142030"), and a two-digit year, in the digits of any script. A
  * year-first date (`YYYY-MM-DD`, what a browser's autofill writes) is read as that in every
  * locale: a four-digit first part can't be a day or a month, so it's never another locale's
- * date read wrongly. Text with words in it is none ("Mar 5, 2026", whose numbers would be read
- * in the wrong places), nor is one in a year before 1000, which is a year with a digit missing.
+ * date read wrongly; eight digits are when only so their year is one of `yearRange`. Words
+ * around a date with a four-digit year are left out ("Tue, 03/05/2030"), but one with its month
+ * as a word is none ("Mar 5, 2026", whose numbers would be read in the wrong places), nor is one
+ * in a year before 1000, which is a year with a digit missing.
  */
 export function parseDate(
   typed: string,
   order: Part[],
   thisYear = new Date().getFullYear(),
+  yearRange: [number, number] = YEAR_RANGE,
 ): CalendarDate | null {
-  const text = toLatinDigits(typed);
-  if (LETTER.test(text)) return null;
+  const text = toLatinDigits(typed).replace(BIDI_MARKS, '');
+  let numbers: string[] = text.match(/\d+/g) ?? [];
+  if (LETTER.test(text)) {
+    if (!AMONG_WORDS.test(text) || !numbers.some((number) => number.length === 4)) return null;
+  }
   const yearFirst = YEAR_FIRST.exec(text);
   if (yearFirst) {
     return realDate(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
   }
-  let numbers: string[] = text.match(/\d+/g) ?? [];
+  // With marks the numbers say what they are, and only the year-first order is written so.
+  if (DATE_MARK.test(text)) return null;
   if (numbers.length === 1 && numbers[0]!.length === 8) {
     const digits = numbers[0]!;
+    const date = yearFirstDigits(digits, order, yearRange);
+    if (date) return date;
     let offset = 0;
     numbers = order.map((part) => {
       const width = part === 'year' ? 4 : 2;

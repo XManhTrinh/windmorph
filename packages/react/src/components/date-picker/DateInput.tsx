@@ -20,7 +20,7 @@ import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
 import { useDateOrder } from '../locale/date-order-context';
-import { dateFormat, parseDate, withoutSuffix, type DateOrder } from './date-format';
+import { dateFormat, parseDate, withoutSuffix, YEAR_RANGE, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
 import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
@@ -73,6 +73,8 @@ export interface DateInputProps {
   min?: DateValue | undefined;
   max?: DateValue | undefined;
   isDateUnavailable?: ((date: DateValue) => boolean) | undefined;
+  /** The calendar's first and last years, which tell what eight digits alone stand for. */
+  yearRange?: [number, number] | undefined;
   labels?: Partial<DateInputLabels> | undefined;
   /** Replaces the format hint below the field. */
   supportingText?: ReactNode;
@@ -118,6 +120,7 @@ export function DateInput({
   min: minValue,
   max: maxValue,
   isDateUnavailable,
+  yearRange = YEAR_RANGE,
   labels = {},
   supportingText,
   trailingIcon,
@@ -224,7 +227,7 @@ export function DateInput({
       if (value) onCommit(null);
       return null;
     }
-    const date = parseDate(withoutSuffix(typed, format.suffix), format.order);
+    const date = parseDate(withoutSuffix(typed, format.suffix), format.order, undefined, yearRange);
     const refused = date ? problem(date) : { reason: 'format' as const, message: formatError };
     if (!date || refused) {
       setError(refused?.message ?? null);
@@ -301,6 +304,9 @@ export function DateInput({
     return () => inputElement.removeEventListener('input', onInput);
   }, [inputElement, autoComplete]);
 
+  // The text so far, while it's digits typed one after another with nothing else between them.
+  const digitsAlone = useRef<string | null>(null);
+
   /** Formats the text as it's typed (`date-typing.ts`) and keeps the caret among its digits. */
   const type = (next: string) => {
     const at = inputElement?.selectionStart ?? next.length;
@@ -312,12 +318,20 @@ export function DateInput({
     const previous = beforeComposing.current ?? text;
     beforeComposing.current = null;
     const typed = formatTypedDate(
-      { previous, next, caret: at, inputType: inputType.current },
+      {
+        previous,
+        next,
+        caret: at,
+        inputType: inputType.current,
+        digitsAlone: previous === digitsAlone.current,
+      },
       format.order,
       format.separators,
       format.suffix,
+      yearRange,
     );
     inputType.current = undefined;
+    digitsAlone.current = typed.digitsAlone ? typed.text : null;
     setText(typed.text);
     setCaret({ at: typed.caret });
   };
