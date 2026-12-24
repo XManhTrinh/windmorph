@@ -1,5 +1,6 @@
 'use client';
 import { VideoPlayer, VideoPlayerControl, VideoPlayerSettings } from '@windmorph/react-pro';
+import { useState } from 'react';
 import { ShareIcon } from '../../components/icons';
 
 /**
@@ -9,28 +10,42 @@ import { ShareIcon } from '../../components/icons';
  * whose controls have all folded into Settings (a narrow player) leaves no empty container.
  */
 export function VideoPlayerGroups() {
+  const [shared, setShared] = useState(0);
   return (
-    <VideoPlayer
-      aria-label="A tour of the components"
-      source="/media/bento/bento-dark.mp4"
-      poster={{ src: '/media/bento/bento-dark.jpg' }}
-      width={1152}
-      height={720}
-      duration={18}
-      captions={[{ lang: 'en', src: '/media/captions/tour-en.vtt' }]}
-      onPrevious={() => undefined}
-      onNext={() => undefined}
-      settings={<VideoPlayerSettings />}
-      controls={{ share: <VideoPlayerControl label="Share" icon={<ShareIcon />} /> }}
-      layout={{
-        wide: {
-          foot: {
-            start: [['playPause'], ['previous', 'next'], ['volume'], ['time']],
-            end: [['captions', 'share', 'settings', 'fullScreen']],
+    <div className="flex w-full flex-col gap-2">
+      <VideoPlayer
+        aria-label="A tour of the components"
+        source="/media/bento/bento-dark.mp4"
+        poster={{ src: '/media/bento/bento-dark.jpg' }}
+        width={1152}
+        height={720}
+        duration={18}
+        captions={[{ lang: 'en', src: '/media/captions/tour-en.vtt' }]}
+        onPrevious={() => undefined}
+        onNext={() => undefined}
+        settings={<VideoPlayerSettings />}
+        controls={{
+          share: (
+            <VideoPlayerControl
+              label="Share"
+              icon={<ShareIcon />}
+              onPress={() => setShared((count) => count + 1)}
+            />
+          ),
+        }}
+        layout={{
+          wide: {
+            foot: {
+              start: [['playPause'], ['previous', 'next'], ['volume'], ['time']],
+              end: [['captions', 'share', 'settings', 'fullScreen']],
+            },
           },
-        },
-      }}
-      className="aspect-[1152/720] w-full max-w-xl rounded-corner-large"
-    />
+        }}
+        className="aspect-[1152/720] w-full max-w-xl rounded-corner-large"
+      />
+      <p className="text-body-medium text-on-surface-variant">
+        Share pressed {shared} {shared === 1 ? 'time' : 'times'}.
+      </p>
+    </div>
   );
 }

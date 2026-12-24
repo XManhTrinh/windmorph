@@ -20,6 +20,11 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/video-player.tsx',
+    says: [/wm-on-media-container/],
+    why: "a pill in topEnd takes the controls' own container from a class, not a private variable",
+  },
+  {
     file: 'content/components/data-table.tsx',
     not: [/180px until/],
     says: [/an estimate from its heading and longest value/, /the last column takes/],
