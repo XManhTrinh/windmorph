@@ -5,6 +5,7 @@ import { CodeBlock, Collapse } from '@windmorph/react-pro';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { exampleAnchor } from '../lib/example-anchor';
 import { CheckIcon, CodeIcon, ContentCopyIcon } from './icons';
+import { LIVE_GESTURES } from './live-gestures';
 import { useCopy } from './site-snackbar';
 
 export interface ExampleViewerProps {
@@ -34,14 +35,6 @@ export interface ExampleViewerProps {
 }
 
 const COPIED_MS = 2000;
-
-/**
- * Stops a swipe that starts on a live example from reaching the page's swipeable tabs, so
- * sliders, carousels and sheets in a preview keep their own gestures.
- */
-function stopSwipe(event: { stopPropagation: () => void }) {
-  event.stopPropagation();
-}
 
 /**
  * The boxes whose size decides whether `root`'s content is wider than it: `root` and its
@@ -148,7 +141,6 @@ export function ExampleViewer({
   const preview = (
     <div
       ref={setPreviewElement}
-      onPointerDown={stopSwipe}
       onFocus={(event) => {
         if (event.target === event.currentTarget) setPreviewFocused(true);
       }}
@@ -163,7 +155,8 @@ export function ExampleViewer({
       data-overflows={overflows || undefined}
       className={cn(
         'flex min-w-0 flex-wrap items-center gap-4 rounded-corner-large',
-        overflows && 'overflow-x-auto overflow-y-hidden',
+        // The browser scrolls a preview that overflows, so that swipe isn't the tabs' either.
+        overflows ? 'overflow-x-auto overflow-y-hidden' : LIVE_GESTURES,
         'bg-surface-container-low p-6 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-secondary',
       )}
     >
@@ -185,7 +178,7 @@ export function ExampleViewer({
             <div className="pt-4">{preview}</div>
           </Tab>
           <Tab key="code" title="Code">
-            <div className="pt-4" onPointerDown={stopSwipe}>
+            <div className={cn('pt-4', LIVE_GESTURES)}>
               <CodeBlock code={code} html={html} lang={lang} title={fileName} />
             </div>
           </Tab>
@@ -225,7 +218,7 @@ export function ExampleViewer({
         />
       </div>
       <Collapse open={showSource} appear={!defaultOpen}>
-        <div id={sourceId} onPointerDown={stopSwipe}>
+        <div id={sourceId} className={LIVE_GESTURES}>
           <CodeBlock code={code} html={html} lang={lang} title={fileName} copyable={false} />
         </div>
       </Collapse>

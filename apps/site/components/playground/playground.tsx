@@ -1,10 +1,11 @@
 'use client';
 
-import { BottomSheet, Button, IconButton } from '@windmorph/react';
+import { BottomSheet, Button, IconButton, cn } from '@windmorph/react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { PropsRecord } from '../../lib/component-props';
 import { DisplaySettingsButton } from '../../app/(docs)/display-settings';
 import { CloseIcon, TuneIcon } from '../icons';
+import { LIVE_GESTURES } from '../live-gestures';
 import { CodeView } from './code-view';
 import { ControlGroups } from './controls';
 import { PLAYGROUND_DESCRIPTORS } from './descriptors';
@@ -200,8 +201,10 @@ export function Playground({ slug, componentName, componentProps }: PlaygroundPr
        * code. Gestures here never swipe the tabs.
        */}
       <div
-        onPointerDown={(event) => event.stopPropagation()}
-        className="flex flex-col gap-4 rounded-corner-large bg-surface-container-low p-4 @min-[640px]/playground:grid @min-[640px]/playground:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] @min-[640px]/playground:items-start @min-[640px]/playground:gap-6"
+        className={cn(
+          LIVE_GESTURES,
+          'flex flex-col gap-4 rounded-corner-large bg-surface-container-low p-4 @min-[640px]/playground:grid @min-[640px]/playground:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] @min-[640px]/playground:items-start @min-[640px]/playground:gap-6',
+        )}
       >
         <div
           data-playground-stage=""
