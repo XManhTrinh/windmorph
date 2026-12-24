@@ -140,6 +140,27 @@ describe('useReorder', () => {
     expect(order()).toEqual(['b', 'c', 'a', 'd']);
   });
 
+  // The browser may send the last move and the release together, before React has rendered the
+  // move: the row landed where the last rendered move had it (2026-12-24).
+  it('drops where the pointer let go, whatever of the drag was rendered by then', () => {
+    const onReorder = vi.fn();
+    render(<List onReorder={onReorder} />);
+    const lastMoveAndRelease = (y: number) =>
+      act(() => {
+        window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: y }));
+        window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+      });
+    press('a', 20);
+    moveTo(20 + ROW + 1);
+    expect(screen.getByTestId('target')).toHaveTextContent('1');
+    lastMoveAndRelease(20 + ROW * 2 + 1);
+    expect(onReorder).toHaveBeenLastCalledWith(['b', 'c', 'a', 'd'], { key: 'a', from: 0, to: 2 });
+    // A whole drag between two renders.
+    press('b', 20);
+    lastMoveAndRelease(20 + ROW + 1);
+    expect(onReorder).toHaveBeenLastCalledWith(['c', 'b', 'a', 'd'], { key: 'b', from: 0, to: 1 });
+  });
+
   it('is held inside the list', () => {
     render(<List />);
     press('b', ROW + 20);

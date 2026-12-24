@@ -91,6 +91,8 @@ interface Drag<K> {
   scroller: HTMLElement | null;
   /** The pointer's last y. */
   y: number;
+  /** Where it would land by that y, rendered or not yet. */
+  target: number;
   /** Where it may go: between the walls either side of it. */
   min: number;
   max: number;
@@ -283,7 +285,7 @@ export function useReorder<K extends Key>({
       drag.current = null;
       if (!current) return;
       if (!current.lifted) return;
-      const to = target ?? current.from;
+      const to = current.target;
       if (phase === 'drop' && to !== current.from) {
         recordPlaces();
         const keysNow = latest.current.keys;
@@ -301,14 +303,8 @@ export function useReorder<K extends Key>({
       setTarget(null);
       setOffset(0);
     },
-    [target, recordPlaces],
+    [recordPlaces],
   );
-
-  // `end` reads `target`, so the listeners call the latest one.
-  const endRef = useRef(end);
-  useLayoutEffect(() => {
-    endRef.current = end;
-  }, [end]);
 
   /** Places the dragged row under the pointer and works out where it would land. */
   const follow = useCallback(() => {
@@ -338,6 +334,7 @@ export function useReorder<K extends Key>({
     const last = current.boxes[current.max]!;
     const bottom = last.top + last.height - (box.top + box.height);
     setOffset(Math.min(Math.max(dy, top), bottom));
+    current.target = to;
     setTarget(to);
   }, [listRef]);
 
@@ -416,6 +413,7 @@ export function useReorder<K extends Key>({
           pointerId: event.pointerId,
           startY: event.clientY,
           y: event.clientY,
+          target: from,
           lifted: false,
           boxes: [],
           gap: 0,
@@ -436,14 +434,14 @@ export function useReorder<K extends Key>({
         };
         const onUp = (up: PointerEvent) => {
           if (up.pointerId !== drag.current?.pointerId) return;
-          endRef.current('drop');
+          end('drop');
         };
-        const onCancel = () => endRef.current('cancel');
+        const onCancel = () => end('cancel');
         const onKey = (key: KeyboardEvent) => {
           if (key.key !== 'Escape' || !drag.current?.lifted) return;
           key.preventDefault();
           key.stopPropagation();
-          endRef.current('cancel');
+          end('cancel');
         };
         // A long press with a finger opens no menu while the handle is held.
         const onContext = (context: Event) => context.preventDefault();
@@ -465,7 +463,7 @@ export function useReorder<K extends Key>({
       },
       style: HANDLE_STYLE,
     }),
-    [keys, movable, range, threshold, lift, follow],
+    [keys, movable, range, threshold, lift, follow, end],
   );
 
   // The keys changing during a drag cancel it; an unmount ends it.
@@ -473,10 +471,10 @@ export function useReorder<K extends Key>({
   const lastSignature = useRef(keysSignature);
   useEffect(() => {
     if (lastSignature.current !== keysSignature && drag.current) {
-      endRef.current('cancel');
+      end('cancel');
     }
     lastSignature.current = keysSignature;
-  }, [keysSignature]);
+  }, [keysSignature, end]);
   useEffect(
     () => () => {
       stopListening.current();
@@ -582,7 +580,7 @@ export function useReorder<K extends Key>({
     [dragged, target, offset, keys],
   );
 
-  const cancel = useCallback(() => endRef.current('cancel'), []);
+  const cancel = useCallback(() => end('cancel'), [end]);
 
   return { dragged, target, lastMoved, itemProps, handleProps, move, canMove, cancel };
 }
