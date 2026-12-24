@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const TextFieldForm = lazyExample('text-field/text-field-form', 'TextFieldForm');
@@ -110,6 +111,9 @@ export async function TextFieldBody(): Promise<ComponentDoc> {
             controlled through <InlineCode>value</InlineCode> /{' '}
             <InlineCode>onChange(value)</InlineCode> or left uncontrolled with{' '}
             <InlineCode>defaultValue</InlineCode>.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <SavedDefault />
           </p>
         </section>
       </>

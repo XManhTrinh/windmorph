@@ -21,6 +21,21 @@ interface Statement {
 
 const STATEMENTS: readonly Statement[] = [
   {
+    file: 'content/components/slider.tsx',
+    says: [/go back together/],
+    why: "a form's reset sets a range at once",
+  },
+  {
+    file: 'content/components/autocomplete.tsx',
+    says: [
+      /not the option's key/,
+      /the choices aren't sent/,
+      /called only when the choices change/,
+      /saved text as defaultInputValue/,
+    ],
+    why: 'what a form gets from it, and when onChange is called',
+  },
+  {
     file: 'content/components/date-picker.tsx',
     not: [
       /Anything else pasted/,
@@ -360,7 +375,18 @@ describe("the package README's peer dependencies", () => {
 });
 
 describe('the pages of the fields a form sends', () => {
-  it.each(['date-picker', 'time-field'])('%s says what a saved default does', (page) => {
+  it.each([
+    'date-picker',
+    'time-field',
+    'text-field',
+    'checkbox',
+    'switch',
+    'radio-group',
+    'slider',
+    'select',
+    'autocomplete',
+    'list',
+  ])('%s says what a saved default does', (page) => {
     const source = readFileSync(resolve(process.cwd(), `content/components/${page}.tsx`), 'utf8');
     expect(source.includes('<SavedDefault')).toBe(true);
   });

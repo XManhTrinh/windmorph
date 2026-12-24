@@ -3,6 +3,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const SelectBasic = lazyExample('select/select-basic', 'SelectBasic');
@@ -130,6 +131,9 @@ export async function SelectBody(): Promise<ComponentDoc> {
               <InlineCode>name</InlineCode> and <InlineCode>form</InlineCode> for forms;{' '}
               <InlineCode>validate</InlineCode> and <InlineCode>validationBehavior</InlineCode> as
               in Text field; <InlineCode>onFocus</InlineCode>, <InlineCode>onBlur</InlineCode>.
+            </li>
+            <li>
+              <SavedDefault />
             </li>
             <li>
               <InlineCode>autoFocus</InlineCode> focuses the field as it mounts, without opening the

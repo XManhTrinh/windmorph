@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const CheckboxBasic = lazyExample('checkbox/checkbox-basic', 'CheckboxBasic');
@@ -93,6 +94,9 @@ export async function CheckboxBody(): Promise<ComponentDoc> {
             A checkbox needs an accessible name — give it label <InlineCode>children</InlineCode>,
             or an <InlineCode>aria-label</InlineCode> / <InlineCode>aria-labelledby</InlineCode>{' '}
             when there is no visible text (the types enforce one).
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <SavedDefault name="checkbox" prop="defaultChecked" />
           </p>
         </section>
         <section className="flex flex-col gap-3">

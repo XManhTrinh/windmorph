@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const RadioGroupBasic = lazyExample('radio-group/radio-group-basic', 'RadioGroupBasic');
@@ -97,6 +98,9 @@ export async function RadioGroupBody(): Promise<ComponentDoc> {
             radio button lists&rdquo;): a column is quicker to scan and keeps each label beside its
             own button. Keep <InlineCode>orientation=&quot;horizontal&quot;</InlineCode> for two or
             three short options, such as Yes and No.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <SavedDefault name="group" />
           </p>
         </section>
       </>

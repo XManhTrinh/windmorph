@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const SwitchBasic = lazyExample('switch/switch-basic', 'SwitchBasic');
@@ -90,6 +91,9 @@ export async function SwitchBody(): Promise<ComponentDoc> {
             Give the switch an accessible name through its label <InlineCode>children</InlineCode>{' '}
             or an <InlineCode>aria-label</InlineCode> / <InlineCode>aria-labelledby</InlineCode>{' '}
             (the types enforce one).
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <SavedDefault name="switch" prop="defaultChecked" />
           </p>
         </section>
       </>
