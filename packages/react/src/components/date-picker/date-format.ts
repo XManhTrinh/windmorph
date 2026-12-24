@@ -73,7 +73,9 @@ export function dateFormat(locale: string, order?: DateOrder): DateFormat {
     .formatToParts(SAMPLE)
     .map((part) => part.type)
     .filter(isPart);
-  const wanted = order ? ORDERS[order] : own;
+  // With the year first, a date is read as year, month, day in every locale, so it's written so
+  // too (Kyrgyz has the day before the month).
+  const wanted = order ? ORDERS[order] : own[0] === 'year' ? ORDERS['year-month-day'] : own;
   /** The parts of `parts` with the day, month and year in the wanted order. */
   const reorder = (parts: Intl.DateTimeFormatPart[]) => {
     const values = new Map(

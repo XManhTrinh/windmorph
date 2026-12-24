@@ -39,6 +39,19 @@ describe('what dateFormat writes', () => {
   });
 });
 
+// Kyrgyz writes the year, the day and the month, which reads as another date everywhere else.
+it('writes a date with its year first as year, month, day, whatever the language', () => {
+  expect(dateFormat('ky-KG').hint).toBe('YYYY-MM-DD');
+  const letters = [...'abcdefghijklmnopqrstuvwxyz'];
+  const languages = letters.flatMap((first) => letters.map((second) => first + second));
+  for (const language of Intl.DateTimeFormat.supportedLocalesOf(languages)) {
+    const { format, order, suffix } = dateFormat(language);
+    for (const date of [new CalendarDate(2030, 3, 5), new CalendarDate(1990, 5, 27)]) {
+      expect(parseDate(withoutSuffix(format(date), suffix), order), language).toEqual(date);
+    }
+  }
+});
+
 it('writes an early year as it is, not as one of the 1900s', () => {
   expect(dateFormat('en-US').format(new CalendarDate(95, 3, 14))).toBe('03/14/95');
   expect(dateFormat('en-US').format(new CalendarDate(517, 12, 20))).toBe('12/20/517');
