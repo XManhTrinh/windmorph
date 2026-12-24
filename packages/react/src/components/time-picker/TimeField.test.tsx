@@ -43,6 +43,17 @@ describe('TimeField', () => {
     expect(field()).toHaveValue('09:30');
   });
 
+  it('calls a ref of the app’s once, and its cleanup as the field leaves', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_element: HTMLDivElement | null) => cleanup);
+    const { rerender, unmount } = render(<Sample ref={ref} />);
+    rerender(<Sample ref={ref} label="Opens at first" />);
+    expect(ref).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
   it('commits on Enter', async () => {
     const onChange = vi.fn();
     render(<Sample onChange={onChange} />);

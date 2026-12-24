@@ -3,7 +3,6 @@
 import type { Time } from '@internationalized/date';
 import {
   useId,
-  useRef,
   useState,
   type AriaAttributes,
   type CSSProperties,
@@ -17,6 +16,7 @@ import { useControlledState } from 'react-stately/useControlledState';
 import { useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageLocale } from '../../primitives/use-page-locale';
+import { useRootRef } from '../../primitives/use-root-ref';
 import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
@@ -329,7 +329,7 @@ function TimeFieldInner({
     ...(defaultOpen !== undefined && { defaultOpen }),
     ...(onOpenChange && { onOpenChange }),
   });
-  const fieldRef = useRef<HTMLDivElement | null>(null);
+  const fieldRef = useRootRef(ref, directionRef);
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value the app answers with.
@@ -405,12 +405,7 @@ function TimeFieldInner({
         {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
         {...(details !== undefined && { 'aria-details': details })}
         {...(id !== undefined && { id })}
-        ref={(element: HTMLDivElement | null) => {
-          fieldRef.current = element;
-          directionRef(element);
-          if (typeof ref === 'function') ref(element);
-          else if (ref) ref.current = element;
-        }}
+        ref={fieldRef}
         style={style}
         inputRef={domInputRef}
         variant={variant}
