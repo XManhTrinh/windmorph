@@ -304,7 +304,9 @@ describe('the focus ring on a coloured ground', () => {
       .filter((name) => /\[outline:/.test(name));
     expect(css).toHaveLength(3);
     for (const name of css) {
-      expect(name).toContain('var(--_wm-focus-ring-color,var(--md-sys-color-secondary))');
+      expect(name).toContain(
+        'var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))',
+      );
     }
   });
 
@@ -318,6 +320,17 @@ describe('the focus ring on a coloured ground', () => {
     expect(css).not.toMatch(/-- wm-focus|--\s+wm/);
     expect(css).toMatch(
       /outline: var\(--md-sys-focus-indicator-thickness\) solid var\(--_wm-focus-ring-color/,
+    );
+  });
+});
+
+describe('the focus ring on an app’s own surface', () => {
+  it('takes `--md-sys-focus-indicator-color`, after a component’s own colour and before `secondary`', async () => {
+    const css = (await compiledCss(['focus-ring', 'focus-ring-inset'])).replace(/\s+/g, '');
+    const color =
+      'var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))';
+    expect(css.split(`outline:var(--md-sys-focus-indicator-thickness)solid${color}`)).toHaveLength(
+      3,
     );
   });
 });

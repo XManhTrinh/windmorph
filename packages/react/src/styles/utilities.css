@@ -395,12 +395,17 @@
  * is `secondary`, a colour for the page; a part on another ground (a snackbar's `inverse-surface`,
  * a selected menu item, a vibrant toolbar) sets `--_wm-focus-ring-color` to one that shows there
  * (`components/focus-ring.test.ts`).
+ * `--md-sys-focus-indicator-color` is the same for an app's own coloured surface (2026-12-25). It
+ * has no value on `:root`, where it would keep the page's `secondary` inside another theme's scope.
  */
 @utility focus-ring {
   outline: none;
   &[data-focus-visible] {
     outline: var(--md-sys-focus-indicator-thickness) solid
-      var(--_wm-focus-ring-color, var(--md-sys-color-secondary));
+      var(
+        --_wm-focus-ring-color,
+        var(--md-sys-focus-indicator-color, var(--md-sys-color-secondary))
+      );
     outline-offset: var(--md-sys-focus-indicator-offset);
   }
 }
@@ -410,7 +415,10 @@
   outline: none;
   &[data-focus-visible] {
     outline: var(--md-sys-focus-indicator-thickness) solid
-      var(--_wm-focus-ring-color, var(--md-sys-color-secondary));
+      var(
+        --_wm-focus-ring-color,
+        var(--md-sys-focus-indicator-color, var(--md-sys-color-secondary))
+      );
     outline-offset: calc(var(--md-sys-focus-indicator-thickness) * -1);
   }
 }
