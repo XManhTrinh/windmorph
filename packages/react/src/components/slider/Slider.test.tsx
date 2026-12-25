@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from 'react-aria';
 import { describe, expect, it, vi } from 'vitest';
@@ -182,6 +182,28 @@ describe('Slider', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith(41);
   });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves a key pressed with %s to the browser and the page',
+    (modifier) => {
+      const onChange = vi.fn();
+      render(<Slider aria-label="Volume" defaultValue={50} onChange={onChange} />);
+      const slider = screen.getByRole<HTMLInputElement>('slider');
+      act(() => slider.focus());
+      const heard = vi.fn();
+      document.addEventListener('keydown', heard);
+      // `fireEvent` is true for a key whose default wasn't prevented.
+      for (const key of ['ArrowLeft', 'PageUp', 'Home', ' ']) {
+        expect(fireEvent.keyDown(slider, { key, [modifier]: true }), key).toBe(true);
+      }
+      expect(heard).toHaveBeenCalledTimes(4);
+      document.removeEventListener('keydown', heard);
+      // The step the browser's own range takes on it all the same isn't the person's.
+      fireEvent.change(slider, { target: { value: '49' } });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(slider).toHaveValue('50');
+    },
+  );
 
   it('keeps the handle 4px after a pointer press while it keeps focus', () => {
     render(<Slider aria-label="Volume" defaultValue={50} />);

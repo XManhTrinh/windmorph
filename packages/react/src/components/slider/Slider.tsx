@@ -26,6 +26,7 @@ import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useFormValue } from '../../utils/use-form-reset';
+import { plainKeys, useIgnoredNativeStep, withModifier } from './slider-modifier-keys';
 import { sliderArrowRaises, sliderThumbInputProps } from './slider-thumb-input';
 import { useSliderTouchTrack } from './use-slider-touch-track';
 import {
@@ -305,7 +306,7 @@ function SliderRoot(props: RootProps) {
   const { groupProps, trackProps } = useSlider(ariaProps, state, trackRef);
   const { direction } = useLocale();
   const count = Math.round((max - min) / step);
-  const touchTrackProps = useSliderTouchTrack(trackProps, {
+  const touchTrackProps = useSliderTouchTrack(plainKeys(trackProps), {
     state,
     trackRef,
     orientation,
@@ -511,6 +512,7 @@ function Thumb({
       ? valueText(state.values[index]!, index)
       : inputProps['aria-valuetext'],
   };
+  const ignoredNativeStep = useIgnoredNativeStep();
   const { focusProps, isFocusVisible } = useFocusRing();
   const { direction } = useLocale();
   // M3: "Space & Arrows — Increase and decrease the value by one interval", so arrows step
@@ -518,6 +520,7 @@ function Thumb({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const intervalKeys = {
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (withModifier(event)) return;
       if (event.key === ' ') {
         event.preventDefault();
         setSpaceHeld(true);
@@ -542,7 +545,8 @@ function Thumb({
   return (
     <>
       <div
-        {...thumbProps}
+        {...plainKeys(thumbProps)}
+        {...ignoredNativeStep}
         data-thumb={index}
         data-focus-visible={isFocusVisible || undefined}
         data-dragging={isDragging || undefined}

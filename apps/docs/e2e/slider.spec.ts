@@ -339,6 +339,31 @@ test.describe('Slider on a phone (touch)', () => {
   });
 });
 
+// The browser's own range takes a step on an arrow with a modifier too, which only a browser shows.
+test('an arrow with Alt, Control or Command is not the slider’s', async ({ page }) => {
+  await openStory(page, 'components-slider--playground');
+  const input = page.getByRole('slider');
+  await input.focus();
+  const value = await input.inputValue();
+  await page.evaluate(() => {
+    const prevented: boolean[] = [];
+    (window as unknown as { prevented: boolean[] }).prevented = prevented;
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowUp') prevented.push(event.defaultPrevented);
+    });
+  });
+  // ArrowUp, since Alt + ← would leave the page.
+  for (const modifier of ['Alt', 'Control', 'Meta'])
+    await page.keyboard.press(`${modifier}+ArrowUp`);
+  await page.waitForTimeout(100);
+  expect(await input.inputValue()).toBe(value);
+  expect(
+    await page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented),
+  ).toEqual([false, false, false]);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => input.inputValue()).not.toBe(value);
+});
+
 /*
  * Discrete values are drawn between the track's corners (Compose), so a press maps back
  * through the same inset: a tap on any drawn stop selects that stop, at every size, with the

@@ -30,6 +30,7 @@ export const slider: ComponentAccessibility = {
   keyboardNotes: [
     'In a right-to-left layout Arrow Left and Arrow Right swap, so the arrow always points the way the thumb moves.',
     "The thumbs of a range slider can't pass each other.",
+    'A key pressed with Alt, Control or Command is left to the browser and the page: Alt + Arrow Left goes back.',
   ],
   screenReader: {
     role: '`group` around one `slider` per thumb: each thumb is a visually hidden native range input (React Aria `useSlider` / `useSliderThumb`).',
