@@ -50,10 +50,10 @@ export function App() {
 }
 ```
 
-**Browser support:** Tested in Chromium, the engine of Chrome and Edge. Safari 17.5+ and
-Firefox 129+ are supported targets: text direction and closing an overlay with Back are tested in
-their engines too, with full testing still to come. Older browsers skip some entry animations
-(`@starting-style`).
+**Browser support:** Chrome and Edge 113+, Safari 17.5+ and Firefox 129+. Everything is tested
+in Chromium, the engine of Chrome and Edge; text direction and closing an overlay with Back are tested
+in Safari's and Firefox's engines too, with full testing still to come. Chrome and Edge before 117 skip
+some entry animations (`@starting-style`).
 
 Not using Tailwind? Import `@windmorph/react/styles.compiled.css` instead. See
 [`packages/react/README.md`](packages/react/README.md) for more, and the
