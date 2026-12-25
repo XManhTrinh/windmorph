@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
+import { reopenAsItEnds } from '../../../test/reopen-as-it-ends';
 import { ThemeScope } from '../../theme/ThemeScope';
 import { Button } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
@@ -949,6 +950,31 @@ describe('Dialog container transform', () => {
     }) as DOMRectReadOnly;
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('stays open when opened again, in a React transition, just as its exit ends', async () => {
+    const panel = () => screen.queryByTestId('panel');
+    let exiting = false;
+    await reopenAsItEnds(
+      (open) => (
+        <Dialog open={open} fullScreen="always" origin={rect(0, 0, 56)} data-testid="panel">
+          <DialogHeader>New event</DialogHeader>
+        </Dialog>
+      ),
+      {
+        end: () => {
+          exiting = document.querySelector('[data-exiting]') !== null;
+          for (const element of document.querySelectorAll('[data-overlay-scope] *')) {
+            const event = new Event('transitionend', { bubbles: true });
+            element.dispatchEvent(Object.assign(event, { propertyName: 'opacity' }));
+          }
+        },
+        check: () => {
+          expect(exiting).toBe(true);
+          expect(panel()).toBeInTheDocument();
+        },
+      },
+    );
+  });
 
   it('starts on an origin element: its box, corners and container colour', async () => {
     const fab = document.createElement('button');

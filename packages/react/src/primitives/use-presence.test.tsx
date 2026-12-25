@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
-import { startTransition, useLayoutEffect, type TransitionEvent } from 'react';
+import { useLayoutEffect, type TransitionEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import { reopenAsItEnds } from '../../test/reopen-as-it-ends';
 import { LEGACY_DURATIONS, SPRINGS, springSettleDuration } from '../tokens/motion';
 import { EXIT_FALLBACK_MS, usePresence } from './use-presence';
 
@@ -200,62 +201,35 @@ describe('usePresence', () => {
     });
 
     it('is ignored when the exit ends while a React transition that opens it is rendering', async () => {
-      // React finishes a transition's render before an ordinary update that comes during it, so
-      // the end's update is applied to the state that render opened.
       let latest!: ReturnType<typeof usePresence>;
+      let exiting!: typeof latest;
       let shown = false;
+      /** Whether any render, one React throws away too, found it gone while open. */
+      let goneWhileOpen = false;
       function Harness({ open }: { open: boolean }) {
         latest = usePresence(open);
+        if (latest.isExiting) exiting = latest;
+        if (open && !latest.isPresent) goneWhileOpen = true;
         useLayoutEffect(() => {
           shown = open;
         }, [open]);
         return null;
       }
-      /** Slow enough for React to let the browser in after it, where the exit ends. */
-      function Slow({ onRender }: { onRender?: (() => void) | undefined }) {
-        onRender?.();
-        const start = performance.now();
-        while (performance.now() - start < 30);
-        return null;
-      }
-      const root = createRoot(document.createElement('div'));
-      const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-      const actEnvironment = environment.IS_REACT_ACT_ENVIRONMENT;
-      environment.IS_REACT_ACT_ENVIRONMENT = false;
-      const page = (open: boolean, onRender?: () => void) => (
-        <>
-          <Harness open={open} />
-          <Slow onRender={onRender} />
-          <Slow />
-          <Slow />
-        </>
-      );
-      try {
-        flushSync(() => root.render(page(true)));
-        flushSync(() => root.render(page(false)));
-        const exiting = latest;
-        expect(exiting.isExiting).toBe(true);
-        const atTheEnd = await new Promise<object>((resolve) => {
-          const end = () => {
-            const state = { rendered: !latest.isExiting, shown };
-            endOf(exiting);
-            setTimeout(() => resolve(state), 200);
-          };
-          let ending = false;
-          const onRender = () => {
-            if (!ending) setTimeout(end);
-            ending = true;
-          };
-          startTransition(() => root.render(page(true, onRender)));
-        });
-        // Rendered open, and not on the page yet: the slow parts after it were still to come.
-        expect(atTheEnd).toEqual({ rendered: true, shown: false });
-        expect(shown).toBe(true);
-        expect(latest).toMatchObject({ isPresent: true, isExiting: false });
-      } finally {
-        root.unmount();
-        environment.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
-      }
+      let atTheEnd = {};
+      await reopenAsItEnds((open) => <Harness open={open} />, {
+        end: () => {
+          atTheEnd = { rendered: !latest.isExiting, shown };
+          endOf(exiting);
+        },
+        check: () => {
+          // Rendered open, and not on the page yet: the slow parts after it were still to come.
+          expect(atTheEnd).toEqual({ rendered: true, shown: false });
+          expect(shown).toBe(true);
+          expect(latest).toMatchObject({ isPresent: true, isExiting: false });
+          // A component that clears what it measured once it's gone would do so in that render.
+          expect(goneWhileOpen).toBe(false);
+        },
+      });
     });
   });
 
