@@ -1,6 +1,6 @@
 # Plan: register interest in Windmorph Pro (docs site)
 
-Status: **approved 2026-10-18.**
+Status: **approved 2026-10-18, built.**
 
 ## Goal
 

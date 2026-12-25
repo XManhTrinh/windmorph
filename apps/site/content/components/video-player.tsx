@@ -316,11 +316,13 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               while the controls are hidden (a teaser pill): under the top bar&apos;s controls,
               never over the top start corner&apos;s &quot;Turn sound on&quot; and resumed note, and
               gone while the <InlineCode>ended</InlineCode> slot shows. Showing it doesn&apos;t show
-              the controls or move focus; when it goes holding focus, focus moves to Play.{' '}
-              <InlineCode>bottomEnd</InlineCode> holds a logo above the bar, moving down into the
-              corner as the controls go; <InlineCode>bottomEndHides</InlineCode> makes it go with
-              them, and <InlineCode>bottomEndPressable</InlineCode> lets it take presses (a link).
-              Captions keep clear of it.
+              the controls or move focus; when it goes holding focus, focus moves to Play. The class{' '}
+              <InlineCode>wm-on-media-container</InlineCode> gives the pill the controls&apos; own
+              container and content colour. <InlineCode>bottomEnd</InlineCode> holds a logo above
+              the bar, moving down into the corner as the controls go;{' '}
+              <InlineCode>bottomEndHides</InlineCode> makes it go with them, and{' '}
+              <InlineCode>bottomEndPressable</InlineCode> lets it take presses (a link). Captions
+              keep clear of it.
             </li>
             <li>
               <InlineCode>look=&quot;scrim&quot;</InlineCode> draws bare controls over a gradient at

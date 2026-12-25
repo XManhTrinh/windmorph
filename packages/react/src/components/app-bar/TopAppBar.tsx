@@ -55,7 +55,10 @@ interface TopAppBarOwnProps {
    * Leave it out for a static bar positioned by the consumer.
    */
   scrollBehavior?: TopAppBarScrollBehavior;
-  /** The scroll container the bar responds to. Defaults to the window. */
+  /**
+   * The scroll container the bar responds to, looked up again at each render. Defaults to the
+   * window.
+   */
   scrollRef?: RefObject<HTMLElement | null>;
   /**
    * An accessory row below the title rows, such as a row of filter chips or tabs (M3: app

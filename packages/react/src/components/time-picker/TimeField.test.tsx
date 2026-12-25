@@ -43,6 +43,17 @@ describe('TimeField', () => {
     expect(field()).toHaveValue('09:30');
   });
 
+  it('calls a ref of the app’s once, and its cleanup as the field leaves', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_element: HTMLDivElement | null) => cleanup);
+    const { rerender, unmount } = render(<Sample ref={ref} />);
+    rerender(<Sample ref={ref} label="Opens at first" />);
+    expect(ref).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
   it('commits on Enter', async () => {
     const onChange = vi.fn();
     render(<Sample onChange={onChange} />);
@@ -110,6 +121,94 @@ describe('TimeField', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(field()).toHaveValue('');
     expect(field()).not.toBeInvalid();
+  });
+
+  it('goes back to its default time when its form is reset, a refused text too', async () => {
+    const onChange = vi.fn();
+    render(
+      <form>
+        <Sample name="opens" defaultValue={new Time(9)} max={new Time(20)} onChange={onChange} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const reset = () => userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await userEvent.clear(field());
+    await userEvent.type(field(), '10:30');
+    await reset();
+    expect(field()).toHaveValue('09:00');
+    expect(onChange.mock.calls.map(([time]) => String(time))).toEqual(['10:30:00', '09:00:00']);
+    await userEvent.clear(field());
+    await userEvent.type(field(), '22:00');
+    await userEvent.tab();
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    await reset();
+    expect(field()).toHaveValue('09:00');
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(onChange).toHaveBeenLastCalledWith(new Time(9));
+  });
+
+  it('empties a refused text on its form’s reset when it began with no time', async () => {
+    render(
+      <form>
+        <Sample max={new Time(20)} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    await userEvent.type(field(), '22:00');
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field()).toHaveValue('');
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('leaves a controlled time alone when its form is reset, and drops a refused text', async () => {
+    const onChange = vi.fn();
+    function Controlled() {
+      const [time, setTime] = useState<Time | null>(new Time(9));
+      return (
+        <form>
+          <Sample
+            value={time}
+            max={new Time(20)}
+            onChange={(next) => {
+              onChange(next);
+              setTime(next);
+            }}
+          />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Controlled />);
+    const reset = () => userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await userEvent.clear(field());
+    await userEvent.type(field(), '10:30');
+    await reset();
+    expect(field()).toHaveValue('10:30');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Time(10, 30));
+    await userEvent.clear(field());
+    await userEvent.type(field(), '22:00');
+    await userEvent.tab();
+    onChange.mockClear();
+    await reset();
+    expect(field()).toHaveValue('');
+    expect(field()).not.toBeInvalid();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('stays as it is when the app stops its form’s reset', async () => {
+    const onChange = vi.fn();
+    render(
+      <form onReset={(event) => event.preventDefault()}>
+        <Sample defaultValue={new Time(9)} onChange={onChange} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    await userEvent.clear(field());
+    await userEvent.type(field(), '10:30');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field()).toHaveValue('10:30');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Time(10, 30));
   });
 
   // An app's own words (a translation) keep the `{hint}` the types document, and get the format.

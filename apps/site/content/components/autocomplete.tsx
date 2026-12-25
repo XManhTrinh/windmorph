@@ -3,6 +3,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const AutocompleteAsync = lazyExample('autocomplete/autocomplete-async', 'AutocompleteAsync');
@@ -143,8 +144,11 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
             <li>
               With <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> and both{' '}
               <InlineCode>inputValue</InlineCode> and <InlineCode>value</InlineCode> controlled,
-              Escape closes the menu and leaves the text and the choices as they are, so the chips
-              and the clear button reach a screen reader again.
+              Escape, or Enter with no option highlighted, closes the menu and leaves the text and
+              the choices as they are. Screen readers reach the chips and the clear button while the
+              menu is closed. <InlineCode>onChange</InlineCode> is called only when the choices
+              change, so empty the text in <InlineCode>onBlur</InlineCode> if leaving the field
+              should drop it.
             </li>
             <li>
               The input takes <InlineCode>maxLength</InlineCode>, <InlineCode>minLength</InlineCode>
@@ -157,7 +161,20 @@ export async function AutocompleteBody(): Promise<ComponentDoc> {
               <InlineCode>onOpenChange</InlineCode> reports when the menu opens and closes.
             </li>
             <li>
-              <InlineCode>name</InlineCode> and <InlineCode>form</InlineCode> for forms;{' '}
+              <InlineCode>name</InlineCode> and <InlineCode>form</InlineCode> for forms: the form
+              gets the text shown, not the option&apos;s key. With{' '}
+              <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> the choices aren&apos;t
+              sent, so leave <InlineCode>name</InlineCode> out and render a hidden{' '}
+              <InlineCode>&lt;input&gt;</InlineCode> with it for each key of{' '}
+              <InlineCode>value</InlineCode>.
+            </li>
+            <li>
+              <SavedDefault value="option" /> The field itself sends that option&apos;s text;
+              several choices are shown, and sent by your hidden inputs. With{' '}
+              <InlineCode>allowCustomValue</InlineCode>, give it the saved text as{' '}
+              <InlineCode>defaultInputValue</InlineCode> instead.
+            </li>
+            <li>
               <InlineCode>validate</InlineCode> and <InlineCode>validationBehavior</InlineCode> as
               in Text field; <InlineCode>autoFocus</InlineCode>, <InlineCode>onFocus</InlineCode>,{' '}
               <InlineCode>onBlur</InlineCode>.

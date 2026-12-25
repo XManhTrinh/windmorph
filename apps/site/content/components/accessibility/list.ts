@@ -98,7 +98,7 @@ export const list: ComponentAccessibility = {
   },
   focus: [
     'In an interactive list one item at a time is in the Tab order; the arrow keys move focus between items (roving focus). The expand chevron of a tree item is not a Tab stop: the item expands with the arrow keys or a press.',
-    "Keyboard focus shows M3's focus indicator inside the item, a 3px `secondary` outline drawn within its edges, since items are full-bleed; a focused item also takes its active corner shape. Pointer presses show no ring.",
+    "Keyboard focus shows M3's focus indicator inside the item, a 3px outline drawn within its edges, since items are full-bleed: in `secondary`, or in the headline's colour on a selected item, at least 3:1 on its fill (WCAG 1.4.11). A focused item also takes its active corner shape. Pointer presses show no ring.",
     'In a plain list only link, switch and checkbox items take focus. A radio list is one Tab stop, on the chosen item.',
   ],
   touchTarget: [

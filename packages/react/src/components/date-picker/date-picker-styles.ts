@@ -51,10 +51,10 @@ export const datePickerStyles = tv({
     title: 'ps-[24px] pe-[12px] pt-[16px] text-label-large text-on-surface-variant',
     headlineRow: 'flex items-end justify-between gap-[8px] ps-[24px] pe-[12px] pb-[12px]',
     headline: 'min-w-0 flex-1 text-[color:var(--_md-comp-date-picker-modal-header-headline-color)]',
-    // Takes the month swipe while it shows days: vertical pans still scroll. In a full-screen
+    // Takes the month swipe while it shows days: vertical pans still scroll and two fingers zoom. In a full-screen
     // dialog it fills the window below the header, so a swipe anywhere there pages the month.
     body: [
-      'relative flex min-h-0 touch-pan-y flex-col ps-[12px] pe-[12px]',
+      'relative flex min-h-0 touch-pan-y touch-pinch-zoom flex-col ps-[12px] pe-[12px]',
       'group-data-full-screen/picker-dialog:flex-1',
     ],
     nav: 'flex h-[56px] shrink-0 items-center justify-between',
@@ -65,8 +65,9 @@ export const datePickerStyles = tv({
       '[transition-timing-function:var(--md-sys-motion-spring-spatial-default-easing)]',
       'group-data-[years]/picker:rotate-180',
     ],
-    // Horizontal swipes change the month; vertical ones still scroll the page.
-    swipe: 'touch-pan-y overflow-hidden',
+    // Horizontal swipes change the month; vertical ones still scroll the page, and two fingers
+    // zoom it.
+    swipe: 'touch-pan-y touch-pinch-zoom overflow-hidden',
     // A new month slides in from the side it comes from.
     slide: [
       'translate-none opacity-100',
@@ -111,6 +112,13 @@ export const datePickerStyles = tv({
       'data-[range=end]:bg-[image:var(--_md-comp-date-picker-modal-range-to-left)]',
       'rtl:data-[range=start]:bg-[image:var(--_md-comp-date-picker-modal-range-to-left)]',
       'rtl:data-[range=end]:bg-[image:var(--_md-comp-date-picker-modal-range-to-right)]',
+      // A range's days draw their focus ring inside, in their number's colour (3:1 or more, WCAG
+      // 1.4.11). Outside, it lay on the band, where `secondary` was 1.98:1 at high contrast, and
+      // on the panel, and no one colour shows on both (2026-12-24).
+      'data-range:[--md-sys-focus-indicator-offset:calc(var(--md-sys-focus-indicator-thickness)*-1)]',
+      'data-[range=middle]:[--_wm-focus-ring-color:var(--md-sys-color-on-secondary-container)]',
+      'data-[range=start]:[--_wm-focus-ring-color:var(--_md-comp-date-picker-modal-date-selected-label-text-color)]',
+      'data-[range=end]:[--_wm-focus-ring-color:var(--_md-comp-date-picker-modal-date-selected-label-text-color)]',
     ],
     day: [
       // The 40px circle; its ::before widens the touch target to the 48px cell.

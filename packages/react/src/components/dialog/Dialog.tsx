@@ -44,6 +44,7 @@ import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
 import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { useWarnOnce } from '../../utils/warn-once';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
@@ -495,7 +496,9 @@ function DialogModal({
     closedBy,
     fullScreen,
   });
-  const panelRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const attachRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  // What's below runs as the dialog opens, not again whenever the app passes another ref.
+  const panelRef = useSteadyRef(attachRef);
   const motionRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   useOpened(scrimRef, motionRef, panelRef, onOpened);
@@ -561,7 +564,7 @@ function DialogModal({
             <div
               {...mergeProps(rest, triggerOverlayProps ?? {}, modalProps, dialogProps)}
               aria-describedby={describedBy}
-              ref={panelRef}
+              ref={attachRef}
               data-exiting={exiting}
               // The component tokens' hook (dialog-tokens.ts).
               data-tokens={mergeDataTokens('md-comp-dialog', rest)}

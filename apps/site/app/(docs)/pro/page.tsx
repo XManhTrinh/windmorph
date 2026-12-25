@@ -7,6 +7,7 @@ import { PageChips } from '../../../components/page-chips';
 import { RegisterInterestForm } from '../../../components/register-interest-form';
 import { componentTabHref } from '../../../content/components/doc';
 import { highlightSource } from '../../../lib/highlight';
+import { minimumVersion, PRO_PACKAGE } from '../../../lib/pro-package';
 import { PRO_COMPONENTS_HREF, proPagesByGroup, proSummary } from '../../../lib/pro-catalog';
 import { guideMetadata } from '../../../lib/site-metadata';
 import { IntentLink } from '../../../components/intent-link';
@@ -122,13 +123,12 @@ const FAQ: { id: string; question: string; answer: ReactNode }[] = [
     id: 'tailwind',
     question: 'Do I need Tailwind CSS?',
     answer:
-      'No. Without Tailwind, link @windmorph/react-pro/styles.compiled.css alone: it includes the core’s styles.',
+      'No. Without Tailwind, link @windmorph/react-pro/styles.compiled.css alone: it includes the core’s styles, as they were when that Pro was built. So update both packages together: a newer core alone can use a class the file doesn’t have.',
   },
   {
     id: 'versions',
     question: 'Which version of the core does Pro need?',
-    answer:
-      'The same minor version. Pro lists the core as a peer dependency, so core fixes reach Pro through a normal update, and both are released together until 1.0.',
+    answer: `Version ${minimumVersion(PRO_PACKAGE.coreRange)} or later: Pro ${PRO_PACKAGE.version} lists the core as a peer dependency, @windmorph/react ${PRO_PACKAGE.coreRange}. Core fixes reach Pro through a normal update of the core. The two share their minor version until 1.0, but each has its own last number: Pro is often released alone, and raises the range only when it needs something newer.`,
   },
   {
     id: 'tiptap',
@@ -241,9 +241,11 @@ export default async function ProPage() {
       <section className="flex flex-col gap-4">
         <SectionHeading id="using-pro">Using Pro</SectionHeading>
         <p className={TEXT}>
-          Pro installs beside the core, which it lists as a peer dependency, at the same minor
-          version. Its rich text components (<InlineCode>@windmorph/react-pro/rich-text</InlineCode>
-          ) also need the Tiptap packages Pro lists as optional peer dependencies. Its charts (
+          Pro installs beside the core, which it lists as a peer dependency (
+          <InlineCode>{`@windmorph/react ${PRO_PACKAGE.coreRange}`}</InlineCode> for Pro{' '}
+          {PRO_PACKAGE.version}). Its rich text components (
+          <InlineCode>@windmorph/react-pro/rich-text</InlineCode>) also need the Tiptap packages Pro
+          lists as optional peer dependencies. Its charts (
           <InlineCode>@windmorph/react-pro/charts</InlineCode>) load only in an app that imports
           them, and bring their own colours: see{' '}
           <IntentLink href="/charts" className={LINK}>
@@ -256,7 +258,8 @@ export default async function ProPage() {
         <p className={TEXT}>
           Import Pro&apos;s stylesheet after the core&apos;s, and let Tailwind scan both packages.
           Without Tailwind, link <InlineCode>@windmorph/react-pro/styles.compiled.css</InlineCode>{' '}
-          alone: it includes the core&apos;s.
+          alone: it includes the core&apos;s, as they were when that Pro was built, so update both
+          packages together.
         </p>
         <CodeBlock code={CSS_SNIPPET} html={cssHtml} lang="css" title="globals.css" />
         <p className={TEXT}>

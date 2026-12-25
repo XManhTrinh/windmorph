@@ -156,7 +156,13 @@ describe('DatePicker', () => {
     render(<DatePicker defaultValue={march} />);
     const grid = screen.getByRole('grid');
     const swipe = grid.parentElement!.parentElement!;
-    fireEvent.pointerDown(grid, { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 200 });
+    fireEvent.pointerDown(grid, {
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 250,
+      clientY: 200,
+    });
     fireEvent.pointerUp(grid, { pointerType: 'touch', pointerId: 1, clientX: 120, clientY: 210 });
     expect(screen.getByRole('button', { name: /^April 2030/ })).toBeInTheDocument();
     expect(swipe.firstElementChild).toHaveAttribute('data-direction', 'next');
@@ -164,6 +170,7 @@ describe('DatePicker', () => {
     fireEvent.pointerDown(swipe, {
       pointerType: 'touch',
       pointerId: 2,
+      isPrimary: true,
       clientX: 200,
       clientY: 100,
     });
@@ -172,6 +179,7 @@ describe('DatePicker', () => {
     fireEvent.pointerDown(swipe, {
       pointerType: 'touch',
       pointerId: 3,
+      isPrimary: true,
       clientX: 100,
       clientY: 200,
     });
@@ -187,6 +195,7 @@ describe('DatePicker', () => {
       fireEvent.pointerDown(from, {
         pointerType: 'touch',
         pointerId: id,
+        isPrimary: true,
         clientX: 250,
         clientY: 200,
       });
@@ -210,6 +219,55 @@ describe('DatePicker', () => {
     expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 4, 9));
   });
 
+  // Two fingers moving apart paged the month, and `touch-action` kept the page from zooming.
+  it('leaves two fingers to zoom the page', () => {
+    render(<DatePicker defaultValue={march} data-testid="picker" />);
+    const grid = screen.getByRole('grid');
+    const finger = (pointerId: number, clientX: number) => ({
+      pointerType: 'touch',
+      pointerId,
+      isPrimary: pointerId === 1,
+      clientX,
+      clientY: 200,
+    });
+    fireEvent.pointerDown(grid, finger(1, 150));
+    fireEvent.pointerDown(grid, finger(2, 170));
+    fireEvent.pointerUp(grid, finger(2, 300));
+    fireEvent.pointerUp(grid, finger(1, 20));
+    expect(screen.getByRole('button', { name: /^March 2030/ })).toBeInTheDocument();
+    const paging = screen.getByTestId('picker').querySelectorAll('.touch-pan-y');
+    expect(paging).toHaveLength(2);
+    for (const element of paging) expect(element).toHaveClass('touch-pinch-zoom');
+  });
+
+  // The month button is wider than a swipe, so one can start and end on it: React Aria clicks
+  // it for a press that lifts where it began, the browser's own click or not.
+  it('pages with a swipe along the month button without opening the year list', async () => {
+    render(<DatePicker defaultValue={march} />);
+    const touch = (clientX: number) => ({
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX,
+      clientY: 20,
+    });
+    const button = screen.getByRole('button', { name: /^March 2030/ });
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
+    fireEvent.pointerDown(button, touch(150));
+    fireEvent.pointerUp(button, touch(80));
+    expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    // A tap still opens it, and closes it.
+    fireEvent.pointerDown(button, touch(150));
+    fireEvent.pointerUp(button, touch(150));
+    expect(await screen.findByRole('radiogroup')).toBeInTheDocument();
+    fireEvent.pointerDown(button, touch(150));
+    fireEvent.pointerUp(button, touch(150));
+    await waitFor(() => expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument());
+  });
+
   // Right to left is checked in the browser (apps/docs/e2e/pickers.spec.ts): the direction comes
   // from the laid-out page, which jsdom doesn't lay out.
   it('still pages from the keyboard with Page Up and Page Down', async () => {
@@ -226,7 +284,13 @@ describe('DatePicker', () => {
     render(<DatePicker defaultValue={march} />);
     await userEvent.click(screen.getByRole('button', { name: /^March 2030/ }));
     const list = await screen.findByRole('radiogroup');
-    fireEvent.pointerDown(list, { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 200 });
+    fireEvent.pointerDown(list, {
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 250,
+      clientY: 200,
+    });
     fireEvent.pointerUp(list, { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 205 });
     expect(screen.getByRole('button', { name: /^March 2030/ })).toBeInTheDocument();
   });
@@ -283,6 +347,50 @@ describe('DatePicker', () => {
     await userEvent.keyboard('{ArrowRight}{Enter}');
     // Back on the grid, on the same day of the chosen year.
     expect(screen.getByRole('button', { name: /March 10, 2031/ })).toHaveFocus();
+  });
+
+  // Each render ran the list's scroll and focus again: a parent's clock pulled the person back.
+  it('leaves the open year list where the person is as the app renders again', async () => {
+    const picker = () => <DatePicker defaultValue={march} yearRange={[2020, 2040]} />;
+    const { rerender } = render(picker());
+    screen.getByRole('button', { name: /March 10, 2030/ }).focus();
+    await userEvent.keyboard('{Shift>}Y{/Shift}{ArrowDown}{ArrowDown}');
+    const year = screen.getByRole('radio', { name: '2036' });
+    expect(year).toHaveFocus();
+    const scroll = vi.fn();
+    year.parentElement!.querySelectorAll('button').forEach((option) => {
+      option.scrollIntoView = scroll;
+    });
+    rerender(picker());
+    expect(year).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('opens the year list on the nearest year that can be picked when it lacks the date’s', async () => {
+    render(
+      <DatePicker
+        defaultValue={march}
+        yearRange={[2020, 2028]}
+        max={new CalendarDate(2030, 12, 31)}
+      />,
+    );
+    screen.getByRole('button', { name: /March 10, 2030/ }).focus();
+    await userEvent.keyboard('{Shift>}Y{/Shift}');
+    const year = screen.getByRole('radio', { name: '2028' });
+    expect(year).toHaveFocus();
+    expect(year).not.toBeChecked();
+    expect(screen.getAllByRole('radio').filter((option) => option.tabIndex === 0)).toEqual([year]);
+  });
+
+  it('calls a ref of the app’s once, and its cleanup as the picker leaves', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_element: HTMLDivElement | null) => cleanup);
+    const { rerender, unmount } = render(<DatePicker ref={ref} defaultValue={march} />);
+    rerender(<DatePicker ref={ref} defaultValue={march} header={false} />);
+    expect(ref).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
   it('takes a typed date in an outlined field, adding the separators as it is typed', async () => {
@@ -471,6 +579,142 @@ describe('DateRangePicker', () => {
     expect(screen.getByText('Mar 20 – End date')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /March 24, 2030/ }));
     expect(screen.getByText('Mar 20 – Mar 24')).toBeInTheDocument();
+  });
+
+  // Every scroll event rendered all the months in view again.
+  it('renders the scrolling months again only as others come into view', () => {
+    const isDateUnavailable = vi.fn(() => false);
+    render(
+      <DateRangePicker
+        defaultValue={{ start: march, end: march }}
+        isDateUnavailable={isDateUnavailable}
+        data-testid="picker"
+      />,
+    );
+    const grids = () => screen.getAllByRole('grid').length;
+    const list = screen.getAllByRole('grid')[0]!.parentElement!.parentElement!;
+    const before = grids();
+    isDateUnavailable.mockClear();
+    list.scrollTop += 1;
+    fireEvent.scroll(list);
+    expect(isDateUnavailable).not.toHaveBeenCalled();
+    expect(grids()).toBe(before);
+    list.scrollTop += 336 * 6;
+    fireEvent.scroll(list);
+    expect(isDateUnavailable).toHaveBeenCalled();
+    expect(screen.getByText('September 2030')).toBeInTheDocument();
+  });
+
+  // Every month between the focused day's and the ones in view was drawn: 57 after four years.
+  it('draws the focused month on its own beside the months in view', () => {
+    render(<DateRangePicker defaultValue={{ start: march, end: march }} />);
+    const picked = screen.getByRole('button', { name: /March 10, 2030/ });
+    const list = screen.getAllByRole('grid')[0]!.parentElement!.parentElement!;
+    const height = () =>
+      [...list.children].reduce((sum, child) => {
+        const { height, marginTop } = (child as HTMLElement).style;
+        return (
+          sum +
+          (parseFloat(height) || (child.querySelector('table') ? 336 : 0)) +
+          parseFloat(marginTop || '0')
+        );
+      }, 0);
+    const [months, whole] = [screen.getAllByRole('grid').length, height()];
+    act(() => picked.focus());
+    for (const years of [4, -8, 4]) {
+      list.scrollTop += 336 * 12 * years;
+      fireEvent.scroll(list);
+      expect(screen.getAllByRole('grid').length).toBeLessThanOrEqual(months + 1);
+      // The same day, still in its place in a list of the same height.
+      expect(picked).toHaveFocus();
+      expect(picked).toBe(screen.getByRole('button', { name: /March 10, 2030/ }));
+      expect(height()).toBe(whole);
+    }
+    // Left by the pointer and scrolled away, the calendar still has its Tab stop.
+    act(() => picked.blur());
+    list.scrollTop += 336 * 48;
+    fireEvent.scroll(list);
+    expect(list.querySelectorAll('[data-slot="day"][tabindex="0"]')).toHaveLength(1);
+  });
+
+  // The calendar stops a range at the first unavailable day after its start; typing its ends
+  // went past it.
+  it('refuses a typed end past an unavailable day, and starts a new range at a typed start', async () => {
+    const onChange = vi.fn();
+    render(
+      <DateRangePicker
+        defaultMode="input"
+        defaultValue={{ start: new CalendarDate(2030, 3, 10), end: new CalendarDate(2030, 3, 13) }}
+        isDateUnavailable={(date) => date.day === 15}
+        onChange={onChange}
+      />,
+    );
+    const start = screen.getByRole('textbox', { name: 'Start date' });
+    const end = screen.getByRole('textbox', { name: 'End date' });
+    await userEvent.clear(end);
+    await userEvent.type(end, '03202030{Enter}');
+    expect(end).toHaveAccessibleDescription(/Date not available/);
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.clear(end);
+    await userEvent.type(end, '03142030{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new CalendarDate(2030, 3, 10),
+      end: new CalendarDate(2030, 3, 14),
+    });
+    // An earlier start whose way to the end is broken is a new range, as in the calendar.
+    await userEvent.clear(start);
+    await userEvent.type(start, '02102030{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new CalendarDate(2030, 2, 10),
+      end: new CalendarDate(2030, 2, 10),
+    });
+    expect(end).toHaveValue('02/10/2030');
+  });
+
+  // The calendar's last day is its own next day, so the walk to it never ended.
+  it('takes 12/31/9999 as a typed end, and a start typed before it', async () => {
+    const onChange = vi.fn();
+    let asked = 0;
+    const isDateUnavailable = () => {
+      asked += 1;
+      if (asked > 5000) throw new Error('still walking');
+      return false;
+    };
+    render(
+      <DateRangePicker
+        monthLayout="paged"
+        defaultMode="input"
+        defaultValue={{ start: new CalendarDate(9999, 12, 1), end: new CalendarDate(9999, 12, 5) }}
+        isDateUnavailable={isDateUnavailable}
+        onChange={onChange}
+      />,
+    );
+    const last = new CalendarDate(9999, 12, 31);
+    const end = screen.getByRole('textbox', { name: 'End date' });
+    await userEvent.clear(end);
+    await userEvent.type(end, '12319999{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({ start: new CalendarDate(9999, 12, 1), end: last });
+    const start = screen.getByRole('textbox', { name: 'Start date' });
+    await userEvent.clear(start);
+    await userEvent.type(start, '12109999{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({ start: new CalendarDate(9999, 12, 10), end: last });
+  });
+
+  // Each day the pointer passed asked about every day of the 200 years again.
+  it('asks about the days a range can take once, as its start is picked', async () => {
+    const isDateUnavailable = vi.fn(() => false);
+    render(
+      <DateRangePicker
+        defaultValue={{ start: march, end: march }}
+        isDateUnavailable={isDateUnavailable}
+      />,
+    );
+    await userEvent.click(day(12));
+    isDateUnavailable.mockClear();
+    await userEvent.hover(day(14));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(day(15)).toHaveFocus();
+    expect(isDateUnavailable.mock.calls.length).toBeLessThan(5000);
   });
 
   it('pages month by month with monthLayout="paged"', async () => {

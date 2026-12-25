@@ -29,6 +29,7 @@ import {
   splitRootProps,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
 import { ButtonContext, standardIconButtons } from '../button/ButtonContext';
 import { SearchFieldFrame } from './search-field-frame';
@@ -533,13 +534,15 @@ function ExpandedInput({
   open: boolean;
 }) {
   const ref = useObjectRef(inputRef);
-  // Take focus when the view opens, with the caret after the query.
+  const field = useSteadyRef(ref);
+  // Take focus when the view opens, with the caret after the query. Only then: the app renders
+  // at each letter, and may pass another ref each time.
   useEffect(() => {
-    const input = ref.current;
+    const input = field.current;
     if (!input || !open) return;
     input.focus({ preventScroll: true });
     input.setSelectionRange(input.value.length, input.value.length);
-  }, [ref, open]);
+  }, [field, open]);
   return <input {...props} ref={ref} />;
 }
 

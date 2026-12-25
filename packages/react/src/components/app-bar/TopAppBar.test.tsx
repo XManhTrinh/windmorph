@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { Profiler, useRef } from 'react';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { IconButton } from '../icon-button/IconButton';
 import { TopAppBar } from './TopAppBar';
@@ -241,6 +242,28 @@ describe('TopAppBar', () => {
     expect(bar).not.toHaveAttribute('inert');
   });
 
+  it('isn’t made inert while focus from a press is in it, so focus never drops', async () => {
+    render(
+      <>
+        <TopAppBar title="Inbox" actions={search} scrollBehavior="enter-always" data-testid="bar" />
+        <button type="button">Content</button>
+      </>,
+    );
+    const bar = screen.getByTestId('bar');
+    Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
+    // Focus a pointer left (not `:focus-visible`): the bar still hides, but keeps the focus.
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await scrollWindow(400);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');
+    expect(bar).not.toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveFocus();
+    // Once focus leaves, the hidden bar becomes inert, and not shown again.
+    act(() => screen.getByRole('button', { name: 'Content' }).focus());
+    await nextFrame();
+    expect(bar).toHaveAttribute('inert');
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');
+  });
+
   it('makes a small exit-until-collapsed bar inert once it has scrolled away', async () => {
     render(<TopAppBar title="Inbox" scrollBehavior="exit-until-collapsed" data-testid="bar" />);
     const bar = screen.getByTestId('bar');
@@ -249,6 +272,54 @@ describe('TopAppBar', () => {
     expect(bar).toHaveAttribute('inert');
     await scrollWindow(10);
     expect(bar).not.toHaveAttribute('inert');
+  });
+
+  it('renders once as it mounts at the top of the page', async () => {
+    const onRender = vi.fn();
+    render(
+      <Profiler id="bar" onRender={onRender}>
+        <TopAppBar title="Inbox" scrollBehavior="enter-always" />
+      </Profiler>,
+    );
+    await nextFrame();
+    expect(onRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a scroll container that mounts later, or is replaced by another', async () => {
+    function Mail({ list }: { list?: string }) {
+      const scrollRef = useRef<HTMLUListElement>(null);
+      return (
+        <>
+          <TopAppBar
+            title="Mail"
+            scrollBehavior="enter-always"
+            scrollRef={scrollRef}
+            data-testid="bar"
+          />
+          {list && <ul key={list} aria-label={list} ref={scrollRef} />}
+        </>
+      );
+    }
+    const scrollList = async (name: string, y: number) => {
+      const list = screen.getByRole('list', { name });
+      list.scrollTop = y;
+      fireEvent.scroll(list);
+      await nextFrame();
+    };
+    const { rerender } = render(<Mail />);
+    const bar = screen.getByTestId('bar');
+    Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
+    rerender(<Mail list="Inbox" />);
+    await scrollList('Inbox', 200);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');
+    expect(bar).toHaveAttribute('data-scrolled', 'true');
+    // Another list is at its top: the bar is back over it, with nothing scrolled under it.
+    rerender(<Mail list="Sent" />);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('0px');
+    expect(bar).not.toHaveAttribute('data-scrolled');
+    expect(bar).not.toHaveAttribute('inert');
+    await scrollList('Sent', 40);
+    expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-40px');
   });
 
   it('collapses a two-row bar with the scroll and swaps the announced title', async () => {

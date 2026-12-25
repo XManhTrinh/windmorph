@@ -332,7 +332,9 @@ export async function MenuBody(): Promise<ComponentDoc> {
               and selects with <InlineCode>tertiary-container</InlineCode>;{' '}
               <InlineCode>vibrant</InlineCode> is <InlineCode>tertiary-container</InlineCode> with
               icons turning <InlineCode>tertiary</InlineCode> on interaction and selects with{' '}
-              <InlineCode>tertiary</InlineCode>.
+              <InlineCode>tertiary</InlineCode>. In a bottom sheet a menu shows the{' '}
+              <InlineCode>standard</InlineCode> colours whatever its variant, since it lies on the
+              sheet&apos;s own surface.
             </li>
             <li>
               An item with <InlineCode>control=&quot;checkbox&quot;</InlineCode> is Compose&apos;s{' '}

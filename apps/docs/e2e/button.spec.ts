@@ -635,15 +635,19 @@ test.describe('Button pending', () => {
   });
 
   test('pressing a pending button does nothing', async ({ page }) => {
-    await openStory(page, 'components-button--pending-action', {}, { duration: '800' });
+    const duration = 3000;
+    await openStory(page, 'components-button--pending-action', {}, { duration: String(duration) });
     const save = page.getByTestId('save');
     await save.click();
     await expect(save).toHaveAttribute('data-pending', 'true');
     // `force`: Playwright counts `aria-disabled` as not enabled and would wait for it.
     await save.click({ force: true });
     await page.keyboard.press('Enter');
+    // Both presses came while it was pending; on a machine too slow for that, it fails here.
+    await expect(save).toHaveAttribute('data-pending', 'true');
     await expect(page.getByTestId('saves')).toHaveText('Saved 1');
-    await page.waitForTimeout(1000);
+    // A press that got through would save as well, `duration` after it.
+    await page.waitForTimeout(duration);
     await expect(page.getByTestId('saves')).toHaveText('Saved 1');
   });
 

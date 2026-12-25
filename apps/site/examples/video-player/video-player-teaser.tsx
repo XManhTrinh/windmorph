@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { CloseIcon } from '../../components/icons';
 
 /**
- * Places for your own pictures, as YouTube has them. `topEnd` holds a pill you show at a moment
- * you choose, also while the controls are hidden: under the top bar's controls while they show,
- * one line, never over the top start corner. `bottomEnd` holds a channel's logo: above the bar
- * while the controls show, down in the corner as they go (at once under reduced motion),
+ * Places for your own pictures: a teaser pill and a channel's logo. `topEnd` holds the pill,
+ * shown at a moment you choose, also while the controls are hidden: under the top bar's controls
+ * while they show, one line, never over the top start corner. `bottomEnd` holds the logo: above
+ * the bar while the controls show, down in the corner as they go (at once under reduced motion),
  * see-through at rest (`--wm-video-player-bottom-end-opacity`) and whole while pointed at.
  * When the pill goes while it holds focus, focus moves to Play.
  */
@@ -26,7 +26,7 @@ export function VideoPlayerTeaser() {
       layout={{ wide: { top: { end: [['settings']] } } }}
       topEnd={
         teaser ? (
-          <div className="wm-on-media-container flex max-w-full items-center gap-2 rounded-full py-1 ps-1 pe-1 text-label-large text-[color:var(--_wm-on-media-content-color)]">
+          <div className="wm-on-media-container flex max-w-full items-center gap-2 rounded-full py-1 ps-1 pe-1 text-label-large">
             <img
               alt=""
               src="/media/bento/bento-dark.jpg"

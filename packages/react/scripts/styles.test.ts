@@ -67,6 +67,22 @@ describe('styles.css', () => {
     );
   });
 
+  it("registers every opacity the state layer paints as the element's own", () => {
+    // Inherited, an open chip's or menu button's layer was painted by the controls inside it too.
+    const read = new Set(rule(css, '.state-layer').match(/--m3-\w+-opacity/g));
+    expect([...read].sort()).toEqual([
+      '--m3-open-opacity',
+      '--m3-ripple-opacity',
+      '--m3-state-opacity',
+    ]);
+    for (const name of read) {
+      const registered = rule(css, `@property ${name} `);
+      expect(registered).toMatch(/syntax: ["']<number>["']/);
+      expect(registered).toContain('inherits: false');
+      expect(registered).toMatch(/initial-value: 0/);
+    }
+  });
+
   it('adds the M3 window size classes as breakpoints', () => {
     expect(css).toMatch(/@media \(width >= 600px\)\s*\{\s*\.medium\\:bg-primary/);
   });

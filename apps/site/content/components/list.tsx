@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 import { IntentLink } from '../../components/intent-link';
 
@@ -304,6 +305,12 @@ export async function ListBody(): Promise<ComponentDoc> {
               <InlineCode>Switch</InlineCode> on their own.
             </li>
           </ul>
+          <p className="text-body-large text-on-surface-variant">
+            Switch, checkbox and radio items in a form are sent by their{' '}
+            <InlineCode>name</InlineCode> (the list&apos;s, for a radio list).{' '}
+            <SavedDefault name="item" value="state" prop="defaultChecked" /> For a radio list,
+            that&apos;s the list&apos;s <InlineCode>defaultValue</InlineCode>.
+          </p>
         </section>
       </>
     ),

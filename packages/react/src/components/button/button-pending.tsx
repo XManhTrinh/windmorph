@@ -14,6 +14,7 @@ import { useLabels } from '../labels/use-labels';
 import { usePresence } from '../../primitives/use-presence';
 import { announcePolite, prepareAnnouncer } from '../../utils/announce';
 import { usePreloadOnIntent } from '../../utils/load-on-demand';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import {
   LazyLoadingIndicator,
   preloadLoadingIndicator,
@@ -146,6 +147,7 @@ export function useButtonPending<E extends HTMLElement>({
 
   // The element, for the announcement and the preload; it also forwards to the app's ref.
   const ref = useObjectRef(refProp);
+  const button = useSteadyRef(ref);
 
   usePreloadOnIntent(ref, preloadLoadingIndicator, takesPending && !custom);
   useEffect(() => {
@@ -169,12 +171,12 @@ export function useButtonPending<E extends HTMLElement>({
   const { isPresent, exitProps } = usePresence(shown);
 
   useEffect(() => {
-    const element = ref.current;
+    const element = button.current;
     if (!pending || !element || !element.contains(document.activeElement)) return;
     // The name already carries the suffix, as it does for a screen reader.
     const name = accessibleName(element);
     if (name) announcePolite(name);
-  }, [ref, pending]);
+  }, [button, pending]);
 
   let nameProps: { 'aria-label'?: string; 'aria-labelledby'?: string } = {};
   let hiddenName: ReactNode = null;

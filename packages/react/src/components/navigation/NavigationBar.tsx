@@ -67,7 +67,10 @@ interface NavigationBarOwnProps {
    * this off where assistive tech is in use. @default "pinned"
    */
   scrollBehavior?: 'pinned' | 'hide-on-scroll';
-  /** With `hide-on-scroll`, the element that scrolls instead of the page. */
+  /**
+   * With `hide-on-scroll`, the element that scrolls instead of the page, looked up again at each
+   * render.
+   */
   scrollRef?: RefObject<HTMLElement | null>;
   /** `NavigationBarItem` elements (3–5 in M3). */
   children: ReactNode;

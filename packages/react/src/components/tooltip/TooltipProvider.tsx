@@ -6,8 +6,9 @@ import { TooltipDelayContext } from './tooltip-delay-context';
 export interface TooltipProviderProps {
   /**
    * Milliseconds of hover before a tooltip shows, for every tooltip below. Once one has shown,
-   * the next opens at once until 500ms (or `closeDelay`, when longer) after the last one
-   * closed. Keyboard focus always opens at once. Left out, the nearest provider's, or 0.
+   * the next opens at once until 500ms (or `closeDelay`, when longer) after the pointer or
+   * focus left the last one. Leaving before a tooltip shows ends its wait. Keyboard focus
+   * always opens at once. Left out, the nearest provider's, or 0.
    */
   openDelay?: number;
   /**

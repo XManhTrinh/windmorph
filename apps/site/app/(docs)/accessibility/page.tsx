@@ -95,7 +95,8 @@ export default async function AccessibilityPage() {
           <li>Keyboard operation and a visible focus indicator on every interactive element.</li>
           <li>
             48px touch targets even for extra-small visuals — for example XS and S buttons wrap a
-            48px touch target while their layout height stays 32 / 40px.
+            48px touch target that adds nothing to their layout height, 32 or 40px with a label on
+            one line.
           </li>
           <li>
             <InlineCode>prefers-reduced-motion</InlineCode> removes non-essential movement (see the{' '}
@@ -119,7 +120,10 @@ export default async function AccessibilityPage() {
           <InlineCode>focus-ring-inset</InlineCode> utilities), so an{' '}
           <InlineCode>overflow-hidden</InlineCode> on the component itself can&apos;t clip them. The
           inset ring is drawn inside the element, for full-bleed items such as list rows, where an
-          ancestor that clips its overflow would cut off an outer ring.
+          ancestor that clips its overflow would cut off an outer ring. The ring is{' '}
+          <InlineCode>secondary</InlineCode> on the page and its surfaces, and the item&apos;s own
+          content colour on a coloured fill, such as a selected list item or a vibrant toolbar, so
+          it keeps at least 3:1 (WCAG 1.4.11).
         </p>
       </section>
 

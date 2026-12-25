@@ -2,7 +2,6 @@
 
 import {
   CalendarDate,
-  createCalendar,
   getLocalTimeZone,
   maxDate,
   minDate,
@@ -14,6 +13,7 @@ import {
 import {
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -24,6 +24,7 @@ import {
 } from 'react';
 import {
   mergeProps,
+  mergeRefs,
   useCalendar,
   useLocale,
   useRangeCalendar,
@@ -39,6 +40,7 @@ import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageDateFormatter } from '../../primitives/use-page-date-formatter';
+import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { useSizeTransform } from './use-size-transform';
 import { useViewExit } from './use-view-exit';
 import { usePresence } from '../../primitives/use-presence';
@@ -54,12 +56,20 @@ import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
 import { TooltipTrigger } from '../tooltip/tooltip-trigger';
 import { CalendarGrid } from './CalendarGrid';
-import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
+import {
+  ChoiceButton,
+  openingYear,
+  ShortcutIconButton,
+  useMonthSwipe,
+  useOpenOnTabStop,
+  usePickerKeys,
+} from './calendar-parts';
 import type { Density } from '../../tokens/density';
 import { DateInput, type DateInputLabels } from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
-import { PickerDialogContext } from './picker-dialog-context';
+import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
+import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 import {
   ArrowDropDownIcon,
   CalendarIcon,
@@ -165,7 +175,8 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
   dateOrder?: DateOrder;
   /**
    * First and last years of the year list (and of a range's month list). Years outside
-   * `min` / `max` are shown disabled. @default [1900, 2100]
+   * `min` / `max` are shown disabled. Eight digits typed alone are read year first
+   * (`20101112`) when only so their year is one of these. @default [1900, 2100]
    */
   yearRange?: [number, number];
   /**
@@ -230,7 +241,9 @@ export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
  * M3 modal date picker (Compose's `DatePicker`): a header with the selected date, a month
  * grid you page with the arrows, a horizontal swipe or Page Up / Down, a year list, and a
  * text input mode. Put it in a {@link PickerDialog} for the modal form; {@link DateField}
- * is the docked form. Values are `@internationalized/date` dates.
+ * is the docked form. Values are `@internationalized/date` dates, and the picker shows the
+ * Gregorian calendar in every locale, in the locale's words and digits, and gives `onChange`
+ * Gregorian dates, whatever calendar `value`, `min` and `max` are in.
  *
  * @example
  * <DatePicker value={date} onChange={setDate} />
@@ -238,7 +251,11 @@ export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
 export function DatePicker(props: DatePickerProps) {
   return (
     <DomDirectionLocale>
-      {(directionRef) => <SingleDatePicker {...props} directionRef={directionRef} />}
+      {(directionRef) => (
+        <GregorianLocale>
+          <SingleDatePicker {...props} directionRef={directionRef} />
+        </GregorianLocale>
+      )}
     </DomDirectionLocale>
   );
 }
@@ -253,7 +270,11 @@ export function DatePicker(props: DatePickerProps) {
 export function DateRangePicker(props: DateRangePickerProps) {
   return (
     <DomDirectionLocale>
-      {(directionRef) => <RangeDatePicker {...props} directionRef={directionRef} />}
+      {(directionRef) => (
+        <GregorianLocale>
+          <RangeDatePicker {...props} directionRef={directionRef} />
+        </GregorianLocale>
+      )}
     </DomDirectionLocale>
   );
 }
@@ -263,19 +284,22 @@ type Inner<P> = P & { directionRef: (element: HTMLElement | null) => void };
 function SingleDatePicker(props: Inner<DatePickerProps>) {
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
+  const clear = useContext(ClearDateContext);
   const [value, setValue] = useControlledState(
-    props.value,
-    props.defaultValue ?? null,
+    toGregorian(props.value),
+    toGregorian(props.defaultValue) ?? null,
     props.onChange as (value: CalendarDate | null) => void,
   );
+  const min = toGregorian(props.min);
+  const max = toGregorian(props.max);
   const state = useCalendarState({
     value,
     onChange: (date) => setValue(date as CalendarDate),
-    minValue: props.min,
-    maxValue: props.max,
+    minValue: min,
+    maxValue: max,
     isDateUnavailable: props.isDateUnavailable,
     locale,
-    createCalendar,
+    createCalendar: createGregorianCalendar,
   });
   const formatter = usePageDateFormatter({ dateStyle: 'medium' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
@@ -293,11 +317,12 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
         <DateInput
           label={labels.dateLabel ?? 'Date'}
           value={value}
-          onCommit={(date) => date && setValue(date)}
-          onEnter={(date) => date && confirm?.requestConfirm()}
-          min={props.min}
-          max={props.max}
+          onCommit={(date) => (date ? setValue(date) : clear?.())}
+          onEnter={(date) => (date || value) && confirm?.requestConfirm()}
+          min={min}
+          max={max}
           isDateUnavailable={props.isDateUnavailable}
+          yearRange={props.yearRange}
           dateOrder={props.dateOrder}
           labels={labels}
           density={props.density}
@@ -308,6 +333,10 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   );
 }
 
+/** A range the app gives, its ends in the Gregorian calendar. */
+const toGregorianRange = <T extends DateRange | null | undefined>(range: T): T =>
+  range && ({ start: toGregorian(range.start), end: toGregorian(range.end) } as T);
+
 /** Whole months from `from` to `to`. */
 const monthsBetween = (from: CalendarDate, to: CalendarDate) =>
   (to.year - from.year) * 12 + (to.month - from.month);
@@ -316,30 +345,30 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
   const [value, setValue] = useControlledState(
-    props.value,
-    props.defaultValue ?? null,
+    useMemo(() => toGregorianRange(props.value), [props.value]),
+    toGregorianRange(props.defaultValue) ?? null,
     props.onChange as (value: DateRange | null) => void,
   );
+  const min = toGregorian(props.min);
+  const max = toGregorian(props.max);
   // The scrolling list shows every month of the year range (within min / max) at once.
   const [firstYear, lastYear] = props.yearRange ?? [1900, 2100];
   const scroll = monthLayout === 'scroll';
-  const listStart = maxDate(
-    new CalendarDate(firstYear, 1, 1),
-    props.min ? toCalendarDate(props.min) : null,
-  )!;
-  const listEnd = minDate(
-    new CalendarDate(lastYear, 12, 31),
-    props.max ? toCalendarDate(props.max) : null,
-  )!;
+  const listStart = maxDate(new CalendarDate(firstYear, 1, 1), min ? toCalendarDate(min) : null)!;
+  const listEnd = minDate(new CalendarDate(lastYear, 12, 31), max ? toCalendarDate(max) : null)!;
+  const months = scroll ? monthsBetween(listStart, listEnd) + 1 : 1;
+  // The same object each render: React Stately asks `isDateUnavailable` about every day of it
+  // again when it changes, on each day the pointer passes while a range is being picked.
+  const visibleDuration = useMemo(() => ({ months }), [months]);
   const state = useRangeCalendarState({
     value,
     onChange: (range) => setValue(range as DateRange),
-    minValue: scroll ? listStart : props.min,
-    maxValue: scroll ? listEnd : props.max,
+    minValue: scroll ? listStart : min,
+    maxValue: scroll ? listEnd : max,
     isDateUnavailable: props.isDateUnavailable,
-    visibleDuration: scroll ? { months: monthsBetween(listStart, listEnd) + 1 } : undefined,
+    visibleDuration,
     locale,
-    createCalendar,
+    createCalendar: createGregorianCalendar,
   });
   const formatter = usePageDateFormatter({ month: 'short', day: 'numeric' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
@@ -352,10 +381,28 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     : value
       ? `${format(value.start)} – ${format(value.end)}`
       : (labels.noSelection ?? 'Start date – End date');
+  // A range holds no unavailable day, as in the calendar, which ends it before the first one.
+  const { isDateUnavailable } = props;
+  const isBroken = ({ start, end }: DateRange) => {
+    if (!isDateUnavailable) return false;
+    // The end is looked for before the next day: after 9999-12-31, the calendar's last, there is none.
+    for (let day = start; ; day = day.add({ days: 1 })) {
+      if (isDateUnavailable(day)) return true;
+      if (day.compare(end) >= 0) return false;
+    }
+  };
+  const withStart = (start: CalendarDate): DateRange => {
+    const range = { start, end: value && value.end.compare(start) >= 0 ? value.end : start };
+    return isBroken(range) ? { start, end: start } : range;
+  };
+  const withEnd = (end: CalendarDate): DateRange => ({
+    start: value && value.start.compare(end) <= 0 ? value.start : end,
+    end,
+  });
   const common = {
-    min: props.min,
-    max: props.max,
-    isDateUnavailable: props.isDateUnavailable,
+    min,
+    max,
+    yearRange: props.yearRange,
     dateOrder: props.dateOrder,
     labels,
     density: props.density,
@@ -375,18 +422,16 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             {...common}
             label={labels.startDateLabel ?? 'Start date'}
             value={value?.start ?? null}
-            onCommit={(start) =>
-              start && setValue({ start, end: value && value.end >= start ? value.end : start })
-            }
+            isDateUnavailable={isDateUnavailable}
+            onCommit={(start) => start && setValue(withStart(start))}
           />
           <DateInput
             {...common}
             label={labels.endDateLabel ?? 'End date'}
             value={value?.end ?? null}
-            onCommit={(end) =>
-              end && setValue({ start: value && value.start <= end ? value.start : end, end })
-            }
-            onEnter={(end) => end && value && confirm?.requestConfirm()}
+            isDateUnavailable={(end) => isBroken(withEnd(toCalendarDate(end)))}
+            onCommit={(end) => end && setValue(withEnd(end))}
+            onEnter={() => value && confirm?.requestConfirm()}
           />
         </>
       }
@@ -431,6 +476,10 @@ function PickerFrame({
   // The picker's height follows the view on the default spatial spring (Compose's
   // `SizeTransform` in its display mode animation), as the views swap.
   const { attach: attachSize, capture: captureSize } = useSizeTransform<HTMLDivElement>(mode);
+  const rootRef = useMemo(
+    () => mergeRefs<HTMLDivElement>(ref, attachSize, directionRef),
+    [ref, attachSize, directionRef],
+  );
   // The outgoing view fades out as it slides away (Compose: up 48px as the input comes in,
   // down by its whole height as the calendar comes back), clipped with the new one.
   const {
@@ -456,12 +505,7 @@ function PickerFrame({
     <div
       {...data}
       id={id}
-      ref={(element) => {
-        attachSize(element);
-        directionRef(element);
-        if (typeof ref === 'function') ref(element);
-        else if (ref) ref.current = element;
-      }}
+      ref={rootRef}
       style={style}
       // The modal date picker's component tokens (date-picker-tokens.ts).
       data-tokens={mergeDataTokens('md-comp-date-picker-modal', data)}
@@ -591,7 +635,7 @@ function CalendarBody({
   // Compose shrinks the year list and fades it out (`shrinkVertically` + `fadeOut`); the
   // first of the two transitions to end removes it.
   const yearsPresence = usePresence(years, ['clip-path', 'opacity']);
-  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state);
+  const { swipeProps, isSwipe, slideKey, slideDirection } = useMonthSwipe(state, years);
   const onKeyDownCapture = usePickerKeys(state, {
     onConfirm: confirm?.requestConfirm,
     onMonthMenu: () => menuRef.current?.focus(),
@@ -606,7 +650,7 @@ function CalendarBody({
       // The whole body takes the swipe while it shows days: the month row, the weekday row and
       // all six weeks, and in a full-screen dialog everything below the header's divider
       // (the body fills the window there). The year list scrolls instead.
-      {...(!years && swipeProps)}
+      {...swipeProps}
       ref={bodyRef}
       onKeyDownCapture={onKeyDownCapture}
       className={styles.body({ class: className })}
@@ -618,7 +662,8 @@ function CalendarBody({
             variant="text"
             className={cn('text-on-surface-variant', classNames?.yearButton)}
             aria-label={`${monthLabel}, ${years ? (labels.showDays ?? 'Switch to selecting a day') : (labels.showYears ?? 'Switch to selecting a year')}`}
-            onPress={() => {
+            onPress={(event) => {
+              if (isSwipe(event)) return;
               setFocusYears(false);
               setYears(!years);
             }}
@@ -701,7 +746,8 @@ function RangeMonthList({
   const first = state.visibleRange.start;
   const count = monthsBetween(first, state.visibleRange.end) + 1;
   const focusedIndex = monthsBetween(first, state.focusedDate);
-  const [view, setView] = useState(() => ({ top: focusedIndex * MONTH_HEIGHT, height: 0 }));
+  // The months in view, as indexes: a scroll within them renders nothing.
+  const [view, setView] = useState({ first: focusedIndex, last: focusedIndex + 1 });
   const weekdays = usePageDateFormatter({ weekday: 'narrow' });
   const longWeekdays = usePageDateFormatter({ weekday: 'long' });
   const subhead = usePageDateFormatter({ month: 'long', year: 'numeric' });
@@ -712,7 +758,7 @@ function RangeMonthList({
   });
 
   // Open on the focused month (the range's start, or today), then follow the scroll.
-  const initialTop = useRef(view.top);
+  const initialTop = useRef(focusedIndex * MONTH_HEIGHT);
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -725,7 +771,10 @@ function RangeMonthList({
         opened = true;
         list.scrollTop = initialTop.current;
       }
-      setView({ top: list.scrollTop, height: list.clientHeight });
+      const first = Math.floor(list.scrollTop / MONTH_HEIGHT);
+      const bottom = list.scrollTop + (list.clientHeight || MONTH_HEIGHT);
+      const last = Math.floor(bottom / MONTH_HEIGHT);
+      setView((now) => (now.first === first && now.last === last ? now : { first, last }));
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -737,13 +786,13 @@ function RangeMonthList({
     };
   }, []);
 
-  const height = view.height || MONTH_HEIGHT;
-  let from = Math.max(0, Math.floor(view.top / MONTH_HEIGHT) - 1);
-  let to = Math.min(count - 1, Math.floor((view.top + height) / MONTH_HEIGHT) + 1);
-  if (state.isFocused) {
-    from = Math.min(from, focusedIndex);
-    to = Math.max(to, focusedIndex);
-  }
+  // The months in view and one either side. The focused day's month is always among them, on its
+  // own when it's further off: a scroll never takes the focus, or the calendar's Tab stop, away.
+  const from = Math.max(0, view.first - 1);
+  const to = Math.min(count - 1, view.last + 1);
+  const drawn = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  if (focusedIndex < from) drawn.unshift(focusedIndex);
+  if (focusedIndex > to) drawn.push(focusedIndex);
   const weekStart = startOfWeek(today(getLocalTimeZone()), locale);
 
   return (
@@ -767,11 +816,17 @@ function RangeMonthList({
         })}
       </div>
       <div ref={listRef} className={styles.months()}>
-        <div style={{ height: from * MONTH_HEIGHT }} />
-        {Array.from({ length: to - from + 1 }, (_, i) => {
-          const month = first.add({ months: from + i });
+        <div style={{ height: drawn[0]! * MONTH_HEIGHT }} />
+        {drawn.map((index, i) => {
+          const month = first.add({ months: index });
+          // The room of the months left out between the focused one and the others.
+          const skipped = i === 0 ? 0 : index - drawn[i - 1]! - 1;
           return (
-            <div key={month.toString()} className="h-[336px]">
+            <div
+              key={month.toString()}
+              className="h-[336px]"
+              style={{ marginTop: skipped * MONTH_HEIGHT }}
+            >
               <div
                 aria-hidden="true"
                 className={styles.monthSubhead({ class: classNames?.monthSubhead })}
@@ -782,7 +837,7 @@ function RangeMonthList({
             </div>
           );
         })}
-        <div style={{ height: (count - 1 - to) * MONTH_HEIGHT }} />
+        <div style={{ height: (count - 1 - drawn.at(-1)!) * MONTH_HEIGHT }} />
       </div>
     </div>
   );
@@ -815,8 +870,18 @@ function YearList({
 }) {
   const current = today(getLocalTimeZone()).year;
   const focusedYear = state.focusedDate.year;
+  // The locale's digits, as the month and year above the list.
+  const digits = usePageNumberFormatter({ useGrouping: false });
   const minYear = state.minValue?.year ?? -Infinity;
   const maxYear = state.maxValue?.year ?? Infinity;
+  const openYear = openingYear(
+    focusedYear,
+    yearRange,
+    state.minValue ? toCalendarDate(state.minValue) : undefined,
+    state.maxValue ? toCalendarDate(state.maxValue) : undefined,
+  );
+  // Open on the focused year, as Compose scrolls the year list to it.
+  const listRef = useOpenOnTabStop(autoFocus, !exiting);
   return (
     <div
       {...exitProps}
@@ -826,19 +891,14 @@ function YearList({
       inert={exiting || undefined}
       data-exiting={exiting || undefined}
       className={styles.years()}
-      ref={(element) => {
-        if (exiting) return;
-        // Open on the focused year, as Compose scrolls the year list to it.
-        const selected = element?.querySelector<HTMLElement>('[aria-checked="true"]');
-        selected?.scrollIntoView?.({ block: 'center' });
-        if (autoFocus) selected?.focus({ preventScroll: true });
-      }}
+      ref={listRef}
     >
       {Array.from({ length: yearRange[1] - yearRange[0] + 1 }, (_, i) => yearRange[0] + i).map(
         (year) => (
           <ChoiceButton
             key={year}
             selected={year === focusedYear}
+            tabStop={year === openYear}
             disabled={year < minYear || year > maxYear}
             data-current={year === current || undefined}
             steps={YEAR_STEPS}
@@ -848,7 +908,7 @@ function YearList({
               onPick();
             }}
           >
-            {year}
+            {digits.format(year)}
           </ChoiceButton>
         ),
       )}

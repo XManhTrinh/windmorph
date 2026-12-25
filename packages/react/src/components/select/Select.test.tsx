@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { I18nProvider } from 'react-aria';
@@ -327,6 +327,23 @@ describe('Select', () => {
     // Removing one frees a place.
     await userEvent.click(screen.getByRole('option', { name: /Newest first/ }));
     expect(third).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('lets choices above maxSelections go one at a time', async () => {
+    const onChange = vi.fn();
+    render(
+      <Sort
+        selectionMode="multiple"
+        maxSelections={1}
+        defaultValue={['newest', 'low', 'high']}
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(sortField());
+    await userEvent.click(screen.getByRole('option', { name: /low to high/ }));
+    expect(onChange).toHaveBeenLastCalledWith(['newest', 'high']);
+    await userEvent.click(screen.getByRole('option', { name: /high to low/ }));
+    expect(onChange).toHaveBeenLastCalledWith(['newest']);
   });
 
   it("nests the first and last options' outer corners in the panel's, as Menu does", async () => {
@@ -729,7 +746,7 @@ describe('Select classNames', () => {
       return (
         <Select autoFocus label="Language" searchable={searchable} {...props}>
           <SelectItem key="en">English</SelectItem>
-          <SelectItem key="vi">Vietnamese</SelectItem>
+          <SelectItem key="de">German</SelectItem>
         </Select>
       );
     }
@@ -763,8 +780,13 @@ describe('Select classNames', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Edit languages' }));
         const button = await screen.findByRole('button', { name: /Language/ });
         await waitFor(() => expect(button).toHaveFocus());
-        // Let the dialog's own first focus run; it leaves focus where it is.
-        await new Promise((resolve) => setTimeout(resolve, 100));
+        // The dialog's own first focus runs a frame after it opens at the latest
+        // (`useFirstFocus`); it leaves focus where it is.
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        await act(async () => {
+          await frame();
+          await frame();
+        });
         expect(button).toHaveFocus();
         expect(button).toHaveAttribute('aria-expanded', 'false');
       },

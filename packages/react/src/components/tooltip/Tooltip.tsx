@@ -24,11 +24,7 @@ import {
   useTooltipTrigger,
   type Placement,
 } from 'react-aria';
-import {
-  useOverlayTriggerState,
-  useTooltipTriggerState,
-  type OverlayTriggerState,
-} from 'react-stately';
+import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { Overlay } from '../../primitives/Overlay';
 import {
   TriggerContext,
@@ -38,6 +34,7 @@ import {
 import { usePresence } from '../../primitives/use-presence';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { tabbables } from '../../utils/focus';
 import { richTooltipStyles, tooltipStyles } from './tooltip-styles';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
@@ -48,7 +45,7 @@ import {
   TooltipTrigger,
   useInTooltipTrigger,
   useResolvedDelays,
-  useTouchLongPress,
+  useTooltipState,
   type RichContextValue,
   type TooltipContextValue,
   type TooltipTriggerProps,
@@ -329,14 +326,9 @@ function TransientRichTrigger({
     defaultOpen,
     onOpenChange,
   };
-  const state = useTooltipTriggerState(options);
+  const [state, longPressProps] = useTooltipState(options);
   const triggerRef = useRef<HTMLElement>(null);
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
-  const longPressProps = useTouchLongPress(
-    () => state.open(true),
-    () => state.close(true),
-    disabled,
-  );
   const triggerValue = useTriggerProps({
     ...(mergeProps(triggerProps, longPressProps) as TriggerContextValue),
     ref: triggerRef,
@@ -431,7 +423,9 @@ function PersistentRichPopup({
   exitProps,
   ...props
 }: PopupProps<Extract<RichContextValue, { persistent: true }>>) {
-  const popoverRef = useObjectRef(props.ref);
+  const attachRef = useObjectRef(props.ref);
+  // What's below runs as the tooltip opens, not again whenever the app passes another ref.
+  const popoverRef = useSteadyRef(attachRef);
   const titleId = useId();
   const requested = usePhysicalPlacement(context.placement, context.triggerRef);
   const { state, triggerRef } = context;
@@ -473,7 +467,7 @@ function PersistentRichPopup({
   return (
     <RichBody
       {...props}
-      popupRef={popoverRef}
+      popupRef={attachRef}
       titleId={titleId}
       positionProps={popoverProps}
       domProps={mergeProps(dialogProps, context.overlayProps, exitProps)}

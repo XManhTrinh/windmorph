@@ -155,11 +155,15 @@ export const textFieldStyles = tv({
       'resize-none',
     ],
     // With an overlay (a typed date's still-to-type format), the input and the overlay share
-    // one grid cell, so the overlay's text lies on the input's in the same style.
+    // one grid cell, so the overlay's text lies on the input's in the same style, an app's
+    // class for the input included; the colour is its own, and a background would hide the input's,
+    // also one a class sets in a state only (`focus:`, `dark:`), so these win over every class.
     inputStack:
       'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center [&>*]:[grid-area:1/1] [&>input]:w-full',
     inputOverlay:
-      'pointer-events-none min-w-0 overflow-hidden text-body-large whitespace-pre text-on-surface-variant select-none',
+      'pointer-events-none min-w-0 overflow-hidden text-body-large whitespace-pre select-none',
+    inputOverlayColor:
+      'border-transparent! bg-transparent! bg-none! text-on-surface-variant! no-underline! outline-none! [box-shadow:none]!',
     affix: [
       'text-body-large text-on-surface-variant whitespace-nowrap',
       'group-data-[field-state=disabled]/field:text-on-surface/38',
@@ -194,6 +198,9 @@ export const textFieldStyles = tv({
       filled: {
         container: [
           'rounded-t-[var(--_md-comp-text-field-container-shape)]',
+          // The buttons and chips in it lie on its own surface, where the ring colour a vibrant
+          // toolbar gives the controls on it doesn't show (WCAG 1.4.11).
+          '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]',
           'group-data-[field-state=disabled]/field:bg-on-surface/4',
         ],
         outline: 'hidden',

@@ -58,7 +58,7 @@ export const timePicker: ComponentAccessibility = {
   },
   focus: [
     'The dial is one Tab stop with a roving `tabIndex`: on the chosen number, or for other minutes the nearest five.',
-    "The dial selectors and the focused dial number show M3's focus indicator on keyboard focus only: a 3px `secondary` ring, drawn around the number's 48px circle on the dial. AM / PM options draw it inside the option.",
+    "The dial selectors and the focused dial number show M3's focus indicator on keyboard focus only: a 3px `secondary` ring, drawn around the number's 48px circle on the dial, in `on-primary` on the chosen number. AM / PM options draw it inside the option, the chosen one in its label's colour.",
     'In input mode a focused field shows a 2px `primary` border on a `primary-container` fill, for pointer and keyboard focus alike.',
     'In a {@link PickerDialog}, focus is contained in the dialog and returned to what opened it on close.',
   ],

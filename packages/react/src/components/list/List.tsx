@@ -85,6 +85,7 @@ import { densityAttribute, type Density } from '../../tokens/density';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { routedHref } from '../../utils/routed-href';
+import { useFormValue } from '../../utils/use-form-reset';
 import { warnOnce } from '../../utils/warn-once';
 import type { ReorderMove } from '../../primitives/use-reorder';
 import { listStyles, type ListDividers, type ListVariant } from './list-styles';
@@ -147,7 +148,11 @@ export interface ListItemProps {
   control?: 'switch' | 'checkbox';
   /** Whether a switch or checkbox item is on (controlled). */
   checked?: boolean;
-  /** Whether a switch or checkbox item starts on (uncontrolled). */
+  /**
+   * Whether a switch or checkbox item starts on (uncontrolled), and what a reset of its form goes
+   * back to (React resets a form once its action is done). Changed after a reset, it's shown too
+   * until the next edit, as an `<input>`'s. @default false
+   */
   defaultChecked?: boolean;
   /** Called when a switch or checkbox item is toggled. */
   onCheckedChange?: (checked: boolean) => void;
@@ -451,7 +456,11 @@ interface ListOwnProps extends RootDOMProps {
    * buttons, each with a `value`.
    */
   value?: string | null;
-  /** The radio list's initially selected item value (uncontrolled). */
+  /**
+   * The radio list's initially selected item value (uncontrolled), and the one a reset of its form
+   * goes back to (React resets a form once its action is done). Changed after a reset, it's shown
+   * too until the next edit, as an `<input>`'s.
+   */
   defaultValue?: string;
   /** Called with the chosen item's value when a radio list's selection changes. */
   onChange?: (value: string) => void;
@@ -2091,12 +2100,18 @@ function ToggleItem({ item, control, listDisabled, ...view }: ToggleItemProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { ids, naming } = useItemIds(item);
   const isDisabled = Boolean(listDisabled || item.disabled);
+  const [value, setValue] = useFormValue(
+    inputRef,
+    item.checked,
+    item.defaultChecked ?? false,
+    item.onCheckedChange,
+  );
   const options: AriaCheckboxProps = {
     ...naming,
     children: item.children,
-    isSelected: item.checked,
+    isSelected: value,
     defaultSelected: item.defaultChecked,
-    onChange: item.onCheckedChange,
+    onChange: setValue,
     isDisabled,
     name: item.name,
     value: item.value,
@@ -2127,7 +2142,7 @@ function RadioList({
   className,
   style,
   ref,
-  value,
+  value: valueProp,
   defaultValue,
   onChange,
   name,
@@ -2142,13 +2157,20 @@ function RadioList({
     'aria-label'?: string;
     'aria-labelledby'?: string;
   };
+  const rootRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const [value, setValue] = useFormValue(
+    rootRef,
+    valueProp,
+    defaultValue ?? null,
+    onChange as (value: string | null) => void,
+  );
   const options: AriaRadioGroupProps = {
     id: rest.id,
     'aria-label': label,
     'aria-labelledby': labelledBy,
     value,
     defaultValue,
-    onChange,
+    onChange: setValue,
     name,
     isRequired: required,
     isDisabled: disabled,
@@ -2159,7 +2181,7 @@ function RadioList({
     <div
       {...mergeProps(data, radioGroupProps)}
       {...tokenAttributes(variant, data)}
-      ref={ref as Ref<HTMLDivElement>}
+      ref={rootRef}
       style={style}
       className={listStyles({ variant }).root({ class: cn(classNames?.root, className) })}
     >

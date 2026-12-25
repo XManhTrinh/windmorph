@@ -120,7 +120,8 @@ export async function DataTableBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>grow</InlineCode>, with either, for the column that takes the table&apos;s
               spare width, usually the main text column. A fit column that grows is never narrower
-              than its content.
+              than its content. With no <InlineCode>grow</InlineCode> column and no row actions, the
+              last column takes the spare width.
             </li>
             <li>
               A person&apos;s resize wins: their width is saved in{' '}
@@ -134,8 +135,9 @@ export async function DataTableBody(): Promise<ComponentDoc> {
               its box (several tags, a progress bar) should take a number instead.
             </li>
             <li>
-              The server&apos;s HTML gives a fit column 180px until the browser measures it, once it
-              shows and once the page&apos;s fonts load. A DataGrid&apos;s columns take numbers: it
+              The server&apos;s HTML gives a fit column an estimate from its heading and longest
+              value, within a few px of the measured width; the browser measures it once it shows
+              and once the page&apos;s fonts load. A DataGrid&apos;s columns take numbers: it
               renders only the rows in view, so it can&apos;t measure the rest.
             </li>
           </ul>

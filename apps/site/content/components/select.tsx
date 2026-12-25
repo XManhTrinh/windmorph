@@ -3,6 +3,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const SelectBasic = lazyExample('select/select-basic', 'SelectBasic');
@@ -123,14 +124,20 @@ export async function SelectBody(): Promise<ComponentDoc> {
               <InlineCode>disabledKeys</InlineCode> disables options.
             </li>
             <li>
-              <InlineCode>defaultOpen</InlineCode> and <InlineCode>onOpenChange</InlineCode>, with{' '}
-              <InlineCode>open</InlineCode> above, control the menu.
+              <InlineCode>open</InlineCode>, <InlineCode>defaultOpen</InlineCode> and{' '}
+              <InlineCode>onOpenChange</InlineCode> control the menu.
             </li>
             <li>
               <InlineCode>name</InlineCode> and <InlineCode>form</InlineCode> for forms;{' '}
               <InlineCode>validate</InlineCode> and <InlineCode>validationBehavior</InlineCode> as
-              in Text field; <InlineCode>autoFocus</InlineCode>, <InlineCode>onFocus</InlineCode>,{' '}
-              <InlineCode>onBlur</InlineCode>.
+              in Text field; <InlineCode>onFocus</InlineCode>, <InlineCode>onBlur</InlineCode>.
+            </li>
+            <li>
+              <SavedDefault />
+            </li>
+            <li>
+              <InlineCode>autoFocus</InlineCode> focuses the field as it mounts, without opening the
+              menu. In a <InlineCode>Dialog</InlineCode> it takes the dialog&apos;s first focus.
             </li>
             <li>
               <InlineCode>placeholder</InlineCode>, shown in the field when nothing is chosen;{' '}

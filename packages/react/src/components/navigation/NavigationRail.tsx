@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { mergeProps, useDialog, useModalOverlay } from 'react-aria';
+import { mergeProps, useDialog, useModalOverlay, useObjectRef } from 'react-aria';
 import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
@@ -25,6 +25,7 @@ import { navigationRailStyles } from './navigation-styles';
 import { onItemArrowKeys } from './use-item-arrow-keys';
 import { useRailItemMorph } from './use-rail-item-morph';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 
 /** Registered in utilities.css (96px); every rail inset is derived from it. */
 const COLLAPSED_WIDTH_VAR = '--m3-rail-collapsed-width';
@@ -297,13 +298,15 @@ export function NavigationRail({
   classNames,
   className,
   style,
+  ref,
   ...rest
 }: NavigationRailProps) {
   const itemAlign = itemAlignProp ?? itemAlignment ?? 'top';
   const [isExpanded, setExpanded] = useControlledState(expanded, defaultExpanded, onExpandedChange);
   const toggle = () => setExpanded(!isExpanded);
   const inlineExpanded = isExpanded && !modal;
-  const rootRef = useRef<HTMLElement>(null);
+  const navRef = useObjectRef(ref);
+  const rootRef = useSteadyRef(navRef);
   const lastIndicatorRef = useRef<HTMLElement>(null);
   const slide = indicatorMotion === 'slide';
   const width = useExpandedWidth(rootRef, inlineExpanded, children, true);
@@ -335,7 +338,7 @@ export function NavigationRail({
       {showInline && (
         <nav
           {...rest}
-          ref={rootRef}
+          ref={navRef}
           style={
             {
               '--m3-rail-width': inlineExpanded ? `${width}px` : `var(${COLLAPSED_WIDTH_VAR})`,

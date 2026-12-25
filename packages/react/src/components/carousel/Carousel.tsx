@@ -29,6 +29,7 @@ import { LinkElement, useLinkElement } from '../../primitives/link-element';
 import { isLinkProps, linkRel } from '../../utils/link-props';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { cn } from '../../utils/cn';
+import { isReleased } from '../../utils/is-released';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { isModifierAlone } from '../../utils/modifier-keys';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
@@ -559,6 +560,8 @@ export function Carousel({
     dragged.current = false;
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const scroller = event.currentTarget;
+    // React hands the carousel the presses in what is opened from it too, such as a dialog.
+    if (!scroller.contains(event.target as Node)) return;
     drag.current = {
       start: vertical ? event.clientY : event.clientX,
       scroll: vertical ? scroller.scrollTop : scroller.scrollLeft,
@@ -568,6 +571,7 @@ export function Carousel({
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state) return;
+    if (isReleased(event)) return endDrag(event);
     const scroller = event.currentTarget;
     const delta = (vertical ? event.clientY : event.clientX) - state.start;
     if (Math.abs(delta) > 3 && !scroller.hasAttribute('data-dragging')) {

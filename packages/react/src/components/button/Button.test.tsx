@@ -335,6 +335,95 @@ describe('Button', () => {
     expect(screen.getByText('Fab-like').parentElement).not.toHaveClass('gap-[8px]');
   });
 
+  it('lets an app’s height win over the minimum height of M, L and XL', () => {
+    render(
+      <>
+        <Button size="md" className="h-12">
+          Height
+        </Button>
+        <Button size="lg" classNames={{ root: 'size-20' }}>
+          Size
+        </Button>
+        <Button size="xl" className="min-h-[60px] h-full">
+          Both
+        </Button>
+        <Button size="md" className="max-h-20 data-open:h-20">
+          Neither
+        </Button>
+      </>,
+    );
+    const classes = (name: string) => screen.getByRole('button', { name }).className.split(' ');
+    const heights = (name: string) => classes(name).filter((c) => /^(min-h|h|size)-/.test(c));
+    expect(heights('Height')).toEqual(['min-h-0', 'h-12']);
+    expect(heights('Size')).toEqual(['min-h-0', 'size-20']);
+    // The app's own minimum stays, whatever order it writes them in.
+    expect(heights('Both')).toEqual(['min-h-[60px]', 'h-full']);
+    expect(heights('Neither')).toEqual(['h-fit', 'min-h-[56px]']);
+  });
+
+  it.each([
+    // A length replaces the size's minimum.
+    ['h-12', false],
+    ['h-2.5', false],
+    ['h-px', false],
+    ['h-dvh', false],
+    ['size-12', false],
+    ['h-[48px]', false],
+    ['h-[length:48px]', false],
+    ['h-(--app-height)', false],
+    ['h-[var(--content-height)]', false],
+    ['h-12!', false],
+    ['!h-12', false],
+    // What follows the label or the parent keeps it, as it did while the minimum always won: at
+    // `h-auto` a 56px button fell to its line of text, 32px.
+    ['h-auto', true],
+    ['h-full', true],
+    ['h-fit', true],
+    ['h-min', true],
+    ['h-max', true],
+    ['h-1/2', true],
+    ['size-full', true],
+    ['h-auto!', true],
+    ['!h-full', true],
+    ['h-[50%]', true],
+    ['h-[calc(100%-8px)]', true],
+    ['h-[fit-content]', true],
+    ['h-[-webkit-fill-available]', true],
+    // The height comes after the size in the stylesheet.
+    ['size-12 h-auto', true],
+    ['size-full h-12', false],
+    // No height of the button's: a limit, and a state's or a breakpoint's.
+    ['max-h-12', true],
+    ['md:h-12', true],
+    ['data-open:size-12', true],
+  ] as const)('with %s keeps the minimum height of its size: %s', (height, kept) => {
+    render(
+      <Button size="md" className={height}>
+        Save
+      </Button>,
+    );
+    const classes = screen.getByRole('button').className.split(' ');
+    expect(classes).toEqual(expect.arrayContaining(height.split(' ')));
+    expect(classes.filter((name) => name.startsWith('min-h-'))).toEqual([
+      kept ? 'min-h-[56px]' : 'min-h-0',
+    ]);
+  });
+
+  it('lets an app keep a label on one line, cut or not', async () => {
+    render(
+      <>
+        <Button classNames={{ label: 'max-w-[120px] truncate' }}>Cut</Button>
+        <Button className="whitespace-nowrap">Whole</Button>
+      </>,
+    );
+    // A label wraps through its button, so its own class or the button's changes it. A
+    // `whitespace-normal` on the label itself came after `truncate` in the stylesheet and won.
+    expect(screen.getByText('Cut').className).not.toMatch(/whitespace-/);
+    expect(screen.getByRole('button', { name: 'Cut' })).toHaveClass('whitespace-normal');
+    expect(screen.getByText('Whole').className).not.toMatch(/whitespace-/);
+    expect(screen.getByRole('button', { name: 'Whole' })).not.toHaveClass('whitespace-normal');
+  });
+
   it('takes variant, size, shape and disabled from context; its own props win', () => {
     render(
       <ButtonContext value={{ variant: 'tonal', size: 'lg', shape: 'square', disabled: true }}>

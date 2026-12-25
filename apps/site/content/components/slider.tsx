@@ -4,6 +4,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const SliderDiscrete = lazyExample('slider/slider-discrete', 'SliderDiscrete');
@@ -88,6 +89,10 @@ export async function SliderBody(): Promise<ComponentDoc> {
             <InlineCode>value</InlineCode> / <InlineCode>onChange</InlineCode> (and{' '}
             <InlineCode>onChangeEnd</InlineCode>) or uncontrolled with{' '}
             <InlineCode>defaultValue</InlineCode>.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <SavedDefault name="slider" /> Both thumbs of a <InlineCode>RangeSlider</InlineCode> go
+            back together.
           </p>
         </section>
       </>

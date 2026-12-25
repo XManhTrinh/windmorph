@@ -6,7 +6,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@windmorph/react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AddIcon, SendIcon, StarIcon, StarOutlineIcon } from './icons';
 import {
   LAYOUT_OVERRIDES,
@@ -219,7 +219,7 @@ export const Pending: StoryObj<{ pending: boolean }> = {
 
 /**
  * Press Save (or focus it and press Enter): it stays pending for `duration` ms, keeping focus,
- * then says it's saved. Under 200ms nothing visible changes.
+ * then says it's saved. Under 200ms nothing visible changes. Every press that gets through saves.
  */
 export const PendingAction: StoryObj<{ duration: number }> = {
   args: { duration: 1500 },
@@ -227,11 +227,9 @@ export const PendingAction: StoryObj<{ duration: number }> = {
   render: function PendingActionStory({ duration }) {
     const [pending, setPending] = useState(false);
     const [saves, setSaves] = useState(0);
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const save = () => {
       setPending(true);
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
+      setTimeout(() => {
         setPending(false);
         setSaves((count) => count + 1);
       }, Number(duration));

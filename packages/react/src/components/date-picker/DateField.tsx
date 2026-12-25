@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  createCalendar,
   getLocalTimeZone,
   toCalendarDate,
   type CalendarDate,
@@ -22,6 +21,8 @@ import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageDateFormatter } from '../../primitives/use-page-date-formatter';
+import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { cn } from '../../utils/cn';
 import {
   ariaFlag,
@@ -41,12 +42,20 @@ import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useLoaded } from '../../utils/use-loaded';
 import { TooltipTrigger } from '../tooltip/tooltip-trigger';
 import { CalendarGrid } from './CalendarGrid';
-import { ChoiceButton, ShortcutIconButton, useMonthSwipe, usePickerKeys } from './calendar-parts';
+import {
+  ChoiceButton,
+  openingYear,
+  ShortcutIconButton,
+  useMonthSwipe,
+  useOpenOnTabStop,
+  usePickerKeys,
+} from './calendar-parts';
 import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
 import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
 import { datePickerStyles, dockedDatePickerStyles } from './date-picker-styles';
+import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
 import {
   ArrowDropDownIcon,
   CalendarIcon,
@@ -126,18 +135,29 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   label: ReactNode;
   /** The date (controlled); `null` for none. */
   value?: CalendarDate | null;
-  /** Initial date when uncontrolled. @default null */
+  /**
+   * Initial date when uncontrolled, and the one a reset of its form goes back to (React resets a
+   * form once its action is done). Changed after a reset, it's shown too until the next edit, as
+   * an `<input>`'s. @default null
+   */
   defaultValue?: CalendarDate | null;
   /**
    * A date was typed and committed, or picked and confirmed; `null` when cleared, and when the
    * typed text is refused (not a date, before `min`, after `max`, unavailable): the field then
-   * shows its error and holds no date.
+   * shows its error and holds no date. Answer in the same update: a `null` set later is taken for
+   * the app's own and empties the field. The reset of a form it's in calls it too when the field
+   * keeps its own date, with `defaultValue`; a controlled `value` stays through a reset, as a
+   * controlled input's does, so an app that empties its form sets it.
+   *
+   * After a refusal the value is already `null`, so setting `null` changes nothing: to clear the
+   * refused text from the app, give the field a new `key`.
    */
   onChange?: (value: CalendarDate | null) => void;
   /**
    * The typed text was refused, or is valid again: `true` with the reason (`format`,
    * `outOfRange` or `unavailable`) when leaving the field or Enter commits text it refuses, and
-   * `false` with `null` when a commit, a date picked in the calendar or a reset leaves it valid.
+   * `false` with `null` when a commit, a date picked in the calendar, a new value or the form's
+   * reset leaves it valid. (A new `key` starts the field valid, without a call.)
    * `onChange(null)` can't tell a refused date from a cleared field, and isn't called when the
    * field held no date; this is, so an optional date can still hold a form back.
    */
@@ -148,7 +168,11 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   max?: DateValue;
   /** Returns `true` for a day that can't be picked (it shows disabled). */
   isDateUnavailable?: (date: DateValue) => boolean;
-  /** First and last years of the year menu; years outside min / max are disabled. @default [1900, 2100] */
+  /**
+   * First and last years of the year menu; years outside min / max are disabled. Eight digits
+   * typed alone are read year first (`20101112`) when only so their year is one of these.
+   * @default [1900, 2100]
+   */
   yearRange?: [number, number];
   /** Whether the dropdown calendar is open (controlled). */
   open?: boolean;
@@ -206,8 +230,8 @@ export interface DateFieldProps extends WrapperRootDOMProps {
    * The order the date is typed and written in, apart from the locale, which still names the
    * calendar's months and weekdays: `"day-month-year"`, `"month-day-year"` or
    * `"year-month-day"`, with the locale's separators. The format hint, the placeholder, the text
-   * a date is written as and the text a form submits follow it; a `YYYY-MM-DD` date is still
-   * read as that.
+   * a date is written as and the text a form submits follow it; a year-first date
+   * (`2030-12-31`) is still read as that.
    * @default the nearest `LocaleProvider`'s `dateOrder`, or the locale's own order
    */
   dateOrder?: DateOrder;
@@ -260,6 +284,9 @@ const compactDialog = onDemand<CompactDateDialogProps>(() =>
  * code loads on demand, only on a compact window: when the browser is next idle, or as soon
  * as the pointer or focus reaches the field, so it's in before the first press.
  *
+ * Dates are typed, shown and given to `onChange` in the Gregorian calendar in every locale, in the
+ * locale's words and digits, whatever calendar `value`, `min` and `max` are in.
+ *
  * @example
  * <DateField label="Date" value={date} onChange={setDate} />
  */
@@ -273,12 +300,12 @@ export function DateField(props: DateFieldProps) {
 
 function DateFieldInner({
   label,
-  value: valueProp,
-  defaultValue,
+  value: givenValue,
+  defaultValue: givenDefault,
   onChange,
   onInvalidChange,
-  min,
-  max,
+  min: givenMin,
+  max: givenMax,
   isDateUnavailable,
   yearRange = [1900, 2100],
   open,
@@ -324,9 +351,18 @@ function DateFieldInner({
     ...(describedBy !== undefined && { 'aria-describedby': describedBy }),
     ...(details !== undefined && { 'aria-details': details }),
   };
+  const valueProp = toGregorian(givenValue);
+  const defaultValue = toGregorian(givenDefault);
+  const min = toGregorian(givenMin);
+  const max = toGregorian(givenMax);
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const editedRef = useRef<() => void>(null);
+  const pick = (date: CalendarDate | null) => {
+    editedRef.current?.();
+    setValue(date);
+  };
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
-  const fieldRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRootRef(ref, directionRef);
   const popoverRef = useRef<HTMLDivElement>(null);
   // M3: "On compact breakpoints … a full-screen modal date picker is recommended". Below
   // 600px the docked calendar's header was cut off and its day targets overlapped.
@@ -362,21 +398,24 @@ function DateFieldInner({
   return (
     <>
       <DateInput
-        ref={(element) => {
-          fieldRef.current = element;
-          directionRef(element);
-          if (typeof ref === 'function') ref(element);
-          else if (ref) ref.current = element;
-        }}
+        ref={fieldRef}
         inputRef={inputRef}
         label={label}
         value={value}
+        defaultValue={defaultValue}
         onCommit={setValue}
         onRefuse={() => setValue(null)}
+        onReset={() => {
+          // As a native input: a controlled value is the app's, and stays.
+          const isDefault = value?.toString() === defaultValue?.toString();
+          if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+        }}
+        editedRef={editedRef}
         onInvalidChange={onInvalidChange}
         min={min}
         max={max}
         isDateUnavailable={isDateUnavailable}
+        yearRange={yearRange}
         labels={labels}
         supportingText={supportingText}
         invalid={invalid}
@@ -411,7 +450,7 @@ function DateFieldInner({
             open={overlay.isOpen}
             onOpenChange={overlay.setOpen}
             value={value}
-            onCommit={setValue}
+            onCommit={pick}
             closeOnBack={closeOnBack}
             min={min}
             max={max}
@@ -429,21 +468,23 @@ function DateFieldInner({
           popoverRef={popoverRef}
           closeOnBack={closeOnBack}
         >
-          <DockedCalendar
-            value={value}
-            onCommit={(date) => {
-              setValue(date);
-              overlay.close();
-            }}
-            onCancel={overlay.close}
-            min={min}
-            max={max}
-            isDateUnavailable={isDateUnavailable}
-            yearRange={yearRange}
-            labels={labels}
-            className={calendar}
-            classNames={{ menuButton, weekday, day, item }}
-          />
+          <GregorianLocale>
+            <DockedCalendar
+              value={value}
+              onCommit={(date) => {
+                pick(date);
+                overlay.close();
+              }}
+              onCancel={overlay.close}
+              min={min}
+              max={max}
+              isDateUnavailable={isDateUnavailable}
+              yearRange={yearRange}
+              labels={labels}
+              className={calendar}
+              classNames={{ menuButton, weekday, day, item }}
+            />
+          </GregorianLocale>
         </OptionPopover>
       )}
     </>
@@ -486,7 +527,7 @@ function DockedCalendar({
     isDateUnavailable,
     autoFocus: true,
     locale,
-    createCalendar,
+    createCalendar: createGregorianCalendar,
   });
   const { calendarProps, prevButtonProps, nextButtonProps } = useCalendar({}, state);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -501,12 +542,14 @@ function DockedCalendar({
   const shortMonth = usePageDateFormatter({ month: 'short' });
   const longMonth = usePageDateFormatter({ month: 'long' });
   const yearFormat = usePageDateFormatter({ year: 'numeric' });
+  const digits = usePageNumberFormatter({ useGrouping: false });
   const shown = state.focusedDate;
   const at = (date: CalendarDate) => date.toDate(getLocalTimeZone());
   const min = minValue ? toCalendarDate(minValue) : undefined;
   const max = maxValue ? toCalendarDate(maxValue) : undefined;
   const firstYear = Math.max(yearRange[0], min?.year ?? -Infinity);
   const lastYear = Math.min(yearRange[1], max?.year ?? Infinity);
+  const openYear = openingYear(shown.year, yearRange, min, max);
 
   const openList = (next: View, byKeyboard: boolean) => {
     setFocusList(byKeyboard);
@@ -632,13 +675,14 @@ function DockedCalendar({
               <ChoiceButton
                 key={year}
                 selected={year === shown.year}
+                tabStop={year === openYear}
                 disabled={year < firstYear || year > lastYear}
                 steps={LIST_STEPS}
                 className={styles.item({ class: classNames.item })}
                 onPick={() => pick(shown.set({ year }), 'years')}
               >
                 <Check selected={year === shown.year} styles={styles} />
-                {year}
+                {digits.format(year)}
               </ChoiceButton>
             ))}
           </ChoiceList>
@@ -719,17 +763,9 @@ function ChoiceList({
   styles: ReturnType<typeof dockedDatePickerStyles>;
   children: ReactNode;
 }) {
+  const listRef = useOpenOnTabStop(autoFocus);
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={styles.list()}
-      ref={(element) => {
-        const selected = element?.querySelector<HTMLElement>('[aria-checked="true"]');
-        selected?.scrollIntoView?.({ block: 'center' });
-        if (autoFocus) selected?.focus({ preventScroll: true });
-      }}
-    >
+    <div ref={listRef} role="radiogroup" aria-label={label} className={styles.list()}>
       {children}
     </div>
   );

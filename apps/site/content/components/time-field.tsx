@@ -1,5 +1,6 @@
 import type { ComponentDoc } from './doc';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { exampleSection } from './example-list';
 
 const TEXT = 'text-body-large text-on-surface-variant';
@@ -46,8 +47,9 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
           </h2>
           <ul className={LIST}>
             <li>
-              It reads 9, 930, 0930, 9:30, 9.30, 9h30, 21:30, 9pm and 9:30 pm, with the
-              locale&apos;s digits and day periods, and normalizes them on blur and Enter.
+              It reads 9, 930, 0930, 9:30, 9.30, 9h30, 21:30, 9pm and 9:30 pm, and times as the
+              locale writes them (15 h 30 in Canadian French), with digits of any script and the
+              locale&apos;s day periods, and normalizes them on blur and Enter.
             </li>
             <li>
               The 12- or 24-hour clock is the locale&apos;s: the nearest{' '}
@@ -56,9 +58,19 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               one field.
             </li>
             <li>
-              Unreadable or out-of-range text stays as typed with an inline error, and the value is
-              unchanged until it&apos;s put right. <InlineCode>9:3</InlineCode> is refused: it could
-              mean 9:03 or 9:30.
+              It holds no time its text refuses: text it can&apos;t read, or a time before{' '}
+              <InlineCode>min</InlineCode> or after <InlineCode>max</InlineCode>, stays as typed for
+              the person to correct, with an inline error, and a field that held a time calls{' '}
+              <InlineCode>onChange(null)</InlineCode>, as a cleared one does, so a form never sends
+              the earlier time. <InlineCode>9:3</InlineCode> is refused: it could mean 9:03 or 9:30.
+              To clear a refused text from the app, give the field a new{' '}
+              <InlineCode>key</InlineCode>.
+            </li>
+            <li>
+              Resetting the form it&apos;s in takes it back to its{' '}
+              <InlineCode>defaultValue</InlineCode>, or empties one without, and clears the error.{' '}
+              <SavedDefault value="time" /> A controlled one keeps its value, as a controlled input
+              does, also when React resets a form after its action.
             </li>
             <li>
               <InlineCode>value</InlineCode> is a <InlineCode>Time</InlineCode> or{' '}

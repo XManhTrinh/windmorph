@@ -9,6 +9,9 @@ import { useState } from 'react';
  * spaces, slashes or dots; it is reformatted when you press Enter or leave), with the
  * locale's format as helper text. The calendar button opens a calendar just below, with
  * month and year menus; OK or Enter on a day saves the date.
+ *
+ * A date's order is the language's, or yours: the second field is typed and written month first
+ * (`dateOrder`) wherever it's read, and the browser can fill in the person's own date of birth.
  */
 export function DateFieldExample() {
   const [value, setValue] = useState<CalendarDate | null>(new CalendarDate(2030, 3, 14));
@@ -18,6 +21,7 @@ export function DateFieldExample() {
       <p className="text-body-medium text-on-surface-variant">
         Selected: {value?.toString() ?? 'none'}
       </p>
+      <DateField label="Date of birth" dateOrder="month-day-year" autoComplete="bday" />
     </div>
   );
 }

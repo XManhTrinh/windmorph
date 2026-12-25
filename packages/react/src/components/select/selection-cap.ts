@@ -19,7 +19,8 @@ export interface SelectionCap {
 /**
  * `maxSelections` for multiple selection: owns the chosen keys (controlled or not), turns
  * away a change that would pass the cap (a click or the keyboard's Enter alike), and tells
- * the list which options to show as disabled while the cap is reached.
+ * the list which options to show as disabled while the cap is reached. Choices already above it
+ * (saved before the cap was lowered) can go one at a time.
  */
 export function useSelectionCap({
   multiple,
@@ -42,7 +43,7 @@ export function useSelectionCap({
       value: keys,
       defaultValue: (defaultValue as readonly Key[] | undefined) ?? [],
       onChange: (next: Key[]) => {
-        if (next.length <= maxSelections) setKeys(next);
+        if (next.length <= maxSelections || next.length < keys.length) setKeys(next);
       },
     },
     isBlocked: (key) => atCap && !keys.includes(key),

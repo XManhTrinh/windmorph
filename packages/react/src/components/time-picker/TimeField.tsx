@@ -3,7 +3,6 @@
 import type { Time } from '@internationalized/date';
 import {
   useId,
-  useRef,
   useState,
   type AriaAttributes,
   type CSSProperties,
@@ -17,11 +16,13 @@ import { useControlledState } from 'react-stately/useControlledState';
 import { useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageLocale } from '../../primitives/use-page-locale';
+import { useRootRef } from '../../primitives/use-root-ref';
 import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
+import { useFormReset } from '../../utils/use-form-reset';
 import { useLoaded } from '../../utils/use-loaded';
 import { withHint } from '../../utils/with-hint';
 import {
@@ -84,12 +85,22 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
   label: ReactNode;
   /** The time (controlled); `null` for none. */
   value?: Time | null;
-  /** Initial time when uncontrolled. @default null */
+  /**
+   * Initial time when uncontrolled, and the one a reset of its form goes back to (React resets a
+   * form once its action is done). Changed after a reset, it's shown too until the next edit, as
+   * an `<input>`'s. @default null
+   */
   defaultValue?: Time | null;
   /**
    * A time was typed and committed, or picked and confirmed; `null` when cleared, and when the
    * typed text is refused (not a time, before `min`, after `max`): the field then shows its
-   * error and holds no time.
+   * error and holds no time. Answer in the same update: a `null` set later is taken for the app's
+   * own and empties the field. The reset of a form it's in calls it too when the field keeps its
+   * own time, with `defaultValue`; a controlled `value` stays through a reset, as a controlled
+   * input's does, so an app that empties its form sets it.
+   *
+   * After a refusal the value is already `null`, so setting `null` changes nothing: to clear the
+   * refused text from the app, give the field a new `key`.
    */
   onChange?: (value: Time | null) => void;
   /** Earliest time allowed. */
@@ -320,8 +331,20 @@ function TimeFieldInner({
     ...(defaultOpen !== undefined && { defaultOpen }),
     ...(onOpenChange && { onOpenChange }),
   });
-  const fieldRef = useRef<HTMLDivElement | null>(null);
+  const fieldRef = useRootRef(ref, directionRef);
   const domInputRef = useObjectRef(inputRef);
+  // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
+  // written again from the value there is then. A controlled value is the app's, and stays.
+  const { resetting, edited } = useFormReset(
+    domInputRef,
+    () => {
+      const isDefault = value?.toString() === defaultValue?.toString();
+      if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+      setShown('');
+    },
+    value,
+    defaultValue,
+  );
   // A docked list needs room under the field; a compact window gets the dialog, full screen.
   const compact = useMediaQuery(COMPACT_WINDOW);
   const docked = presentation === 'docked' && !compact;
@@ -353,6 +376,11 @@ function TimeFieldInner({
     setError(null);
     setText(show(time));
     if (time.toString() !== value?.toString()) setValue(time);
+  };
+
+  const pick = (time: Time) => {
+    edited();
+    accept(time);
   };
 
   const commit = () => {
@@ -390,12 +418,7 @@ function TimeFieldInner({
         {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
         {...(details !== undefined && { 'aria-details': details })}
         {...(id !== undefined && { id })}
-        ref={(element: HTMLDivElement | null) => {
-          fieldRef.current = element;
-          directionRef(element);
-          if (typeof ref === 'function') ref(element);
-          else if (ref) ref.current = element;
-        }}
+        ref={fieldRef}
         style={style}
         inputRef={domInputRef}
         variant={variant}
@@ -403,6 +426,7 @@ function TimeFieldInner({
         label={label}
         value={text}
         onChange={(next: string) => {
+          if (resetting.current) return;
           setText(next);
           if (error) setError(null);
         }}
@@ -454,7 +478,7 @@ function TimeFieldInner({
           triggerRef={fieldRef}
           id={listId}
           value={value}
-          onCommit={accept}
+          onCommit={pick}
           min={min}
           max={max}
           step={step}
@@ -469,7 +493,7 @@ function TimeFieldInner({
           open={overlay.isOpen}
           onOpenChange={overlay.setOpen}
           value={value}
-          onCommit={accept}
+          onCommit={pick}
           closeOnBack={closeOnBack}
           hourCycle={hourCycle}
           labels={labels}

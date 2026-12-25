@@ -39,7 +39,7 @@ export const toolbars: ComponentAccessibility = {
     ],
   },
   focus: [
-    'Each control shows its own focus ring on keyboard focus.',
+    'Each control shows its own focus ring on keyboard focus, in `on-primary-container` on a vibrant toolbar, at least 3:1 on its fill (WCAG 1.4.11).',
     "Collapsed controls stay in the Tab order. Focus reaching them, from the keyboard or a screen reader, expands the toolbar, and keyboard focus anywhere inside keeps it expanded; pointer focus on the always-shown controls doesn't.",
     '`ToolbarFab` shows its `aria-label` in a plain tooltip on hover and keyboard focus (`tooltip`, on by default).',
   ],

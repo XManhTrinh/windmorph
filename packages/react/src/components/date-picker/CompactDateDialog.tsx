@@ -1,11 +1,12 @@
 'use client';
 
 import type { CalendarDate, DateValue } from '@internationalized/date';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
 import { DatePicker } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
+import { ClearDateContext } from './picker-dialog-context';
 import type { DateOrder } from './date-format';
 
 /** Props of a {@link CompactDateDialog}. */
@@ -30,7 +31,8 @@ export interface CompactDateDialogProps {
 /**
  * A {@link DateField}'s calendar on a compact window: the modal date picker in a
  * full-screen dialog, editing a draft that Save (or Enter on a day) keeps and the close
- * button drops, as the docked calendar's OK and Cancel do. `DateField` loads this module
+ * button drops, as the docked calendar's OK and Cancel do. A typed date that's cleared saves no
+ * date, as in the field itself. `DateField` loads this module
  * with `import()` only on compact windows, so a field on a wider window doesn't carry the
  * modal picker's code.
  */
@@ -55,6 +57,7 @@ export function CompactDateDialog({
     setWasOpen(open);
     if (open) setDraft(value);
   }
+  const clear = useCallback(() => setDraft(null), []);
   const confirm = () => {
     onCommit(draft);
     onOpenChange(false);
@@ -79,22 +82,24 @@ export function CompactDateDialog({
         </Button>
       }
     >
-      <DatePicker
-        value={draft}
-        onChange={setDraft}
-        min={min}
-        max={max}
-        isDateUnavailable={isDateUnavailable}
-        yearRange={yearRange}
-        {...(dateOrder !== undefined && { dateOrder })}
-        labels={labels}
-        classNames={{
-          day: classNames.day,
-          weekday: classNames.weekday,
-          year: classNames.item,
-          yearButton: classNames.menuButton,
-        }}
-      />
+      <ClearDateContext value={clear}>
+        <DatePicker
+          value={draft}
+          onChange={setDraft}
+          min={min}
+          max={max}
+          isDateUnavailable={isDateUnavailable}
+          yearRange={yearRange}
+          {...(dateOrder !== undefined && { dateOrder })}
+          labels={labels}
+          classNames={{
+            day: classNames.day,
+            weekday: classNames.weekday,
+            year: classNames.item,
+            yearButton: classNames.menuButton,
+          }}
+        />
+      </ClearDateContext>
     </PickerDialog>
   );
 }

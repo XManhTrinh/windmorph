@@ -60,6 +60,7 @@ export const messageField: ComponentAccessibility = {
   keyboardNotes: [
     'Nothing is sent while the text is blank (unless `sendable`), over `maxLength`, or already sending.',
     'A suggestion list opens only as the text changes (with `mentions`, `tags` or `emojiSuggestions`), never as the caret moves, and `@`, `#` and `:` open one only at the start of the text or after a space (`@` and `:` also after opening punctuation), so times and addresses never do.',
+    'With `emoticons` in the emoji suggestions, an emoticon (`:)`) becomes its emoji at a space, a new line, a send or as focus leaves. Undo gives back what was typed, and it then stays as typed.',
     'The tools are mirrored in right-to-left text, and so are the slots and the counter. Arrow keys in the toolbars follow the laid-out direction, including a `dir="rtl"` region of a left-to-right app.',
   ],
   screenReader: {

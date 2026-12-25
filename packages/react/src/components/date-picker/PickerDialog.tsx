@@ -2,7 +2,6 @@
 
 import {
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -10,6 +9,7 @@ import {
   type CSSProperties,
   type Ref,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { mergeProps, useDialog, useModalOverlay, useObjectRef } from 'react-aria';
 import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
@@ -27,6 +27,7 @@ import { useCloseOnBack } from '../../utils/close-on-back';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 
 type Naming =
   | {
@@ -80,7 +81,10 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
   /**
    * Saves the picked value. With it, Enter on a day (or in a typed date) confirms and
    * closes the dialog (the M3 date picker keyboard table), and the full-screen form gets
-   * its Save button. Called after the picker's latest value has rendered.
+   * its Save button. Called after the picker's latest value has rendered, and not at all while a
+   * typed field holds a text it refuses, or was cleared while the picker still has a date: the
+   * dialog stays open, with the error shown and the field focused. A `confirmButton` of your own
+   * isn't held so.
    */
   onConfirm?: () => void;
   /** The confirm button (last, at the end), e.g. `<Button variant="text">OK</Button>`. */
@@ -209,7 +213,9 @@ function PickerDialogModal({
   exitProps: ReturnType<typeof usePresence>['exitProps'];
 }) {
   const labels = useLabels('PickerDialog', NO_DEFAULT_LABELS, labelsProp);
-  const panelRef = useObjectRef(ref);
+  const attachRef = useObjectRef(ref);
+  // React Aria moves focus in as the picker opens, not again whenever the app passes another ref.
+  const panelRef = useSteadyRef(attachRef);
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
     state,
@@ -229,17 +235,30 @@ function PickerDialogModal({
   useLayoutEffect(() => {
     latest.current = { onConfirm, close: state.close };
   });
-  const [requestConfirm] = useState(() => () => {
-    setTimeout(() => {
+  const [confirmation] = useState(() => {
+    const checks = new Set<() => boolean>();
+    const confirm = () => {
       latest.current.onConfirm?.();
       latest.current.close();
-    });
+    };
+    return {
+      requestConfirm: () => {
+        setTimeout(() => {
+          // The first typed field with no date to give holds the dialog open. A check may read a
+          // date just typed: the consumer renders it at once, for `onConfirm` to have it.
+          const isReady = flushSync(() => [...checks].every((check) => check()));
+          if (isReady) confirm();
+        });
+      },
+      addCheck: (check: () => boolean) => {
+        checks.add(check);
+        return () => {
+          checks.delete(check);
+        };
+      },
+    };
   });
-  const canConfirm = onConfirm !== undefined;
-  const context = useMemo(
-    () => (canConfirm ? { requestConfirm } : null),
-    [canConfirm, requestConfirm],
-  );
+  const context = onConfirm === undefined ? null : confirmation;
 
   return (
     <>
@@ -257,7 +276,7 @@ function PickerDialogModal({
           >
             <div
               {...mergeProps(root, modalProps, dialogProps)}
-              ref={panelRef}
+              ref={attachRef}
               data-exiting={exiting}
               // The picker's component tokens (date-picker-tokens.ts, time-picker-tokens.ts)
               // paint the panel; `data-variant` is also a public styling hook.
@@ -284,7 +303,7 @@ function PickerDialogModal({
                   <div className={styles.buttons()}>
                     {modeToggleButton}
                     {onConfirm ? (
-                      <Button variant="text" onPress={requestConfirm}>
+                      <Button variant="text" onPress={confirmation.requestConfirm}>
                         {labels.save ?? 'Save'}
                       </Button>
                     ) : (

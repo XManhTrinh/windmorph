@@ -2,6 +2,7 @@
 
 import type { CalendarDate } from '@internationalized/date';
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type HTMLAttributes,
@@ -10,7 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { mergeProps, useLocale } from 'react-aria';
+import { mergeProps, useLocale, type PressEvent } from 'react-aria';
 import type { CalendarState, RangeCalendarState } from 'react-stately';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { IconButton } from '../icon-button/IconButton';
@@ -70,9 +71,11 @@ export function usePickerKeys(
  * horizontally"), mirrored in right-to-left layouts, and slides each new month in from
  * the side it comes from. The pointer is read in the capture phase: a day's press handling
  * (React Aria's) stops its pointer events, so a swipe that started on a day never reached the
- * area (2026-12-19). A swipe that leaves the day cancels its press, so it picks nothing.
+ * area (2026-12-19). A swipe that leaves the day cancels its press, so it picks nothing; a
+ * wider button asks `isSwipe` in its `onPress`, since a swipe can start and end on it. One finger
+ * pages: two zoom the page. `paused` while the area shows something else.
  */
-export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
+export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused = false) {
   const { direction } = useLocale();
   const start = state.visibleRange.start;
   const [shown, setShown] = useState<{
@@ -83,10 +86,13 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
     setShown({ month: start, direction: start.compare(shown.month) > 0 ? 'next' : 'previous' });
   }
   const origin = useRef<{ x: number; y: number; id: number } | null>(null);
+  // The touch now ending, or the last one, paged a month.
+  const paged = useRef(false);
   const swipeProps: HTMLAttributes<HTMLElement> = {
     onPointerDownCapture: (event: PointerEvent<HTMLElement>) => {
+      paged.current = false;
       origin.current =
-        event.pointerType === 'mouse'
+        paused || event.pointerType === 'mouse' || !event.isPrimary
           ? null
           : { x: event.clientX, y: event.clientY, id: event.pointerId };
     },
@@ -97,6 +103,7 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
       const dx = event.clientX - from.x;
       const dy = event.clientY - from.y;
       if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      paged.current = true;
       const forward = dx < 0 !== (direction === 'rtl');
       if (forward && !state.isNextVisibleRangeInvalid()) state.focusNextPage();
       if (!forward && !state.isPreviousVisibleRangeInvalid()) state.focusPreviousPage();
@@ -105,7 +112,10 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState) {
       origin.current = null;
     },
   };
-  return { swipeProps, slideKey: start.toString(), slideDirection: shown.direction };
+  /** This press is the end of a swipe. A key's or a screen reader's never is. */
+  const isSwipe = (press: PressEvent) =>
+    paged.current && (press.pointerType === 'touch' || press.pointerType === 'pen');
+  return { swipeProps, isSwipe, slideKey: start.toString(), slideDirection: shown.direction };
 }
 
 /** How far a finger travels sideways before it counts as a swipe. */
@@ -163,11 +173,43 @@ export function moveFocus(event: KeyboardEvent<HTMLElement>, steps: Record<strin
 }
 
 /**
+ * Opens a year or month list on its Tab stop: scrolled to the middle and, opened from the
+ * keyboard, focused. Only as it opens (or is asked for again from the keyboard), so a render of
+ * the app's leaves the person where they went since.
+ */
+export function useOpenOnTabStop(autoFocus: boolean, open = true) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const option = listRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]');
+    option?.scrollIntoView?.({ block: 'center' });
+    if (autoFocus) option?.focus({ preventScroll: true });
+  }, [autoFocus, open]);
+  return listRef;
+}
+
+/**
+ * The year a year list opens on: the calendar's or, when the list doesn't hold it, the nearest
+ * one that can be picked, so the list always has a Tab stop.
+ */
+export function openingYear(
+  year: number,
+  [first, last]: [number, number],
+  min: CalendarDate | undefined,
+  max: CalendarDate | undefined,
+) {
+  if (year >= first && year <= last) return year;
+  const allowed = Math.min(Math.max(year, min?.year ?? year), max?.year ?? Infinity);
+  return Math.min(Math.max(allowed, first), last);
+}
+
+/**
  * One option of a year or month list: a radio in a roving group, with M3 state layers,
  * disabled (still focusable, announced as unavailable) outside the allowed dates.
  */
 export function ChoiceButton({
   selected,
+  tabStop = selected,
   disabled,
   steps,
   onPick,
@@ -176,6 +218,8 @@ export function ChoiceButton({
   'data-current': current,
 }: {
   selected: boolean;
+  /** The option Tab reaches: the selected one, unless the list holds none. */
+  tabStop?: boolean;
   disabled: boolean;
   /** Arrow keys and how many options each moves. */
   steps: Record<string, number>;
@@ -200,7 +244,7 @@ export function ChoiceButton({
       role="radio"
       aria-checked={selected}
       aria-disabled={disabled || undefined}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={tabStop ? 0 : -1}
       data-selected={selected || undefined}
       data-current={current}
       data-disabled={disabled || undefined}

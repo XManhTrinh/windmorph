@@ -10,6 +10,13 @@
   initial-value: 0;
 }
 
+/* Of the element whose menu is open, never of a control inside it (a chip's remove button). */
+@property --m3-open-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @property --m3-ripple-opacity {
   syntax: '<number>';
   inherits: false;
@@ -210,7 +217,8 @@
  * M3 state layer + ripple. The layer colour defaults to the element's content colour
  * (`currentColor`); override it with `--m3-state-layer-color`. Pair with
  * `useM3Interaction`, which sets the `data-*` attributes and the ripple origin.
- * `data-menu-open` (set by `MenuTrigger`) adds a persistent pressed layer.
+ * `data-menu-open` (set by `MenuTrigger`) keeps the pressed layer while the menu is open, in
+ * place of a weaker hover or focus layer (one layer at a time, below).
  *
  * The ripple follows Compose's `RippleAnimation`: on press it fades in over 75ms while its
  * radius grows from `--m3-ripple-start` (30% of the longer side) to `--m3-ripple-size` over
@@ -384,8 +392,9 @@
 
 /*
  * M3 focus indicator: an outline, so clipping ancestors and `overflow-hidden` never hide it. It
- * is `secondary`, a colour for the page; a part on another ground (a snackbar's `inverse-surface`)
- * sets `--_wm-focus-ring-color` to one that shows there.
+ * is `secondary`, a colour for the page; a part on another ground (a snackbar's `inverse-surface`,
+ * a selected menu item, a vibrant toolbar) sets `--_wm-focus-ring-color` to one that shows there
+ * (`components/focus-ring.test.ts`).
  */
 @utility focus-ring {
   outline: none;

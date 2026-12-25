@@ -1,7 +1,7 @@
 import { CalendarDate } from '@internationalized/date';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
@@ -11,6 +11,15 @@ import { DateField } from './DateField';
 import { datePickerStyles } from './date-picker-styles';
 
 const march = new CalendarDate(2030, 3, 10);
+
+/** Text an input method composes: each step replaces the box's text until the last is kept. */
+function compose(input: HTMLElement, steps: string[], inputType = 'insertCompositionText') {
+  fireEvent.compositionStart(input);
+  for (const value of steps) {
+    fireEvent.input(input, { target: { value }, inputType, isComposing: true });
+  }
+  fireEvent.compositionEnd(input);
+}
 
 describe('DateField (docked date picker)', () => {
   it('takes a density for its field only', async () => {
@@ -106,6 +115,45 @@ describe('DateField (docked date picker)', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  // Each ended as another date, stored with no error: 12/20/2030, 1203-01-03, 2020-12-05 and
+  // 2012-01-03, since the digits after an emptied or overfull part moved into it.
+  it.each([
+    ['the day emptied', 5, '{Backspace}{Backspace}', '12//2030', null],
+    [
+      'the day typed again',
+      5,
+      '{Backspace}{Backspace}05',
+      '12/05/2030',
+      new CalendarDate(2030, 12, 5),
+    ],
+    [
+      'the month typed again',
+      2,
+      '{Backspace}{Backspace}01',
+      '01/31/2030',
+      new CalendarDate(2030, 1, 31),
+    ],
+    ['a day typed before the one there', 3, '05{Delete}{Delete}', '12//2030', null],
+    ['a month typed before the one there', 0, '01{Delete}{Delete}', '/31/2030', null],
+    ['the year’s end corrected', 10, '{Backspace}1', '12/31/2031', new CalendarDate(2031, 12, 31)],
+  ] as const)('corrects a date in place: %s', async (_name, caret, keys, shown, date) => {
+    const onChange = vi.fn();
+    render(
+      <DateField label="Date" defaultValue={new CalendarDate(2030, 12, 31)} onChange={onChange} />,
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Date' });
+    await userEvent.type(input, keys, {
+      initialSelectionStart: caret,
+      initialSelectionEnd: caret,
+    });
+    expect(input).toHaveValue(shown);
+    await userEvent.tab();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(date);
+    if (date) expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    else expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveValue(shown);
+  });
+
   // A date the field refuses is not the app's value: the field shows an error for what is typed,
   // so the app is told `null`, as for a cleared field, and a form never sends the earlier date.
   it.each([
@@ -139,6 +187,220 @@ describe('DateField (docked date picker)', () => {
       expect(input).not.toHaveAttribute('aria-invalid', 'true');
     },
   );
+
+  // They vanished as they were typed, with no error, since only 0-9 counted as digits.
+  it('takes digits typed on an Arabic keyboard, and writes them as the field does', async () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="ar-EG">
+        <DateField label="Date" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '٠٥٠٣٢٠٣٠');
+    expect(input).toHaveValue('05/03/2030');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2030, 3, 5));
+  });
+
+  it('formats the full-width digits of an input method once it’s done', async () => {
+    render(<DateField label="Date" />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.click(input);
+    compose(input, ['１', '１２']);
+    expect(input).toHaveValue('12/');
+  });
+
+  // Some phone keyboards compose digits too, and a Backspace is then a shorter composition: the
+  // separator it took came back each time, and nothing before it could be deleted.
+  it('goes back over a separator in a composition', async () => {
+    render(<DateField label="Date" />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '12');
+    expect(input).toHaveValue('12/');
+    compose(input, ['12']);
+    expect(input).toHaveValue('1');
+    compose(input, ['1', '11']);
+    expect(input).toHaveValue('11/');
+    compose(input, ['11/3', '11/31']);
+    expect(input).toHaveValue('11/31/');
+    // One given up changes nothing.
+    await userEvent.type(input, '20');
+    await userEvent.type(input, '{Backspace}{Backspace}', {
+      initialSelectionStart: 5,
+      initialSelectionEnd: 5,
+    });
+    expect(input).toHaveValue('11//20');
+    compose(input, ['11/4/20', '11//20']);
+    expect(input).toHaveValue('11//20');
+    // Several digits kept at once, after what is there.
+    await userEvent.clear(input);
+    await userEvent.type(input, '11');
+    compose(input, ['11/0', '11/052030']);
+    expect(input).toHaveValue('11/05/2030');
+  });
+
+  it.each([
+    ['en-GB', '2012-05-17', '17/05/2012', new CalendarDate(2012, 5, 17)],
+    ['nl-NL', '1990-05-17', '17-05-1990', new CalendarDate(1990, 5, 17)],
+  ] as const)(
+    'reads a pasted or typed year-first date in %s',
+    async (locale, text, shown, date) => {
+      const onChange = vi.fn();
+      render(
+        <LocaleProvider locale={locale}>
+          <DateField label="Date" onChange={onChange} />
+        </LocaleProvider>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.click(input);
+      await userEvent.paste(text);
+      expect(input).toHaveValue(text);
+      await userEvent.tab();
+      expect(onChange).toHaveBeenLastCalledWith(date);
+      expect(input).toHaveValue(shown);
+      await userEvent.clear(input);
+      await userEvent.tab();
+      await userEvent.type(input, text);
+      await userEvent.tab();
+      expect(onChange).toHaveBeenLastCalledWith(date);
+    },
+  );
+
+  it.each([
+    ['en-GB', '2010-11-12', '12/11/2010', new CalendarDate(2010, 11, 12)],
+    ['en-GB', '20101112', '12/11/2010', new CalendarDate(2010, 11, 12)],
+    ['en-US', 'Tue, 03/05/2030', '03/05/2030', new CalendarDate(2030, 3, 5)],
+    ['ko-KR', '2030년 3월 5일', '2030. 03. 05.', new CalendarDate(2030, 3, 5)],
+  ] as const)(
+    'reads a date pasted over one that starts with its digits (%s, %s)',
+    async (locale, text, shown, date) => {
+      const onChange = vi.fn();
+      render(
+        <LocaleProvider locale={locale}>
+          <DateField
+            label="Date"
+            defaultValue={new CalendarDate(2005, 12, 20)}
+            onChange={onChange}
+          />
+        </LocaleProvider>,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Date' });
+      await userEvent.click(input);
+      input.select();
+      await userEvent.paste(text);
+      await userEvent.tab();
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(date);
+      expect(input).toHaveValue(shown);
+    },
+  );
+
+  // It was cut to "27-11-19", and the 19th of November 2027 stored.
+  it('refuses a date typed with its year last in a year-first field, whole', async () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="en-CA">
+        <DateField label="Date" onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '27/11/1991');
+    await userEvent.tab();
+    expect(input).toHaveValue('27-11-1991');
+    expect(input).toHaveAccessibleDescription(/Enter a date as YYYY-MM-DD/);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reads eight digits typed year first, unless `yearRange` has the field’s own reading', async () => {
+    const onChange = vi.fn();
+    const field = (yearRange?: [number, number]) => (
+      <LocaleProvider locale="en-GB">
+        <DateField label="Date" onChange={onChange} {...(yearRange && { yearRange })} />
+      </LocaleProvider>
+    );
+    const { rerender } = render(field());
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '20101112');
+    expect(input).toHaveValue('2010-11-12');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(2010, 11, 12));
+    expect(input).toHaveValue('12/11/2010');
+    await userEvent.clear(input);
+    rerender(field([1000, 2100]));
+    await userEvent.type(input, '20101112');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(1112, 10, 20));
+  });
+
+  // Its letters were dropped and its year cut in two: "5/20/26", the 20th of May.
+  it('keeps a pasted date with a month’s name to be corrected, and refuses it', async () => {
+    const onChange = vi.fn();
+    render(<DateField label="Date" defaultValue={march} onChange={onChange} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Date' });
+    await userEvent.click(input);
+    input.select();
+    await userEvent.paste('Mar 5, 2026');
+    await userEvent.tab();
+    expect(input).toHaveValue('Mar 5, 2026');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/Enter a date as MM\/DD\/YYYY/);
+    // Going back to its end and typing the last digit again is no way round it.
+    await userEvent.type(input, '{Backspace}6');
+    await userEvent.tab();
+    expect(input).toHaveValue('Mar 5, 2026');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  // The date of a booking being edited can lie before today's `min`: going through the field
+  // isn't typing in it, and told the app `null`, so saving the form lost the date.
+  it.each([
+    ['before min', { min: new CalendarDate(2030, 4, 1) }],
+    ['unavailable', { isDateUnavailable: () => true }],
+    ['before min, read-only', { min: new CalendarDate(2030, 4, 1), readOnly: true }],
+  ])('keeps a date it was given when nothing is typed (%s)', async (_name, rules) => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateField
+        label="Date"
+        defaultValue={march}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+        {...rules}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('03/10/2030');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('takes back the refusal when the date it was given is typed again', async () => {
+    const onInvalidChange = vi.fn();
+    // Controlled by an app that keeps its date.
+    render(
+      <DateField
+        label="Date"
+        value={march}
+        min={new CalendarDate(2030, 1, 1)}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '1 1 2020');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    await userEvent.clear(input);
+    await userEvent.type(input, '03102030');
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
 
   // `onChange(null)` says "cleared" or "refused" and is only called when a date was held:
   // `onInvalidChange` says what the field shows, also for a field that held no date.
@@ -250,6 +512,143 @@ describe('DateField (docked date picker)', () => {
     expect(input).toHaveValue('');
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
     expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
+  describe('in a form that is reset', () => {
+    const resetForm = () => userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    it('goes back to its default date, and says so', async () => {
+      const onChange = vi.fn();
+      render(
+        <form>
+          <DateField label="Date" name="date" defaultValue={march} onChange={onChange} />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '4 15 2031');
+      await resetForm();
+      expect(input).toHaveValue('03/10/2030');
+      expect(onChange.mock.calls.map(([date]) => String(date))).toEqual([
+        '2031-04-15',
+        '2030-03-10',
+      ]);
+      // The calendar opens on the same date as the text.
+      await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+      expect(screen.getByRole('button', { name: /March 10, 2030 selected/ })).toBeInTheDocument();
+    });
+
+    // A controlled input keeps its value through a reset (React resets a form once its action is
+    // done): the field asked the app for its first date, and the next save wrote that one.
+    it('leaves a controlled date alone, also after a form action', async () => {
+      const onChange = vi.fn();
+      const saved: string[] = [];
+      function Booking() {
+        const [date, setDate] = useState<CalendarDate | null>(march);
+        return (
+          <form action={() => void saved.push(String(date))}>
+            <DateField
+              label="Date"
+              value={date}
+              onChange={(next) => {
+                onChange(next);
+                setDate(next);
+              }}
+            />
+            <button type="submit">Save</button>
+            <button type="reset">Reset</button>
+          </form>
+        );
+      }
+      render(<Booking />);
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '04052031');
+      for (const count of [1, 2]) {
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(saved).toHaveLength(count));
+        expect(input).toHaveValue('04/05/2031');
+      }
+      expect(saved).toEqual(['2031-04-05', '2031-04-05']);
+      await resetForm();
+      expect(input).toHaveValue('04/05/2031');
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2031, 4, 5));
+      // A refused text left the app with no date, which is what the reset shows.
+      await userEvent.type(input, '9');
+      await userEvent.clear(input);
+      await userEvent.type(input, '99');
+      await userEvent.tab();
+      expect(input).toBeInvalid();
+      onChange.mockClear();
+      await resetForm();
+      expect(input).toHaveValue('');
+      expect(input).not.toBeInvalid();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('drops a refused text and its error, and is valid again', async () => {
+      const onInvalidChange = vi.fn();
+      render(
+        <form>
+          <DateField
+            label="Date"
+            min={new CalendarDate(2030, 1, 1)}
+            onInvalidChange={onInvalidChange}
+          />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.type(input, '01012020');
+      await userEvent.tab();
+      expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+      await resetForm();
+      expect(input).toHaveValue('');
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    });
+
+    // React calls `onReset` above the form, after a listener on the form itself has run.
+    it.each([
+      ['onReset', false],
+      ['a listener of its own', true],
+    ])('stays as it is when the app stops the reset (%s)', async (_, native) => {
+      const onChange = vi.fn();
+      function Form() {
+        const form = useRef<HTMLFormElement>(null);
+        useEffect(() => {
+          const stop = (event: Event) => event.preventDefault();
+          if (native) form.current!.addEventListener('reset', stop);
+        }, []);
+        return (
+          <form ref={form} {...(!native && { onReset: (event) => event.preventDefault() })}>
+            <DateField label="Date" defaultValue={march} onChange={onChange} />
+            <button type="reset">Reset</button>
+          </form>
+        );
+      }
+      render(<Form />);
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '04152031');
+      await resetForm();
+      expect(input).toHaveValue('04/15/2031');
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2031, 4, 15));
+    });
+
+    it('takes what is typed after a reset the app kept to itself', async () => {
+      render(
+        <form onReset={(event) => event.stopPropagation()}>
+          <DateField label="Date" />
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      await resetForm();
+      const input = screen.getByRole('textbox', { name: 'Date' });
+      await userEvent.type(input, '04152031');
+      expect(input).toHaveValue('04/15/2031');
+    });
   });
 
   // The types document `invalidDate` as "Enter a date as {hint}"; an app's own words (a
@@ -447,6 +846,53 @@ describe('DateField (docked date picker)', () => {
     const months = within(calendar).getByRole('radiogroup');
     expect(within(months).getAllByRole('radio')).toHaveLength(12);
     expect(calendar.textContent).not.toMatch(/[\u0400-\u04FF]/);
+  });
+
+  // Each render ran the list's scroll and focus again: a parent's clock pulled the person back.
+  it('leaves an open list where the person is as the app renders again', async () => {
+    const field = () => <DateField label="Date" defaultValue={march} defaultOpen />;
+    const { rerender } = render(field());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /March 10, 2030/ })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{Shift>}Y{/Shift}{ArrowDown}{ArrowDown}');
+    const year = screen.getByRole('radio', { name: '2032' });
+    expect(year).toHaveFocus();
+    const scroll = vi.fn();
+    year.parentElement!.querySelectorAll('button').forEach((option) => {
+      option.scrollIntoView = scroll;
+    });
+    rerender(field());
+    expect(year).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('opens the year list on the nearest year that can be picked when it lacks the date’s', async () => {
+    render(
+      <DateField
+        label="Date"
+        defaultValue={march}
+        defaultOpen
+        yearRange={[2032, 2040]}
+        min={new CalendarDate(2030, 1, 1)}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /March 10, 2030/ })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{Shift>}Y{/Shift}');
+    expect(screen.getByRole('radio', { name: '2032' })).toHaveFocus();
+  });
+
+  it('calls a ref of the app’s once, and its cleanup as the field leaves', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_element: HTMLDivElement | null) => cleanup);
+    const { rerender, unmount } = render(<DateField ref={ref} label="Date" />);
+    rerender(<DateField ref={ref} label="Day" />);
+    expect(ref).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
   it('moves to the month and year menus with Shift+M and Shift+Y', async () => {
@@ -746,6 +1192,30 @@ describe('DateField classNames', () => {
 // A phone's number keypad (`inputMode="decimal"`) may have no "/": the separators come as the
 // digits are typed, as Material's own date input adds them (2026-12-19).
 describe('DateField formats the date as it is typed', () => {
+  it.each([
+    ['en-US', '3/5/2026, 10:30:00 AM', '03/05/2026'],
+    ['de-DE', '05.03.2026, 14:05', '05.03.2026'],
+    ['sv-SE', '2026-03-05T10:30', '2026-03-05'],
+  ])('leaves the time of a pasted date out (%s)', async (locale, pasted, shown) => {
+    for (const held of [null, march]) {
+      const onChange = vi.fn();
+      const { unmount } = render(
+        <LocaleProvider locale={locale}>
+          <DateField label="Start date" defaultValue={held} onChange={onChange} />
+        </LocaleProvider>,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Start date' });
+      await userEvent.click(input);
+      input.select();
+      await userEvent.paste(pasted);
+      await userEvent.tab();
+      expect(input).toHaveValue(shown);
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2026, 3, 5));
+      unmount();
+    }
+  });
+
   const britishField = (props: Partial<Parameters<typeof DateField>[0]> = {}) => {
     const onChange = vi.fn();
     render(
@@ -823,7 +1293,7 @@ describe('DateField formats the date as it is typed', () => {
     expect(rest()!.closest('[data-slot="input-overlay"]')).toHaveAttribute('aria-hidden', 'true');
     expect(rest()!.closest('[data-slot="input-overlay"]')).toHaveClass(
       'pointer-events-none',
-      'text-on-surface-variant',
+      'text-on-surface-variant!',
     );
     expect(input).toHaveAccessibleName('Date of birth');
     expect(input).toHaveAccessibleDescription('DD/MM/YYYY');
@@ -873,6 +1343,38 @@ describe('DateField formats the date as it is typed', () => {
     await userEvent.type(input, '1991');
     await userEvent.tab();
     expect(onChange).toHaveBeenLastCalledWith(new CalendarDate(1991, 11, 27));
+  });
+
+  // The rest's width was kept free in every layout: in a narrow field the digits lost it for
+  // nothing where they start on the left.
+  it('keeps room after the digits only where they are aligned to the right', async () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 64, 24));
+    const { input } = britishField();
+    await userEvent.type(input, '27');
+    expect(input.style.paddingRight).toBe('');
+    input.style.textAlign = 'right';
+    await userEvent.type(input, '1');
+    expect(input.style.paddingRight).toBe('64px');
+    await userEvent.type(input, '11991');
+    expect(input.style.paddingRight).toBe('');
+    width.mockRestore();
+  });
+
+  it('writes the rest in the type an app gives the input, in its own colour', async () => {
+    const { input } = britishField({
+      classNames: {
+        input: 'font-mono text-title-large text-error bg-surface focus:bg-surface-dim',
+      },
+    });
+    await userEvent.type(input, '27');
+    const overlay = rest()!.closest('[data-slot="input-overlay"]')!;
+    expect(overlay).toHaveClass('font-mono', 'text-title-large');
+    expect(overlay).not.toHaveClass('text-body-large');
+    // It lies over the input, so a background would hide the digits: no class of the app's sets
+    // one, one of a state's either (`focus:`, `dark:`).
+    expect(overlay).toHaveClass('text-on-surface-variant!', 'bg-transparent!', 'bg-none!');
   });
 
   it('formats the same way with reduced motion, since nothing in it moves', async () => {

@@ -6,7 +6,14 @@ import { ThemeScope } from '../../theme/ThemeScope';
 import { Badge } from '../badge/Badge';
 import { CalendarDate } from '@internationalized/date';
 import { I18nProvider } from 'react-aria';
+import { Button } from '../button/Button';
+import { DateField } from '../date-picker/DateField';
 import { DatePicker } from '../date-picker/DatePicker';
+import { List, ListItem } from '../list/List';
+import { BottomSheet } from '../sheet/BottomSheet';
+import { SheetTrigger } from '../sheet/SheetTrigger';
+import { SideSheet } from '../sheet/SideSheet';
+import { Slider } from '../slider/Slider';
 import { Tab, Tabs, type TabsProps } from './Tabs';
 
 const Icon = ({ id }: { id: string }) => <svg data-testid={id} viewBox="0 0 24 24" />;
@@ -26,6 +33,36 @@ function Trip(props: Partial<TabsProps>) {
     </Tabs>
   );
 }
+
+/**
+ * A finger moving from `target` by `dx`. An element that captures the pointer takes the rest of
+ * its events, and the one underneath hears that the finger left it, as in a browser.
+ */
+function swipeFrom(target: Element, dx: number, pointerType = 'touch') {
+  const capture = vi.fn();
+  const taken = () => capture.mock.contexts[0] as Element | undefined;
+  HTMLElement.prototype.setPointerCapture = capture;
+  const at = (x: number) => ({
+    pointerId: 1,
+    pointerType,
+    isPrimary: true,
+    button: 0,
+    clientX: x,
+    clientY: 100,
+  });
+  fireEvent.pointerDown(target, at(200));
+  for (const step of [0.25, 0.5, 1]) {
+    const before = taken();
+    fireEvent.pointerMove(before ?? target, at(200 + dx * step));
+    if (taken() && !before) fireEvent.pointerLeave(target, at(200 + dx * step));
+  }
+  fireEvent.pointerUp(taken() ?? target, at(200 + dx));
+  Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
+  return capture;
+}
+
+/** Past the click a press on a touch screen waits for (80ms in React Aria). */
+const afterPress = () => act(() => new Promise((resolve) => setTimeout(resolve, 120)));
 
 describe('Tabs', () => {
   it('renders a tab list with the first tab selected and its panel', async () => {
@@ -132,7 +169,13 @@ describe('Tabs', () => {
     render(<Trip swipeable disabledKeys={['hotels']} onChange={onSelectionChange} />);
     const swipe = (dx: number, dy = 0, pointerType = 'touch') => {
       const panel = screen.getByRole('tabpanel');
-      fireEvent.pointerDown(panel, { pointerId: 1, pointerType, clientX: 200, clientY: 100 });
+      fireEvent.pointerDown(panel, {
+        pointerId: 1,
+        pointerType,
+        isPrimary: true,
+        clientX: 200,
+        clientY: 100,
+      });
       fireEvent.pointerUp(panel, {
         pointerId: 1,
         pointerType,
@@ -155,6 +198,169 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Flight details');
   });
 
+  it('leaves the swipes of whatever is opened from a swipeable panel alone', async () => {
+    const onChange = vi.fn();
+    render(
+      <Tabs aria-label="Trip" swipeable defaultValue="hotels" onChange={onChange}>
+        <Tab key="flights" title="Flights">
+          Flight details
+        </Tab>
+        <Tab key="hotels" title="Hotels">
+          <DateField label="Arrival" defaultValue={new CalendarDate(2030, 3, 10)} />
+          <SheetTrigger>
+            <Button>Filters</Button>
+            <SideSheet title="Filters" swipeable>
+              <p>Stars</p>
+            </SideSheet>
+          </SheetTrigger>
+          <SheetTrigger>
+            <Button>Price</Button>
+            <BottomSheet aria-label="Price">
+              <p>Up to 200</p>
+            </BottomSheet>
+          </SheetTrigger>
+        </Tab>
+        <Tab key="cars" title="Cars">
+          Car details
+        </Tab>
+      </Tabs>,
+    );
+    onChange.mockClear();
+    // A swipe in the calendar pages its month.
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    swipeFrom(screen.getByRole('button', { name: /March 12, 2030/ }), -120);
+    expect(screen.getByRole('button', { name: /April 12, 2030/ })).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    swipeFrom(screen.getByText('Stars'), 120);
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Price', hidden: true }));
+    swipeFrom(screen.getByText('Up to 200'), 120);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves a sideways drag to content that takes it, such as a slider', () => {
+    const onChange = vi.fn();
+    render(
+      <Tabs aria-label="Sound" swipeable onChange={onChange}>
+        <Tab key="volume" title="Volume">
+          <Slider aria-label="Volume" defaultValue={50} />
+          <p>Louder to the right</p>
+        </Tab>
+        <Tab key="balance" title="Balance">
+          Left and right
+        </Tab>
+      </Tabs>,
+    );
+    onChange.mockClear();
+    swipeFrom(screen.getByRole('slider').closest('[style*="touch-action"]')!, -120);
+    expect(onChange).not.toHaveBeenCalled();
+    swipeFrom(screen.getByText('Louder to the right'), -120);
+    expect(onChange).toHaveBeenCalledWith('balance');
+  });
+
+  it('changes tab with a swipe that starts on a button or a row, which isn’t pressed', async () => {
+    const onPress = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <Tabs aria-label="Mail" swipeable>
+        <Tab key="inbox" title="Inbox">
+          <Button onPress={onPress}>Write</Button>
+        </Tab>
+        <Tab key="sent" title="Sent">
+          <List aria-label="Sent" onAction={onAction}>
+            <ListItem key="hello">Hello</ListItem>
+          </List>
+        </Tab>
+        <Tab key="drafts" title="Drafts">
+          No drafts
+        </Tab>
+      </Tabs>,
+    );
+    const write = screen.getByRole('button', { name: 'Write' });
+    // There is no tab before the first, but it was still a swipe.
+    swipeFrom(write, 120);
+    await afterPress();
+    expect(onPress).not.toHaveBeenCalled();
+    swipeFrom(write, -120);
+    expect(screen.getByRole('tab', { name: 'Sent' })).toHaveAttribute('aria-selected', 'true');
+    swipeFrom(screen.getByRole('row', { name: 'Hello' }), -120);
+    expect(screen.getByRole('tab', { name: 'Drafts' })).toHaveAttribute('aria-selected', 'true');
+    await afterPress();
+    expect(onPress).not.toHaveBeenCalled();
+    expect(onAction).not.toHaveBeenCalled();
+    // A tap, with a finger's few px of movement, still presses.
+    swipeFrom(screen.getByRole('tabpanel'), 120);
+    expect(swipeFrom(screen.getByRole('row', { name: 'Hello' }), 6)).not.toHaveBeenCalled();
+    await afterPress();
+    expect(onAction).toHaveBeenCalledWith('hello');
+  });
+
+  it.each(['touch', 'pen'])(
+    'leaves a swipe (%s) to content whose app stops its pointerdown, and to nothing else',
+    (pointerType) => {
+      const onChange = vi.fn();
+      render(
+        <Tabs aria-label="Trip" swipeable defaultValue="map" onChange={onChange}>
+          <Tab key="list" title="List">
+            Two stays
+          </Tab>
+          <Tab key="map" title="Map">
+            <div onPointerDown={(event) => event.stopPropagation()}>
+              <p>The harbour</p>
+            </div>
+            <p>Drag to look around</p>
+            <Button>Directions</Button>
+            <List aria-label="Stays">
+              <ListItem key="mill" href="#mill">
+                The Old Mill
+              </ListItem>
+            </List>
+          </Tab>
+          <Tab key="notes" title="Notes">
+            Nothing yet
+          </Tab>
+        </Tabs>,
+      );
+      onChange.mockClear();
+      expect(swipeFrom(screen.getByText('The harbour'), -120, pointerType)).not.toHaveBeenCalled();
+      swipeFrom(screen.getByText('The harbour'), 120, pointerType);
+      expect(onChange).not.toHaveBeenCalled();
+      for (const from of [
+        () => screen.getByText('Drag to look around'),
+        () => screen.getByRole('button', { name: 'Directions' }),
+        () => screen.getByRole('link', { name: 'The Old Mill' }),
+      ]) {
+        swipeFrom(from(), -120, pointerType);
+        expect(onChange).toHaveBeenLastCalledWith('notes');
+        swipeFrom(screen.getByText('Nothing yet'), 120, pointerType);
+        expect(onChange).toHaveBeenLastCalledWith('map');
+      }
+    },
+  );
+
+  it('changes no tab with two fingers, which zoom the page', () => {
+    const onChange = vi.fn();
+    render(<Trip swipeable defaultValue="hotels" onChange={onChange} />);
+    onChange.mockClear();
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveClass('touch-pan-y', 'touch-pinch-zoom');
+    const finger = (pointerId: number, clientX: number) => ({
+      pointerId,
+      pointerType: 'touch',
+      isPrimary: pointerId === 1,
+      clientX,
+      clientY: 100,
+    });
+    fireEvent.pointerDown(panel, finger(1, 200));
+    fireEvent.pointerDown(panel, finger(2, 240));
+    fireEvent.pointerUp(panel, finger(2, 360));
+    fireEvent.pointerUp(panel, finger(1, 80));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('mirrors the swipe in right-to-left layouts', () => {
     render(
       <div dir="rtl" style={{ direction: 'rtl' }}>
@@ -162,8 +368,9 @@ describe('Tabs', () => {
       </div>,
     );
     const panel = screen.getByRole('tabpanel');
-    fireEvent.pointerDown(panel, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 0 });
-    fireEvent.pointerUp(panel, { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 0 });
+    const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: 0 };
+    fireEvent.pointerDown(panel, { ...finger, clientX: 100 });
+    fireEvent.pointerUp(panel, { ...finger, clientX: 200 });
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Hotel details');
   });
 

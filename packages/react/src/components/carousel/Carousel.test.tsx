@@ -4,6 +4,7 @@ import { I18nProvider, RouterProvider } from 'react-aria';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
+import { Dialog } from '../dialog/Dialog';
 import { Carousel } from './Carousel';
 
 const reducedMotion = vi.hoisted(() => ({ value: false }));
@@ -357,6 +358,57 @@ describe('Carousel', () => {
     });
     expect(scroller).not.toHaveAttribute('data-dragging');
     expect(onAction).not.toHaveBeenCalled();
+  });
+
+  // Let go outside before the drag took the pointer, the carousel never hears the release: the
+  // mouse coming back with no button held scrolled it (2026-12-24).
+  it('a mouse let go outside scrolls nothing as it comes back', () => {
+    render(<Carousel aria-label="Photos">{slides(3)}</Carousel>);
+    const item = screen.getAllByRole('group')[1]!;
+    const scroller = item.parentElement!;
+    const at = (clientX: number, buttons: number) => ({
+      pointerType: 'mouse',
+      pointerId: 1,
+      button: 0,
+      buttons,
+      clientX,
+      clientY: 10,
+    });
+    fireEvent.pointerDown(item, at(100, 1));
+    fireEvent.pointerUp(document.body, at(-20, 0));
+    fireEvent.pointerMove(item, at(40, 0));
+    fireEvent.pointerMove(item, at(20, 1));
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller).not.toHaveAttribute('data-dragging');
+  });
+
+  it('stays put while the mouse drags in a dialog opened from a slide', () => {
+    render(
+      <Carousel aria-label="Photos">
+        <div>
+          Slide 0
+          <Dialog aria-label="Photo" defaultOpen>
+            Taken in spring
+          </Dialog>
+        </div>
+        {slides(2)}
+      </Carousel>,
+    );
+    const scroller = mask(1).parentElement!.parentElement!;
+    const text = screen.getByText('Taken in spring');
+    const at = (clientX: number) => ({
+      pointerType: 'mouse',
+      pointerId: 1,
+      button: 0,
+      buttons: 1,
+      clientX,
+      clientY: 10,
+    });
+    fireEvent.pointerDown(text, at(100));
+    fireEvent.pointerMove(text, at(60));
+    expect(scroller.scrollLeft).toBe(0);
+    expect(document.querySelector('[data-dragging]')).toBe(null);
+    fireEvent.pointerUp(text, at(60));
   });
 
   // The drag flag stayed set until the next press inside the carousel, so the next Enter or

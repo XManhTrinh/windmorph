@@ -389,10 +389,10 @@ export interface MenuProps
   /** `MenuItem`s, `MenuGroup`s and `SubmenuTrigger`s. */
   children: ReactNode;
   /**
-   * `standard` (surface colours) or `vibrant` (tertiary container). A submenu shown in place
-   * (in a sheet, or with `submenuPresentation="replace"`) takes the root menu's: a menu's pages
-   * share one variant, so a page never looks different from the one that opened it, and the
-   * same in a popover and in a sheet. @default "standard"
+   * `standard` (surface colours) or `vibrant` (tertiary container). A menu in a bottom sheet
+   * shows the `standard` colours whatever its variant: it lies on the sheet's own surface. A
+   * submenu shown in place (in a sheet, or with `submenuPresentation="replace"`) looks as the
+   * page that opened it, its own `variant` left out. @default "standard"
    */
   variant?: MenuVariant;
   /**

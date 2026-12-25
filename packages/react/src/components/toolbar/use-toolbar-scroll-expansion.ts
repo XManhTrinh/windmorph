@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
+import { useElementEffect } from '../../utils/use-element-effect';
 
 interface ScrollToggleOptions {
   scrollRef?: RefObject<HTMLElement | null>;
@@ -27,8 +28,7 @@ function useScrollToggle({
 }: ScrollToggleOptions): boolean {
   const [on, setOn] = useState(initial);
 
-  useEffect(() => {
-    const element = scrollRef?.current;
+  const follow = (element: HTMLElement | null) => {
     const target: HTMLElement | Window = element ?? window;
     const position = () => (element ? element.scrollTop : window.scrollY);
     const factor = reverse ? -1 : 1;
@@ -36,6 +36,8 @@ function useScrollToggle({
     let last = position();
     let contentOffset = 0;
     let threshold = isOn ? -offThreshold : onThreshold;
+    // Another scroll container, or another option, starts as the first did.
+    setOn(initial);
 
     const onScroll = () => {
       const current = position();
@@ -52,13 +54,14 @@ function useScrollToggle({
     };
     target.addEventListener('scroll', onScroll, { passive: true });
     return () => target.removeEventListener('scroll', onScroll);
-  }, [scrollRef, onThreshold, offThreshold, reverse, initial]);
+  };
+  useElementEffect(scrollRef, follow, [onThreshold, offThreshold, reverse, initial]);
 
   return on;
 }
 
 export interface ToolbarScrollExpansionOptions {
-  /** The scroll container. Defaults to the window. */
+  /** The scroll container, looked up again at each render. Defaults to the window. */
   scrollRef?: RefObject<HTMLElement | null>;
   /** Scroll distance (px) back towards the top before the toolbar expands. @default 40 */
   expandThreshold?: number;
@@ -100,7 +103,7 @@ export function useToolbarScrollExpansion({
 }
 
 export interface ToolbarScrollExitOptions {
-  /** The scroll container. Defaults to the window. */
+  /** The scroll container, looked up again at each render. Defaults to the window. */
   scrollRef?: RefObject<HTMLElement | null>;
   /** Scroll distance (px) back towards the top before the toolbar returns. @default 40 */
   showThreshold?: number;

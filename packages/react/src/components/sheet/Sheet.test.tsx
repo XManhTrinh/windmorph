@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { axeViolations } from '../../../test/axe';
 import { Autocomplete } from '../autocomplete/Autocomplete';
 import { Button } from '../button/Button';
 import { Dialog } from '../dialog/Dialog';
+import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
 import { AutocompleteItem } from '../select/option-list';
 import { BottomSheet } from './BottomSheet';
 import { SheetTrigger } from './SheetTrigger';
@@ -196,6 +197,37 @@ describe('BottomSheet', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  // Let go outside the handle before the drag took the pointer, the sheet never hears the
+  // release: the mouse coming back with no button held dragged it (2026-12-24).
+  it('a mouse let go outside the handle drags nothing as it comes back', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    const onOpenChange = vi.fn();
+    render(
+      <BottomSheet aria-label="Details" defaultOpen onOpenChange={onOpenChange}>
+        Content
+      </BottomSheet>,
+    );
+    const handle = screen.getByRole('button', { name: 'Close sheet' });
+    const at = (clientY: number, buttons: number) => ({
+      pointerType: 'mouse',
+      pointerId: 1,
+      button: 0,
+      buttons,
+      clientY,
+    });
+    fireEvent.pointerDown(handle, at(500, 1));
+    fireEvent.pointerUp(document.body, at(400, 0));
+    fireEvent.pointerMove(handle, at(560, 0));
+    expect(handle).not.toHaveAttribute('data-dragging');
+    expect(
+      screen.getByRole('dialog').parentElement!.style.getPropertyValue('--m3-sheet-offset'),
+    ).toBe('0px');
+    // Nor is the next release over the handle, of a press begun elsewhere, a press on it.
+    fireEvent.pointerUp(handle, at(560, 0));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('leaves from where a drag let it go, and springs back when the app keeps it open', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
@@ -291,6 +323,23 @@ describe('BottomSheet', () => {
     fireEvent.pointerMove(dialog, { clientY: 640, pointerId: 2 });
     fireEvent.pointerUp(dialog, { clientY: 640, pointerId: 2 });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('stays put while a dialog opened from it is dragged on', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+    render(
+      <BottomSheet variant="standard" aria-label="Now playing" dragHandle={false}>
+        <Dialog aria-label="Queue" defaultOpen>
+          Up next
+        </Dialog>
+      </BottomSheet>,
+    );
+    const sheet = document.querySelector('[data-tokens~="md-comp-sheet-bottom-docked"]')!;
+    const text = screen.getByText('Up next');
+    fireEvent.pointerDown(text, { button: 0, clientY: 20, pointerId: 1 });
+    fireEvent.pointerMove(text, { clientY: 60, pointerId: 1 });
+    expect(sheet).not.toHaveAttribute('data-dragging');
+    fireEvent.pointerUp(text, { clientY: 60, pointerId: 1 });
   });
 
   it('shows a close button once a modal sheet fills the window', async () => {
@@ -718,6 +767,38 @@ describe('SideSheet', () => {
     expect(show).toHaveFocus();
   });
 
+  it('returns focus past a menu opened in it, to where it came from', async () => {
+    function Demo() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button type="button">Show details</button>
+          <button type="button">Between</button>
+          <SideSheet variant="standard" title="Details" open={open} onOpenChange={setOpen}>
+            <MenuTrigger>
+              <Button>Sort</Button>
+              <Menu>
+                <MenuItem key="name">By name</MenuItem>
+                <MenuItem key="date">By date</MenuItem>
+              </Menu>
+            </MenuTrigger>
+          </SideSheet>
+        </>
+      );
+    }
+    render(<Demo />);
+    const show = screen.getByRole('button', { name: 'Show details' });
+    const sort = screen.getByRole('button', { name: 'Sort' });
+    act(() => show.focus());
+    act(() => sort.focus());
+    await userEvent.keyboard('{Enter}{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'By date' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(sort).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(show).toHaveFocus();
+  });
+
   it('moves focus to the control before it when closed without a focus origin', async () => {
     render(
       <>
@@ -1080,6 +1161,29 @@ describe('SideSheet', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
       expect(dialog).not.toHaveAttribute('data-exiting');
       expect(offset(dialog)).toBe('0px');
+    });
+
+    it('a pen let go outside the sheet swipes nothing as it comes back', () => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(256);
+      render(
+        <SideSheet title="Filters" defaultOpen>
+          <p>Options</p>
+        </SideSheet>,
+      );
+      const text = screen.getByText('Options');
+      const at = (clientX: number, buttons: number) => ({
+        pointerType: 'pen',
+        pointerId: 7,
+        button: 0,
+        buttons,
+        clientX,
+        clientY: 300,
+      });
+      fireEvent.pointerDown(text, at(100, 1));
+      fireEvent.pointerUp(document.body, at(60, 0));
+      fireEvent.pointerMove(text, at(200, 0));
+      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-dragging');
+      expect(offset(screen.getByRole('dialog'))).toBe('0px');
     });
 
     it('ignores mouse drags, vertical moves, moves away from the edge, and swipeable={false} or closedBy="none"', () => {

@@ -76,6 +76,8 @@ export const timePickerStyles = tv({
       'state-layer focus-ring-inset',
       'data-selected:bg-[var(--_md-comp-time-picker-period-selector-selected-container-color)]',
       'data-selected:text-on-tertiary-container',
+      // The inset ring on the picked half's fill: `secondary` was as low as 1.03:1 (2026-12-24).
+      'data-selected:[--_wm-focus-ring-color:currentColor]',
       ...forcedSelection,
     ],
     // Forced colours don't reach an SVG's fills, so the dial kept the theme's light disc and
@@ -107,7 +109,12 @@ export const timePickerStyles = tv({
       'pointer-events-none opacity-0 transition-opacity starting:opacity-100',
       '[transition-duration:var(--md-sys-motion-spring-effects-default-duration)] [transition-timing-function:var(--md-sys-motion-spring-effects-default-easing)]',
     ],
-    dialFocus: 'fill-none stroke-secondary forced-colors:stroke-[CanvasText]',
+    // The ring of the picked number lies on the handle, so it takes the number's colour there:
+    // `secondary` was 1:1 to 1.58:1 on `primary` (2026-12-24).
+    dialFocus: [
+      'fill-none stroke-secondary data-selected:stroke-on-primary',
+      'forced-colors:stroke-[CanvasText] forced-colors:data-selected:stroke-[HighlightText]',
+    ],
     dialHandle: [
       'fill-[var(--_md-comp-time-picker-clock-dial-selector-handle-container-color)]',
       'forced-colors:fill-[Highlight]',

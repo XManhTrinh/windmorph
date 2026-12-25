@@ -1953,6 +1953,47 @@ describe('Menu classNames', () => {
     expect(within(sheet).getByRole('menu')).toHaveClass('panel-x');
   });
 
+  it('shows a vibrant menu in the standard colours in a sheet, whose surface it lies on', async () => {
+    setMediaQueries({ [COMPACT_WINDOW]: true });
+    const { unmount } = render(<EditMenu presentation="auto" variant="vibrant" />);
+    await openMenu('Edit');
+    const sheet = await screen.findByRole('dialog', { name: 'Edit' });
+    // Its container isn't drawn there, so its content was `on-tertiary-container` on the sheet's
+    // `surface-container-low`.
+    for (const part of [
+      within(sheet).getByRole('menu'),
+      ...within(sheet).getAllByRole('menuitem'),
+    ]) {
+      expect(part).toHaveAttribute('data-variant', 'standard');
+    }
+    // These two take a role, not a token.
+    expect(within(sheet).getByText('Clipboard')).toHaveClass('text-on-surface-variant');
+    expect(within(sheet).getByText('From history')).toHaveClass('text-on-surface-variant');
+    unmount();
+    // In a popover it stays vibrant.
+    setMediaQueries({ [COMPACT_WINDOW]: false });
+    render(<EditMenu presentation="auto" variant="vibrant" />);
+    await openMenu('Edit');
+    expect(screen.getByRole('menu')).toHaveAttribute('data-variant', 'vibrant');
+    expect(screen.getByText('Clipboard')).toHaveClass('text-on-tertiary-container');
+  });
+
+  it.each([
+    ['sheet', 'standard'],
+    ['popover', 'vibrant'],
+  ] as const)(
+    "gives a vibrant menu's submenu shown in place in a %s the %s colours",
+    async (presentation, shown) => {
+      render(<PlayerSettings presentation={presentation} variant="vibrant" />);
+      const quality = await openPage('Quality');
+      const page = quality.closest<HTMLElement>('[data-submenu-panel]')!;
+      // Back and the title read the page's tokens.
+      for (const part of [page, quality, ...within(quality).getAllByRole('menuitemradio')]) {
+        expect(part).toHaveAttribute('data-variant', shown);
+      }
+    },
+  );
+
   it("puts header, back and title on the row above a submenu's page, with the menu's back icon", async () => {
     render(
       <MenuTrigger>
@@ -1982,7 +2023,7 @@ describe('Menu classNames', () => {
     const header = back.parentElement!;
     expect(header).toHaveClass('app-header');
     expect(within(header).getByText('Share')).toHaveClass('app-title', 'share-title');
-    // The row reads the menu's tokens, as the items do, so `vibrant` and overrides reach it.
+    // The row reads the menu's tokens, as the items do, so an app's overrides reach it.
     const page = header.closest('[data-submenu-panel]')!;
     expect(page).toHaveAttribute('data-tokens', 'md-comp-menus');
     expect(page).toHaveAttribute('data-variant', 'standard');

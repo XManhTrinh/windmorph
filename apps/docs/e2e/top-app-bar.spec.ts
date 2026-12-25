@@ -150,6 +150,24 @@ test.describe('TopAppBar geometry and scrolling', () => {
     expect(await visibleHeight(page)).toBe(64);
   });
 
+  test('a bar scrolled away after a press keeps the focus until it moves on', async ({ page }) => {
+    await openStory(
+      page,
+      'components-topappbar--scrolling',
+      {},
+      { variant: 'small', scrollBehavior: 'enter-always' },
+    );
+    const bar = page.getByTestId('bar');
+    const back = bar.getByRole('button').first();
+    await back.click();
+    await scrollTo(page, 400);
+    expect(await visibleHeight(page)).toBe(0);
+    await expect(back).toBeFocused();
+    // Then Tab and screen readers skip the hidden bar.
+    await back.evaluate((el: HTMLElement) => el.blur());
+    await expect(bar).toHaveAttribute('inert');
+  });
+
   test('an enter-always medium bar stays small on scroll up until back at the top', async ({
     page,
   }) => {

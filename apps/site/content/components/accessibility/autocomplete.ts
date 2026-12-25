@@ -15,12 +15,12 @@ export const autocomplete: ComponentAccessibility = {
     {
       keys: ['Enter'],
       action:
-        'Chooses the highlighted option. With `selectionMode="multiple"` it adds or removes it, and the menu stays open.',
+        'Chooses the highlighted option. With `selectionMode="multiple"` it adds or removes it, and the menu stays open. With no option highlighted it closes the menu.',
     },
     {
       keys: ['Escape'],
       action:
-        "Closes the menu and puts back the chosen option's text, or empties the input when nothing is chosen. When the app controls both `inputValue` and `value` of a multiple Autocomplete, the text and the choices stay as they are.",
+        "Closes the menu and puts back the chosen option's text, or empties the input when nothing is chosen. In a multiple Autocomplete whose app controls `inputValue`, and `value` too unless `maxSelections` is set, the text and the choices stay as they are.",
     },
     {
       keys: ['Backspace'],
@@ -46,9 +46,10 @@ export const autocomplete: ComponentAccessibility = {
     ],
   },
   focus: [
-    "Focus stays in the input while the menu is open; the options are highlighted, not focused. Disabled options can be highlighted but can't be chosen, as M3 asks of menu items, and so can options past `maxSelections`.",
+    "Focus stays in the input while the menu is open; the options are highlighted, not focused. Disabled options can be highlighted but can't be chosen, as M3 asks of menu items, and so can options past `maxSelections`. Choices can always be removed, also when more are chosen than `maxSelections` allows.",
     'The arrow and clear buttons keep focus in the input when pressed. Clearing puts focus back in the input.',
-    'The field shows focus as a text field does: its indicator line or border thickens to 2px and takes the focus colour. Options show focus drawn inside the row.',
+    'Removing a chip with its own button moves focus to the next chip, to the one before it when it was the last, or to the input once none is left.',
+    "The field shows focus as a text field does: its indicator line or border thickens to 2px and takes the focus colour. Options show focus drawn inside the row, a chosen one in its label's colour.",
   ],
   touchTarget: [
     'The field is at least 56px tall. The arrow and clear buttons are 40px, with an invisible 48 × 48px touch target.',

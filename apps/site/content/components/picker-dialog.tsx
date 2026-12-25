@@ -86,7 +86,10 @@ export async function PickerDialogBody(): Promise<ComponentDoc> {
             <InlineCode>&quot;always&quot;</InlineCode> fills the window and puts a close (x) button
             and a Save button, which calls <InlineCode>onConfirm</InlineCode>, at the top instead of
             the actions. Without <InlineCode>onConfirm</InlineCode>, the{' '}
-            <InlineCode>confirmButton</InlineCode> takes Save&apos;s place.
+            <InlineCode>confirmButton</InlineCode> takes Save&apos;s place. Save and Enter wait for
+            a typed date the field refuses: the dialog stays open, with the error shown and the
+            field focused. A <InlineCode>confirmButton</InlineCode> of your own closes and saves as
+            you wrote it.
           </p>
         </section>
       </>

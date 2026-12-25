@@ -65,6 +65,10 @@ export const listStyles = tv({
     item: [
       'group/list-item flex ps-[16px] pe-[16px] pt-[calc(10px+var(--md-sys-density,0)*2px)] pb-[calc(10px+var(--md-sys-density,0)*2px)] text-start outline-none',
       'bg-[var(--_md-comp-list-container-color)] data-selected:bg-[var(--_md-comp-list-list-item-selected-container-color)]',
+      // A selected item's inset ring, and the rings of the controls in it, take its headline's
+      // colour (3:1 or more, WCAG 1.4.11): `secondary`, the page's, was 1.98:1 on its fill at
+      // high contrast (2026-12-24).
+      'data-selected:[--_wm-focus-ring-color:var(--_md-comp-list-list-item-selected-label-text-color)]',
       '[--m3-transition-property:border-radius,background-color,color,box-shadow]',
       '[--m3-transition-duration:var(--md-sys-motion-spring-spatial-fast-duration),var(--md-sys-motion-spring-effects-default-duration),var(--md-sys-motion-spring-effects-default-duration),var(--md-sys-motion-spring-effects-fast-duration)]',
       '[--m3-transition-easing:var(--md-sys-motion-spring-spatial-fast-easing),var(--md-sys-motion-spring-effects-default-easing),var(--md-sys-motion-spring-effects-default-easing),var(--md-sys-motion-spring-effects-fast-easing)]',

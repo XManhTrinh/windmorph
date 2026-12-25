@@ -10,7 +10,7 @@ export const pickerDialog: ComponentAccessibility = {
     {
       keys: ['Enter'],
       action:
-        "With `onConfirm`, Enter on a day (or in a typed date) selects it, then closes the dialog and saves. `onConfirm` runs once the picker's new value has rendered. A range saves once both ends are picked.",
+        "With `onConfirm`, Enter on a day (or in a typed date) selects it, then closes the dialog and saves. `onConfirm` runs once the picker's new value has rendered. A range saves once both ends are picked. A typed date the field refuses keeps the dialog open, with the error shown and the field focused.",
       where: 'In a date picker',
     },
   ],

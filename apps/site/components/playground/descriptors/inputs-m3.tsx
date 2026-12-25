@@ -368,6 +368,8 @@ export const INPUTS_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
     numberRanges: { maxSelections: { min: 1, max: 4 } },
     notControlled: {
       autoFocus: 'Focuses the field as it mounts, which a preview control would only repeat.',
+      defaultValue:
+        'The key of the first choice, or the keys: choose an option in the preview instead; the examples start with one.',
       searchValue:
         'Controlling the search hands filtering to the app (with `onSearchChange` the built-in filter is off), so the preview would stop filtering; `defaultSearchValue` has a control instead.',
     },
@@ -440,6 +442,12 @@ export const INPUTS_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
     },
     toggledSlots: { leadingIcon: SEARCH, errorIcon: HELP },
     numberRanges: { maxSelections: { min: 1, max: 4 } },
+    notControlled: {
+      defaultInputValue: 'The text the field starts with: type in the preview instead.',
+      defaultValue:
+        'The key of the first choice, or the keys: choose an option in the preview instead.',
+      name: 'Names the field in a form, which changes nothing you can see.',
+    },
     importMembers: ['AutocompleteItem'],
     codeChildren:
       '<AutocompleteItem key="paris">Paris</AutocompleteItem>\n  <AutocompleteItem key="london">London</AutocompleteItem>\n  <AutocompleteItem key="sydney">Sydney</AutocompleteItem>\n  <AutocompleteItem key="zurich">Zürich</AutocompleteItem>',
@@ -537,6 +545,10 @@ export const INPUTS_M3_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
     importMembers: ['Radio'],
     controlKinds: { density: 'number', errorMessage: 'string' },
     groups: { errorMessage: 'content' },
+    notControlled: {
+      defaultValue:
+        'The option chosen at first: the preview starts on Standard, and is chosen in place.',
+    },
     codeSlots: {
       defaultValue: '"standard"',
       // Shown only while invalid, so the snippet writes it only then.

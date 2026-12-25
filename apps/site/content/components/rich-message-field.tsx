@@ -129,7 +129,8 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
             <InlineCode>- item</InlineCode>, <InlineCode>1. item</InlineCode>,{' '}
             <InlineCode>{'```'}</InlineCode> code blocks, and <InlineCode># heading</InlineCode> and{' '}
             <InlineCode>---</InlineCode> dividers where a field offers them), which{' '}
-            <InlineCode>FormattedText</InlineCode> shows. It is{' '}
+            <InlineCode>FormattedText</InlineCode> shows. A quote can hold a list or a code block,
+            and a list item a code block. It is{' '}
             <strong className="text-on-surface">not an M3 component</strong>, and comes from{' '}
             <InlineCode>@windmorph/react-pro/rich-text</InlineCode>, which needs the{' '}
             <InlineCode>@tiptap/*</InlineCode> packages (an optional peer dependency, so apps that
@@ -263,7 +264,10 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               path starts with <InlineCode>//</InlineCode> is never one of the app&apos;s own,
               whatever <InlineCode>internalLinks</InlineCode> says.{' '}
               <InlineCode>parseMarkers</InlineCode>, <InlineCode>markersToDoc</InlineCode> and{' '}
-              <InlineCode>docToMarkers</InlineCode> read and convert the format.
+              <InlineCode>docToMarkers</InlineCode> read and convert the format.{' '}
+              <InlineCode>parseMarkers</InlineCode> gives a quote&apos;s{' '}
+              <InlineCode>blocks</InlineCode> (paragraphs, lists and code blocks), read the way the
+              text&apos;s own blocks are.
             </li>
           </ul>
         </section>

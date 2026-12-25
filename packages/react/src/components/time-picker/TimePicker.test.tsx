@@ -41,6 +41,17 @@ describe('TimePicker', () => {
     expect(numbers.join('')).not.toMatch(/[0-9]/);
   });
 
+  // The digits of a few scripts (Adlam, here) aren't read: one gave the app the time "NaN:05".
+  it('takes no digit it can’t read', () => {
+    const onChange = vi.fn();
+    render(<TimePicker defaultValue={new Time(14, 5)} hourCycle={24} onChange={onChange} />);
+    const hour = screen.getByRole('textbox', { name: 'Hour' });
+    fireEvent.change(hour, { target: { value: '\u{1e955}' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(hour);
+    expect(hour).toHaveValue('14');
+  });
+
   it('shows typeable selectors, AM / PM and a dial of number buttons', async () => {
     const { container } = render(
       <TimePicker defaultValue={new Time(14, 5)} hourCycle={12} data-testid="picker" />,
@@ -221,6 +232,30 @@ describe('TimePicker', () => {
     const minute = screen.getByRole('textbox', { name: 'Minute' });
     fireEvent.keyDown(minute, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(new Time(11, 31));
+  });
+
+  // The field shows the locale's digits, and typing them emptied it.
+  it('takes the digits it shows, typed', async () => {
+    const onChange = vi.fn();
+    render(
+      <I18nProvider locale="ar-EG">
+        <TimePicker
+          defaultValue={new Time(9, 30)}
+          hourCycle={24}
+          mode="input"
+          onChange={onChange}
+        />
+      </I18nProvider>,
+    );
+    const hour = screen.getByRole('textbox', { name: 'Hour' });
+    expect(hour).toHaveValue('٠٩');
+    await userEvent.clear(hour);
+    await userEvent.type(hour, '١');
+    expect(hour).toHaveValue('١');
+    expect(hour).not.toHaveAttribute('aria-invalid');
+    await userEvent.type(hour, 'x٤');
+    expect(hour).toHaveValue('١٤');
+    expect(onChange).toHaveBeenLastCalledWith(new Time(14, 30));
   });
 
   // M3: AM / PM is a "Radio button (in list)": one Tab stop, the arrows move the choice.

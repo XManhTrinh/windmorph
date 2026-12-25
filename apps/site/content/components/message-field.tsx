@@ -308,8 +308,8 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
               emoji data; with it, the data loads from your own bundle on the first{' '}
               <InlineCode>:</InlineCode>. Its options (<InlineCode>minChars</InlineCode>,{' '}
               <InlineCode>replaceOnColon</InlineCode>, <InlineCode>maxItems</InlineCode>,{' '}
-              <InlineCode>emoticons</InlineCode>, custom emoji and the picker&apos;s Recently used)
-              are on the Emoji picker page.
+              <InlineCode>emoticons</InlineCode>, which turns <InlineCode>:)</InlineCode> into 🙂,
+              custom emoji and the picker&apos;s Recently used) are on the Emoji picker page.
             </li>
             <li>
               <InlineCode>@</InlineCode> and <InlineCode>:</InlineCode> start a suggestion only at

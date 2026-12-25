@@ -1,5 +1,20 @@
+import { CalendarDate } from '@internationalized/date';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Badge, Tab, Tabs, type TabsVariant } from '@windmorph/react';
+import {
+  Badge,
+  Button,
+  Carousel,
+  DateField,
+  DatePicker,
+  List,
+  ListItem,
+  SheetTrigger,
+  SideSheet,
+  Slider,
+  Tab,
+  Tabs,
+  type TabsVariant,
+} from '@windmorph/react';
 import { EditIcon, SearchIcon, SendIcon, StarIcon } from './icons';
 import { DensityColumns } from './density-columns';
 import {
@@ -130,6 +145,59 @@ export const Scrollable: Story = {
             {panel(`${title} panel`)}
           </Tab>
         ))}
+      </Tabs>
+    </div>
+  ),
+};
+
+/**
+ * A swipe on a panel changes tab, also from a row, which it doesn't open. Content that is swiped
+ * itself (a calendar, a slider, a carousel) keeps its swipes, and so does a sheet opened from
+ * the panel.
+ */
+export const Swipeable: Story = {
+  render: () => (
+    <div className="max-w-[480px]">
+      <Tabs aria-label="Trip" swipeable>
+        <Tab key="stays" title="Stays">
+          <List aria-label="Stays">
+            <ListItem key="harbour" href="#harbour" supportingText="Two nights">
+              Harbour House
+            </ListItem>
+            <ListItem key="mill" href="#mill" supportingText="One night">
+              The Old Mill
+            </ListItem>
+          </List>
+          {panel('Swipe to see the dates.')}
+        </Tab>
+        <Tab key="dates" title="Dates">
+          <div className="flex flex-col gap-4 py-4">
+            <DateField label="Arrival" defaultValue={new CalendarDate(2030, 3, 10)} />
+            <DatePicker aria-label="Departure" defaultValue={new CalendarDate(2030, 3, 14)} />
+          </div>
+        </Tab>
+        <Tab key="filters" title="Filters">
+          <div className="flex flex-col items-start gap-4 p-4">
+            <Slider aria-label="Price" defaultValue={50} className="w-full" />
+            <SheetTrigger>
+              <Button>More filters</Button>
+              <SideSheet title="More filters" swipeable>
+                {panel('Breakfast, parking and pets.')}
+              </SideSheet>
+            </SheetTrigger>
+            <Carousel aria-label="Photos" className="h-[160px] w-full">
+              {['Room', 'Garden', 'Kitchen', 'Terrace', 'Hall'].map((name) => (
+                <div key={name} className="flex size-full items-end bg-secondary-container p-4">
+                  {name}
+                </div>
+              ))}
+            </Carousel>
+            {panel('Swipe to see your notes.')}
+          </div>
+        </Tab>
+        <Tab key="notes" title="Notes">
+          {panel('Nothing written yet.')}
+        </Tab>
       </Tabs>
     </div>
   ),

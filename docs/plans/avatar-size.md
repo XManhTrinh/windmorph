@@ -1,6 +1,6 @@
 # Plan: Avatar without the runtime shape library (`@windmorph/react-pro`, with a core part)
 
-Status: **approved 2026-10-17**; the core part is built (2026-10-17), Pro's part follows against it. Closes Pro architecture §10 "`Avatar`'s size".
+Status: **approved and built 2026-10-17**, the core part (in 0.1.0) and Pro's. Closes Pro architecture §10 "`Avatar`'s size".
 
 ## Goal
 

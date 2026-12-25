@@ -101,8 +101,14 @@ export async function TabsBody(): Promise<ComponentDoc> {
             <InlineCode>align=&quot;start&quot;</InlineCode> or{' '}
             <InlineCode>&quot;center&quot;</InlineCode> makes every fixed tab as wide as the widest
             and places the group at the leading edge or the centre. A <InlineCode>badge</InlineCode>{' '}
-            marks news in a tab, and <InlineCode>swipeable</InlineCode> lets a horizontal swipe on
-            the panel change tab; avoid it when the panel holds swipeable content such as a map.
+            marks news in a tab.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <InlineCode>swipeable</InlineCode> lets a horizontal swipe on the panel change tab.
+            Content that is swiped sideways itself keeps its swipes: a slider, a calendar, a
+            carousel or another sideways scroller, a text field. Give a map, or other content that
+            handles drags in script, <InlineCode>touch-action: pan-y</InlineCode> or{' '}
+            <InlineCode>none</InlineCode>.
           </p>
         </section>
       </>

@@ -46,6 +46,6 @@ export const tabs: ComponentAccessibility = {
     'Name the row with `aria-label` or `aria-labelledby`.',
     'Give an icon-only tab an `aria-label` that says what it holds ("Video" rather than "Camera").',
     'Keep labels short and visible; a scrollable row lets them keep their natural width instead of truncating.',
-    'Leave `swipeable` off when the panel holds its own swipeable content, such as a map or a carousel; the keys and presses still change tab.',
+    'With `swipeable`, a swipe that starts on a slider, a calendar or a carousel stays with it, and two fingers zoom the page; the keys and presses always change tab.',
   ],
 };

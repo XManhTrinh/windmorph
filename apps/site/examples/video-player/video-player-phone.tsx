@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { InfoIcon } from '../../components/icons';
 
 /**
- * A phone's layout, as the YouTube app has it. `layout` places the controls by the player's own
- * width: under `compactBelow` (30rem) the `compact` placement puts Autoplay, Captions, Settings
- * and your own Info button in a top bar, Previous, Play and Next in the middle, and the time and
- * Full screen at the foot. From 30rem the player has everything at the foot, as with nothing
- * set. Narrow the window to see it change: the controls keep their state and focus.
+ * A phone's layout, as phone video apps have it. `layout` places the controls by the player's
+ * own width: under `compactBelow` (30rem) the `compact` placement puts Autoplay, Captions,
+ * Settings and your own Info button in a top bar, Previous, Play and Next in the middle, and the
+ * time and Full screen at the foot. This player is never wider than a phone (`max-w-[360px]`), so
+ * it always shows that placement; one of 30rem or more has everything at the foot, as with
+ * nothing set.
  */
 export function VideoPlayerPhone() {
   const [autoplay, setAutoplay] = useState(true);

@@ -1,6 +1,6 @@
 # Notes from an app, for 0.2.9: four additions
 
-Status: **approved** (2026-11-15; Carousel links as `itemHref`, `itemTarget` and `itemRel`). Four suggestions an app made while using 0.2.6, to go into 0.2.9 as additions (patch changesets; nothing changes for an app that doesn't use them). The two bugs from the same notes (overlays in full screen, Option alone showing a ring) are fixed separately.
+Status: **approved, built and released in 0.2.9** (approved 2026-11-15, released 2026-11-16; Carousel links as `itemHref`, `itemTarget` and `itemRel`). Four suggestions an app made while using 0.2.6, in 0.2.9 as additions (patch changesets; nothing changes for an app that doesn't use them). The two bugs from the same notes (overlays in full screen, Option alone showing a ring) are fixed separately.
 
 ## 1. Selection controls: the control after its label
 

@@ -151,8 +151,9 @@ export default async function GettingStartedPage() {
           Browser support
         </h2>
         <p className="text-body-large text-on-surface-variant">
-          0.1.0 is tested on Chrome and Edge. Safari 17.5+ and Firefox 129+ are supported targets,
-          with full testing coming next. Older browsers skip some entry animations (
+          Tested in Chromium, the engine of Chrome and Edge. Safari 17.5+ and Firefox 129+ are
+          supported targets: text direction and closing an overlay with Back are tested in their
+          engines too, with full testing still to come. Older browsers skip some entry animations (
           <InlineCode>@starting-style</InlineCode>).
         </p>
       </section>

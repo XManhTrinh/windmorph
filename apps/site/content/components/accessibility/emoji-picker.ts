@@ -69,6 +69,7 @@ export const emojiPicker: ComponentAccessibility = {
     },
   ],
   keyboardNotes: [
+    'With `emoticons`, an emoticon typed in a message field becomes its emoji at a space, a new line, a send or as focus leaves. Undo gives back what was typed, and it then stays as typed.',
     'Arrow keys in the grid and on the tabs follow the reading direction, so they mirror right to left; emoji themselves are not mirrored.',
     'The grid scrolls only as far as the focused emoji needs, never the page, and its number of columns follows the panel’s width, so the keys and the layout always agree.',
   ],

@@ -32,6 +32,7 @@ import { cn } from '../../utils/cn';
 import { tabbables } from '../../utils/focus';
 import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { DensityZeroButtons } from '../button/DensityZeroButtons';
 import { IconButton } from '../icon-button/IconButton';
 import { BackIcon, CloseIcon } from './sheet-icons';
@@ -400,7 +401,9 @@ function ModalSideSheet({
   triggerOverlayProps?: { id?: string };
 }) {
   const { body, rest } = splitBodyProps(props);
-  const panelRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const attachRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  // What's below runs as the sheet opens, not again whenever the app passes another ref.
+  const panelRef = useSteadyRef(attachRef);
   const motionRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -466,7 +469,7 @@ function ModalSideSheet({
                 dialogProps,
                 panelHandlers,
               )}
-              ref={panelRef}
+              ref={attachRef}
               // The component tokens' hooks (sheet-tokens.ts); `data-variant` and `data-edge`
               // are also public.
               data-tokens={mergeDataTokens('md-comp-sheet-side', rest)}
@@ -516,7 +519,9 @@ function StandardSideSheet({
     footerDivider,
   });
   const closed = !state.isOpen || undefined;
-  const rootRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const attachRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  // One ref for the sheet's life: the render that takes a focused control away can bring another.
+  const rootRef = useSteadyRef(attachRef);
   const frameRef = useRef<HTMLDivElement>(null);
   // The sheet's open width, measured, so the root's width (not a grid fraction, which takes
   // only part of the shrinking free space and left the panel floating off its edge) moves
@@ -540,6 +545,9 @@ function StandardSideSheet({
   // close button, Escape in content, or the app closing it): the closed sheet is `inert`, and
   // focus would otherwise drop to the page.
   const returnFocus = useRef<HTMLElement | null>(null);
+  // What had focus last in the sheet, or in a menu or a dialog opened from it: React hands the
+  // sheet their focus events too, and focus coming from there didn't come from outside.
+  const lastFocus = useRef<EventTarget | null>(null);
   useLayoutEffect(() => {
     const root = rootRef.current;
     const active = root?.ownerDocument.activeElement;
@@ -565,11 +573,16 @@ function StandardSideSheet({
       onFocus={(event: FocusEvent<HTMLDivElement>) => {
         (rest as { onFocus?: (event: FocusEvent<HTMLDivElement>) => void }).onFocus?.(event);
         const from = event.relatedTarget;
-        if (from instanceof HTMLElement && !event.currentTarget.contains(from)) {
+        if (
+          from instanceof HTMLElement &&
+          from !== lastFocus.current &&
+          !event.currentTarget.contains(from)
+        ) {
           returnFocus.current = from;
         }
+        lastFocus.current = event.target;
       }}
-      ref={rootRef}
+      ref={attachRef}
       role="dialog"
       style={rootStyle}
       // The component tokens' hooks (sheet-tokens.ts), read by the panel inside.

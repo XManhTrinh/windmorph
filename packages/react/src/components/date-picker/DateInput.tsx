@@ -2,7 +2,9 @@
 
 import { toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date';
 import {
+  useContext,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -11,16 +13,18 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { mergeRefs } from 'react-aria';
+import { mergeRefs, useObjectRef } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
+import { useFormReset } from '../../utils/use-form-reset';
 import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
 import { useDateOrder } from '../locale/date-order-context';
-import { dateFormat, parseDate, type DateOrder } from './date-format';
+import { dateFormat, parseDate, withoutSuffix, YEAR_RANGE, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
+import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -59,6 +63,15 @@ export interface DateInputProps {
    */
   onRefuse?: () => void;
   /**
+   * The form the field is in is reset, or `defaultValue` changes after that with no edit between:
+   * a value of the field's own goes back to its default.
+   */
+  onReset?: () => void;
+  /** Holds what a field calls for a date picked, not typed: an edit too, which ends a reset. */
+  editedRef?: Ref<() => void> | undefined;
+  /** The default `onReset` goes back to. */
+  defaultValue?: CalendarDate | null | undefined;
+  /**
    * The text the field holds was refused, or stopped being: called with `true` and the reason
    * when a commit refuses it, and with `false` and `null` when a commit, the calendar or a
    * reset leaves it valid again. It says what `onCommit` and `onRefuse` can't for a field that
@@ -68,6 +81,8 @@ export interface DateInputProps {
   min?: DateValue | undefined;
   max?: DateValue | undefined;
   isDateUnavailable?: ((date: DateValue) => boolean) | undefined;
+  /** The calendar's first and last years, which tell what eight digits alone stand for. */
+  yearRange?: [number, number] | undefined;
   labels?: Partial<DateInputLabels> | undefined;
   /** Replaces the format hint below the field. */
   supportingText?: ReactNode;
@@ -108,10 +123,14 @@ export function DateInput({
   onCommit,
   onEnter,
   onRefuse,
+  onReset,
+  editedRef,
+  defaultValue,
   onInvalidChange,
   min: minValue,
   max: maxValue,
   isDateUnavailable,
+  yearRange = YEAR_RANGE,
   labels = {},
   supportingText,
   trailingIcon,
@@ -185,6 +204,7 @@ export function DateInput({
     setRefusedKey(null);
   }
 
+  const formatError = withHint(labels.invalidDate ?? 'Enter a date as {hint}', hint);
   const problem = (date: CalendarDate): { reason: DateInvalidReason; message: string } | null => {
     const min = minValue && toCalendarDate(minValue);
     const max = maxValue && toCalendarDate(maxValue);
@@ -202,6 +222,14 @@ export function DateInput({
    * `null` when empty), or `undefined` when unusable.
    */
   const commit = (typed: string = text): CalendarDate | null | undefined => {
+    if (readOnly) return value;
+    // Unchanged text needs no reading: it's the date the field was given, which may lie outside
+    // the limits (an earlier booking), and only what is typed is refused.
+    if (value && typed === show(value)) {
+      setError(null);
+      setRefusal(null);
+      return value;
+    }
     if (typed.trim() === '') {
       setText(typed);
       setError(null);
@@ -209,13 +237,8 @@ export function DateInput({
       if (value) onCommit(null);
       return null;
     }
-    const date = parseDate(typed, format.order);
-    const refused = date
-      ? problem(date)
-      : {
-          reason: 'format' as const,
-          message: withHint(labels.invalidDate ?? 'Enter a date as {hint}', hint),
-        };
+    const date = parseDate(withoutSuffix(typed, format.suffix), format.order, undefined, yearRange);
+    const refused = date ? problem(date) : { reason: 'format' as const, message: formatError };
     if (!date || refused) {
       setError(refused?.message ?? null);
       setRefusal(refused?.reason ?? null);
@@ -249,10 +272,40 @@ export function DateInput({
       }),
     [inputRef],
   );
+  const inputBox = useObjectRef(fieldInputRef);
+  // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
+  // written again from the value there is then.
+  const { resetting, edited } = useFormReset(
+    inputBox,
+    () => {
+      onReset?.();
+      setShown('');
+    },
+    value,
+    defaultValue,
+  );
+  useImperativeHandle(editedRef, () => edited, [edited]);
+  // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
+  // picker keeps the date there was, would save a date the field doesn't show.
+  const dialog = useContext(PickerDialogContext);
+  const canBeCleared = useContext(ClearDateContext) !== null;
+  const canConfirm = useRef<() => boolean>(() => true);
+  useEffect(() => {
+    canConfirm.current = () => {
+      const date = commit();
+      if (date || (date === null && (canBeCleared || !value))) return true;
+      if (date === null) setError(formatError);
+      inputBox.current?.focus();
+      return false;
+    };
+  });
+  useEffect(() => dialog?.addCheck(() => canConfirm.current()), [dialog]);
   // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
   // whether an IME is composing, which is left alone until it's done.
   const inputType = useRef<string | undefined>(undefined);
   const composing = useRef(false);
+  // The text a composition began with: the edit it makes is told from that once it's done.
+  const beforeComposing = useRef<string | null>(null);
   useEffect(() => {
     if (!inputElement) return;
     const onInput = (event: Event) => {
@@ -267,19 +320,34 @@ export function DateInput({
     return () => inputElement.removeEventListener('input', onInput);
   }, [inputElement, autoComplete]);
 
+  // The text so far, while it's digits typed one after another with nothing else between them.
+  const digitsAlone = useRef<string | null>(null);
+
   /** Formats the text as it's typed (`date-typing.ts`) and keeps the caret among its digits. */
   const type = (next: string) => {
     const at = inputElement?.selectionStart ?? next.length;
     if (composing.current) {
+      beforeComposing.current ??= text;
       setText(next);
       return;
     }
+    const previous = beforeComposing.current ?? text;
+    beforeComposing.current = null;
     const typed = formatTypedDate(
-      { previous: text, next, caret: at, inputType: inputType.current },
+      {
+        previous,
+        next,
+        caret: at,
+        inputType: inputType.current,
+        digitsAlone: previous === digitsAlone.current,
+      },
       format.order,
       format.separators,
+      format.suffix,
+      yearRange,
     );
     inputType.current = undefined;
+    digitsAlone.current = typed.digitsAlone ? typed.text : null;
     setText(typed.text);
     setCaret({ at: typed.caret });
   };
@@ -292,7 +360,8 @@ export function DateInput({
     if (!inputElement) return;
     const onCompositionEnd = () => {
       composing.current = false;
-      inputType.current = 'insertText';
+      // Its last step may have added or taken digits: the two texts tell which.
+      inputType.current = undefined;
       latestType.current(inputElement.value);
     };
     inputElement.addEventListener('compositionend', onCompositionEnd);
@@ -309,10 +378,12 @@ export function DateInput({
   const rest = focused ? remainingHint(text, format.order, format.separators, hintParts(hint)) : '';
   const restRef = useRef<HTMLSpanElement>(null);
   // The input's text ends where the overlay's copy of it does, also when both are aligned to
-  // the right (right to left): the input keeps the rest's width free after its text.
+  // the right (right to left): there the input keeps the rest's width free after its text. On
+  // the left the text needs no room after it, and a narrow field has none to spare.
   useLayoutEffect(() => {
     if (!inputElement) return;
-    const width = rest ? (restRef.current?.getBoundingClientRect().width ?? 0) : 0;
+    const atRight = ['right', 'end'].includes(getComputedStyle(inputElement).textAlign);
+    const width = rest && atRight ? (restRef.current?.getBoundingClientRect().width ?? 0) : 0;
     if (width) inputElement.style.setProperty('padding-right', `${width}px`);
     else inputElement.style.removeProperty('padding-right');
   }, [rest, text, inputElement]);
@@ -336,12 +407,13 @@ export function DateInput({
         {...(id !== undefined && { id })}
         ref={ref}
         style={style}
-        inputRef={fieldInputRef}
+        inputRef={inputBox}
         variant="outlined"
         {...(density !== undefined && { density })}
         label={label}
         value={text}
         onChange={(next) => {
+          if (resetting.current) return;
           if (autofilled.current) {
             autofilled.current = false;
             commit(next);

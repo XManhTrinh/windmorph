@@ -2,7 +2,6 @@
 
 import { useEffect, type RefObject } from 'react';
 import { focusInside } from './use-first-focus';
-
 const first = (el: HTMLElement) => el;
 
 /** The open popup (a menu, a listbox) of a trigger: what its `aria-controls` names while expanded. */

@@ -378,6 +378,183 @@ describe('Autocomplete', () => {
     expect(input()).toHaveValue('lon');
   });
 
+  it('closes the list on Escape with maxSelections and only its text controlled', async () => {
+    function Remote() {
+      const [query, setQuery] = useState('');
+      const items = query === '' ? [] : CITIES.filter((c) => c.name.toLowerCase().includes(query));
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          maxSelections={3}
+          items={items}
+          inputValue={query}
+          onInputChange={setQuery}
+        >
+          {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(input()).toHaveAttribute('aria-expanded', 'false'));
+    expect(input()).toHaveValue('lon');
+  });
+
+  it('shows a chosen option’s chip once its items load, without opening the list', () => {
+    const field = (items: City[], value: string[]) => (
+      <Autocomplete label="City" selectionMode="multiple" items={items} value={value}>
+        {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+      </Autocomplete>
+    );
+    const { rerender } = render(field([], ['ldn']));
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+    rerender(field(CITIES, ['ldn']));
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+    // A choice the app adds, and an option it renames, while the list is closed.
+    rerender(field(CITIES, ['ldn', 'krk']));
+    expect(screen.getByRole('button', { name: 'Remove Kraków' })).toBeInTheDocument();
+    rerender(field([{ id: 'krk', name: 'Cracow' }], ['ldn', 'krk']));
+    expect(screen.getByRole('button', { name: 'Remove Cracow' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+  });
+
+  it('shows the chips of chosen options its filter leaves out', () => {
+    render(
+      <Cities
+        selectionMode="multiple"
+        defaultValue={['ldn']}
+        filter={(text, typed) => typed.length > 1 && text.includes(typed)}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Remove London' })).toBeInTheDocument();
+  });
+
+  it('keeps the typed text when the app passes a new value array on every render', async () => {
+    const people = [CITIES[0]!];
+    function Remote() {
+      const [query, setQuery] = useState('');
+      return (
+        <Autocomplete
+          label="City"
+          selectionMode="multiple"
+          items={CITIES.filter((c) => c.name.toLowerCase().includes(query))}
+          onInputChange={setQuery}
+          value={people.map((person) => person.id)}
+        >
+          {(city: City) => <AutocompleteItem key={city.id}>{city.name}</AutocompleteItem>}
+        </Autocomplete>
+      );
+    }
+    render(<Remote />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveValue('lon');
+    expect(screen.getByRole('option', { name: 'London' })).toBeInTheDocument();
+  });
+
+  it('calls onChange only for a change, not as focus leaves a fully controlled field', async () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <Cities
+          selectionMode="multiple"
+          value={['zrh']}
+          onChange={onChange}
+          inputValue=""
+          onInputChange={() => {}}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    await userEvent.click(input());
+    await userEvent.click(screen.getByText('After'));
+    await waitFor(() => expect(input()).not.toHaveFocus());
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.click(input());
+    await userEvent.click(screen.getByRole('option', { name: 'London' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['zrh', 'ldn']);
+  });
+
+  // The way `onChange`'s TSDoc gives, now that leaving the field isn't a change.
+  it('lets an app that controls the query empty it as focus leaves', async () => {
+    const onChange = vi.fn();
+    function Trip() {
+      const [query, setQuery] = useState('');
+      return (
+        <Cities
+          selectionMode="multiple"
+          value={['krk']}
+          onChange={onChange}
+          inputValue={query}
+          onInputChange={setQuery}
+          onBlur={() => setQuery('')}
+        />
+      );
+    }
+    render(<Trip />);
+    await userEvent.type(input(), 'lon');
+    expect(input()).toHaveValue('lon');
+    await userEvent.tab();
+    expect(input()).toHaveValue('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus in the field when a chip is removed from the keyboard', async () => {
+    render(<Cities selectionMode="multiple" defaultValue={['zrh', 'krk', 'ldn']} />);
+    const remove = (name: string) => screen.getByRole('button', { name: 'Remove ' + name });
+    // The next chip, then the one before it, as in a chip set.
+    remove('Kraków').focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(remove('London')).toHaveFocus());
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => expect(remove('Zürich')).toHaveFocus());
+    // With no chip left, the input.
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(input()).toHaveFocus());
+  });
+
+  it('keeps it there with an inputRef written in the JSX, a new function on each render', async () => {
+    function Trip() {
+      const [cities, setCities] = useState<string[]>(['krk', 'ldn']);
+      return (
+        <Cities
+          selectionMode="multiple"
+          value={cities}
+          onChange={(next) => setCities(next as string[])}
+          inputRef={(element) => void element}
+        />
+      );
+    }
+    render(<Trip />);
+    screen.getByRole('button', { name: 'Remove Kraków' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Remove London' })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(input()).toHaveFocus());
+  });
+
+  it('removes one choice at a time above maxSelections', async () => {
+    const onChange = vi.fn();
+    render(
+      <Cities
+        selectionMode="multiple"
+        maxSelections={1}
+        defaultValue={['zrh', 'krk', 'ldn']}
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Kraków' }));
+    expect(onChange).toHaveBeenLastCalledWith(['zrh', 'ldn']);
+    await userEvent.click(input());
+    await userEvent.keyboard('{Backspace}');
+    expect(onChange).toHaveBeenLastCalledWith(['zrh']);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
   it('caps multiple selection with maxSelections, for the keyboard too', async () => {
     const onChange = vi.fn();
     render(<Cities selectionMode="multiple" maxSelections={1} onChange={onChange} />);

@@ -43,6 +43,7 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
+import { useFormValue } from '../../utils/use-form-reset';
 import { usePreloadLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import {
   LazyBottomSheet,
@@ -134,6 +135,12 @@ export type SelectProps<T extends object, M extends SelectionMode = 'single'> = 
   Omit<WrapperRootDOMProps, keyof StatelySelectProps<T, M>> & {
     /** The trigger button's id, for a `<label for>` or an error summary's link. */
     id?: string;
+    /**
+     * The initial choice when uncontrolled (an array of keys with `selectionMode="multiple"`), and
+     * the one a reset of its form goes back to (React resets a form once its action is done).
+     * Changed after a reset, it's shown too until the next edit, as an `<input>`'s.
+     */
+    defaultValue?: StatelySelectProps<T, M>['defaultValue'];
     /** The container style, as `TextField`'s: a filled surface or an outline. @default "filled" */
     variant?: TextFieldVariant;
     /**
@@ -365,12 +372,20 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
   const required = requiredProp ?? ariaFlag(ariaRequired);
   const labels = useLabels('Select', DEFAULT_LABELS, labelsProp);
   const stately = rest as Omit<StatelySelectProps<T, M>, RenamedProps>;
+  const multiple = stately.selectionMode === 'multiple';
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useFormValue<unknown>(
+    containerRef,
+    stately.value,
+    stately.defaultValue ?? (multiple ? [] : null),
+    stately.onChange as ((value: unknown) => void) | undefined,
+  );
   const cap = useSelectionCap({
-    multiple: stately.selectionMode === 'multiple',
+    multiple,
     maxSelections,
-    value: stately.value,
+    value,
     defaultValue: stately.defaultValue,
-    onChange: stately.onChange,
+    onChange: setValue,
   });
   const [search, setSearch] = useControlledState(
     searchValue,
@@ -379,6 +394,8 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
   );
   const ariaProps = {
     ...stately,
+    value,
+    onChange: setValue,
     ...cap.valueProps,
     // The search starts afresh each time the list opens.
     onOpenChange: (isOpen: boolean) => {
@@ -422,7 +439,6 @@ export function Select<T extends object, M extends SelectionMode = 'single'>(
     // Only on mount: a later change of the props doesn't take focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const containerRef = useRef<HTMLDivElement>(null);
   // Set by a press outside the menu and the field: the focus the menu hands back to the
   // field on closing (WAI-ARIA, right after Escape or a choice) is let go, so one press
   // outside leaves the field, as it does any other field.

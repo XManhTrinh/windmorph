@@ -76,8 +76,9 @@ export const chipStyles = tv({
       'state-layer focus-ring',
       // A chip that holds its main button (a toggle or an action beside a remove button, an
       // input chip's action) draws that button's focus indicator itself, round the whole
-      // chip: on the button inside, a consumer `overflow-hidden` on the chip clipped it.
-      'has-[[data-chip-primary][data-focus-visible]]:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--md-sys-color-secondary)]',
+      // chip: on the button inside, a consumer `overflow-hidden` on the chip clipped it. As the
+      // `focus-ring` utility's, its colour follows the ground the chip is on.
+      'has-[[data-chip-primary][data-focus-visible]]:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-focus-ring-color,var(--md-sys-color-secondary))]',
       'has-[[data-chip-primary][data-focus-visible]]:[outline-offset:var(--md-sys-focus-indicator-offset)]',
       ...motion,
       'data-disabled:cursor-default data-disabled:text-on-surface/38',
@@ -172,7 +173,11 @@ export const chipStyles = tv({
         root: containerStates,
         // Drawn inside the button, round its icon: outside it, the indicator reached past
         // the chip's edge, where a consumer `overflow-hidden` on the chip cut it off.
-        remove: 'focus-ring-inset',
+        // On a selected chip's fill it takes the label's colour (3:1 or more, WCAG 1.4.11).
+        remove: [
+          'focus-ring-inset',
+          'group-data-selected/chip:[--_wm-focus-ring-color:currentColor]',
+        ],
         // Both parts take presses, so the remove target stops where the label ends instead of
         // reaching 7px over it, where it took the label's presses (2026-11-13): it runs from
         // there, 8px before the icon, to 7px past the chip's end, 41px wide and 48px tall.
@@ -184,7 +189,7 @@ export const chipStyles = tv({
       removeOnly: {
         root: [
           ...containerStates,
-          'has-data-focus-visible:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--md-sys-color-secondary)]',
+          'has-data-focus-visible:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-focus-ring-color,var(--md-sys-color-secondary))]',
           'has-data-focus-visible:[outline-offset:var(--md-sys-focus-indicator-offset)]',
         ],
         remove: 'outline-none',
@@ -292,10 +297,12 @@ export const chipStyles = tv({
     },
     // A two-part chip's container is a plain element that never gets `data-hovered`; it rises
     // while either of its buttons is hovered, and not while one is pressed or keyboard-focused.
+    // Its remove button's ring lies on the chip's own surface, whatever the chip is on.
     {
       split: 'two',
       elevated: true,
       class: {
+        remove: '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]',
         root: 'has-data-hovered:not-has-data-pressed:not-has-data-focus-visible:not-data-dragged:shadow-elevation-2',
       },
     },

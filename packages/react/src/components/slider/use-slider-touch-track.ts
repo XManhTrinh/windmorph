@@ -116,8 +116,11 @@ export function useSliderTouchTrack(
     const mouse = event.pointerType === 'mouse';
     // A press on a thumb drags that thumb (React Aria's thumb handling).
     const onThumb = (event.target as Element).closest?.('[data-thumb]');
+    // React Aria's own test for a mouse press: another button's, or one with a modifier (a Mac's
+    // Control-click opens the context menu), is no press on the slider.
+    const other = event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey;
     if (
-      (mouse && (!discrete || event.button !== 0)) ||
+      (mouse && (!discrete || other)) ||
       onThumb ||
       disabled ||
       !trackRef.current ||

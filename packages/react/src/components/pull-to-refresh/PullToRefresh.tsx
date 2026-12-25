@@ -20,7 +20,9 @@ import { useObjectRef } from 'react-aria';
 import { useLabels } from '../labels/use-labels';
 import { useM3Spring } from '../../motion/use-m3-spring';
 import { cn } from '../../utils/cn';
+import { isReleased } from '../../utils/is-released';
 import { usePreloadWhenIdle } from '../../utils/load-on-demand';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import {
   LazyLoadingIndicator,
   preloadLoadingIndicator,
@@ -235,6 +237,8 @@ export function PullToRefresh({
   usePreloadWhenIdle(preloadLoadingIndicator, !disabled);
 
   const rootRef = useObjectRef(ref);
+  // For the listeners: a pull under way goes on when the app passes another ref.
+  const areaRef = useSteadyRef(rootRef);
   const animationRef = useRef<{ stop: () => void } | null>(null);
   const animatingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -291,7 +295,7 @@ export function PullToRefresh({
   }, [refreshing, labels.refreshing, labels.refreshed]);
 
   useEffect(() => {
-    const root = rootRef.current;
+    const root = areaRef.current;
     if (!root) return;
     let gesture: Gesture | null = null;
     let suppressClick = false;
@@ -429,6 +433,7 @@ export function PullToRefresh({
     };
     const onPointerMove = (event: PointerEvent) => {
       if (gesture?.source !== 'pointer' || event.pointerId !== gesture.id) return;
+      if (isReleased(event)) return end(true);
       const wasPulling = gesture.phase === 'pulling';
       if (!move(event.clientX, event.clientY, true)) return;
       event.preventDefault();
@@ -470,7 +475,7 @@ export function PullToRefresh({
       root.removeEventListener('pointercancel', onPointerEnd);
       root.removeEventListener('click', onClick, { capture: true });
     };
-  }, [fraction, rootRef]);
+  }, [fraction, areaRef]);
 
   const styles = pullToRefreshStyles();
 

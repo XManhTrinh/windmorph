@@ -53,10 +53,13 @@ export const searchBarStyles = tv({
     // The bar's height is set here alone (56px, Compose's); a consumer `h-*` resizes it.
     root: 'flex h-[56px] w-[360px] max-w-[min(720px,100%)] shrink-0',
     // The pill holding the icons and the input fills the bar.
-    // Keyboard focus in the input draws Compose's inset focus ring around the pill.
+    // Keyboard focus in the input draws Compose's inset focus ring around the pill, in the
+    // page's colour whatever the pill sits on (a vibrant toolbar sets its own for the controls
+    // on its fill): the ring, and those of the buttons inside, lie on the pill's own surface.
     // Forced colours drop the pill's colour: a system-colour border keeps its edge.
     field: [
       'focus-ring-inset flex h-full w-full min-w-0 items-center rounded-[var(--_md-comp-search-bar-container-shape)] text-on-surface',
+      '[--_wm-focus-ring-color:var(--md-sys-color-secondary)]',
       'forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText]',
     ],
     // Icon buttons in the slots take the slot's colour (and so its icon colour token), as

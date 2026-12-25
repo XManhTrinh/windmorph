@@ -3,6 +3,7 @@ import { useLayoutEffect, type TransitionEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import { reopenAsItEnds } from '../../test/reopen-as-it-ends';
 import { LEGACY_DURATIONS, SPRINGS, springSettleDuration } from '../tokens/motion';
 import { EXIT_FALLBACK_MS, usePresence } from './use-presence';
 
@@ -170,6 +171,65 @@ describe('usePresence', () => {
       label.finish();
       await settle();
       expect(result.current).toMatchObject({ isPresent: true, isExiting: false });
+    });
+  });
+
+  describe('an end that comes late, once it is open again', () => {
+    const endOf = (presence: ReturnType<typeof usePresence>) => {
+      const element = document.createElement('div');
+      presence.exitProps.onTransitionEnd({
+        target: element,
+        currentTarget: element,
+        propertyName: 'opacity',
+      } as unknown as TransitionEvent<HTMLElement>);
+    };
+
+    it('is ignored', () => {
+      const { result, rerender } = renderHook(({ open }) => usePresence(open), {
+        initialProps: { open: true },
+      });
+      rerender({ open: false });
+      const exiting = result.current;
+      rerender({ open: true });
+      act(() => endOf(exiting));
+      expect(result.current).toMatchObject({ isPresent: true, isExiting: false });
+      // The next exit is its own, and ends as ever.
+      rerender({ open: false });
+      expect(result.current).toMatchObject({ isPresent: true, isExiting: true });
+      act(() => endOf(result.current));
+      expect(result.current).toMatchObject({ isPresent: false, isExiting: false });
+    });
+
+    it('is ignored when the exit ends while a React transition that opens it is rendering', async () => {
+      let latest!: ReturnType<typeof usePresence>;
+      let exiting!: typeof latest;
+      let shown = false;
+      /** Whether any render, one React throws away too, found it gone while open. */
+      let goneWhileOpen = false;
+      function Harness({ open }: { open: boolean }) {
+        latest = usePresence(open);
+        if (latest.isExiting) exiting = latest;
+        if (open && !latest.isPresent) goneWhileOpen = true;
+        useLayoutEffect(() => {
+          shown = open;
+        }, [open]);
+        return null;
+      }
+      let atTheEnd = {};
+      await reopenAsItEnds((open) => <Harness open={open} />, {
+        end: () => {
+          atTheEnd = { rendered: !latest.isExiting, shown };
+          endOf(exiting);
+        },
+        check: () => {
+          // Rendered open, and not on the page yet: the slow parts after it were still to come.
+          expect(atTheEnd).toEqual({ rendered: true, shown: false });
+          expect(shown).toBe(true);
+          expect(latest).toMatchObject({ isPresent: true, isExiting: false });
+          // A component that clears what it measured once it's gone would do so in that render.
+          expect(goneWhileOpen).toBe(false);
+        },
+      });
     });
   });
 

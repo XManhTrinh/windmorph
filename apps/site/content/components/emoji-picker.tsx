@@ -286,10 +286,18 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
               the list, and <InlineCode>maxItems</InlineCode> (10) caps it. With{' '}
               <InlineCode>replaceOnColon</InlineCode> (on), a <InlineCode>:</InlineCode> typed right
               after an exact shortcode (<InlineCode>:smile:</InlineCode>) turns it into the emoji.
-              With <InlineCode>emoticons</InlineCode> (off), an emoticon followed by a space becomes
-              its emoji (<InlineCode>:)</InlineCode> 🙂, <InlineCode>;)</InlineCode> 😉,{' '}
-              <InlineCode>{'<3'}</InlineCode> ❤️). In a <InlineCode>MessageField</InlineCode>, undo
-              gives back what was typed.
+            </li>
+            <li>
+              <InlineCode>emoticons</InlineCode> (off) turns an emoticon into its emoji (
+              <InlineCode>:)</InlineCode> 🙂, <InlineCode>;)</InlineCode> 😉,{' '}
+              <InlineCode>{'<3'}</InlineCode> ❤️, <InlineCode>^^</InlineCode> 😊) when a space
+              follows it, and where it ends the text: as a new line starts, as the message is sent
+              (so <InlineCode>onSubmit</InlineCode> gets the emoji, not what was typed) and as the
+              field loses focus. It has to stand alone as a word, and never changes in code or a
+              link. Undo gives back what was typed, in both fields, and it then stays as typed. An
+              object adds your own to the built-in ones,{' '}
+              <InlineCode>{"emoticons: { '^_^': '😊' }"}</InlineCode>, and wins over one with the
+              same text.
             </li>
             <li>
               The list ranks an exact shortcode first, the recently used ones that match next

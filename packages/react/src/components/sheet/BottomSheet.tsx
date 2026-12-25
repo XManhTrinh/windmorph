@@ -33,8 +33,10 @@ import { useCloseOnBack } from '../../utils/close-on-back';
 import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { cn } from '../../utils/cn';
+import { isReleased } from '../../utils/is-released';
 import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
+import { useSteadyRef } from '../../utils/use-steady-ref';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useThemeScope } from '../../theme/context';
 import { IconButton } from '../icon-button/IconButton';
@@ -304,7 +306,9 @@ function ModalBottomSheet({
   ref,
   ...props
 }: Omit<PanelProps, 'variant' | 'panelProps'> & { triggerOverlayProps?: { id?: string } }) {
-  const panelRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const attachRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  // What's below runs as the sheet opens, not again whenever the app passes another ref.
+  const panelRef = useSteadyRef(attachRef);
   // Escape closes it through React Aria's overlay, in one press from any detent (WAI-ARIA APG
   // modal dialog; HTML's close request), as `Dialog` and `SideSheet`: only the topmost overlay
   // closes, so Escape in an overlay opened from inside the sheet (an autocomplete's list, a
@@ -334,7 +338,7 @@ function ModalBottomSheet({
           state={state}
           isExiting={isExiting}
           classNames={classNames}
-          ref={panelRef}
+          ref={attachRef}
           panelProps={mergeProps(triggerOverlayProps ?? {}, modalProps, dialogProps)}
         />
       </div>
@@ -379,7 +383,9 @@ function BottomSheetPanel({
 }: PanelProps) {
   const labels = useLabels('BottomSheet', DEFAULT_LABELS, labelsProp);
   const standard = variant === 'standard';
-  const panelRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  const attachRef = useObjectRef(ref as Ref<HTMLDivElement>);
+  // One ref for the sheet's life: the render that takes a focused control away can bring another.
+  const panelRef = useSteadyRef(attachRef);
   const motionRef = useRef<HTMLDivElement>(null);
   const styles = bottomSheetStyles({ variant, swipeable });
   const [height, setHeight] = useState(0);
@@ -528,6 +534,7 @@ function BottomSheetPanel({
   const movePointer = (event: PointerEvent<HTMLElement>) => {
     const start = pointer.current;
     if (!start.pending) return;
+    if (isReleased(event)) return cancelPointer();
     if (start.fromContent && start.gesture !== 'drag') {
       // Once a touch on the content picks scrolling or dragging, it keeps that choice.
       start.gesture = contentGesture(
@@ -577,7 +584,8 @@ function BottomSheetPanel({
 
   // Without a handle the top 48px of the sheet still drags it (m3.material.io).
   const onZonePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!swipeable) return;
+    // React hands the sheet the presses in what is opened from it too, such as a dialog.
+    if (!swipeable || !event.currentTarget.contains(event.target as Node)) return;
     const top = event.currentTarget.getBoundingClientRect().top;
     if (event.clientY - top <= DRAG_ZONE) startPointer(event, false);
   };
@@ -734,7 +742,7 @@ function BottomSheetPanel({
             panelProps.onPointerCancel?.(event);
             if (zone && !pointer.current.fromContent) cancelPointer();
           }}
-          ref={panelRef}
+          ref={attachRef}
           // The component tokens' hooks (sheet-tokens.ts); `data-variant` is also public.
           data-tokens={mergeDataTokens('md-comp-sheet-bottom-docked', rest)}
           data-variant={variant}

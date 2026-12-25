@@ -275,8 +275,9 @@ describe('useCloseOnBack', () => {
       let next = 0;
       const listeners = new Map<string, Set<(event: Event) => void>>();
       const fire = (type: string, init: object) => {
-        for (const listener of listeners.get(type) ?? [])
-          listener(Object.assign(new Event(type), init));
+        const event = Object.assign(new Event(type, { cancelable: true }), init);
+        for (const listener of listeners.get(type) ?? []) listener(event);
+        return event;
       };
       const tell = (navigationType: string) => fire('currententrychange', { navigationType });
       const push = history.pushState.bind(history);
@@ -348,7 +349,12 @@ describe('useCloseOnBack', () => {
         removeEventListener: (type: string, listener: (event: Event) => void) =>
           listeners.get(type)?.delete(listener),
       });
-      return { traverseTo, index: () => index, steps, travel };
+      // The page asks for another document in place of the entry it's on.
+      const leave = (url: string) =>
+        fire('navigate', { navigationType: 'replace', destination: { url, sameDocument: false } });
+      const listen = (type: string, listener: (event: Event) => void) =>
+        listeners.set(type, (listeners.get(type) ?? new Set()).add(listener));
+      return { traverseTo, index: () => index, steps, travel, leave, listen };
     }
 
     afterEach(() => {
@@ -608,6 +614,111 @@ describe('useCloseOnBack', () => {
       await settled();
       expect(history.back).not.toHaveBeenCalled();
       expect(index()).toBe(2);
+    });
+
+    describe('a replace that loads another document from an open dialog', () => {
+      /** jsdom loads no document: `load` stands for what the browser does with the address. */
+      function stubLoad(load: (url: string) => void) {
+        const replace = vi.fn(load);
+        const real = window.location;
+        vi.stubGlobal(
+          'location',
+          new Proxy({} as Location, {
+            get: (_, name) =>
+              name === 'replace' ? replace : (Reflect.get(real, name, real) as unknown),
+          }),
+        );
+        return replace;
+      }
+
+      const open = () => {
+        const view = render(<Controlled />);
+        act(() => view.getByText('open').click());
+        return view;
+      };
+
+      it("is made from the page's own entry, and a press while it loads adds no entry", async () => {
+        const { traverseTo, index, leave } = fakeNavigation();
+        const load = stubLoad((url) => void leave(url));
+        open();
+        expect(index()).toBe(1);
+        expect(leave('/list').defaultPrevented).toBe(true);
+        await settled();
+        expect(traverseTo).toHaveBeenCalledExactlyOnceWith('start');
+        expect(load).toHaveBeenCalledExactlyOnceWith('/list');
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await settled();
+        expect(index()).toBe(0);
+      });
+
+      it.each(['the page lets it through', "the page's own guard refuses it"])(
+        'is asked for once when the browser refuses the step down: %s',
+        async (how) => {
+          const { traverseTo, index, leave, listen } = fakeNavigation();
+          traverseTo.mockImplementation(() => {
+            const committed = Promise.reject<void>(new DOMException('Cancelled', 'AbortError'));
+            return { committed, finished: committed };
+          });
+          const held: boolean[] = [];
+          const load = stubLoad((url) => void held.push(leave(url).defaultPrevented));
+          const { getByTestId } = open();
+          const refuses = how !== 'the page lets it through';
+          if (refuses) listen('navigate', (event) => event.preventDefault());
+          leave('/list');
+          await settled();
+          expect(traverseTo).toHaveBeenCalledTimes(1);
+          expect(load).toHaveBeenCalledExactlyOnceWith('/list');
+          expect(held).toEqual([refuses]);
+          expect(getByTestId('state').textContent).toBe('open');
+          expect(index()).toBe(1);
+        },
+      );
+
+      it('is left alone when the page has refused it already', async () => {
+        const { traverseTo, index, leave, listen } = fakeNavigation();
+        const load = stubLoad(() => {});
+        listen('navigate', (event) => event.preventDefault());
+        open();
+        leave('/list');
+        await settled();
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(load).not.toHaveBeenCalled();
+        expect(index()).toBe(1);
+      });
+
+      it.each([
+        ["the page's own navigation guard", 'navigate'],
+        ['the browser’s question about unsaved changes', 'beforeunload'],
+      ])('refused by %s, it leaves the dialog an entry for Back', async (_, how) => {
+        const { index, leave, listen, travel } = fakeNavigation();
+        const load = stubLoad((url) => {
+          leave(url);
+          if (how === 'beforeunload') {
+            const event = new Event('beforeunload', { cancelable: true });
+            event.preventDefault();
+            window.dispatchEvent(event);
+          }
+        });
+        const { getByTestId } = open();
+        if (how === 'navigate') {
+          listen('navigate', (event) => {
+            if ((event as Event & { navigationType?: string }).navigationType === 'replace')
+              event.preventDefault();
+          });
+        }
+        leave('/list');
+        await settled();
+        expect(load).toHaveBeenCalledTimes(1);
+        expect(getByTestId('state').textContent).toBe('open');
+        // The step down took the dialog's entry: it has one again, and Back closes it alone.
+        expect(index()).toBe(1);
+        expect(mark()).toMatchObject({ open: [expect.any(String)] });
+        await act(() => travel(-1));
+        expect(getByTestId('state').textContent).toBe('closed');
+        expect(index()).toBe(0);
+        // And the page's own steps are its own again, for scroll restoration.
+        expect(isOverlayStep('navigate')).toBe(false);
+      });
     });
 
     describe('with steps that wait', () => {

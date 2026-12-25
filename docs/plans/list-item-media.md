@@ -1,6 +1,6 @@
 # Plan: `ListItem`'s full M3 API: images, video thumbnails, line limits and dividers
 
-Status: approved (2026-10-12), asked for the same day: the full API of `ListItem`, image support included.
+Status: approved (2026-10-12) and built, asked for the same day: the full API of `ListItem`, image support included.
 
 ## Problem
 

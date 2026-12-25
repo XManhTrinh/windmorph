@@ -533,7 +533,7 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       defaultValue:
         'A `CalendarDate` object: the preview starts on 14 March 2030, and the snippet writes it.',
       dateOrder:
-        'The typed date’s order, left out for the locale’s own; it shows only in the input mode, and the "Date field" example and the locale guide show it.',
+        'The typed date’s order, left out for the locale’s own; it shows only in the input mode, and the "Docked date picker" example and the API conventions guide show it.',
     },
     codeImports: [CALENDAR_DATE_IMPORT],
     codeSlots: { defaultValue: 'new CalendarDate(2030, 3, 14)' },

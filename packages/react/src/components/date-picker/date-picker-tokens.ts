@@ -58,7 +58,7 @@ export const datePickerTokenSet = defineComponentTokens({
     },
     'container-color': {
       value: color('surface-container-high'),
-      description: 'The dialog panel.',
+      description: "The dialog panel, and the panel of DateField's docked calendar.",
       compose: 'DatePickerModalTokens.ContainerColor',
       paints: { property: 'background-color', state: 'variant' },
     },

@@ -2,6 +2,7 @@
 
 import {
   isValidElement,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import { renderedDescription } from '../../utils/rendered-description';
 import { matchesSearch } from '../../utils/search';
+import { asText, useFormReset } from '../../utils/use-form-reset';
 import {
   ariaFlag,
   pickDescriptionAria,
@@ -43,6 +45,7 @@ import {
 } from '../../utils/root-props';
 import { usePreloadLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { InputChip } from '../chip/Chip';
+import { useFocusNextChipAfterRemoval } from '../chip/ChipSet';
 import {
   DropdownArrow,
   FieldShell,
@@ -84,6 +87,24 @@ interface SeenOption {
 
 interface Chip extends SeenOption {
   key: Key;
+}
+
+/**
+ * The chosen keys as first passed, for as long as they're the same keys. React Stately compares
+ * a multiple selection by identity and empties the input when it changes, so an app that builds
+ * the array while rendering (`value={people.map((person) => person.id)}`) lost each letter as it
+ * was typed (2026-12-24).
+ */
+function useSameKeys<V>(value: V): V {
+  const [held, setHeld] = useState(value);
+  const same =
+    value === held ||
+    (Array.isArray(value) &&
+      Array.isArray(held) &&
+      value.length === held.length &&
+      value.every((key, index) => key === held[index]));
+  if (!same) setHeld(value);
+  return same ? held : value;
 }
 
 /** Elements that keep their own presses; a press anywhere else on the field opens it. */
@@ -145,6 +166,25 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
   Omit<WrapperRootDOMProps, keyof ComboBoxProps<T, M>> & {
     /** The `<input>`'s id, for a `<label for>` or an error summary's link. */
     id?: string;
+    /**
+     * The initial choice when uncontrolled (an array of keys with `selectionMode="multiple"`), and
+     * the one a reset of its form goes back to (React resets a form once its action is done).
+     * Changed after a reset, it's shown too until the next edit, as an `<input>`'s.
+     */
+    defaultValue?: ComboBoxProps<T, M>['defaultValue'];
+    /**
+     * The initial text when uncontrolled, for `allowCustomValue` or an option that isn't loaded
+     * yet; a reset of its form goes back to it, as to `defaultValue`. Left out, it's the text of
+     * the default choice.
+     */
+    defaultInputValue?: string;
+    /**
+     * The `<input>`'s name in its form, which sends the text shown ("Red"), not the chosen
+     * option's key. With `selectionMode="multiple"` that text is only what's typed, so the
+     * choices aren't sent: render a hidden `<input>` with this name for each key of `value`
+     * instead of passing `name` here.
+     */
+    name?: string;
     /** The container style, as `TextField`'s: a filled surface or an outline. @default "filled" */
     variant?: TextFieldVariant;
     /**
@@ -169,6 +209,13 @@ export type AutocompleteProps<T extends object, M extends SelectionMode = 'singl
      * @default true
      */
     closeOnBack?: boolean;
+    /**
+     * With `selectionMode="multiple"` it's called only when the choices change, not as focus
+     * leaves the field. An app that controls both `value` and `inputValue` and empties the query
+     * here empties it in `onBlur` too, or text that chose nothing stays; the field does so itself
+     * while `inputValue` is left to it.
+     */
+    onChange?: ComboBoxProps<T, M>['onChange'];
     /** Accessible name when there's no visible label. */
     'aria-label'?: string;
     /** Shown in the empty input. With a `label`, it appears once the label floats (on focus). */
@@ -320,12 +367,22 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const labels = useLabels('Autocomplete', DEFAULT_LABELS, labelsProp);
   const stately = rest as Omit<ComboBoxProps<T, M>, RenamedProps>;
   const multiple = stately.selectionMode === 'multiple';
+  const value = useSameKeys(stately.value);
+  const isControlled = value !== undefined || stately.inputValue !== undefined;
+  const { defaultInputValue, onInputChange } = stately;
+  // The text a reset put back, while React Stately writes that of the chosen option over it.
+  const textToRestore = useRef<string | null>(null);
+  const onChange = (next: never) => {
+    edited();
+    textToRestore.current = null;
+    stately.onChange?.(next);
+  };
   const cap = useSelectionCap({
     multiple,
     maxSelections,
-    value: stately.value,
+    value,
     defaultValue: stately.defaultValue,
-    onChange: stately.onChange,
+    onChange,
   });
 
   const inputRef = useObjectRef(inputRefProp);
@@ -338,6 +395,15 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
 
   const ariaProps = {
     ...stately,
+    value,
+    // With the text and the choices both controlled, React Stately hands the choices back as
+    // they are when focus leaves the field, which an app took for a change (2026-12-24).
+    onChange: (next: typeof value) => {
+      if (!multiple || next !== value) onChange(next as never);
+    },
+    onInputChange: (text: string) => {
+      if (textToRestore.current === null) onInputChange?.(text);
+    },
     ...cap.valueProps,
     label,
     description: supportingText,
@@ -378,11 +444,60 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   // its remembered text to the (empty) chosen text while the app's text stays as typed, then
   // reopen the list because the two differ: Escape never closed it. In multiple mode the text
   // is independent of the choices, so these only close the list (`toggle` leaves the text alone).
-  // The popover gets the same state, for its outside press and the back gesture.
+  // The popover gets the same state, for its outside press and the back gesture. With
+  // `maxSelections` the choices are always controlled for React Stately (the cap holds them),
+  // whether or not the app passes a `value`.
   const closeList = () => {
     if (state.isOpen) state.toggle();
   };
-  const closeOnly = multiple && stately.inputValue !== undefined && stately.value !== undefined;
+  const chosen = cap.valueProps.value ?? value;
+  const closeOnly = multiple && stately.inputValue !== undefined && chosen !== undefined;
+  const defaultKeys = stately.defaultValue ?? (multiple ? [] : null);
+  // An app that gives a text alone goes by the text, whichever option it is of.
+  const hasDefaultText = defaultInputValue !== undefined;
+  const isByText = hasDefaultText && stately.defaultValue === undefined;
+  // The text is that of the choice the app holds, whatever the app does with the first one.
+  const isByChoice =
+    value !== undefined && stately.inputValue === undefined && !multiple && !allowCustomValue;
+  const { resetting, edited } = useFormReset(
+    inputRef,
+    () => {
+      const ownText = multiple ? undefined : state.selectedItem?.textValue;
+      // An option that isn't loaded has no text to give.
+      if (isByChoice) state.setInputValue(ownText ?? (value === null ? '' : state.inputValue));
+      if (isControlled || (isByText && state.inputValue === defaultInputValue)) return;
+      if (asText(state.value) === asText(defaultKeys)) {
+        state.setInputValue(defaultInputValue ?? ownText ?? '');
+        return;
+      }
+      state.setValue(defaultKeys as never);
+      if (!hasDefaultText) return;
+      state.setInputValue(defaultInputValue);
+      // React Stately writes the text of an option it's given, and an empty one for none.
+      textToRestore.current = defaultInputValue;
+    },
+    [isByText ? null : state.value, hasDefaultText ? state.inputValue : null],
+    [isByText ? null : defaultKeys, defaultInputValue ?? null],
+  );
+  useEffect(() => {
+    // Below React Stately's effect, so once it has written its text for the default choice.
+    if (textToRestore.current === null || asText(state.value) !== asText(defaultKeys)) return;
+    state.setInputValue(textToRestore.current);
+    textToRestore.current = null;
+  });
+  const formState: typeof state =
+    isControlled && !isByChoice
+      ? state
+      : {
+          ...state,
+          // React Aria answers a reset with the text and the choice of the first render.
+          setValue: (next) => {
+            if (isControlled || !resetting.current) state.setValue(next);
+          },
+          setInputValue: (next) => {
+            if (!resetting.current) state.setInputValue(next);
+          },
+        };
   const comboState: typeof state = closeOnly
     ? {
         ...state,
@@ -393,7 +508,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
           else closeList();
         },
       }
-    : state;
+    : formState;
   const {
     buttonProps,
     inputProps,
@@ -431,10 +546,14 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   // (loaded for what was typed) no longer hold it. React Stately's `selectedItems` drops it.
   const [seen, setSeen] = useState<ReadonlyMap<Key, SeenOption>>(() => new Map());
   const chosenKeys = multiple ? [...(state.selectionManager.selectedKeys as Set<Key>)] : [];
+  // From every loaded option, not `collection`: that is the list as shown, which a filter
+  // narrows and a closed list keeps as it was, so a choice whose option loaded (or was renamed)
+  // while the list was closed had no chip (2026-12-24).
+  const chosenOptions = new Map(state.selectedItems.map((item) => [item.key, item]));
   const chips: Chip[] = [];
   const nextSeen = new Map<Key, SeenOption>();
   for (const key of chosenKeys) {
-    const item = collection.getItem(key);
+    const item = chosenOptions.get(key);
     const live: SeenOption | undefined = item
       ? {
           textValue: item.textValue,
@@ -456,6 +575,9 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   ) {
     setSeen(nextSeen);
   }
+  // A chip removed by its own button takes focus with it: on to the next chip, or the input.
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useFocusNextChipAfterRemoval(chipsRef, inputRef);
   const removeChip = (key: Key) => state.selectionManager.toggleSelection(key);
   // Backspace in an empty input removes the last chosen option, as in other chip inputs.
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -480,6 +602,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
   const floated = focused || state.inputValue !== '' || chips.length > 0;
   const showClear = clearable && state.inputValue !== '' && !disabled && !readOnly;
   const clear = () => {
+    edited();
     if (!multiple) state.setValue(null);
     state.setInputValue('');
     // Back to the input in the same field, without scrolling the page (2026-10-15).
@@ -583,6 +706,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
         multiline={multiple}
       >
         <div
+          ref={chipsRef}
           className={cn(
             // Chips 8px apart in a row; rows 48px apart, top to top, so the 48px touch targets
             // of two rows never overlap, as in a wrapping `ChipSet` (2026-11-15: 8px apart, a
