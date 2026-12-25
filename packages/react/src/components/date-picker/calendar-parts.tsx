@@ -71,11 +71,12 @@ export function usePickerKeys(
  * horizontally"), mirrored in right-to-left layouts, and slides each new month in from
  * the side it comes from. The pointer is read in the capture phase: a day's press handling
  * (React Aria's) stops its pointer events, so a swipe that started on a day never reached the
- * area (2026-12-19). A swipe takes the touch over with a `pointercancel`, as the browser does for
- * a scroll: what it began on is neither pressed nor held, also a button wide enough for the swipe
- * to end on it. Else React Aria clicks that button, and its tooltip counts on to a long press
- * nobody makes, opens, and ends the press under way by then (2026-12-25). One finger pages: two
- * zoom the page. `paused` while the area shows something else.
+ * area (2026-12-19). A swipe takes the touch over, as the browser does for a scroll: its end is a
+ * `pointercancel`, not a `pointerup`, so nothing below it or at its ends is pressed or held. Else
+ * React Aria clicks a button wide enough for the swipe to end on it, whose tooltip counts on to a
+ * long press nobody makes, opens, and ends the press under way by then; and it ends an open range
+ * on the day where the finger lifts (2026-12-25). One finger pages: two zoom the page. `paused`
+ * while the area shows something else.
  */
 export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused = false) {
   const { direction } = useLocale();
@@ -102,6 +103,9 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused 
       const dx = event.clientX - from.x;
       const dy = event.clientY - from.y;
       if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      // A range being dragged out over the days, not a swipe.
+      if ('isDragging' in state && state.isDragging) return;
+      event.stopPropagation();
       event.target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
       const forward = dx < 0 !== (direction === 'rtl');
       if (forward && !state.isNextVisibleRangeInvalid()) state.focusNextPage();
