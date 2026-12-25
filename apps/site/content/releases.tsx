@@ -34,6 +34,323 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.38',
+    date: '2026-12-25',
+    summary: (
+      <>
+        Forms and typed dates keep what people entered, the focus ring shows on every coloured part,
+        and Windmorph Pro 0.2.48 brings many fixes to its video player, tables and fields.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Fixed',
+        items: [
+          <>
+            After a <InlineCode>{'<form action>'}</InlineCode> or a reset, a field shows and sends
+            what the save left. <InlineCode>TextField</InlineCode>,{' '}
+            <InlineCode>Checkbox</InlineCode>, <InlineCode>Switch</InlineCode>,{' '}
+            <InlineCode>RadioGroup</InlineCode>, <InlineCode>Select</InlineCode>,{' '}
+            <InlineCode>Autocomplete</InlineCode>, <InlineCode>Slider</InlineCode>,{' '}
+            <InlineCode>DateField</InlineCode>, <InlineCode>TimeField</InlineCode> and a{' '}
+            <InlineCode>List</InlineCode> item&apos;s control follow a{' '}
+            <InlineCode>defaultValue</InlineCode> or <InlineCode>defaultChecked</InlineCode> that
+            comes with the action or a moment later, where the value from before the edit came back
+            and was sent again. A controlled one sends the value it shows, and{' '}
+            <InlineCode>RangeSlider</InlineCode> resets both thumbs.
+          </>,
+          <>
+            A typed or pasted date is never stored as another one. In{' '}
+            <InlineCode>DateField</InlineCode>, <InlineCode>DatePicker</InlineCode> and{' '}
+            <InlineCode>DateRangePicker</InlineCode>, a year-first date (&quot;2026-03-05&quot;,
+            with or without a time) is read as that in every language, a date that doesn&apos;t fit
+            the field&apos;s format stays as written with the error shown, and correcting the day,
+            month or year leaves the other parts alone.
+          </>,
+          <>
+            The date fields take the digits of every keyboard, show the Gregorian calendar in every
+            locale in its own words and digits, and write dates the right way round in Arabic and
+            Kyrgyz. <InlineCode>TimeField</InlineCode> reads the times it writes in Canadian French
+            and Bulgarian.
+          </>,
+          <>
+            <InlineCode>DateField</InlineCode> keeps a date outside <InlineCode>min</InlineCode> and{' '}
+            <InlineCode>max</InlineCode> when someone only moves through the field. A range typed in{' '}
+            <InlineCode>DateRangePicker</InlineCode> can&apos;t go past an unavailable day,{' '}
+            <InlineCode>isDateUnavailable</InlineCode> is asked far less often, and Enter or Save
+            stays on the dialog while a typed date is refused.
+          </>,
+          <>
+            On a phone, two fingers on a calendar zoom the page. A swipe along the month&apos;s name
+            only pages: it could open the year list or the button&apos;s tooltip, and lose the next
+            tap. In a <InlineCode>DateRangePicker</InlineCode> with{' '}
+            <InlineCode>monthLayout=&quot;paged&quot;</InlineCode>, a swipe after choosing the start
+            leaves the range open for its end.
+          </>,
+          <>
+            The focus ring shows on every coloured item and container, at 3:1 or more in every
+            theme, mode and contrast level: a selected menu item, option, list item or chip, a
+            vibrant toolbar, the clock dial. It takes the colour of the text there.
+          </>,
+          <>
+            Keyboard focus no longer drops to the page when a <InlineCode>TopAppBar</InlineCode> or{' '}
+            <InlineCode>SearchAppBar</InlineCode> scrolls away, or when a chip is removed in an{' '}
+            <InlineCode>Autocomplete</InlineCode>, and a standard <InlineCode>SideSheet</InlineCode>{' '}
+            gives it back to where it came from.
+          </>,
+          <>
+            <InlineCode>Autocomplete</InlineCode> with{' '}
+            <InlineCode>selectionMode=&quot;multiple&quot;</InlineCode> shows its chips as soon as{' '}
+            <InlineCode>items</InlineCode> hold them, keeps what is typed when{' '}
+            <InlineCode>value</InlineCode> is a new array on every render, and calls{' '}
+            <InlineCode>onChange</InlineCode> only when the choices change. If you control{' '}
+            <InlineCode>inputValue</InlineCode> too and empty it in{' '}
+            <InlineCode>onChange</InlineCode>, empty it in <InlineCode>onBlur</InlineCode> as well.
+            With more chosen than <InlineCode>maxSelections</InlineCode> allows, they can be removed
+            one at a time, in <InlineCode>Select</InlineCode> too.
+          </>,
+          <>
+            A dialog, sheet, menu or tooltip that opens again just as it finishes closing stays
+            open; it could stay shut with <InlineCode>open</InlineCode> still true. A{' '}
+            <InlineCode>ref</InlineCode> written in the JSX no longer makes a dialog, sheet or app
+            bar start over at each render.
+          </>,
+          <>
+            In <InlineCode>Tabs</InlineCode> with <InlineCode>swipeable</InlineCode>, a swipe on a{' '}
+            <InlineCode>Slider</InlineCode>, or in a sheet opened from a panel, no longer changes
+            the tab too. One that starts on a button, a card or a row now changes the tab instead of
+            pressing it.
+          </>,
+          <>
+            Your own height on an M, L or XL <InlineCode>Button</InlineCode> wins again (
+            <InlineCode>h-12</InlineCode>), as before 0.2.34, and pressing a button in a{' '}
+            <InlineCode>ButtonGroup</InlineCode> never wraps its neighbours&apos; labels.
+          </>,
+          <>
+            A <InlineCode>List</InlineCode> row being reordered lands where the pointer let go, also
+            after a quick move. A mouse let go outside a <InlineCode>Carousel</InlineCode>, a{' '}
+            <InlineCode>BottomSheet</InlineCode> or a <InlineCode>PullToRefresh</InlineCode> area no
+            longer goes on dragging as it comes back.
+          </>,
+          <>
+            The app bars and the toolbar scroll hooks follow a <InlineCode>scrollRef</InlineCode>{' '}
+            whose element mounts later or is replaced. A tooltip opened by a long press stays while
+            a pointer or focus holds it, and a <InlineCode>vibrant</InlineCode>{' '}
+            <InlineCode>Menu</InlineCode> in a bottom sheet can be read.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            A quote from <InlineCode>parseMarkers</InlineCode> has <InlineCode>blocks</InlineCode>{' '}
+            (paragraphs, lists and code blocks) since Pro 0.2.41. Its <InlineCode>lines</InlineCode>
+            , missing in Pro 0.2.41 to 0.2.47, are back beside them (Pro 0.2.48) and deprecated:
+            read <InlineCode>blocks</InlineCode>. A code block or a list inside a quote, and a code
+            block inside a list item, now show as blocks in <InlineCode>FormattedText</InlineCode>{' '}
+            and <InlineCode>RichMessageField</InlineCode>, not as their markers.
+          </>,
+          <>
+            Headings and dividers in message text (Pro 0.2.34): <InlineCode># </InlineCode> and{' '}
+            <InlineCode>## </InlineCode> start a heading and <InlineCode>---</InlineCode> alone on
+            its line is a divider. <InlineCode>RichMessageField</InlineCode> offers them once its
+            toolbar&apos;s <InlineCode>groups</InlineCode> name <InlineCode>heading</InlineCode> and{' '}
+            <InlineCode>divider</InlineCode>, and <InlineCode>headingLevel</InlineCode> on{' '}
+            <InlineCode>FormattedText</InlineCode> puts them under your page&apos;s own headings.
+            Text you stored earlier with such a line now shows a heading or a divider there. If you
+            translate the field&apos;s words, add <InlineCode>heading</InlineCode> and{' '}
+            <InlineCode>divider</InlineCode>.
+          </>,
+          <>
+            <InlineCode>VideoPlayer</InlineCode> takes <InlineCode>skipMark</InlineCode> (Pro
+            0.2.46). With <InlineCode>scrubber</InlineCode>, a skip by key grows the scrubber&apos;s
+            handle into a pill holding the running total, <InlineCode>+5</InlineCode>,{' '}
+            <InlineCode>+10</InlineCode>, and the total is said once, after the last press;{' '}
+            <InlineCode>side</InlineCode>, the default, is as before. The scrubber&apos;s own arrow
+            keys count in the total from Pro 0.2.47. <InlineCode>MediaTimeSlider</InlineCode> takes{' '}
+            <InlineCode>thumbLabel</InlineCode> for a pill of your own. Quick skips add up even when
+            a video is slow to catch up.
+          </>,
+          <>
+            A <InlineCode>DataTable</InlineCode> drawn by the server has its column widths from the
+            first paint, before its script runs, so its columns no longer jump, and a{' '}
+            <InlineCode>plain</InlineCode> table gives its spare room to its{' '}
+            <InlineCode>grow</InlineCode> column, or its last one, instead of to every column (Pro
+            0.2.43). A <InlineCode>width: &apos;fit&apos;</InlineCode> column starts within a few px
+            of its measured width (Pro 0.2.44), in a font with wide digits too (Pro 0.2.45).
+          </>,
+          <>
+            With <InlineCode>emoticons</InlineCode> on in{' '}
+            <InlineCode>createEmojiSuggestions</InlineCode>, one that ends the text becomes its
+            emoji too: on a new line, on send (<InlineCode>onSubmit</InlineCode> gets the emoji) and
+            as the field loses focus (Pro 0.2.42). Undo gives back what was typed, and it then
+            stays. <InlineCode>^^</InlineCode> becomes 😊, and <InlineCode>emoticons</InlineCode>{' '}
+            takes an object of your own, added to the built-in ones.
+          </>,
+          <>
+            A video that plays while it&apos;s in view (
+            <InlineCode>inView=&quot;play&quot;</InlineCode>) keeps the sound the person set each
+            time it comes back, where it was muted again; <InlineCode>muted={'{false}'}</InlineCode>{' '}
+            starts it with sound where the browser allows it, and muted with Turn sound on where it
+            refuses. A press on the waiting mark reaches the picture (Pro 0.2.33).
+          </>,
+          <>
+            Enter in <InlineCode>EmojiPicker</InlineCode>&apos;s search picks the first result, and
+            no longer submits the form around it. In <InlineCode>RichMessageField</InlineCode>, a
+            list, quote or code block that starts the text no longer makes the page scroll (Pro
+            0.2.34).
+          </>,
+          <>
+            A row of <InlineCode>MediaGrid</InlineCode> video tiles in a compact window no longer
+            makes the page scroll sideways (Pro 0.2.30).
+          </>,
+
+          <>
+            A <InlineCode>VideoPlayer</InlineCode> given another file (another quality, a renewed
+            link) plays on from the same place, with its speed, sound and captions; in some browsers
+            it stood still. A link renewed in <InlineCode>onError</InlineCode> plays on without
+            another press, and <InlineCode>onTimeUpdate</InlineCode> isn&apos;t called with 0 while
+            the file loads (Pro 0.2.48).
+          </>,
+          <>
+            Play works after a video has failed, as Try again does. A paused video that failed, or a
+            player left for another one, no longer starts by itself as the connection returns, and a
+            player hidden by React&apos;s <InlineCode>&lt;Activity&gt;</InlineCode> pauses. One
+            given <InlineCode>resumeFrom</InlineCode> stands there before it plays, and a place
+            chosen before it has loaded wins. <InlineCode>onTimeUpdate</InlineCode> and{' '}
+            <InlineCode>onFullScreenChange</InlineCode> are called only for a change, no longer as
+            the player appears (Pro 0.2.48).
+          </>,
+          <>
+            The video player&apos;s controls stay while the pointer rests on the bar or the
+            scrubber, where they went from under it, and Play in the middle of the picture (
+            <InlineCode>layout</InlineCode>) stays through a wait for data, focused and pressable. A
+            held K, M or Shift+N acts once, and the Down arrow leaves a muted video muted (Pro
+            0.2.48).
+          </>,
+          <>
+            In a feed (<InlineCode>inView=&quot;play&quot;</InlineCode>), a video that starts itself
+            muted shows Turn sound on, and one watched in picture-in-picture plays on when its
+            player scrolls out of view. In <InlineCode>MediaViewer</InlineCode>, a video that ended
+            starts over when you come back to it (Pro 0.2.48).
+          </>,
+          <>
+            Autoplay and Rotate go to the settings when the player&apos;s{' '}
+            <InlineCode>layout</InlineCode> has no place for them, and in development the player
+            warns of a name it doesn&apos;t know. Captions run in their own language&apos;s
+            direction, and those chosen by <InlineCode>defaultCaptionsLang</InlineCode> show when
+            their files come late. <InlineCode>labels.back</InlineCode> and{' '}
+            <InlineCode>labels.forward</InlineCode> get the number too, for a language&apos;s
+            plural, and the default words say &quot;Forward 1 second&quot; (Pro 0.2.48).
+          </>,
+          <>
+            Changed: the text in <InlineCode>MediaTimeSlider</InlineCode>&apos;s pill grows with the
+            page&apos;s font size, where it was always 14px.{' '}
+            <InlineCode>--wm-media-time-slider-pill-label-size</InlineCode> sets it (Pro 0.2.48).
+          </>,
+          <>
+            Message text keeps more of what was written: a numbered list its first number, a list
+            item its further lines, a link its formatting and an address with brackets, and code its
+            backticks. Text with Windows line ends is read as well, and a long text full of unclosed
+            markers no longer takes seconds to read (Pro 0.2.48).
+          </>,
+          <>
+            In <InlineCode>RichMessageField</InlineCode>, Tab and Shift+Tab leave the field from
+            inside a list, where Tab nested the item. Undo never brings back the text of another
+            conversation, a text your app changes in <InlineCode>onChange</InlineCode> keeps the
+            caret in place, a value set late no longer takes back what was typed, and a read-only
+            field can&apos;t be formatted (Pro 0.2.48).
+          </>,
+          <>
+            If a form of yours sends a <InlineCode>disabled</InlineCode>{' '}
+            <InlineCode>PhoneField</InlineCode>, make it <InlineCode>readOnly</InlineCode>: a
+            disabled one is no longer sent, as any disabled field (Pro 0.2.48).
+          </>,
+          <>
+            Once a form action was done, <InlineCode>PhoneField</InlineCode> and{' '}
+            <InlineCode>PinInput</InlineCode> went back to the first value they ever had. With{' '}
+            <InlineCode>value</InlineCode> they now keep yours. Without it, they and{' '}
+            <InlineCode>MessageField</InlineCode> go back to their{' '}
+            <InlineCode>defaultValue</InlineCode> as their form is reset, the one the action brought
+            included. A <InlineCode>PinInput</InlineCode> whose <InlineCode>onComplete</InlineCode>{' '}
+            submits its form sends the code (Pro 0.2.48).
+          </>,
+          <>
+            <InlineCode>PhoneField</InlineCode> and <InlineCode>PinInput</InlineCode> read the
+            digits of any script. A phone number typed with no country chosen says that it
+            isn&apos;t valid, where an empty value was sent, and digits typed in the middle of a
+            number stay together (Pro 0.2.48).
+          </>,
+          <>
+            A row deleted from a <InlineCode>DataTable</InlineCode> is no longer counted in the bulk
+            bar or given to the next bulk action,{' '}
+            <InlineCode>selectionMode=&quot;single&quot;</InlineCode> selects one row over all
+            pages, and a date filter finds a row on the day its cell shows. In a form, the
+            table&apos;s filters, search and checkboxes no longer submit it (Pro 0.2.48).
+          </>,
+          <>
+            A <InlineCode>DataTable</InlineCode>&apos;s first paint puts pinned columns where they
+            belong and keeps <InlineCode>minWidth</InlineCode> and <InlineCode>maxWidth</InlineCode>
+            , a column of dates starts within a few px of its width in fonts whose digits differ (
+            <InlineCode>--wm-data-table-digit-width</InlineCode> names your own font&apos;s), a fit
+            column fits again when its format changes, and on a phone a long table no longer reads
+            every row at each change (Pro 0.2.48).
+          </>,
+          <>
+            In <InlineCode>DataGrid</InlineCode>, pressing another cell saves the edit and moves
+            there; the next number typed used to go on in the first cell. An edit left as it was no
+            longer calls <InlineCode>onCellChange</InlineCode>, and what{' '}
+            <InlineCode>onPaste</InlineCode> corrects is saved. A selected range is cleared when
+            other rows come under it: Delete and paste went to rows nobody had selected (Pro
+            0.2.48).
+          </>,
+          <>
+            Keyboard focus no longer falls to the page when what had it goes: in{' '}
+            <InlineCode>DataTable</InlineCode>, <InlineCode>DataGrid</InlineCode>,{' '}
+            <InlineCode>Calendar</InlineCode>, <InlineCode>TreeView</InlineCode>,{' '}
+            <InlineCode>MediaUploadGrid</InlineCode> and the player&apos;s settings it moves to what
+            is beside it or takes its place, and <InlineCode>ListDetailLayout</InlineCode> keeps it
+            on the open pane as the layout widens to both (Pro 0.2.48).
+          </>,
+          <>
+            A <InlineCode>Collapse</InlineCode> that folds with focus inside hands it back to the
+            control that opened it, else to a <InlineCode>Collapse</InlineCode> that opens in its
+            place or a control beside it, but to a text box only in that next step. Code of yours
+            that moves focus as it folds still wins (Pro 0.2.48).
+          </>,
+          <>
+            The focus ring shows on coloured parts too (a tonal <InlineCode>Alert</InlineCode>, a
+            selected row, an event), in the colour of the text there, and over pictures in two
+            tones. <InlineCode>Calendar</InlineCode> shows which day or slot has focus and scrolls
+            it into view, and a <InlineCode>Popover</InlineCode> with{' '}
+            <InlineCode>{'autoFocus={false}'}</InlineCode> shows that its panel has it (Pro 0.2.48).
+          </>,
+          <>
+            The arrow keys move through the open menu of a <InlineCode>ReorderList</InlineCode>{' '}
+            handle, where they moved the row. A list that turns <InlineCode>disabled</InlineCode>{' '}
+            while you save keeps focus on its handle. Its handles are{' '}
+            <InlineCode>aria-disabled</InlineCode> now, so a style of yours for{' '}
+            <InlineCode>:disabled</InlineCode> no longer reaches them (Pro 0.2.48).
+          </>,
+          <>
+            A <InlineCode>Popover</InlineCode> keeps the form it opened in, so turning a phone no
+            longer empties its fields, and <InlineCode>ImageCropper</InlineCode> keeps the same part
+            of the photo in the crop. A <InlineCode>TreeView</InlineCode> folder with nothing in it
+            no longer shows Loading for ever, and <InlineCode>CopyField</InlineCode> says Copied
+            even if your <InlineCode>onCopy</InlineCode> throws (Pro 0.2.48).
+          </>,
+          <>
+            A part whose content draws nothing leaves no empty box, in{' '}
+            <InlineCode>Alert</InlineCode>, <InlineCode>Avatar</InlineCode>,{' '}
+            <InlineCode>Tag</InlineCode>, <InlineCode>ListDetailLayout</InlineCode> and others, and{' '}
+            <InlineCode>FilePickerPointerType</InlineCode> is exported (Pro 0.2.48).
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.37',
     date: '2026-12-23',
     summary: (
