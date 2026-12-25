@@ -199,9 +199,9 @@ async function ApiTab({ page, doc }: { page: ComponentPageMeta; doc: ComponentDo
         <section className="flex flex-col gap-3">
           <SectionHeading id="bundle-size">Bundle size</SectionHeading>
           <p className="text-body-large text-on-surface-variant">
-            Gzipped, as published: the component and the library code it imports. React, React Aria,
-            Motion and the other dependencies aren&apos;t counted, and your bundler&apos;s minifier
-            makes it smaller still. CI fails a change that grows it past its budget.
+            Minified and gzipped, as a production build ships it: the component and the library code
+            it imports. React, React Aria, Motion and the other dependencies aren&apos;t counted. CI
+            fails a change that grows it past its budget.
           </p>
           <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
             {sizes.map(({ names, gzip }) => (
