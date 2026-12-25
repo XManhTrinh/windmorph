@@ -460,6 +460,73 @@ describe('The touch long press', () => {
     expect(shown()).toBe(false);
   });
 
+  describe('its wait', () => {
+    const touch = { pointerType: 'touch', pointerId: 1, button: 0 };
+    const press = (trigger: Element) =>
+      fireEvent.pointerDown(trigger, { ...touch, clientX: 10, clientY: 10 });
+
+    // A swipe on an element the page drags itself: no `pointercancel`, no `click`.
+    it('ends with the lift, though no click follows', () => {
+      render(<Plain />);
+      const trigger = screen.getByRole('button', { name: 'Favourite' });
+      press(trigger);
+      wait(100);
+      fireEvent.pointerUp(trigger, { ...touch, clientX: 15, clientY: 10 });
+      wait(1000);
+      expect(shown()).toBe(false);
+    });
+
+    it('ends with a lift whose event a component stops', () => {
+      const stop = (event: Event) => event.stopPropagation();
+      render(<Plain />);
+      const trigger = screen.getByRole('button', { name: 'Favourite' });
+      trigger.addEventListener('pointerup', stop);
+      press(trigger);
+      fireEvent.pointerUp(trigger, touch);
+      wait(1000);
+      expect(shown()).toBe(false);
+    });
+
+    it('ends as the finger moves away, not as it trembles', () => {
+      render(<Plain />);
+      const trigger = screen.getByRole('button', { name: 'Favourite' });
+      press(trigger);
+      fireEvent.pointerMove(trigger, { ...touch, clientX: 24, clientY: 10 });
+      wait(1000);
+      expect(shown()).toBe(false);
+      fireEvent.pointerUp(trigger, touch);
+      press(trigger);
+      fireEvent.pointerMove(trigger, { ...touch, clientX: 14, clientY: 13 });
+      wait(500);
+      expect(shown()).toBe(true);
+      fireEvent.pointerUp(trigger, touch);
+    });
+
+    it('ends as the trigger leaves the page', () => {
+      const onOpenChange = vi.fn();
+      const { unmount } = render(<Plain onOpenChange={onOpenChange} />);
+      press(screen.getByRole('button', { name: 'Favourite' }));
+      unmount();
+      wait(1000);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps the hold’s click and context menu from doing anything, and leaves the next tap’s', () => {
+    render(<Plain />);
+    const trigger = screen.getByRole('button', { name: 'Favourite' });
+    fireEvent.pointerDown(trigger, { pointerType: 'touch', pointerId: 1, button: 0 });
+    wait(500);
+    // `fireEvent` is false for an event whose default was prevented.
+    expect(fireEvent.contextMenu(trigger)).toBe(false);
+    fireEvent.pointerUp(window, { pointerType: 'touch', pointerId: 1 });
+    expect(fireEvent.click(trigger)).toBe(false);
+    wait(200);
+    expect(fireEvent.contextMenu(trigger)).toBe(true);
+    expect(fireEvent.click(trigger)).toBe(true);
+    expect(trigger.style.userSelect).toBe('');
+  });
+
   it('keeps it with a trigger’s own short closeDelay too', async () => {
     render(<Plain closeDelay={100} />);
     const trigger = screen.getByRole('button', { name: 'Favourite' });

@@ -19,7 +19,7 @@ import {
   type FocusEvent,
   type ReactNode,
 } from 'react';
-import { mergeProps, useLongPress, useTooltipTrigger } from 'react-aria';
+import { mergeProps, useTooltipTrigger } from 'react-aria';
 import { useTooltipTriggerState, type TooltipTriggerState } from 'react-stately';
 import { RichContext, TooltipContext } from '../../primitives/TooltipTriggerContext';
 import {
@@ -30,6 +30,7 @@ import {
 import { isInitialFocus } from '../../utils/initial-focus';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
 import { useTooltipDelays } from './tooltip-delay-context';
+import { useTouchHold } from './use-touch-hold';
 
 export {
   RichContext,
@@ -138,10 +139,9 @@ export function useTooltipState(
       inner.close(immediate || !inner.isOpen);
     },
   };
-  const { longPressProps } = useLongPress({
-    isDisabled: options.isDisabled,
-    pointerType: 'touch',
-    onLongPress: () => {
+  const onPointerDown = useTouchHold({
+    disabled: options.isDisabled,
+    onHold: () => {
       state.open(true);
       touch.current?.abort();
       const lift = new AbortController();
@@ -158,8 +158,7 @@ export function useTooltipState(
       window.addEventListener('pointercancel', onLift, { signal: lift.signal });
     },
   });
-  // Only the pointer side: its keyboard handling would compete with the trigger's own.
-  return [state, { onPointerDown: longPressProps.onPointerDown }];
+  return [state, { onPointerDown }];
 }
 
 /**

@@ -105,6 +105,52 @@ test.describe('Tooltip behaviour', () => {
     await context.close();
   });
 
+  test('a swipe that starts and ends on the button shows nothing, and the next hold does', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ hasTouch: true });
+    const page = await context.newPage();
+    await openStory(page, 'components-tooltip--plain');
+    const button = page.getByRole('button', { name: 'Edit' });
+    // Wider than a swipe, where the page handles the drag: the browser takes no touch over (no
+    // `pointercancel`) and sends no click.
+    await button.evaluate((element) => {
+      element.style.touchAction = 'none';
+      element.style.width = '240px';
+    });
+    const box = (await button.boundingBox())!;
+    const y = box.y + box.height / 2;
+    const client = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y }],
+      });
+    const tooltip = page.getByRole('tooltip');
+
+    await touch('touchStart', box.x + 200);
+    for (const x of [170, 140, 110, 80]) await touch('touchMove', box.x + x);
+    await touch('touchEnd');
+    // Past the 500ms a hold takes.
+    await page.waitForTimeout(800);
+    await expect(tooltip).toHaveCount(0);
+
+    // A finger that drags and then rests on the button isn't holding it either.
+    await touch('touchStart', box.x + 200);
+    await touch('touchMove', box.x + 120);
+    await page.waitForTimeout(800);
+    await expect(tooltip).toHaveCount(0);
+    await touch('touchEnd');
+
+    // A held finger is never quite still.
+    await touch('touchStart', box.x + 120);
+    await touch('touchMove', box.x + 123);
+    await expect(tooltip).toHaveText('Edit message');
+    await touch('touchEnd');
+    await expect(tooltip).toHaveCount(0, { timeout: 3000 });
+    await context.close();
+  });
+
   test('a transient rich tooltip shows on hover, below and to the end of its anchor', async ({
     page,
   }) => {
