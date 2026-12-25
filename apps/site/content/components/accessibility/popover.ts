@@ -22,7 +22,7 @@ export const popover: ComponentAccessibility = {
     ],
   },
   focus: [
-    'Focus moves in as it opens, to the first control or the panel.',
+    'Focus moves in as it opens, to the first control or the panel. With `autoFocus={false}` it goes to the panel, which shows the focus ring when it was opened from the keyboard.',
     'With `modal={false}` (a panel beside its anchor) focus isn’t held inside and nothing in the page is hidden or inert; focus or a press in the anchor keeps it open, and focus or a press anywhere else closes it. The full-screen form below 600px is always modal.',
     'It returns to the trigger as it closes, without scrolling the page.',
   ],

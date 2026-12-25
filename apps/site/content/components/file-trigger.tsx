@@ -134,7 +134,8 @@ export async function FileTriggerBody(): Promise<ComponentDoc> {
               such as a menu item: call <InlineCode>open()</InlineCode> from its action and render{' '}
               <InlineCode>input</InlineCode> once. Pass a press&apos;s{' '}
               <InlineCode>pointerType</InlineCode> where you have one (
-              <InlineCode>open(event.pointerType)</InlineCode>).
+              <InlineCode>open(event.pointerType)</InlineCode>;{' '}
+              <InlineCode>FilePickerPointerType</InlineCode> is its type).
             </li>
             <li>
               The picker opens with <InlineCode>showPicker()</InlineCode>, so focus rings keep

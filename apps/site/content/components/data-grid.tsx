@@ -69,7 +69,9 @@ export async function DataGridBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Enter, F2 or typing edits. Enter and Tab commit and move, Escape cancels, and Delete
-              clears the range.
+              clears the range. Pressing another cell saves the edit and moves there, and a press
+              outside the grid saves it too. An edit left as it was doesn&apos;t call{' '}
+              <InlineCode>onCellChange</InlineCode>.
             </li>
             <li>
               <InlineCode>validate</InlineCode> returns a message. The cell keeps what was typed, is
@@ -80,12 +82,23 @@ export async function DataGridBody(): Promise<ComponentDoc> {
               Editors are <InlineCode>text</InlineCode>, <InlineCode>number</InlineCode> (with{' '}
               <InlineCode>min</InlineCode> and <InlineCode>max</InlineCode>),{' '}
               <InlineCode>select</InlineCode> and <InlineCode>custom</InlineCode>, on each
-              column&apos;s <InlineCode>editor</InlineCode>.
+              column&apos;s <InlineCode>editor</InlineCode>. A custom editor saves with{' '}
+              <InlineCode>commit</InlineCode>; one that doesn&apos;t as focus leaves it stays open
+              when another cell is pressed. Numbers are read in the digits of any script.
             </li>
             <li>
               Shift with movement, or a mouse drag, selects a range. Copy and paste use
               tab-separated text, so they work with spreadsheets; <InlineCode>onPaste</InlineCode>{' '}
-              can reject or adjust a paste.
+              can reject or adjust a paste: a corrected <InlineCode>value</InlineCode> is saved as
+              it is, and a corrected <InlineCode>text</InlineCode> is read again. The range is
+              cleared when other rows or columns come under it, as after a sort, and{' '}
+              <InlineCode>onSelectionChange</InlineCode> gets <InlineCode>null</InlineCode>.
+            </li>
+            <li>
+              <InlineCode>getRowId</InlineCode> gives a row the same id for as long as it lives:
+              with a new one it is another row to the grid, and an edit under way in it ends. So
+              does one whose row is deleted, or whose rows give way to an{' '}
+              <InlineCode>error</InlineCode>, without saving it.
             </li>
             <li>
               <InlineCode>getCellState</InlineCode> gives a cell a semantic state with a label, so

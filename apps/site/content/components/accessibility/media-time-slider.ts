@@ -12,6 +12,7 @@ export const mediaTimeSlider: ComponentAccessibility = {
   ],
   keyboardNotes: [
     'On a right-to-left page too, Arrow Right moves forward and Arrow Left back: the bar runs left to right in every language, as media progress does.',
+    "With Alt, Control or Command these keys are the browser's or your app's.",
     'Each key calls `onChangeEnd` (and `onChange` when it moves the position), so a player seeks once per key press.',
   ],
   screenReader: {

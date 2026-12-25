@@ -34,7 +34,10 @@ export const imageCrop: ComponentAccessibility = {
       where: 'In the dialog',
     },
   ],
-  keyboardNotes: ['The arrow keys move the photo the way they point in every layout direction.'],
+  keyboardNotes: [
+    'The arrow keys move the photo the way they point in every layout direction.',
+    "With Ctrl, ⌘ or Alt the keys stay the browser's.",
+  ],
   screenReader: {
     role: 'In the dialog, a `dialog` named by its title. Inside, the photo area is a `group`, the zoom control a `slider`, and Zoom out and Zoom in are buttons.',
     name: 'The photo area is named by `labels.area` ("Photo position") and described by `labels.instructions`, which say how to move and zoom from the keyboard. The slider is named by `labels.zoom` and the buttons by `labels.zoomOut` and `labels.zoomIn`.',

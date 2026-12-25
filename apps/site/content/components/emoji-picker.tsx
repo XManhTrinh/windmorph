@@ -293,11 +293,11 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
               <InlineCode>{'<3'}</InlineCode> ❤️, <InlineCode>^^</InlineCode> 😊) when a space
               follows it, and where it ends the text: as a new line starts, as the message is sent
               (so <InlineCode>onSubmit</InlineCode> gets the emoji, not what was typed) and as the
-              field loses focus. It has to stand alone as a word, and never changes in code or a
-              link. Undo gives back what was typed, in both fields, and it then stays as typed. An
-              object adds your own to the built-in ones,{' '}
-              <InlineCode>{"emoticons: { '^_^': '😊' }"}</InlineCode>, and wins over one with the
-              same text.
+              field loses focus. It has to stand alone as a word (on a send or a blur, one that a
+              word goes on from stays as typed), and never changes in code or a link. Undo gives
+              back what was typed, in both fields, and it then stays as typed. An object adds your
+              own to the built-in ones, <InlineCode>{"emoticons: { '^_^': '😊' }"}</InlineCode>, and
+              wins over one with the same text.
             </li>
             <li>
               The list ranks an exact shortcode first, the recently used ones that match next

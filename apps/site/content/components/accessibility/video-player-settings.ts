@@ -72,6 +72,7 @@ export const videoPlayerSettings: ComponentAccessibility = {
   focus: [
     'Opening moves focus to the first row that shows (with `children` as a function, the first row it places); a new page to its first row, its chosen row, or the slider on the speed page, all without scrolling.',
     'Going back focuses the row the page came from. Closing by Escape, the button or a choice focuses the button; a press outside returns focus to the button only if it was inside. Focus never lands on the page.',
+    'When Slower or Faster reaches the end of the range and is disabled, focus moves to the slider.',
     'Rows and buttons show the two-tone on-media focus ring on keyboard focus only, never for a focus a script moved.',
   ],
   touchTarget: [

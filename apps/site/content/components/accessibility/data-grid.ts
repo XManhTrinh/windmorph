@@ -31,8 +31,8 @@ export const dataGrid: ComponentAccessibility = {
   },
   focus: [
     'The active cell keeps focus and the tab stop when it scrolls out of the rendered window.',
-    'If rows or columns shrink under it, the active cell moves to one that exists.',
-    'A finished edit returns focus to the cell, or the next one.',
+    'If rows or columns shrink under it, the active cell moves to one that exists, and keeps focus: a deleted row hands it to the cell in its place. An error, the loading rows or the empty state holds it until the rows are back.',
+    'A finished edit returns focus to the cell, or the next one. One finished by a press leaves focus where it was pressed.',
   ],
   touchTarget: [
     'Rows are 48px tall at density 0 and lose 4px a density step.',

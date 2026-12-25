@@ -20,7 +20,7 @@ export const reorderList: ComponentAccessibility = {
     { keys: ['Escape'], action: 'While a pointer drags a row: puts it back.' },
   ],
   keyboardNotes: [
-    'The handle takes Up, Down, Home and End before its menu would, so they move the row; its description says so.',
+    'The handle takes Up, Down, Home and End before its menu would, so they move the row; its description says so. In the open menu they move through its items.',
     "Each handle is its own tab stop, so a screen reader's browse mode reaches every one.",
   ],
   screenReader: {
@@ -30,7 +30,7 @@ export const reorderList: ComponentAccessibility = {
       'Every move is said politely: "Simmer moved to position 2 of 5" (`labels.moved`), each time for a key or a menu item, once on the drop for a drag, and "Simmer was put back" for a cancelled drag (`labels.cancelled`). Nothing on mount or for your own changes to the order.',
     notes: [
       'No `aria-grabbed`, `aria-dropeffect` or `aria-roledescription`: the words say what happened.',
-      "A disabled list's handles are disabled buttons, out of the tab order.",
+      "A disabled list's handles are `aria-disabled` buttons, out of the tab order; one that has focus as the list turns disabled keeps it.",
       'The announcements come from a live region mounted with the list, so the first one is read.',
     ],
   },

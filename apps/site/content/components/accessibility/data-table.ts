@@ -51,6 +51,7 @@ export const dataTable: ComponentAccessibility = {
   focus: [
     'Each cell and header shows the M3 focus indicator from the keyboard, and so does a plain table’s scroller when it takes focus.',
     'When the bulk bar goes with focus in it, focus moves to the search that replaces it.',
+    'Focus stays in the table when what had it goes. A removed filter hands it to the next one, or to the search; Retry to the rows, or to Retry again; a row deleted straight from its menu to the row that takes its place; and a page or column button that turns off to the one beside it. After a dialog that asks first, move focus yourself in the dialog’s `onClosed`.',
     'A dialog returns focus to whatever opened it.',
   ],
   touchTarget: [

@@ -109,7 +109,7 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
               <InlineCode>autoPlay</InlineCode>, on by default), muted where the browser insists,
               with &quot;Turn sound on&quot;; one reached by a swipe or a key waits on its poster,
               and under reduced motion none starts by itself. Leaving a video pauses it, and coming
-              back starts where it was left.
+              back starts where it was left, or over once it ended.
             </li>
             <li>
               <InlineCode>playerProps</InlineCode> sets the player for every video (

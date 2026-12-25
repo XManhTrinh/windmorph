@@ -37,7 +37,9 @@ export const calendar: ComponentAccessibility = {
     ],
   },
   focus: [
-    'Focus stays in the grid when the period changes.',
+    'Focus stays in the grid when the period changes, also to an agenda period with no events, where Page Up and Page Down go on.',
+    'The focused cell shows the focus ring over its events, and the arrow keys scroll it into view, in the calendar and the page.',
+    'An event that is deleted or moved hands focus to its cell, and "+N more" moves it into the day it opens.',
     'A virtualized row or column that holds focus stays mounted when it scrolls away.',
   ],
   touchTarget: [

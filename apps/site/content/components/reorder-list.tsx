@@ -106,8 +106,8 @@ export async function ReorderListBody(): Promise<ComponentDoc> {
             <li>
               A row with <InlineCode>reorderable=&#123;false&#125;</InlineCode> has no handle, keeps
               its column, and keeps its place: no row moves past it. A list of one row has no handle
-              either. <InlineCode>disabled</InlineCode> keeps the handles, disabled, so nothing
-              shifts while you save.
+              either. <InlineCode>disabled</InlineCode> keeps the handles, dimmed, so nothing shifts
+              while you save, and the one that has focus keeps it.
             </li>
             <li>
               <InlineCode>draggedColor=&quot;tertiary-container&quot;</InlineCode> fills the lifted

@@ -56,7 +56,7 @@ export const mediaViewer: ComponentAccessibility = {
     "When the item changes while focus is inside a video's player, or the part of a video's slide that held it goes (Play on the poster, the loading indicator, Try again), focus moves to the viewer, never to the page.",
     'Previous and Next disappear at the first and last photo. Pressing one to get there moves focus to the other; otherwise focus falls back to the viewer, so the keys keep working.',
     'When the focused zoom button becomes disabled, focus moves to the other zoom button after a press, or to the viewer after a key.',
-    "Every control shows M3's focus indicator on keyboard focus.",
+    "Every control shows M3's focus indicator on keyboard focus. On Previous, Next and a video's Try again it is a light ring between dark edges, so it shows over any photo.",
   ],
   touchTarget: [
     'Close, the zoom buttons and icon buttons in `actions` are small icon buttons (40px) with an invisible 48 × 48px touch target, kept at density 0 whatever the theme density. Previous and Next are 56px tonal icon buttons.',

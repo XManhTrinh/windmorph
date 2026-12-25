@@ -41,6 +41,11 @@ export const richMessageField: ComponentAccessibility = {
       where: 'In the text',
     },
     {
+      keys: ['Tab', 'Shift + Tab'],
+      action: 'Leaves the field, also from inside a list.',
+      where: 'In the text',
+    },
+    {
       keys: ['Escape'],
       action:
         'Dismisses the suggestion list while it (or its loading row) shows (typing on in the same `@`, `#` or `:` shows it again); otherwise calls `onEscape` when given.',

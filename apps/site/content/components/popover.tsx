@@ -63,7 +63,8 @@ export async function PopoverBody(): Promise<ComponentDoc> {
             </li>
             <li>
               With <InlineCode>fullScreenOnCompact</InlineCode>, below 600px wide it fills the
-              window with a close button.
+              window with a close button. It keeps the form it opened in until it closes, so turning
+              a phone doesn&apos;t empty its fields.
             </li>
           </ul>
         </section>
