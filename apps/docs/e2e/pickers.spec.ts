@@ -1193,9 +1193,11 @@ test.describe('Month swipes', () => {
       expect(box.width).toBeGreaterThan(80);
       await swipe(page, box.x + box.width - 8, box.y + box.height / 2, -64);
       await expect.poll(() => month(page)).toBe('April 2030');
-      // The press would come up to 80ms after the finger lifts.
-      await page.waitForTimeout(300);
+      // The press would come up to 80ms after the finger lifts, the button's tooltip, as for a
+      // long press, 500ms after it went down.
+      await page.waitForTimeout(800);
       await expect(dialog.getByRole('radiogroup')).toHaveCount(0);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
       await button.tap();
       await expect(dialog.getByRole('radiogroup')).toBeVisible();
     });

@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { I18nProvider } from 'react-aria';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
 import { Button } from '../button/Button';
 import { LocaleProvider } from '../locale/LocaleProvider';
+import { preloadTooltip } from '../tooltip/lazy-tooltip';
 import { DatePicker, DateRangePicker, type DateRange } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
 import { COMPACT_WINDOW } from './use-media-query';
@@ -241,9 +242,9 @@ describe('DatePicker', () => {
   });
 
   // The month button is wider than a swipe, so one can start and end on it: React Aria clicks
-  // it for a press that lifts where it began, the browser's own click or not.
-  it('pages with a swipe along the month button without opening the year list', async () => {
-    render(<DatePicker defaultValue={march} />);
+  // it for a press that lifts where it began, the browser's own click or not. Nothing of the swipe's touch is left either: the button's tooltip counted on as if the finger
+  // still held it, opened by itself and ended the next tap.
+  describe('a swipe along the month button', () => {
     const touch = (clientX: number) => ({
       pointerType: 'touch',
       pointerId: 1,
@@ -252,20 +253,57 @@ describe('DatePicker', () => {
       clientX,
       clientY: 20,
     });
-    const button = screen.getByRole('button', { name: /^March 2030/ });
-    button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
-    fireEvent.pointerDown(button, touch(150));
-    fireEvent.pointerUp(button, touch(80));
-    expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
-    // A tap still opens it, and closes it.
-    fireEvent.pointerDown(button, touch(150));
-    fireEvent.pointerUp(button, touch(150));
-    expect(await screen.findByRole('radiogroup')).toBeInTheDocument();
-    fireEvent.pointerDown(button, touch(150));
-    fireEvent.pointerUp(button, touch(150));
-    await waitFor(() => expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument());
+    const swipeAlong = () => {
+      const button = screen.getByRole('button', { name: /^March 2030/ });
+      button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
+      fireEvent.pointerDown(button, touch(150));
+      fireEvent.pointerUp(button, touch(80));
+      expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
+      return button;
+    };
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+    it('pages without opening the year list or the tooltip', async () => {
+      // Else it would open too late for this test to see.
+      await preloadTooltip();
+      render(<DatePicker defaultValue={march} />);
+      swipeAlong();
+      wait(2000);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    // A pen's lift is a click for some browsers, wherever it went on the button.
+    it.each(['touch', 'pen'])('ends the press for a browser that clicks after a %s too', (type) => {
+      render(<DatePicker defaultValue={march} />);
+      const button = screen.getByRole('button', { name: /^March 2030/ });
+      button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
+      fireEvent.pointerDown(button, { ...touch(150), pointerType: type });
+      fireEvent.pointerUp(button, { ...touch(80), pointerType: type });
+      fireEvent.click(button, { ...touch(80), pointerType: type, detail: 1 });
+      wait(1000);
+      expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    });
+
+    it.each([0, 40, 300, 450, 2000])('leaves a tap %i ms later to open and close it', (ms) => {
+      render(<DatePicker defaultValue={march} />);
+      const button = swipeAlong();
+      wait(ms);
+      const tap = () => {
+        fireEvent.pointerDown(button, touch(150));
+        wait(60);
+        fireEvent.pointerUp(button, touch(150));
+        wait(100);
+      };
+      tap();
+      expect(screen.getByRole('radiogroup')).toBeInTheDocument();
+      tap();
+      wait(1000);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    });
   });
 
   // Right to left is checked in the browser (apps/docs/e2e/pickers.spec.ts): the direction comes
@@ -715,6 +753,83 @@ describe('DateRangePicker', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(day(15)).toHaveFocus();
     expect(isDateUnavailable.mock.calls.length).toBeLessThan(5000);
+  });
+
+  // Between two taps the range is open, and React Aria ends it wherever a touch lifts: a swipe to
+  // the next month ended it there, on a day nobody picked.
+  describe('a swipe over a paged range', () => {
+    const at = (clientX: number) => ({
+      pointerType: 'touch',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX,
+      clientY: 200,
+    });
+    const march = (n: number) =>
+      within(screen.getByRole('grid'))
+        .getAllByRole('button')
+        .find((day) => new RegExp(`March ${n}, 2030`).test(day.ariaLabel ?? ''))!;
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    const swipe = (from: Element, to: Element, rest = 0) => {
+      fireEvent.pointerDown(from, at(250));
+      wait(rest);
+      fireEvent.pointerLeave(from, at(200));
+      fireEvent.pointerEnter(to, at(150));
+      fireEvent.pointerUp(to, at(110));
+      wait(1000);
+    };
+    const show = () => {
+      const onChange = vi.fn();
+      render(
+        <DateRangePicker
+          monthLayout="paged"
+          defaultValue={{
+            start: new CalendarDate(2030, 3, 24),
+            end: new CalendarDate(2030, 3, 26),
+          }}
+          onChange={onChange}
+        />,
+      );
+      return onChange;
+    };
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it.each([
+      ['the days', () => [march(20), march(18)] as const, 0],
+      ['the days, after a rest', () => [march(20), march(18)] as const, 300],
+      [
+        'the weekday row',
+        () =>
+          [
+            screen.getAllByRole('columnheader')[5]!,
+            screen.getAllByRole('columnheader')[3]!,
+          ] as const,
+        0,
+      ],
+    ])('pages over %s and leaves the range open for its end', (_, ends, rest) => {
+      const onChange = show();
+      fireEvent.click(march(5));
+      expect(screen.getByText('Mar 5 – End date')).toBeInTheDocument();
+      swipe(...ends(), rest);
+      expect(screen.getByRole('button', { name: /^April 2030/ })).toBeInTheDocument();
+      expect(screen.getByText('Mar 5 – End date')).toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: /April 9, 2030/ }));
+      expect(onChange.mock.calls).toEqual([
+        [{ start: new CalendarDate(2030, 3, 5), end: new CalendarDate(2030, 4, 9) }],
+      ]);
+    });
+
+    it('drags a new range from a day held first, and pages nothing', () => {
+      const onChange = show();
+      swipe(march(20), march(18), 300);
+      expect(screen.getByRole('button', { name: /^March 2030/ })).toBeInTheDocument();
+      expect(onChange.mock.calls).toEqual([
+        [{ start: new CalendarDate(2030, 3, 18), end: new CalendarDate(2030, 3, 20) }],
+      ]);
+    });
   });
 
   it('pages month by month with monthLayout="paged"', async () => {

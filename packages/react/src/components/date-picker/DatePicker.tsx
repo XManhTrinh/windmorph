@@ -635,7 +635,7 @@ function CalendarBody({
   // Compose shrinks the year list and fades it out (`shrinkVertically` + `fadeOut`); the
   // first of the two transitions to end removes it.
   const yearsPresence = usePresence(years, ['clip-path', 'opacity']);
-  const { swipeProps, isSwipe, slideKey, slideDirection } = useMonthSwipe(state, years);
+  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state, years);
   const onKeyDownCapture = usePickerKeys(state, {
     onConfirm: confirm?.requestConfirm,
     onMonthMenu: () => menuRef.current?.focus(),
@@ -662,8 +662,7 @@ function CalendarBody({
             variant="text"
             className={cn('text-on-surface-variant', classNames?.yearButton)}
             aria-label={`${monthLabel}, ${years ? (labels.showDays ?? 'Switch to selecting a day') : (labels.showYears ?? 'Switch to selecting a year')}`}
-            onPress={(event) => {
-              if (isSwipe(event)) return;
+            onPress={() => {
               setFocusYears(false);
               setYears(!years);
             }}
