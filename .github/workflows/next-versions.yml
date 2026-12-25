@@ -56,13 +56,15 @@ jobs:
         with:
           node-version: 26
 
-      # Both resolve Next.js themselves.
+      # Both resolve Next.js themselves. The site's private optional dependency goes first: this job has
+      # no token for it, and an install that resolves fails on an optional dependency it can't reach.
       - name: Install this Next.js
         env:
           NEXT_VERSION: ${{ matrix.next }}
         run: |
           npm --prefix packages/react pkg set "devDependencies.next=$NEXT_VERSION"
           npm --prefix apps/next-playground pkg set "dependencies.next=$NEXT_VERSION"
+          npm --prefix apps/site pkg delete optionalDependencies
           pnpm install --no-frozen-lockfile
 
       - name: Build the library
