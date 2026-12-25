@@ -165,6 +165,9 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               The toolbar is one Tab stop: the arrows move between its buttons and wrap, Home and
               End reach the first and last, and a <InlineCode>separator</InlineCode> divides its
               groups. Its buttons stay at density 0, so the field keeps its height in a dense theme.
+              They are disabled in a read-only field; for buttons of your own,{' '}
+              <InlineCode>isReadOnly</InlineCode> from <InlineCode>useRichMessageField</InlineCode>{' '}
+              says when.
             </li>
             <li>
               <strong className="text-on-surface">Headings and dividers</strong>, for a longer text
@@ -188,7 +191,8 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               Enter sends, except in a list (the next item; an empty one ends the list) or a code
               block (a new line), and on touch screens, where it&apos;s a new line and Send sends;
               Shift+Enter starts a new line, and ⌘ or Ctrl + Enter always sends (
-              <InlineCode>submitOn</InlineCode> as in <InlineCode>MessageField</InlineCode>).
+              <InlineCode>submitOn</InlineCode> as in <InlineCode>MessageField</InlineCode>). Tab
+              and Shift+Tab leave the field, also from inside a list.
             </li>
             <li>
               <InlineCode>value</InlineCode> / <InlineCode>onChange</InlineCode> (or{' '}
@@ -207,6 +211,25 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               text (a press on the field or a tool, <InlineCode>insertText</InlineCode>) never
               scrolls the page; the app&apos;s <InlineCode>focus()</InlineCode> brings a field that
               is wholly off screen into view.
+            </li>
+            <li>
+              Controlled, set the text in <InlineCode>onChange</InlineCode>. What the app makes of
+              it there (capitals) is put in the field, the caret in place. A draft set late
+              (debounced, or from a store) loses nothing: the field keeps what was typed and sends
+              it. So hold back a text that is too long with <InlineCode>maxLength</InlineCode>, not
+              with a <InlineCode>value</InlineCode> cut short. Text the app sets itself, such as
+              another conversation&apos;s draft, starts a new undo history, and so does{' '}
+              <InlineCode>clearOnSubmit</InlineCode>; a <InlineCode>value</InlineCode> that becomes
+              empty, or is empty after a send, empties the field. Give a field that several
+              conversations share a <InlineCode>key</InlineCode> for each one, since two empty
+              drafts look the same to it.
+            </li>
+            <li>
+              It isn&apos;t a form control: it has no <InlineCode>name</InlineCode>, and a
+              form&apos;s reset leaves it alone. Send its text with a hidden input set from{' '}
+              <InlineCode>onChange</InlineCode>, and empty it once a form action is done, with{' '}
+              <InlineCode>handleRef</InlineCode>&apos;s <InlineCode>clear()</InlineCode> or a new{' '}
+              <InlineCode>key</InlineCode>.
             </li>
             <li>
               <InlineCode>onFileAccept</InlineCode> gets files pasted or dropped onto the field that
@@ -267,7 +290,20 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               <InlineCode>docToMarkers</InlineCode> read and convert the format.{' '}
               <InlineCode>parseMarkers</InlineCode> gives a quote&apos;s{' '}
               <InlineCode>blocks</InlineCode> (paragraphs, lists and code blocks), read the way the
-              text&apos;s own blocks are.
+              text&apos;s own blocks are (<InlineCode>lines</InlineCode>, its plain lines, is
+              deprecated). A numbered list has <InlineCode>start</InlineCode>, its first number,
+              when it isn&apos;t 1, and a list item&apos;s code blocks and further lines are in the
+              list&apos;s <InlineCode>blocks</InlineCode>.
+            </li>
+            <li>
+              The format has bold, italic, strikethrough, code, links, mentions and tags in a line,
+              and headings, dividers, quotes, code blocks and lists of one level. Formatting is read
+              around whole words: <InlineCode>2*3*4</InlineCode> stays as typed, and formatting on
+              part of a word, or in a language written without spaces such as Chinese or Japanese,
+              shows its markers. A quote holds paragraphs, lists and code blocks, no headings,
+              dividers or quotes. A link&apos;s formatting covers all its words.{' '}
+              <InlineCode>markersToPlainText</InlineCode> gives the words alone, with a numbered
+              list&apos;s numbers.
             </li>
           </ul>
         </section>

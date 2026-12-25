@@ -118,8 +118,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Loading and buffering keep the picture and show the waiting mark after 500ms, in the
-              on-media ink (<InlineCode>icons.loading</InlineCode> replaces it). Paused, the
-              controls stay; playing, they go after 2.6 seconds without the pointer moving.
+              on-media ink (<InlineCode>icons.loading</InlineCode> replaces it). With Play in the
+              middle by <InlineCode>layout</InlineCode>, Play wears the mark instead and stays
+              pressable. Paused, the controls stay; playing, they go after 2.6 seconds without the
+              pointer moving, unless it rests on a bar or the scrubber.
             </li>
             <li>
               Ended shows Replay in the middle and on the bar, or your{' '}
@@ -127,18 +129,33 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Failed shows &ldquo;Couldn&apos;t load video&rdquo; with Try again, which reloads and
-              plays from the same place. Offline while buffering, it says so and carries on when the
-              connection is back. Both are said at once.
+              plays from the same place, as Play and K do. Offline while buffering, it says so and
+              carries on when the connection is back, also when it failed meanwhile; a video that
+              was paused stays paused. Both are said at once.
             </li>
             <li>
               Where the browser won&apos;t start a video with sound by itself, it starts muted with
               &ldquo;Turn sound on&rdquo; at the top start. Given{' '}
               <InlineCode>resumeFrom</InlineCode>, it starts there and says &ldquo;Resumed from
-              12:34&rdquo; with Start over, until 8 seconds have played.
+              12:34&rdquo; with Start over, until 8 seconds have played. Before it plays, the time
+              and the scrubber stand there too. A place chosen before the video has loaded wins over
+              it, and a skip pressed then counts from it.
             </li>
             <li>
-              One video plays at a time on a page: starting one pauses the one before. A new source
-              (another quality) keeps the place, the speed, the playing and the last frame.
+              One video plays at a time on a page: starting one pauses the one before, which stays
+              paused, also when it had failed or its file was changing.
+            </li>
+            <li>
+              Another <InlineCode>source</InlineCode> (another quality, a renewed link) keeps the
+              place, the speed, the sound, the captions, the playing and the last frame; paused, it
+              stays paused. A link renewed in <InlineCode>onError</InlineCode> plays on without
+              another press. While it loads, the player stands at the place it goes back to, and{' '}
+              <InlineCode>onTimeUpdate</InlineCode> isn&apos;t called with 0.
+            </li>
+            <li>
+              Hidden by React&apos;s <InlineCode>&lt;Activity&gt;</InlineCode>, it pauses, unless it
+              is watched in picture-in-picture. Shown again it is where it was, and plays on only if
+              it had started by itself and was playing.
             </li>
             <li>
               The root carries <InlineCode>data-state</InlineCode> (<InlineCode>poster</InlineCode>,{' '}
@@ -158,8 +175,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
           </h2>
           <ul className={LIST}>
             <li>
-              The controls come when the pointer moves over the picture and go when it leaves; they
-              stay while keyboard focus is among them, while the settings are open, while the
+              The controls come when the pointer moves over the picture and go when it leaves or
+              rests on the picture; they stay while it rests on a bar or the scrubber or holds one
+              down, while keyboard focus is among them, while the settings are open, while the
               scrubber or the volume is dragged, and while the video isn&apos;t playing. Hidden,
               they stay in the tab order, and focus arriving by keyboard shows them.
             </li>
@@ -186,11 +204,17 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>--wm-video-player-skip-total-stay</InlineCode>), and the total is said
               once then (&quot;Forward 15 seconds&quot;; &quot;Skip undone&quot; when the presses
               cancel out; &quot;Start of video&quot; or &quot;End of video&quot; when nothing
-              moved), never press by press. The scrubber&apos;s own arrows, once it has focus, count
-              in the same total; the scrubber says its new time for them, so no total is said as
-              well. Captions lift above it. A double tap keeps its side mark, with the total on it,
-              and so does a key where the scrubber isn&apos;t on screen. Under reduced motion the
-              pill comes and goes at once.
+              moved), never press by press. A loop starting again, or the system&apos;s own controls
+              moving the video, ends the total without a word, and the next skip counts from there.
+              The scrubber&apos;s own arrows, once it has focus, count in the same total; the
+              scrubber says its new time for them, so no total is said as well. Captions lift above
+              it. A double tap keeps its side mark, with the total on it, and so does a key where
+              the scrubber isn&apos;t on screen. Under reduced motion the pill comes and goes at
+              once.
+            </li>
+            <li>
+              A held key acts once, your controls&apos; shortcuts included; only the skips and the
+              volume go on. The Down arrow leaves a muted video muted.
             </li>
             <li>
               Full screen takes the whole frame, controls and captions included; a phone without
@@ -208,9 +232,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>captions</InlineCode> (WebVTT tracks): a Captions button and C. The player
               draws the lines itself, as plain text (cue markup is stripped), and names each track
-              in the reader&apos;s language from its code. C turns on the track last chosen, then
-              the page&apos;s language, then the first. In picture-in-picture and a phone&apos;s own
-              full screen the browser draws the chosen track.
+              in the reader&apos;s language from its code. Each line runs in its own language&apos;s
+              direction. C turns on the track last chosen, then the page&apos;s language, then the
+              first. In picture-in-picture and a phone&apos;s own full screen the browser draws the
+              chosen track.
             </li>
             <li>
               <InlineCode>chapters</InlineCode> split the scrubber, each segment&apos;s title in the
@@ -265,11 +290,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             <li>
               The bar never runs past the player. Under the width its controls need it folds them
               into Settings, least important first (Rotate, Autoplay, Theater mode,
-              Picture-in-picture, your own <InlineCode>controls</InlineCode>, Next, Captions, Mute,
-              then the time), keeping Play, Settings and Full screen to the last, so every control
-              stays reachable down to 160px. A folded control is a row with the same state, words
-              and keys; a Settings button shows whenever something is folded, with only the folded
-              rows when you gave no <InlineCode>settings</InlineCode>.
+              Picture-in-picture, your own <InlineCode>controls</InlineCode>, Previous, Next,
+              Captions, Mute, then the time), keeping Play, Settings and Full screen to the last, so
+              every control stays reachable down to 160px. A folded control is a row with the same
+              state, words and keys; a Settings button shows whenever something is folded, with only
+              the folded rows when you gave no <InlineCode>settings</InlineCode>.
             </li>
             <li>
               <InlineCode>inView</InlineCode>, for a feed: <InlineCode>pause</InlineCode> pauses it
@@ -284,7 +309,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>pictureMutedPress=&quot;sound&quot;</InlineCode>, the first press on a
               picture the player started without sound turns the sound on, keeps it playing and
               shows the controls; later presses play and pause (a click) or show and hide the
-              controls (a tap), as with the default <InlineCode>toggle</InlineCode>.
+              controls (a tap), as with the default <InlineCode>toggle</InlineCode>. While the video
+              plays in picture-in-picture, leaving the view doesn&apos;t pause it.
             </li>
             <li>
               <InlineCode>layout</InlineCode> places the controls, by the player&apos;s own width:
@@ -302,10 +328,16 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>theater</InlineCode>, <InlineCode>fullScreen</InlineCode>, and your own:
               give <InlineCode>controls</InlineCode> as an object and place each entry by its key. A
               side of the foot you leave out keeps its usual groups, less what you placed elsewhere;
-              your controls and Settings are never lost. With nothing set the player is as before.
-              The top bar and the middle show and hide with the foot&apos;s bar, keys work wherever
-              a control sits, Tab goes top, middle, foot, and the settings open from wherever their
-              button is. A group whose controls have all folded leaves no gap.
+              your controls and Settings are never lost, and Autoplay and Rotate go to the settings
+              when no place names them. Under a failure or the <InlineCode>ended</InlineCode> slot
+              the middle&apos;s controls stand at the foot. For a control that isn&apos;t always
+              there, keep its name with nothing to draw (
+              <InlineCode>{'{ share: canShare && <Share /> }'}</InlineCode>): it leaves no gap. In
+              development the player warns of a name it doesn&apos;t know, and of one of yours that
+              is its own. With nothing set the player is as before. The top bar and the middle show
+              and hide with the foot&apos;s bar, keys work wherever a control sits, Tab goes top,
+              middle, foot, and the settings open from wherever their button is. A group whose
+              controls have all folded leaves no gap.
             </li>
             <li>
               <InlineCode>onPrevious</InlineCode> adds Previous before Next (Shift+P); it folds into
@@ -328,6 +360,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>look=&quot;scrim&quot;</InlineCode> draws bare controls over a gradient at
               the foot, in place of a see-through container per group (
               <InlineCode>grouped</InlineCode>, the default).
+            </li>
+            <li>
+              <InlineCode>labels.back</InlineCode> and <InlineCode>labels.forward</InlineCode> get
+              the seconds as written and as a number, for a language&apos;s plural:{' '}
+              <InlineCode>{'(seconds, count) => …'}</InlineCode>.
             </li>
           </ul>
         </section>

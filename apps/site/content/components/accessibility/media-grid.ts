@@ -31,7 +31,7 @@ export const mediaGrid: ComponentAccessibility = {
   },
   focus: [
     'While the compact row scrolls, the list itself is focusable (`tabIndex={0}`), so a keyboard can scroll it (WCAG 2.1.1). From medium windows up, where the grid does not scroll, it is not a Tab stop.',
-    "Each tile shows M3's focus indicator inside its edge on keyboard focus (a 3px `secondary` outline drawn inset), so the row never clips it. Pointer presses show no ring.",
+    'On keyboard focus each tile shows a ring inside its edge in two tones, one light and one dark, so it shows on any photo and the row never clips it. Pointer presses show no ring.',
   ],
   touchTarget: [
     "In the compact row each tile is 112 × 112px (`tile-width`). From medium windows up a tile is a square of the grid's width divided by `columns` (3 by default), less the 4px gaps.",

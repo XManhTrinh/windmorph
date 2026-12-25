@@ -5,7 +5,10 @@ export const videoPlayer: ComponentAccessibility = {
     { keys: ['Space', 'K'], action: 'Plays or pauses; the mark says "Playing" or "Paused".' },
     { keys: ['J', 'L'], action: 'Goes back or forward 10 seconds.' },
     { keys: ['Arrow Left', 'Arrow Right'], action: 'Goes back or forward 5 seconds.' },
-    { keys: ['Arrow Up', 'Arrow Down'], action: 'Turns the volume up or down 5%.' },
+    {
+      keys: ['Arrow Up', 'Arrow Down'],
+      action: 'Turns the volume up or down 5%. Down leaves a muted video muted.',
+    },
     { keys: ['M'], action: 'Mutes or unmutes.' },
     { keys: ['F'], action: 'Enters or leaves full screen.' },
     { keys: ['C'], action: 'Turns captions on or off, with `captions`.' },
@@ -21,6 +24,7 @@ export const videoPlayer: ComponentAccessibility = {
     { keys: ['Escape'], action: "Leaves full screen (the browser's own)." },
   ],
   keyboardNotes: [
+    'A held key acts once, the shortcuts of your own controls included; only the skips and the volume go on.',
     "The keys work while focus is inside the player (WCAG 2.1.4), in either case, and never with Alt, Control or Command, which stay the browser's.",
     'Space is left to a focused button, link or field; on the scrubber and the volume it plays and pauses.',
     "The keys work in a player inside a dialog too, such as a media viewer or a dialog of your own. A key pressed in the player's settings, or in a menu or dialog opened from the player, is theirs, and so is one pressed in a part inside the player that has keys of its own: a field, a `select`, an editable part, or a slider, spin button, radio group, tab list, menu bar, grid or tree of yours. The scrubber's and the volume's own keys (arrows, Page Up and Page Down, Home and End) never reach the player.",
@@ -45,6 +49,7 @@ export const videoPlayer: ComponentAccessibility = {
     'Tab goes through the top bar, the middle, the foot, wherever `layout` puts the controls.',
     'Hidden controls stay in the tab order; keyboard focus arriving shows them, and they stay while focus is among them.',
     'When Play in the middle, Replay, Try again, the resumed note or what `topEnd` holds goes while it has focus, focus moves first to the Play among the controls, without scrolling.',
+    "Where `layout` puts Play in the middle, it keeps focus through a wait, and under a notice or the `ended` slot the middle's controls move to the foot with the focus. A control that leaves the bar as the player gets narrower hands its focus to Settings, or to Play.",
     'Every control shows the two-tone on-media focus ring (light inside a dark edge, 3:1 over any picture) on keyboard focus only.',
   ],
   touchTarget: [

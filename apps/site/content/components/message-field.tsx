@@ -6,6 +6,7 @@ import { TokenTable } from '../../components/token-table';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const MessageFieldChat = lazyExample('message-field/message-field-chat', 'MessageFieldChat');
@@ -151,6 +152,12 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
               <InlineCode>maxRows</InlineCode> (6), then scrolls inside the field.{' '}
               <InlineCode>value</InlineCode> / <InlineCode>onChange</InlineCode> (or{' '}
               <InlineCode>defaultValue</InlineCode>) hold it.
+            </li>
+            <li>
+              Without <InlineCode>value</InlineCode>, a reset of its form gives it its{' '}
+              <InlineCode>defaultValue</InlineCode> back and calls <InlineCode>onChange</InlineCode>
+              . <SavedDefault value="text" /> Do the same with a text the action refuses, or the
+              reset takes it away. With <InlineCode>value</InlineCode>, the text is yours to reset.
             </li>
             <li>
               <InlineCode>submitOn</InlineCode>: <InlineCode>{"'enter'"}</InlineCode> (Enter sends,

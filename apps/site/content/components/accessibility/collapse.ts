@@ -16,7 +16,8 @@ export const collapse: ComponentAccessibility = {
   },
   focus: [
     'Open, its content sits in the Tab order where the collapse is in the page. While folding it is `inert`, and once folded it is gone or hidden, so nothing in it can take focus.',
-    'It moves no focus itself: opening does not focus the content, and folding does not return focus anywhere.',
+    "Opening does not focus the content. Folding with focus inside hands it back to the control that opened it, else to a `Collapse` that opens in its place (a form's next step), else to the control right after it or right before it, unless you move it. After a press the page doesn't scroll.",
+    "Outside that next step, focus never goes to a text box, where it may open something or bring up a phone's keyboard: with only text boxes beside it, move focus yourself.",
   ],
   touchTarget: {
     none: "It has nothing to press; the control that opens it is the app's, with that control's own target.",
@@ -28,7 +29,7 @@ export const collapse: ComponentAccessibility = {
   consumer: [
     'What opens it is yours. For a disclosure, make it a button with `aria-expanded` and `aria-controls` pointing at the content.',
     'With `keepMounted`, pass `onOpenChange` so your control knows when find-in-page opened it, and keep its `aria-expanded` in step.',
-    'If focus is inside the content when you fold it (after sending a reply, say), focus is lost as it turns `inert`; move focus back to the control that opened it.',
+    'If focus should go somewhere else when you fold it (to the reply just sent, say), move it yourself as you fold it.',
     'When opening it reveals a field the person asked for (a reply field), move focus into it yourself.',
     'For a stack of headers and panels, use Accordion, which does all of this for you.',
   ],

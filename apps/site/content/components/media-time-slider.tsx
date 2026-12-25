@@ -125,13 +125,16 @@ export async function MediaTimeSliderBody(): Promise<ComponentDoc> {
               text another way, and takes no presses. Its ground is the played part&apos;s colour at
               the position and its text that colour&apos;s on-colour (
               <InlineCode>--wm-media-time-slider-pill-color</InlineCode>,{' '}
-              <InlineCode>-pill-content-color</InlineCode>). The video player&apos;s{' '}
+              <InlineCode>-pill-content-color</InlineCode>). Its label follows the page&apos;s font
+              size (<InlineCode>-pill-label-size</InlineCode>,{' '}
+              <InlineCode>-pill-label-weight</InlineCode>). The video player&apos;s{' '}
               <InlineCode>skipMark=&quot;scrubber&quot;</InlineCode> uses it.
             </li>
             <li>
               The bar runs left to right in every language, as media progress does: on a
               right-to-left page it fills from the left, Arrow Right moves forward and the pointer
-              reads from the left. Its times and words stay in the page&apos;s locale and digits
+              reads from the left. With Alt, Control or Command the move keys are the browser&apos;s
+              or your app&apos;s. Its times and words stay in the page&apos;s locale and digits
               (Arabic-Indic digits in <InlineCode>ar-EG</InlineCode>). Only its parts run left to
               right: the root keeps the page&apos;s direction, so your logical classes on it (
               <InlineCode>ms-4</InlineCode>) stay on the page&apos;s side.
@@ -159,8 +162,9 @@ export async function MediaTimeSliderBody(): Promise<ComponentDoc> {
               stream&apos;s, it can&apos;t be moved: it is marked{' '}
               <InlineCode>aria-disabled</InlineCode>, reads{' '}
               <InlineCode>labels.unknownLength</InlineCode> and leaves the Tab order, but focus
-              already on it stays as the next media loads. <InlineCode>disabled</InlineCode> turns
-              it off fully.
+              already on it stays as the next media loads. A <InlineCode>value</InlineCode> that
+              isn&apos;t a number is the start. <InlineCode>disabled</InlineCode> turns it off
+              fully.
             </li>
           </ul>
         </section>

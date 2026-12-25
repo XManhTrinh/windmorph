@@ -65,7 +65,8 @@ export async function TreeViewBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>hasChildren</InlineCode> marks a row whose children aren&apos;t loaded.{' '}
               <InlineCode>onLoadChildren</InlineCode> returns a promise; a loading row shows, and a
-              failure shows a row with a retry.
+              failure shows a row with a retry. Resolve the promise once the children are in{' '}
+              <InlineCode>items</InlineCode>: a row that has none by then is shown empty.
             </li>
             <li>
               A disabled row can&apos;t be selected or activated, and stays reachable by keyboard.

@@ -16,7 +16,7 @@ export const listDetailLayout: ComponentAccessibility = {
   focus: [
     'Below 840px of the layout’s own width, when `detailKey` changes, focus moves to the pane now showing (unless focus is already inside it), without scrolling the page, so keyboard and screen reader users land on the new content. Both panes take focus this way only (`tabIndex={-1}`), never by Tab.',
     "A pane focused this way from the keyboard shows M3's focus indicator inside its edge.",
-    'From 840px of its width, neither pane takes focus, not even from a click on its empty part, and focus stays where it is, usually on the item that was chosen.',
+    'From 840px of its width, neither pane takes focus, not even from a click on its empty part, and focus stays where it is, usually on the item that was chosen. A pane that has focus as the layout widens to both keeps it until focus moves on.',
     "Below 840px of its width, focus inside the pane that's leaving (on Back, say) moves to the pane showing as the switch starts, so it never drops to the page.",
   ],
   touchTarget: {

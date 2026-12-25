@@ -72,9 +72,12 @@ export async function LoadMoreBody(): Promise<ComponentDoc> {
             <li>
               With <InlineCode>auto</InlineCode> it calls <InlineCode>onLoadMore</InlineCode> once
               per idle state as the end comes within <InlineCode>rootMargin</InlineCode> (800px) of
-              the viewport. Without it (the default), only the button loads more. A list in its own
-              scrolling box leaves <InlineCode>auto</InlineCode> off, as in the first example, since
-              the end is measured against the viewport.
+              the viewport. Without it (the default), only the button loads more. With{' '}
+              <InlineCode>auto</InlineCode>, set <InlineCode>status</InlineCode> to{' '}
+              <InlineCode>loading</InlineCode> between pages even when the data is already there, or
+              it loads only once. A list in its own scrolling box leaves{' '}
+              <InlineCode>auto</InlineCode> off, as in the first example, since the end is measured
+              against the viewport.
             </li>
             <li>
               It never retries by itself after a failure, so a failing page isn&apos;t requested in

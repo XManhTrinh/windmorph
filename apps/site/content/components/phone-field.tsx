@@ -3,6 +3,7 @@ import { ExampleViewer } from '../../components/example-viewer';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const PhoneFieldDensity = lazyExample('phone-field/phone-field-density', 'PhoneFieldDensity');
@@ -139,6 +140,34 @@ export async function PhoneFieldBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>readOnly</InlineCode> makes the number read-only and keeps the country
               field enabled: it shows its country but doesn&apos;t open.
+            </li>
+            <li>
+              In a form, <InlineCode>name</InlineCode> sends the number in E.164. A{' '}
+              <InlineCode>disabled</InlineCode> field sends nothing: to show a number that
+              can&apos;t be changed and still send it, use <InlineCode>readOnly</InlineCode>.
+            </li>
+            <li>
+              Without <InlineCode>value</InlineCode>, a reset of its form gives it its{' '}
+              <InlineCode>defaultValue</InlineCode> back, with its country, and calls{' '}
+              <InlineCode>onChange</InlineCode> and <InlineCode>onCountryChange</InlineCode>.{' '}
+              <SavedDefault value="number" /> Do the same with a number the action refuses, or the
+              reset takes it away. With <InlineCode>value</InlineCode>, the number is yours to
+              reset.
+            </li>
+            <li>
+              <InlineCode>required</InlineCode> adds the asterisk and{' '}
+              <InlineCode>aria-required</InlineCode>. It doesn&apos;t stop the form from being sent
+              empty: check the number in the app.
+            </li>
+            <li>
+              Digits of any script are read (Arabic, Persian), typed or pasted, and{' '}
+              <InlineCode>value</InlineCode> has 0 to 9.
+            </li>
+            <li>
+              With no country chosen and none to start on (<InlineCode>defaultCountry</InlineCode>,{' '}
+              <InlineCode>priorityCountries</InlineCode>), a number typed without its dialling code
+              shows &quot;Enter a valid phone number&quot; as focus leaves it, and{' '}
+              <InlineCode>value</InlineCode> stays empty. Choosing the country reads it.
             </li>
             <li>
               An invalid number shows the core&apos;s error icon once, on the number; the country

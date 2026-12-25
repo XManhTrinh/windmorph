@@ -54,7 +54,7 @@ export const mediaUploadGrid: ComponentAccessibility = {
     ],
   },
   focus: [
-    "The grid is one Tab stop: focus returns to the last focused tile. A focused tile shows M3's focus indicator inside its edge (a 3px `secondary` outline drawn inset), so a scrolling row never clips it.",
+    'The grid is one Tab stop: focus returns to the last focused tile. A focused photo shows a ring inside its edge in two tones, one light and one dark, so it shows on any photo and a scrolling row never clips it.',
     'Removing a photo moves focus to the tile after it (which may be the add tile), or else the one before it, without scrolling the page. Retry keeps focus on the photo.',
     "When a photo's Options menu closes (Escape, a choice, a press outside), focus returns to its Options button; a choice that removes the photo (an app's Delete) moves focus to the next tile, as its remove button does, in a dialog or a sheet too.",
     'A drag moves no focus: a pointer drag leaves it where it was, and during a keyboard drag it is on the hidden place indicators.',

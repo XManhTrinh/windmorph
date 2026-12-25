@@ -111,7 +111,10 @@ export async function CollapseBody(): Promise<ComponentDoc> {
             <li>
               Folding keeps it in the page, showing what it last showed even if the app has moved
               on, and <InlineCode>inert</InlineCode> so focus can&apos;t land in it;{' '}
-              <InlineCode>onClosed</InlineCode> runs when it has folded.
+              <InlineCode>onClosed</InlineCode> runs when it has folded. Focus inside it goes back
+              to the control that opened it, unless that is a text box; else to a{' '}
+              <InlineCode>Collapse</InlineCode> that opens in its place, or to the control beside
+              it.
             </li>
             <li>
               Folded, its content goes, unless <InlineCode>keepMounted</InlineCode>: then it stays

@@ -5,6 +5,7 @@ import { TokenTable } from '../../components/token-table';
 import { readExampleSource } from '../../lib/example-source';
 import { highlightSource } from '../../lib/highlight';
 import { InlineCode } from '../../components/inline-code';
+import { SavedDefault } from '../../components/saved-default';
 import { lazyExample } from '../../lib/lazy-example';
 
 const PinInputCorners = lazyExample('pin-input/pin-input-corners', 'PinInputCorners');
@@ -157,6 +158,25 @@ export async function PinInputBody(): Promise<ComponentDoc> {
               Disabled parts dim with the M3 disabled state opacities. An invalid code shakes the
               row on the default spatial spring on every swing, and the caret blinks as a step
               (500ms on, 500ms off).
+            </li>
+            <li>
+              <InlineCode>onComplete</InlineCode> runs once the code is in the input, so it can
+              submit the form.
+            </li>
+            <li>
+              Without <InlineCode>value</InlineCode>, a reset of its form gives it its{' '}
+              <InlineCode>defaultValue</InlineCode> back and calls <InlineCode>onChange</InlineCode>
+              , never <InlineCode>onComplete</InlineCode>. <SavedDefault value="code" /> With{' '}
+              <InlineCode>value</InlineCode>, the code is yours to reset.
+            </li>
+            <li>
+              <InlineCode>required</InlineCode> adds the asterisk and{' '}
+              <InlineCode>aria-required</InlineCode>. It doesn&apos;t stop the form from being sent
+              empty: check the code in the app.
+            </li>
+            <li>
+              Digits of any script are read (Arabic, Persian), typed or pasted, and{' '}
+              <InlineCode>value</InlineCode> has 0 to 9.
             </li>
           </ul>
         </section>

@@ -109,7 +109,12 @@ export async function DataTableBody(): Promise<ComponentDoc> {
           <ul className={LIST}>
             <li>
               <InlineCode>width: 180</InlineCode> (a number, the default) for values of a known,
-              steady length: dates, amounts, ids, a status chip.
+              steady length: dates, amounts, ids, a status chip. A number is kept within{' '}
+              <InlineCode>minWidth</InlineCode> (80 by default) and{' '}
+              <InlineCode>maxWidth</InlineCode> too, so a column narrower than 80 needs a lower{' '}
+              <InlineCode>minWidth</InlineCode>. In a <InlineCode>plain</InlineCode> table with
+              nothing to press, a <InlineCode>width</InlineCode> under 80 stays as it is, but for
+              the column that takes the spare room.
             </li>
             <li>
               <InlineCode>width: &apos;fit&apos;</InlineCode> for text whose length follows the data
@@ -119,9 +124,11 @@ export async function DataTableBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>grow</InlineCode>, with either, for the column that takes the table&apos;s
-              spare width, usually the main text column. A fit column that grows is never narrower
-              than its content. With no <InlineCode>grow</InlineCode> column and no row actions, the
-              last column takes the spare width.
+              spare width, usually the main text column. Several grow columns share it by their{' '}
+              <InlineCode>width</InlineCode>, up to each one&apos;s{' '}
+              <InlineCode>maxWidth</InlineCode>. A fit column that grows is never narrower than its
+              content. With no <InlineCode>grow</InlineCode> column and no row actions, the last
+              column takes the spare width.
             </li>
             <li>
               A person&apos;s resize wins: their width is saved in{' '}
@@ -130,15 +137,22 @@ export async function DataTableBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Client mode measures every row&apos;s value, so the widths stay put as people page,
-              sort and search; server mode fits the rows on the page. A column with its own{' '}
-              <InlineCode>cell</InlineCode> fits the cells shown, so a cell that wraps or grows with
-              its box (several tags, a progress bar) should take a number instead.
+              sort and search; server mode fits the rows on the page. Another{' '}
+              <InlineCode>type</InlineCode>, <InlineCode>format</InlineCode>,{' '}
+              <InlineCode>currency</InlineCode> or <InlineCode>accessor</InlineCode> over the same
+              rows fits the column again. A column with its own <InlineCode>cell</InlineCode> fits
+              the cells shown, so a cell that wraps or grows with its box (several tags, a progress
+              bar) should take a number instead.
             </li>
             <li>
               The server&apos;s HTML gives a fit column an estimate from its heading and longest
               value, within a few px of the measured width; the browser measures it once it shows
-              and once the page&apos;s fonts load. A DataGrid&apos;s columns take numbers: it
-              renders only the rows in view, so it can&apos;t measure the rest.
+              and once the page&apos;s fonts load. CSS only knows how wide a font&apos;s 0 is, so
+              where dates start a few px off, <InlineCode>--wm-data-table-digit-width</InlineCode>{' '}
+              names your own font&apos;s digits: the average width of its 2 to 9 in{' '}
+              <InlineCode>em</InlineCode>, or <InlineCode>1ch</InlineCode> when they are all as wide
+              as its 0. A DataGrid&apos;s columns take numbers: it renders only the rows in view, so
+              it can&apos;t measure the rest.
             </li>
           </ul>
         </section>
@@ -208,6 +222,23 @@ export async function DataTableBody(): Promise<ComponentDoc> {
               A selection survives page changes and clears when the search or filters change the
               set. In server mode the bulk bar offers every matching row, through{' '}
               <InlineCode>selection.allMatching</InlineCode>.
+            </li>
+            <li>
+              A row that is no longer in <InlineCode>rows</InlineCode> isn&apos;t counted or given
+              to a bulk action, and one that a filter of your own hides comes back selected.{' '}
+              <InlineCode>state.selection</InlineCode> keeps the ids of both, so clear the deleted
+              ones there if you act on it, or have several server pages, where the table can&apos;t
+              know that a row is gone. <InlineCode>selectionMode=&quot;single&quot;</InlineCode>{' '}
+              selects one row over all pages.
+            </li>
+            <li>
+              A date filter goes by the day the cell shows: the reader&apos;s day for a time stored
+              in UTC. A column with its own <InlineCode>format</InlineCode> goes by the day its
+              stored text starts with, or the reader&apos;s day for a <InlineCode>Date</InlineCode>;
+              one with only a <InlineCode>cell</InlineCode> that shows another time zone&apos;s day
+              needs a <InlineCode>format</InlineCode> too. In server mode the filter is a plain day
+              (<InlineCode>2026-12-24</InlineCode>), so send the reader&apos;s time zone with it if
+              your data has times.
             </li>
             <li>
               Below <InlineCode>compactBelow</InlineCode> of its own width the table becomes a list,

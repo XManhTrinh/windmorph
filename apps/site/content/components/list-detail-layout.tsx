@@ -111,9 +111,10 @@ export async function ListDetailLayoutBody(): Promise<ComponentDoc> {
             <li>
               With one pane, they switch with M3&apos;s shared axis transition both ways: the
               outgoing pane fades and slides out before it hides, and the incoming one fades and
-              slides in. Focus moves to the new pane without scrolling the page. Going back, the
-              item that was open stays in the fading pane; where <InlineCode>detail</InlineCode> is
-              a framework&apos;s route outlet (a Next.js layout&apos;s{' '}
+              slides in. Focus moves to the new pane without scrolling the page. When the layout
+              widens to both panes, focus stays on the pane that has it. Going back, the item that
+              was open stays in the fading pane; where <InlineCode>detail</InlineCode> is a
+              framework&apos;s route outlet (a Next.js layout&apos;s{' '}
               <InlineCode>children</InlineCode>), which can only draw the new route, the pane goes
               at once and the list still slides in.
             </li>

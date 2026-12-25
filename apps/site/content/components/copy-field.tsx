@@ -51,6 +51,8 @@ export async function CopyFieldBody(): Promise<ComponentDoc> {
             <li>
               It copies with the Clipboard API, falls back to a selection on an insecure origin, and
               reports a failure through the failed state and <InlineCode>onCopyError</InlineCode>.
+              An error thrown by your <InlineCode>onCopy</InlineCode> isn&apos;t a failed copy, and
+              reaches the page.
             </li>
             <li>
               <InlineCode>copyValue</InlineCode> copies something other than{' '}

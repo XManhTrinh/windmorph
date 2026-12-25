@@ -92,6 +92,10 @@ export async function ImageCropBody(): Promise<ComponentDoc> {
               other zoom button (or the area), so it never drops to the page.
             </li>
             <li>
+              The crop stays the same part of the photo when the frame changes size, as when a phone
+              is turned.
+            </li>
+            <li>
               <InlineCode>ImageCropDialog</InlineCode> caps the photo frame&apos;s height to the
               window, so the zoom controls and the actions stay in view inside the dialog&apos;s
               56px margins.
