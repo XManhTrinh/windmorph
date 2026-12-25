@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { I18nProvider } from 'react-aria';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
 import { Button } from '../button/Button';
 import { LocaleProvider } from '../locale/LocaleProvider';
+import { preloadTooltip } from '../tooltip/lazy-tooltip';
 import { DatePicker, DateRangePicker, type DateRange } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
 import { COMPACT_WINDOW } from './use-media-query';
@@ -241,9 +242,9 @@ describe('DatePicker', () => {
   });
 
   // The month button is wider than a swipe, so one can start and end on it: React Aria clicks
-  // it for a press that lifts where it began, the browser's own click or not.
-  it('pages with a swipe along the month button without opening the year list', async () => {
-    render(<DatePicker defaultValue={march} />);
+  // it for a press that lifts where it began, the browser's own click or not. Nothing of the swipe's touch is left either: the button's tooltip counted on as if the finger
+  // still held it, opened by itself and ended the next tap.
+  describe('a swipe along the month button', () => {
     const touch = (clientX: number) => ({
       pointerType: 'touch',
       pointerId: 1,
@@ -252,20 +253,44 @@ describe('DatePicker', () => {
       clientX,
       clientY: 20,
     });
-    const button = screen.getByRole('button', { name: /^March 2030/ });
-    button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
-    fireEvent.pointerDown(button, touch(150));
-    fireEvent.pointerUp(button, touch(80));
-    expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
-    // A tap still opens it, and closes it.
-    fireEvent.pointerDown(button, touch(150));
-    fireEvent.pointerUp(button, touch(150));
-    expect(await screen.findByRole('radiogroup')).toBeInTheDocument();
-    fireEvent.pointerDown(button, touch(150));
-    fireEvent.pointerUp(button, touch(150));
-    await waitFor(() => expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument());
+    const swipeAlong = () => {
+      const button = screen.getByRole('button', { name: /^March 2030/ });
+      button.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
+      fireEvent.pointerDown(button, touch(150));
+      fireEvent.pointerUp(button, touch(80));
+      expect(screen.getByRole('button', { name: /^April 2030/ })).toBe(button);
+      return button;
+    };
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+    it('pages without opening the year list or the tooltip', async () => {
+      // Else it would open too late for this test to see.
+      await preloadTooltip();
+      render(<DatePicker defaultValue={march} />);
+      swipeAlong();
+      wait(2000);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it.each([0, 40, 300, 450, 2000])('leaves a tap %i ms later to open and close it', (ms) => {
+      render(<DatePicker defaultValue={march} />);
+      const button = swipeAlong();
+      wait(ms);
+      const tap = () => {
+        fireEvent.pointerDown(button, touch(150));
+        wait(60);
+        fireEvent.pointerUp(button, touch(150));
+        wait(100);
+      };
+      tap();
+      expect(screen.getByRole('radiogroup')).toBeInTheDocument();
+      tap();
+      wait(1000);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    });
   });
 
   // Right to left is checked in the browser (apps/docs/e2e/pickers.spec.ts): the direction comes

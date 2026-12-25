@@ -11,7 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { mergeProps, useLocale, type PressEvent } from 'react-aria';
+import { mergeProps, useLocale } from 'react-aria';
 import type { CalendarState, RangeCalendarState } from 'react-stately';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { IconButton } from '../icon-button/IconButton';
@@ -71,9 +71,11 @@ export function usePickerKeys(
  * horizontally"), mirrored in right-to-left layouts, and slides each new month in from
  * the side it comes from. The pointer is read in the capture phase: a day's press handling
  * (React Aria's) stops its pointer events, so a swipe that started on a day never reached the
- * area (2026-12-19). A swipe that leaves the day cancels its press, so it picks nothing; a
- * wider button asks `isSwipe` in its `onPress`, since a swipe can start and end on it. One finger
- * pages: two zoom the page. `paused` while the area shows something else.
+ * area (2026-12-19). A swipe takes the touch over with a `pointercancel`, as the browser does for
+ * a scroll: what it began on is neither pressed nor held, also a button wide enough for the swipe
+ * to end on it. Else React Aria clicks that button, and its tooltip counts on to a long press
+ * nobody makes, opens, and ends the press under way by then (2026-12-25). One finger pages: two
+ * zoom the page. `paused` while the area shows something else.
  */
 export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused = false) {
   const { direction } = useLocale();
@@ -86,11 +88,8 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused 
     setShown({ month: start, direction: start.compare(shown.month) > 0 ? 'next' : 'previous' });
   }
   const origin = useRef<{ x: number; y: number; id: number } | null>(null);
-  // The touch now ending, or the last one, paged a month.
-  const paged = useRef(false);
   const swipeProps: HTMLAttributes<HTMLElement> = {
     onPointerDownCapture: (event: PointerEvent<HTMLElement>) => {
-      paged.current = false;
       origin.current =
         paused || event.pointerType === 'mouse' || !event.isPrimary
           ? null
@@ -103,7 +102,7 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused 
       const dx = event.clientX - from.x;
       const dy = event.clientY - from.y;
       if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      paged.current = true;
+      event.target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
       const forward = dx < 0 !== (direction === 'rtl');
       if (forward && !state.isNextVisibleRangeInvalid()) state.focusNextPage();
       if (!forward && !state.isPreviousVisibleRangeInvalid()) state.focusPreviousPage();
@@ -112,10 +111,7 @@ export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused 
       origin.current = null;
     },
   };
-  /** This press is the end of a swipe. A key's or a screen reader's never is. */
-  const isSwipe = (press: PressEvent) =>
-    paged.current && (press.pointerType === 'touch' || press.pointerType === 'pen');
-  return { swipeProps, isSwipe, slideKey: start.toString(), slideDirection: shown.direction };
+  return { swipeProps, slideKey: start.toString(), slideDirection: shown.direction };
 }
 
 /** How far a finger travels sideways before it counts as a swipe. */
