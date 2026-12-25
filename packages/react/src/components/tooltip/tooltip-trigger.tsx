@@ -99,7 +99,6 @@ export function useTooltipState(
     },
   });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touch = useRef<AbortController | null>(null);
   // Whether the wait running, one for the page, is this trigger's.
   const waiting = useRef(false);
   // Whether this trigger opened the tooltip (not `defaultOpen` or the app's `open`).
@@ -119,7 +118,6 @@ export function useTooltipState(
     unmounting.current = false;
     return () => {
       unmounting.current = true;
-      touch.current?.abort();
       if (timer.current) clearTimeout(timer.current);
       if (waiting.current || (opened.current && latest.current.isOpen)) latest.current.close(true);
     };
@@ -143,19 +141,13 @@ export function useTooltipState(
     disabled: options.isDisabled,
     onHold: () => {
       state.open(true);
-      touch.current?.abort();
-      const lift = new AbortController();
-      touch.current = lift;
-      const onLift = () => {
-        lift.abort();
-        stopTimer();
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          state.close(true);
-        }, CLOSE_DELAY);
-      };
-      window.addEventListener('pointerup', onLift, { signal: lift.signal });
-      window.addEventListener('pointercancel', onLift, { signal: lift.signal });
+    },
+    onLift: () => {
+      stopTimer();
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        state.close(true);
+      }, CLOSE_DELAY);
     },
   });
   return [state, { onPointerDown }];

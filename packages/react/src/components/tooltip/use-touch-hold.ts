@@ -16,6 +16,8 @@ export interface TouchHoldOptions {
   disabled?: boolean;
   /** The finger has held the element for 500ms. It is still down. */
   onHold: () => void;
+  /** After `onHold`: the finger lifted, or the browser took the touch over (a scroll). */
+  onLift: () => void;
 }
 
 /**
@@ -25,16 +27,18 @@ export interface TouchHoldOptions {
  * the wait. React Aria's `useLongPress` learns of the lift from its whole press handling, whose
  * `click` a swipe never sends, so its wait ran on after the lift (2026-12-25).
  *
- * The rest is what `useLongPress` does: the hold ends the element's own press with a
- * `pointercancel`, its click does nothing (a link isn't followed), the browser's context menu and
- * text selection stay away, and the element takes focus, which browsers give on the lift.
+ * As there, the hold ends the element's own press with a `pointercancel`, its click does nothing
+ * (a link isn't followed), the browser's context menu stays away and the element takes focus,
+ * which browsers give on the lift. Its text isn't selected; React Aria turns that off for the
+ * whole page on an iPhone, this for the element alone.
  */
-export function useTouchHold({ disabled = false, onHold }: TouchHoldOptions) {
-  const hold = useRef<AbortController | null>(null);
+export function useTouchHold({ disabled = false, onHold, onLift }: TouchHoldOptions) {
+  /** The touch under way: `wait` until it is a hold, `all` until its late events are over. */
+  const touch = useRef<{ wait: AbortController; all: AbortController } | null>(null);
   useLayoutEffect(() => {
-    if (disabled) hold.current?.abort();
+    if (disabled) touch.current?.wait.abort();
   }, [disabled]);
-  useLayoutEffect(() => () => hold.current?.abort(), []);
+  useLayoutEffect(() => () => touch.current?.all.abort(), []);
 
   return (event: ReactPointerEvent<HTMLElement>) => {
     const element = event.currentTarget;
@@ -42,48 +46,51 @@ export function useTouchHold({ disabled = false, onHold }: TouchHoldOptions) {
     // From a portal inside the element (a menu it opened).
     if (!element.contains(event.target as Node)) return;
 
-    hold.current?.abort();
-    const controller = new AbortController();
-    hold.current = controller;
-    const { signal } = controller;
-    // The wait alone, which the finger moving away ends too.
-    const waiting = new AbortController();
-    const { clientX, clientY } = event;
+    touch.current?.all.abort();
+    const wait = new AbortController();
+    const all = new AbortController();
+    touch.current = { wait, all };
+    const { signal } = all;
+    const { clientX, clientY, pointerId } = event;
     const view = element.ownerDocument.defaultView ?? window;
+    // While the hold sends its own `pointercancel`, which isn't the lift.
+    let ending = false;
+    let held = false;
+    let lifted = false;
 
     const timer = setTimeout(() => {
-      waiting.abort();
+      wait.abort();
+      ending = true;
       element.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
-      // Listened to from here, so the cancel above isn't read as the lift.
-      listenForLift();
+      ending = false;
+      held = true;
       element.addEventListener('click', (click) => click.preventDefault(), { once: true, signal });
       if (element.ownerDocument.activeElement !== element) element.focus({ preventScroll: true });
       onHold();
     }, HOLD_DELAY);
-    waiting.signal.addEventListener('abort', () => clearTimeout(timer));
-    signal.addEventListener('abort', () => waiting.abort());
+    wait.signal.addEventListener('abort', () => clearTimeout(timer));
+    signal.addEventListener('abort', () => wait.abort());
 
-    const onLift = () => {
-      waiting.abort();
-      const late = setTimeout(() => controller.abort(), LATE_EVENTS);
+    const lift = (end: PointerEvent) => {
+      // Another finger, resting on the page. A `pointercancel` counts whatever its id: a component
+      // that takes the touch over sends one with none.
+      if (ending || lifted || (end.type === 'pointerup' && end.pointerId !== pointerId)) return;
+      lifted = true;
+      wait.abort();
+      const late = setTimeout(() => all.abort(), LATE_EVENTS);
       signal.addEventListener('abort', () => clearTimeout(late));
+      if (held) onLift();
     };
-    // Capturing: a component that stops the event still lets the wait end.
-    const listenForLift = () => {
-      view.addEventListener('pointerup', onLift, { once: true, capture: true, signal });
-      view.addEventListener('pointercancel', onLift, { once: true, capture: true, signal });
-    };
-    const lifted = { once: true, capture: true, signal: waiting.signal };
-    view.addEventListener('pointerup', onLift, lifted);
-    view.addEventListener('pointercancel', onLift, lifted);
+    // Capturing: a component that stops the event still lets the hold end.
+    view.addEventListener('pointerup', lift, { capture: true, signal });
+    view.addEventListener('pointercancel', lift, { capture: true, signal });
     view.addEventListener(
       'pointermove',
       (move) => {
-        if (Math.hypot(move.clientX - clientX, move.clientY - clientY) > HOLD_SLOP) {
-          controller.abort();
-        }
+        if (move.pointerId !== pointerId) return;
+        if (Math.hypot(move.clientX - clientX, move.clientY - clientY) > HOLD_SLOP) all.abort();
       },
-      { capture: true, signal: waiting.signal },
+      { capture: true, signal: wait.signal },
     );
     element.addEventListener('contextmenu', (menu) => menu.preventDefault(), {
       once: true,

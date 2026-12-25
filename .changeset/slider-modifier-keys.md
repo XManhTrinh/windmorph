@@ -2,4 +2,4 @@
 '@windmorph/react': patch
 ---
 
-Fixed: a `Slider` leaves keys pressed with Alt, Control or Command to the browser and the page, so Alt + ← goes back instead of moving the slider.
+Fixed: a `Slider` no longer moves on a key pressed with Alt, Control or Command, nor takes it from the page's own shortcuts.

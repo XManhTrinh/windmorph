@@ -502,13 +502,34 @@ describe('The touch long press', () => {
       fireEvent.pointerUp(trigger, touch);
     });
 
-    it('ends as the trigger leaves the page', () => {
-      const onOpenChange = vi.fn();
-      const { unmount } = render(<Plain onOpenChange={onOpenChange} />);
+    it('ends as the trigger leaves the page, so the next tooltip still waits its delay', () => {
+      const { unmount } = render(<Plain />);
       press(screen.getByRole('button', { name: 'Favourite' }));
       unmount();
-      wait(1000);
-      expect(onOpenChange).not.toHaveBeenCalled();
+      wait(600);
+      render(<Plain openDelay={300} />);
+      hover(screen.getByRole('button', { name: 'Favourite' }));
+      wait(200);
+      expect(shown()).toBe(false);
+      wait(150);
+      expect(shown()).toBe(true);
+    });
+
+    it('goes on, and so does the hold, whatever another finger does', () => {
+      render(<Plain />);
+      const trigger = screen.getByRole('button', { name: 'Favourite' });
+      const other = { pointerType: 'touch', pointerId: 2, clientX: 300, clientY: 300 };
+      press(trigger);
+      fireEvent.pointerMove(document.body, other);
+      fireEvent.pointerUp(document.body, other);
+      wait(500);
+      expect(shown()).toBe(true);
+      fireEvent.pointerUp(document.body, other);
+      wait(2000);
+      expect(shown()).toBe(true);
+      fireEvent.pointerUp(trigger, touch);
+      wait(1600);
+      expect(shown()).toBe(false);
     });
   });
 
