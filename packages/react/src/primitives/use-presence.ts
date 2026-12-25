@@ -38,13 +38,11 @@ export function usePresence(
   animated = true,
 ) {
   const [isPresent, setPresent] = useState(isOpen);
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  // Adjust state while rendering when `isOpen` changes (no effect, no extra paint).
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (isOpen) setPresent(true);
-  }
-  if (!animated && isPresent !== isOpen) setPresent(isOpen);
+  // Adjusted while rendering (no effect, no extra paint): open is always present, not only as
+  // `isOpen` changes. When the exit ends while a React transition that opens it again is
+  // rendering, React finishes that render first and applies the end to what it opened, which
+  // stayed shut for good (2026-12-24).
+  if (isOpen ? !isPresent : !animated && isPresent) setPresent(isOpen);
   const isExiting = animated && isPresent && !isOpen;
   const waiting = useRef<object | undefined>(undefined);
 
