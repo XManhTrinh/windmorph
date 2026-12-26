@@ -59,6 +59,11 @@ export interface DateInputHandle {
    * as the field refused a text).
    */
   picked: () => void;
+  /**
+   * What is typed beside it (a range's other end) moves its value to `date`: a text it refuses
+   * stays, with its error, for the person to correct.
+   */
+  moved: (date: CalendarDate) => void;
 }
 
 export interface DateInputProps {
@@ -201,13 +206,14 @@ export function DateInput({
   // March into May on the next blur.
   const key = `${value?.toString() ?? ''}|${locale}|${dateOrder ?? ''}`;
   const [shown, setShown] = useState(key);
-  // The key the value takes when the app answers `onRefuse` with `null`: that change is the
-  // field's own, so what is typed and its error stay for the person to correct.
+  // The key the value takes when the app answers `onRefuse` with `null`, or as a range's other end
+  // moves it: that change isn't the app's, so a refused text and its error stay for the person to
+  // correct.
   const [refusedKey, setRefusedKey] = useState<string | null>(null);
   if (key !== shown) {
     setShown(key);
     setRefusedKey(null);
-    if (key !== refusedKey) {
+    if (key !== refusedKey || refusal === null) {
       setText(show(value));
       setError(null);
       setRefusal(null);
@@ -306,8 +312,9 @@ export function DateInput({
         edited();
         setShown('');
       },
+      moved: (date) => setRefusedKey(`${date.toString()}|${locale}|${dateOrder ?? ''}`),
     }),
-    [edited],
+    [edited, locale, dateOrder],
   );
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.

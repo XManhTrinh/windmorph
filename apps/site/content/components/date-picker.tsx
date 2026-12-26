@@ -226,10 +226,11 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             <InlineCode>DateField</InlineCode>, for a typed date beside a Save of your own. They
             keep their date when a field is emptied, so an emptied field shows the format error and
             is refused too, as <InlineCode>format</InlineCode>. A range is refused while either of
-            its fields is, with the start&apos;s reason, or else the end&apos;s. Switching to the
-            calendar drops the refused text, and the picker is valid again. A refused field or
-            picker that leaves the page, with its dialog or for a new <InlineCode>key</InlineCode>,
-            is valid for the app too, so a Save never waits for one that isn&apos;t there.
+            its fields is, with the start&apos;s reason, or else the end&apos;s; typing the other
+            end leaves the refused text as it is. Switching to the calendar drops the refused text,
+            and the picker is valid again. A refused field or picker that leaves the page, with its
+            dialog or for a new <InlineCode>key</InlineCode>, is valid for the app too, so a Save
+            never waits for one that isn&apos;t there.
           </p>
         </section>
       </>

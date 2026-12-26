@@ -66,7 +66,12 @@ import {
   usePickerKeys,
 } from './calendar-parts';
 import type { Density } from '../../tokens/density';
-import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
+import {
+  DateInput,
+  type DateInputHandle,
+  type DateInputLabels,
+  type DateInvalidReason,
+} from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
 import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
@@ -418,6 +423,19 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     start: value && value.start.compare(end) <= 0 ? value.start : end,
     end,
   });
+  // Typing one end can move the other, which may hold a text it refuses.
+  const startInput = useRef<DateInputHandle>(null);
+  const endInput = useRef<DateInputHandle>(null);
+  const commitStart = (start: CalendarDate) => {
+    const range = withStart(start);
+    endInput.current?.moved(range.end);
+    setValue(range);
+  };
+  const commitEnd = (end: CalendarDate) => {
+    const range = withEnd(end);
+    startInput.current?.moved(range.start);
+    setValue(range);
+  };
   const common = {
     min,
     max,
@@ -447,7 +465,8 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             label={labels.startDateLabel ?? 'Start date'}
             value={value?.start ?? null}
             isDateUnavailable={isDateUnavailable}
-            onCommit={(start) => start && setValue(withStart(start))}
+            handleRef={startInput}
+            onCommit={(start) => start && commitStart(start)}
             onRefusalChange={setStartRefusal}
           />
           <DateInput
@@ -455,7 +474,8 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             label={labels.endDateLabel ?? 'End date'}
             value={value?.end ?? null}
             isDateUnavailable={(end) => isBroken(withEnd(toCalendarDate(end)))}
-            onCommit={(end) => end && setValue(withEnd(end))}
+            handleRef={endInput}
+            onCommit={(end) => end && commitEnd(end)}
             onRefusalChange={setEndRefusal}
             onEnter={() => value && confirm?.requestConfirm()}
           />

@@ -223,6 +223,72 @@ describe('DateRangePicker onInvalidChange', () => {
     expect(onInvalidChange).toHaveBeenCalledTimes(4);
   });
 
+  // Typing one end can move the other; the picker's range then holds a day the refused field
+  // doesn't show, and never says the range is right.
+  describe.each(['scroll', 'paged'] as const)('with monthLayout="%s"', (monthLayout) => {
+    const shown = ({ start, end }: DateRange) => `${start.toString()}/${end.toString()}`;
+    const open = (defaultValue: DateRange | null) => {
+      const onChange = vi.fn();
+      const onInvalidChange = vi.fn();
+      render(
+        <DateRangePicker
+          defaultMode="input"
+          monthLayout={monthLayout}
+          defaultValue={defaultValue}
+          onChange={(value) => onChange(shown(value))}
+          onInvalidChange={onInvalidChange}
+        />,
+      );
+      return { onChange, onInvalidChange };
+    };
+
+    it.each([
+      ['no range', null, '03202030', '2030-03-20/2030-03-20'],
+      ['an end after the start', range, '03202030', '2030-03-10/2030-03-20'],
+      ['an end before the start', range, '03052030', '2030-03-05/2030-03-05'],
+    ])('keeps a refused start as the end is typed: %s', async (_, value, end, told) => {
+      const { onChange, onInvalidChange } = open(value);
+      await type('Start date', '02302030');
+      await type('End date', end);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(told);
+      expect(box('Start date')).toHaveValue('02/30/2030');
+      expect(box('Start date')).toBeInvalid();
+      expect(box('End date')).not.toBeInvalid();
+      expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+      await type('Start date', '03012030');
+      expect(box('Start date')).toHaveValue('03/01/2030');
+      expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+      expect(onChange).toHaveBeenLastCalledWith(`2030-03-01/${told.split('/')[1]!}`);
+    });
+
+    it.each([
+      ['no range', null, '03202030', '2030-03-20/2030-03-20'],
+      ['a start before the end', range, '03012030', '2030-03-01/2030-03-13'],
+      ['a start after the end', range, '03202030', '2030-03-20/2030-03-20'],
+    ])('keeps a refused end as the start is typed: %s', async (_, value, start, told) => {
+      const { onChange, onInvalidChange } = open(value);
+      await type('End date', '04312030');
+      await type('Start date', start);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(told);
+      expect(box('End date')).toHaveValue('04/31/2030');
+      expect(box('End date')).toBeInvalid();
+      expect(box('Start date')).not.toBeInvalid();
+      expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+      await type('End date', '04302030');
+      expect(box('End date')).toHaveValue('04/30/2030');
+      expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+      expect(onChange).toHaveBeenLastCalledWith(`${told.split('/')[0]!}/2030-04-30`);
+    });
+
+    it('moves an end that isn’t refused along with a later start', async () => {
+      open(range);
+      await type('Start date', '03202030');
+      expect(box('End date')).toHaveValue('03/20/2030');
+      await type('End date', '03052030');
+      expect(box('Start date')).toHaveValue('03/05/2030');
+    });
+  });
+
   it('counts a cleared end as refused while the picker has a range', async () => {
     const onChange = vi.fn();
     const onInvalidChange = vi.fn();
