@@ -233,6 +233,16 @@ describe('softDisabled', () => {
       },
     );
 
+    it('keeps the tooltip of a pending button too', async () => {
+      render(inPlain(<Button pending>Save</Button>));
+      fireEvent.pointerMove(document.body);
+      const pending = screen.getByRole('button');
+      await userEvent.hover(pending);
+      const shown = await screen.findByRole('tooltip');
+      await userEvent.click(pending);
+      expect(isShown(shown)).toBe(true);
+    });
+
     it('still opens it under a held finger', () => {
       vi.useFakeTimers();
       try {
