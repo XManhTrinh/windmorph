@@ -50,6 +50,10 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
         note: '`render` takes your router’s own link, and `href` is the short form, so a link can look like a button.',
       },
       {
+        item: '`softDisabled`',
+        note: 'Material Web’s: the disabled look, but it keeps its tab stop, focus ring, tooltip and description, and is announced as unavailable.',
+      },
+      {
         item: '`pending`',
         note: 'M3 guidance with no button prop or token: the core `LoadingIndicator` replaces the content after 200ms in the content colour, the button keeps its width and focus, and presses are blocked.',
       },
@@ -151,6 +155,10 @@ export const ACTIONS_SPEC: Record<string, ComponentSpecData> = {
       {
         item: '`iconTransition="rotate"`',
         note: "Not in the M3 spec, which swaps `icon` for `selectedIcon`: the icon turns and crossfades into the other, counter-clockwise as it selects (mirrored in RTL). Matches Google's Expressive showcase motion; reduced motion keeps only the crossfade.",
+      },
+      {
+        item: '`softDisabled`',
+        note: 'Material Web’s: the disabled look, but it keeps its tab stop, focus ring, tooltip and description, and is announced as unavailable.',
       },
       {
         item: '`pending`',

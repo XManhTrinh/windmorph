@@ -145,6 +145,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'selected icon',
       'filled icon when selected',
       'component tokens',
+      'soft-disabled',
       'pending',
       'loading',
       'spinner',
@@ -172,6 +173,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     keywords: [
       'rotating icon',
       'icon transition',
+      'soft-disabled',
       'pending',
       'loading',
       'spinner',

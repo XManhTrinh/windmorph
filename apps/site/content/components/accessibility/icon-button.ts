@@ -15,7 +15,7 @@ export const iconButton: ComponentAccessibility = {
     role: '`button`, or `link` when it has `href` or `render`.',
     name: '`aria-label` or `aria-labelledby`. One of them is required, since the button shows no text.',
     states:
-      'Disabled, and pressed or not pressed for a toggle (`aria-pressed`). Inside a selection {@link ButtonGroup} the group holds the state. While `pending` it is unavailable (`aria-disabled="true"`) but still focusable.',
+      'Disabled, and pressed or not pressed for a toggle (`aria-pressed`). Inside a selection {@link ButtonGroup} the group holds the state. While `pending` it is unavailable (`aria-disabled="true"`) but still focusable, and so it is with `softDisabled`, which looks disabled too.',
     notes: [
       'While `pending`, the name gains "Loading" (`labels.pending`): "Refresh, Loading"; the tooltip still shows only the `aria-label`. A button that turns pending while it has focus says its new name once, politely; nothing is announced when it ends.',
       'The icon, and `selectedIcon` while selected, is hidden from assistive tech (`aria-hidden`).',
@@ -25,6 +25,7 @@ export const iconButton: ComponentAccessibility = {
   },
   focus: [
     "It is in the Tab order where it sits in the page. A disabled icon button can't be focused.",
+    'A `softDisabled` icon button stays in the Tab order and keeps its focus ring, tooltip and description; a press, Enter, Space or its form does nothing. In a toolbar or a button group the arrow keys reach it.',
     'A pending icon button keeps focus through the whole wait and stays in the Tab order: only its presses are blocked.',
     "Keyboard focus shows M3's focus indicator: a 3px `secondary` outline 2px outside the container, drawn as an `outline`, so a clipping parent never hides it. Pointer presses show no ring.",
   ],
@@ -42,6 +43,7 @@ export const iconButton: ComponentAccessibility = {
     'Name every icon button with an `aria-label` that says what it does ("Add to favourites", "Send message"), not what the icon shows.',
     'For a toggle, keep one label and let `aria-pressed` carry the state.',
     'Keep the icon at 3:1 contrast or more against what is behind it when you override colours.',
+    "For an action people should find while it isn't available, use `softDisabled`, wrapped in a `TooltipTrigger` whose tooltip says why (or with `aria-describedby`); use `disabled` where nobody needs to find it.",
     "Set `pending` only while the action runs, don't also set `disabled` (it drops focus), and announce the result yourself.",
   ],
 };
