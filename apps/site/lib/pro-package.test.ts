@@ -20,5 +20,6 @@ describe('minimumVersion', () => {
     expect(minimumVersion('^0.2.28')).toBe('0.2.28');
     expect(minimumVersion('^14.12.0')).toBe('14.12');
     expect(minimumVersion('>=15.3.0')).toBe('15.3');
+    expect(minimumVersion('^14.12.0 || ^15.0.0')).toBe('14.12');
   });
 });

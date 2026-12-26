@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@windmorph/react": "workspace:*",
-    "motion": "^14.0.0",
+    "motion": "^15.0.3",
     "next": "^16.5.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

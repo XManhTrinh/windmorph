@@ -27,7 +27,13 @@ export const PRO_PACKAGE = {
   motionRange: peerRange('motion'),
 };
 
-/** The lowest version a `^` or `>=` range takes, as people write it: `^14.12.0` is `14.12`. */
+/**
+ * The lowest version a `^` or `>=` range takes, as people write it: `^14.12.0` is `14.12`. Of
+ * several (`^14.12.0 || ^15.0.0`, lowest first), the first.
+ */
 export function minimumVersion(range: string): string {
-  return range.replace(/^(?:\^|>=)\s*/, '').replace(/\.0$/, '');
+  return range
+    .replace(/\s*\|\|.*$/, '')
+    .replace(/^(?:\^|>=)\s*/, '')
+    .replace(/\.0$/, '');
 }
