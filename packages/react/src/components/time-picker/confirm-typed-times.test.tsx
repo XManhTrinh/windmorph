@@ -225,6 +225,46 @@ describe('onInvalidChange', () => {
     expect(box('Hour')).not.toBeInvalid();
   });
 
+  // The field is still focused: the app's time came by itself (a preset's key, another person's).
+  it('gives way to a new time from the app while it has the focus', async () => {
+    const onInvalidChange = vi.fn();
+    const picker = (time: Time) => (
+      <TimePicker value={time} hourCycle={24} mode="input" onInvalidChange={onInvalidChange} />
+    );
+    const { rerender } = render(picker(new Time(9, 30)));
+    await type('Hour', '25');
+    rerender(picker(new Time(9, 30)));
+    expect(box('Hour')).toHaveValue('25');
+    rerender(picker(new Time(20, 15)));
+    expect(box('Hour')).toHaveFocus();
+    expect(box('Hour')).toHaveValue('20');
+    expect(box('Hour')).not.toBeInvalid();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
+  // "2" was a time, given to the app; its answer to that is no new time of its own.
+  it('stays through a late answer to what was typed on the way', async () => {
+    const app = { answer: () => {} };
+    function Late() {
+      const [time, setTime] = useState(new Time(9, 30));
+      return (
+        <TimePicker
+          value={time}
+          onChange={(next) => {
+            app.answer = () => setTime(next);
+          }}
+          hourCycle={24}
+          mode="input"
+        />
+      );
+    }
+    render(<Late />);
+    await type('Hour', '25');
+    act(() => app.answer());
+    expect(box('Hour')).toHaveValue('25');
+    expect(box('Hour')).toBeInvalid();
+  });
+
   it('is told once more as AM or PM is pressed, also the one there is', async () => {
     const onInvalidChange = vi.fn();
     render(

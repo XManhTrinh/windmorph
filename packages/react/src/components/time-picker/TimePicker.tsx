@@ -188,8 +188,10 @@ type TimeUnit = 'hour' | 'minute';
 interface TypedNumber {
   field: TimeUnit;
   text: string;
-  /** The time there was as the person left the picker, the text one that can't be used. */
-  left?: Time;
+  /** The time there was as it was typed. */
+  over: Time;
+  /** The time last given to the app from this field, which it may answer with later. */
+  given: Time | undefined;
 }
 
 const numberOf = (text: string) => Number(toLatinDigits(text));
@@ -210,8 +212,8 @@ const defaultDialValue = (value: string, total: number, unit: 'hours' | 'minutes
  * {@link TimePickerModeToggle}.
  *
  * A typed number that isn't an hour or a minute (25) stays, marked invalid, until it's corrected or
- * the person moves on in the picker. The dialog's own full-screen Save waits for a time;
- * `onInvalidChange` holds a `confirmButton` of your own.
+ * the person moves on in the picker. The dialog's full-screen Save and a
+ * {@link PickerDialogConfirmButton} wait for a time; `onInvalidChange` holds a button of your own.
  *
  * @example
  * <TimePicker value={time} onChange={setTime} />
@@ -243,7 +245,8 @@ export function TimePicker({
   // What is typed in a field, over the time's own number. One that can't be used stays as the focus
   // leaves the picker, for the person to correct: pressing the app's OK is what left it, and the
   // time there was isn't theirs. It gives way once they do anything else in the picker, that time
-  // in sight, and to a new time from the app after they left it (`left`, the time there was then).
+  // in sight, and to a new time from the app, which is neither the one there was as it was typed nor
+  // the app's answer to a number typed on the way ("2", then "25").
   const [typed, setTyped] = useState<TypedNumber | null>(null);
   const setTime = (next: Time) => {
     setTyped(null);
@@ -266,10 +269,11 @@ export function TimePicker({
   if (face !== shownFace) {
     setShownFace(face);
     setTyped(null);
-  } else if (typed?.left && typed.left.compare(time) !== 0) {
-    setTyped(null);
   }
   const refused = typed && !isUsable(typed.text, ranges[typed.field]) ? typed.field : null;
+  if (refused && ![typed!.over, typed!.given].some((known) => known?.compare(time) === 0)) {
+    setTyped(null);
+  }
   useInvalidChange(refused === null ? null : 'format', onInvalidChange);
   const hourRef = useRef<HTMLInputElement>(null);
   const minuteRef = useRef<HTMLInputElement>(null);
@@ -300,21 +304,25 @@ export function TimePicker({
     if (pm === isPm) setTyped(null);
     else setTime(time.set({ hour: (time.hour + 12) % 24 }));
   };
-  const commitHour = (hour: number) =>
-    setTime(time.set({ hour: hourCycle === 24 ? hour : (hour % 12) + (isPm ? 12 : 0) }));
+  const timeWith = (field: TimeUnit, n: number) =>
+    field === 'minute'
+      ? time.set({ minute: n })
+      : time.set({ hour: hourCycle === 24 ? n : (n % 12) + (isPm ? 12 : 0) });
   const typing = (field: TimeUnit) => ({
     ...ranges[field],
     draft: typed?.field === field ? typed.text : null,
-    onType: (text: string) => setTyped({ field, text }),
+    onCommit: (n: number) => setTime(timeWith(field, n)),
+    onType: (text: string) => {
+      const given = isUsable(text, ranges[field]) ? timeWith(field, numberOf(text)) : typed?.given;
+      setTyped({ field, text, over: time, given });
+    },
     onFocus: () => {
       setTyped((current) => (current?.field === field ? current : null));
       setSelection(field);
     },
     onLeave: (isInPicker: boolean) =>
       setTyped((current) =>
-        isInPicker || !current || isUsable(current.text, ranges[current.field])
-          ? null
-          : { ...current, left: time },
+        isInPicker || !current || isUsable(current.text, ranges[current.field]) ? null : current,
       ),
   });
   const hourLabel = labels.hour ?? 'Hour';
@@ -349,7 +357,6 @@ export function TimePicker({
             {...typing('hour')}
             inputRef={hourRef}
             format={formatHour}
-            onCommit={commitHour}
             // Input mode moves on to the minute once the hour is complete (Compose's TimeInput).
             onComplete={mode === 'input' ? () => minuteRef.current?.focus() : undefined}
             selector={mode === 'dial'}
@@ -365,7 +372,6 @@ export function TimePicker({
             value={time.minute}
             {...typing('minute')}
             format={(n) => pad.format(n)}
-            onCommit={(minute) => setTime(time.set({ minute }))}
             inputRef={minuteRef}
             selector={mode === 'dial'}
             selected={selection === 'minute'}
