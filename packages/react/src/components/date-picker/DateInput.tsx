@@ -17,6 +17,7 @@ import { mergeRefs, useObjectRef } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
 import { useFormReset } from '../../utils/use-form-reset';
+import { useInvalidChange } from '../../utils/use-invalid-change';
 import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
@@ -24,7 +25,7 @@ import { useDateOrder } from '../locale/date-order-context';
 import { dateFormat, parseDate, withoutSuffix, YEAR_RANGE, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
-import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
+import { PickerDialogContext } from './picker-dialog-context';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -78,6 +79,17 @@ export interface DateInputProps {
    * held no date.
    */
   onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
+  /**
+   * The same news for a picker that answers for its fields together: the reason, or `null`, before
+   * the page is painted, so the fields' changes in one update are one change of the picker's.
+   */
+  onRefusalChange?: (reason: DateInvalidReason | null) => void;
+  /**
+   * Whether an emptied field gives up its date. `false` for a picker that keeps it: the empty
+   * field is then refused as not a date, since it doesn't show the one there is.
+   * @default true
+   */
+  clearable?: boolean;
   min?: DateValue | undefined;
   max?: DateValue | undefined;
   isDateUnavailable?: ((date: DateValue) => boolean) | undefined;
@@ -127,6 +139,8 @@ export function DateInput({
   editedRef,
   defaultValue,
   onInvalidChange,
+  onRefusalChange,
+  clearable = true,
   min: minValue,
   max: maxValue,
   isDateUnavailable,
@@ -170,16 +184,8 @@ export function DateInput({
   // valid. The error under the field goes as soon as the person types again; this stays, since
   // the text is still not a date the app can use.
   const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
-  const told = useRef<DateInvalidReason | null>(null);
-  const callback = useRef(onInvalidChange);
-  useEffect(() => {
-    callback.current = onInvalidChange;
-  });
-  useEffect(() => {
-    if (told.current === refusal) return;
-    told.current = refusal;
-    callback.current?.(refusal !== null, refusal);
-  }, [refusal]);
+  useInvalidChange(refusal, onInvalidChange);
+  useLayoutEffect(() => onRefusalChange?.(refusal), [refusal, onRefusalChange]);
   // A new value from outside (the calendar, a reset) replaces what is typed. So does a new
   // order, or a new locale (the browser's replacing the server's after hydration, or the app's changing),
   // since the text is read in the locale's order: left as it was, 03/05 would turn from
@@ -230,7 +236,7 @@ export function DateInput({
       setRefusal(null);
       return value;
     }
-    if (typed.trim() === '') {
+    if (typed.trim() === '' && (clearable || !value)) {
       setText(typed);
       setError(null);
       setRefusal(null);
@@ -288,13 +294,10 @@ export function DateInput({
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);
-  const canBeCleared = useContext(ClearDateContext) !== null;
   const canConfirm = useRef<() => boolean>(() => true);
   useEffect(() => {
     canConfirm.current = () => {
-      const date = commit();
-      if (date || (date === null && (canBeCleared || !value))) return true;
-      if (date === null) setError(formatError);
+      if (commit() !== undefined) return true;
       inputBox.current?.focus();
       return false;
     };

@@ -51,6 +51,7 @@ import {
   type DescriptionAria,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useInvalidChange } from '../../utils/use-invalid-change';
 import { Button } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
@@ -65,7 +66,7 @@ import {
   usePickerKeys,
 } from './calendar-parts';
 import type { Density } from '../../tokens/density';
-import { DateInput, type DateInputLabels } from './DateInput';
+import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
 import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
@@ -154,6 +155,16 @@ export interface DateRangePickerClassNames extends DatePickerClassNames {
 // No `aria-description` and the like: the picker's root is a plain container, and no single
 // element in it stands for the whole picker.
 interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAria> {
+  /**
+   * The input mode's text was refused, or is valid again: `true` with the reason (`format`,
+   * `outOfRange` or `unavailable`) when leaving a field or Enter commits text it refuses, and
+   * `false` with `null` when a commit, a new value, the form's reset or the switch to the calendar
+   * leaves it valid. `onChange` only gives dates, so this is what holds back a Save of your own
+   * while the picker shows a text its value isn't. A field emptied while the picker keeps its date
+   * is refused too, as `format`. A range is refused while either of its fields is, with the
+   * start's reason, or else the end's.
+   */
+  onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
   /** Earliest date allowed; earlier days are disabled. */
   min?: DateValue;
   /** Latest date allowed; later days are disabled. */
@@ -285,6 +296,8 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
   const clear = useContext(ClearDateContext);
+  const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
+  useInvalidChange(refusal, props.onInvalidChange);
   const [value, setValue] = useControlledState(
     toGregorian(props.value),
     toGregorian(props.defaultValue) ?? null,
@@ -313,11 +326,14 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
       range={false}
       state={state}
       headline={headline}
+      onInputEnd={() => setRefusal(null)}
       input={
         <DateInput
           label={labels.dateLabel ?? 'Date'}
           value={value}
           onCommit={(date) => (date ? setValue(date) : clear?.())}
+          clearable={clear !== null}
+          onRefusalChange={setRefusal}
           onEnter={(date) => (date || value) && confirm?.requestConfirm()}
           min={min}
           max={max}
@@ -344,6 +360,9 @@ const monthsBetween = (from: CalendarDate, to: CalendarDate) =>
 function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePickerProps>) {
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
+  const [startRefusal, setStartRefusal] = useState<DateInvalidReason | null>(null);
+  const [endRefusal, setEndRefusal] = useState<DateInvalidReason | null>(null);
+  useInvalidChange(startRefusal ?? endRefusal, props.onInvalidChange);
   const [value, setValue] = useControlledState(
     useMemo(() => toGregorianRange(props.value), [props.value]),
     toGregorianRange(props.defaultValue) ?? null,
@@ -406,6 +425,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     dateOrder: props.dateOrder,
     labels,
     density: props.density,
+    clearable: false,
     className: 'w-full',
   };
   return (
@@ -416,6 +436,10 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       scroll={scroll}
       state={state}
       headline={headline}
+      onInputEnd={() => {
+        setStartRefusal(null);
+        setEndRefusal(null);
+      }}
       input={
         <>
           <DateInput
@@ -424,6 +448,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             value={value?.start ?? null}
             isDateUnavailable={isDateUnavailable}
             onCommit={(start) => start && setValue(withStart(start))}
+            onRefusalChange={setStartRefusal}
           />
           <DateInput
             {...common}
@@ -431,6 +456,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             value={value?.end ?? null}
             isDateUnavailable={(end) => isBroken(withEnd(toCalendarDate(end)))}
             onCommit={(end) => end && setValue(withEnd(end))}
+            onRefusalChange={setEndRefusal}
             onEnter={() => value && confirm?.requestConfirm()}
           />
         </>
@@ -445,6 +471,7 @@ function PickerFrame({
   state,
   headline,
   input,
+  onInputEnd,
   header = true,
   modeToggle = true,
   defaultMode = 'calendar',
@@ -464,6 +491,8 @@ function PickerFrame({
   state: CalendarState | RangeCalendarState;
   headline: string;
   input: ReactNode;
+  /** The input mode gives way to the calendar, and its fields go with what they refused. */
+  onInputEnd: () => void;
   value?: unknown;
   defaultValue?: unknown;
   onChange?: unknown;
@@ -540,6 +569,7 @@ function PickerFrame({
                   captureExit(mode === 'calendar' ? '-48px' : '100%');
                   setSwitched(true);
                   setMode(mode === 'calendar' ? 'input' : 'calendar');
+                  if (mode === 'input') onInputEnd();
                 }}
               />
             )}

@@ -1,0 +1,266 @@
+import { CalendarDate } from '@internationalized/date';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { Button } from '../button/Button';
+import { DatePicker, DateRangePicker, type DateRange } from './DatePicker';
+import { PickerDialog } from './PickerDialog';
+
+/*
+ * The pickers' `onChange` only gives dates: `onInvalidChange` tells an app with a Save of its own
+ * that a typed field shows a text the picker's value isn't.
+ */
+const march = new CalendarDate(2030, 3, 10);
+const box = (name: string) => screen.getByRole('textbox', { name });
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+
+/** Replaces a field's text and commits it with Enter. */
+async function type(name: string, text: string) {
+  await userEvent.clear(box(name));
+  await userEvent.type(box(name), `${text}{Enter}`);
+}
+
+describe('DatePicker onInvalidChange', () => {
+  it('tells the app each reason, and when a typed date is valid again', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <StrictMode>
+        <DatePicker
+          defaultMode="input"
+          min={new CalendarDate(2030, 1, 1)}
+          isDateUnavailable={(date) => date.day === 15}
+          onChange={onChange}
+          onInvalidChange={onInvalidChange}
+        />
+      </StrictMode>,
+    );
+    await userEvent.type(box('Date'), '13452030');
+    // Neither the first render nor typing is a commit.
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    // The same reason again is no news.
+    await type('Date', '14452030');
+    expect(onInvalidChange).toHaveBeenCalledTimes(1);
+    await type('Date', '01012020');
+    await type('Date', '03152030');
+    expect(onChange).not.toHaveBeenCalled();
+    await type('Date', '03142030');
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [true, 'outOfRange'],
+      [true, 'unavailable'],
+      [false, null],
+    ]);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new CalendarDate(2030, 3, 14));
+  });
+
+  // The picker keeps its date, which the empty field doesn't show.
+  it('counts a cleared date as refused, until one is typed again', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DatePicker
+        defaultMode="input"
+        defaultValue={march}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    await userEvent.clear(box('Date'));
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    expect(box('Date')).toHaveValue('');
+    expect(box('Date')).toBeInvalid();
+    expect(box('Date')).toHaveAccessibleDescription(/Enter a date as MM\/DD\/YYYY/);
+    // The very date it kept.
+    await type('Date', '03102030');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(box('Date')).not.toBeInvalid();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('takes an empty field for valid while the picker has no date', async () => {
+    const onInvalidChange = vi.fn();
+    render(<DatePicker defaultMode="input" onInvalidChange={onInvalidChange} />);
+    await userEvent.click(box('Date'));
+    await userEvent.tab();
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    expect(box('Date')).not.toBeInvalid();
+    await type('Date', '13452030');
+    await userEvent.clear(box('Date'));
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
+  it('tells the app a new date, and its form’s reset, leave it valid again', async () => {
+    const onInvalidChange = vi.fn();
+    function Booking() {
+      const [date, setDate] = useState(march);
+      return (
+        <form>
+          <DatePicker
+            defaultMode="input"
+            value={date}
+            onChange={setDate}
+            onInvalidChange={onInvalidChange}
+          />
+          <button type="button" onClick={() => setDate(new CalendarDate(2030, 3, 12))}>
+            Later
+          </button>
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Booking />);
+    await type('Date', '13452030');
+    await press('Later');
+    expect(box('Date')).toHaveValue('03/12/2030');
+    await type('Date', '13452030');
+    await press('Reset');
+    expect(box('Date')).toHaveValue('03/12/2030');
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+      [true, 'format'],
+      [false, null],
+    ]);
+  });
+
+  // The calendar shows the date the picker has, and the refused text is gone.
+  it('tells the app the switch to the calendar leaves it valid, once', async () => {
+    const onInvalidChange = vi.fn();
+    render(
+      <DatePicker defaultMode="input" defaultValue={march} onInvalidChange={onInvalidChange} />,
+    );
+    await type('Date', '13452030');
+    await press('Switch to calendar input mode');
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    // Nothing refused: the switches say nothing.
+    await press('Switch to text input mode');
+    await press('Switch to calendar input mode');
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls nothing as the picker leaves the page', async () => {
+    const onInvalidChange = vi.fn();
+    const { unmount } = render(
+      <DatePicker defaultMode="input" onInvalidChange={onInvalidChange} />,
+    );
+    await type('Date', '13452030');
+    unmount();
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+  });
+
+  it('is told of a cleared date a dialog’s Save holds, too', async () => {
+    const onConfirm = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <PickerDialog
+        aria-label="Select date"
+        defaultOpen
+        fullScreen="always"
+        onConfirm={onConfirm}
+        confirmButton={<Button variant="text">OK</Button>}
+      >
+        <DatePicker defaultMode="input" defaultValue={march} onInvalidChange={onInvalidChange} />
+      </PickerDialog>,
+    );
+    await userEvent.clear(box('Date'));
+    await press('Save');
+    await vi.waitFor(() => expect(box('Date')).toHaveFocus());
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('DateRangePicker onInvalidChange', () => {
+  const range = { start: march, end: new CalendarDate(2030, 3, 13) };
+
+  it('is invalid while either field refuses its text, with the start’s reason first', async () => {
+    const onInvalidChange = vi.fn();
+    render(
+      <StrictMode>
+        <DateRangePicker
+          defaultMode="input"
+          defaultValue={range}
+          min={new CalendarDate(2030, 1, 1)}
+          onInvalidChange={onInvalidChange}
+        />
+      </StrictMode>,
+    );
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    await type('End date', '01012020');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    await type('Start date', '13452030');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+    // The start put right leaves the end's.
+    await type('Start date', '03112030');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    expect(box('End date')).toHaveValue('01/01/2020');
+    await type('End date', '03202030');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(onInvalidChange).toHaveBeenCalledTimes(4);
+  });
+
+  it('counts a cleared end as refused while the picker has a range', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateRangePicker
+        defaultMode="input"
+        defaultValue={range}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    await userEvent.clear(box('End date'));
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    expect(box('End date')).toBeInvalid();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  // One field's answer after the other would say the range is still refused in between.
+  it.each(['Later', 'Reset', 'Switch to calendar input mode'])(
+    'tells the app once when both fields are valid again (%s)',
+    async (button) => {
+      const onInvalidChange = vi.fn();
+      function Booking() {
+        const [dates, setDates] = useState<DateRange>(range);
+        return (
+          <form>
+            <DateRangePicker
+              defaultMode="input"
+              value={dates}
+              min={new CalendarDate(2030, 1, 1)}
+              onChange={setDates}
+              onInvalidChange={onInvalidChange}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setDates({ start: new CalendarDate(2030, 4, 1), end: new CalendarDate(2030, 4, 3) })
+              }
+            >
+              Later
+            </button>
+            <button type="reset">Reset</button>
+          </form>
+        );
+      }
+      render(<Booking />);
+      await type('Start date', '13452030');
+      await type('End date', '01012020');
+      expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+      await press(button);
+      expect(onInvalidChange.mock.calls).toEqual([
+        [true, 'format'],
+        [false, null],
+      ]);
+    },
+  );
+});
