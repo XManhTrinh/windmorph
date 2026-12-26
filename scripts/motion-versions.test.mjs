@@ -22,7 +22,9 @@ describe('the Motion versions workflow', () => {
   });
 
   it('pins each action to the commit the Next.js versions pin', () => {
-    const actions = (text) => [...new Set([...text.matchAll(/uses: (\S+)/g)].map(([, use]) => use))];
+    const actions = (text) => [
+      ...new Set([...text.matchAll(/uses: (\S+)/g)].map(([, use]) => use)),
+    ];
     for (const use of actions(workflow)) assert.ok(actions(next).includes(use), use);
   });
 });
