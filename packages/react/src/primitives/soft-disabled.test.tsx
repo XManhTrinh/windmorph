@@ -137,22 +137,28 @@ describe('softDisabled', () => {
     expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps a press from a pressable element around it', async () => {
-    const onPress = vi.fn();
-    const onClick = vi.fn();
-    render(
-      <div onClick={onClick}>
-        <ButtonBase as="div" onPress={onPress} aria-label="Card">
-          <Button softDisabled>Save</Button>
-        </ButtonBase>
-      </div>,
-    );
-    await userEvent.click(button('Save'));
-    expect(button('Save')).toHaveFocus();
-    await userEvent.keyboard('{Enter}[Space]');
-    expect(onClick).not.toHaveBeenCalled();
-    expect(onPress).not.toHaveBeenCalled();
-  });
+  it.each(['softDisabled', 'pending'])(
+    'keeps a press from a pressable element around it: %s',
+    async (held) => {
+      const onPress = vi.fn();
+      const onClick = vi.fn();
+      render(
+        <div onClick={onClick}>
+          <ButtonBase as="div" onPress={onPress} aria-label="Card">
+            <Button {...{ [held]: true }} aria-label="Save">
+              Save
+            </Button>
+          </ButtonBase>
+        </div>,
+      );
+      const save = screen.getByRole('button', { name: /^Save/ });
+      await userEvent.click(save);
+      expect(save).toHaveFocus();
+      await userEvent.keyboard('{Enter}[Space]');
+      expect(onClick).not.toHaveBeenCalled();
+      expect(onPress).not.toHaveBeenCalled();
+    },
+  );
 
   it('shows its tooltip and keeps its description, on hover and focus', async () => {
     render(
