@@ -306,7 +306,7 @@ describe('the focus ring on a coloured ground', () => {
     expect(css).toHaveLength(3);
     for (const name of css) {
       expect(name).toContain(
-        'var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))',
+        'var(--_wm-forced-focus-ring-color,_var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))))',
       );
     }
   });
@@ -320,7 +320,7 @@ describe('the focus ring on a coloured ground', () => {
     const css = await compiledCss(classes);
     expect(css).not.toMatch(/-- wm-focus|--\s+wm/);
     expect(css).toMatch(
-      /outline: var\(--md-sys-focus-indicator-thickness\) solid var\(--_wm-focus-ring-color/,
+      /outline: var\(--md-sys-focus-indicator-thickness\) solid var\(--_wm-forced-focus-ring-color,\s*var\(--_wm-focus-ring-color/,
     );
   });
 });
@@ -329,7 +329,7 @@ describe('the focus ring on an app’s own surface', () => {
   it('takes `--md-sys-focus-indicator-color`, after a component’s own colour and before `secondary`', async () => {
     const css = (await compiledCss(['focus-ring', 'focus-ring-inset'])).replace(/\s+/g, '');
     const color =
-      'var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))';
+      'var(--_wm-forced-focus-ring-color,var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))))';
     expect(css.split(`outline:var(--md-sys-focus-indicator-thickness)solid${color}`)).toHaveLength(
       3,
     );
@@ -337,8 +337,37 @@ describe('the focus ring on an app’s own surface', () => {
 
   it('takes it on a navigation item’s pill too, which draws its own outline', () => {
     expect(navItemStyles().pill().split(' ')).toContain(
-      'outline-[color:var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))]',
+      'outline-[color:var(--_wm-forced-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))]',
     );
+  });
+});
+
+describe('the focus ring in forced colours', () => {
+  it('is `CanvasText`, whatever colour a component or an app gives it', async () => {
+    const css = (await compiledCss(['focus-ring'])).replace(/\s+/g, '');
+    expect(css).toContain(
+      '@media(forced-colors:active){:root{--_wm-forced-focus-ring-color:CanvasText;}}',
+    );
+  });
+
+  it('is `HighlightText` where it lies inside a `Highlight` fill', async () => {
+    const places = {
+      'the ends of a date range': [
+        datePickerStyles().cell(),
+        ['start', 'end'].map((end) => `forced-colors:data-[range=${end}]:`),
+      ],
+      'the picked half of a period selector': [
+        timePickerStyles().periodOption(),
+        ['forced-colors:data-selected:'],
+      ],
+    } as const;
+    for (const [place, [classes, states]] of Object.entries(places)) {
+      for (const state of states) {
+        const name = `${state}[--_wm-forced-focus-ring-color:HighlightText]`;
+        expect(classes.split(' '), place).toContain(name);
+        expect(await uncompiledClasses([name])).toEqual([]);
+      }
+    }
   });
 });
 

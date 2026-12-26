@@ -397,14 +397,28 @@
  * (`components/focus-ring.test.ts`).
  * `--md-sys-focus-indicator-color` is the same for an app's own coloured surface (2026-12-25). It
  * has no value on `:root`, where it would keep the page's `secondary` inside another theme's scope.
+ *
+ * Forced colours put a system colour before both (2026-12-26): the browser repaints the outline
+ * itself, but not on a part that opts out to keep its `Highlight` fill, where the ring stayed the
+ * theme's on the forced page. Every ring reads `--_wm-forced-focus-ring-color` first, so a part
+ * whose ring lies inside such a fill sets it to `HighlightText`.
  */
+@media (forced-colors: active) {
+  :root {
+    --_wm-forced-focus-ring-color: CanvasText;
+  }
+}
+
 @utility focus-ring {
   outline: none;
   &[data-focus-visible] {
     outline: var(--md-sys-focus-indicator-thickness) solid
       var(
-        --_wm-focus-ring-color,
-        var(--md-sys-focus-indicator-color, var(--md-sys-color-secondary))
+        --_wm-forced-focus-ring-color,
+        var(
+          --_wm-focus-ring-color,
+          var(--md-sys-focus-indicator-color, var(--md-sys-color-secondary))
+        )
       );
     outline-offset: var(--md-sys-focus-indicator-offset);
   }
@@ -416,8 +430,11 @@
   &[data-focus-visible] {
     outline: var(--md-sys-focus-indicator-thickness) solid
       var(
-        --_wm-focus-ring-color,
-        var(--md-sys-focus-indicator-color, var(--md-sys-color-secondary))
+        --_wm-forced-focus-ring-color,
+        var(
+          --_wm-focus-ring-color,
+          var(--md-sys-focus-indicator-color, var(--md-sys-color-secondary))
+        )
       );
     outline-offset: calc(var(--md-sys-focus-indicator-thickness) * -1);
   }

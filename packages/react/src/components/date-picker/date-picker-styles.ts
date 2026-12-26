@@ -119,6 +119,9 @@ export const datePickerStyles = tv({
       'data-[range=middle]:[--_wm-focus-ring-color:var(--md-sys-color-on-secondary-container)]',
       'data-[range=start]:[--_wm-focus-ring-color:var(--_md-comp-date-picker-modal-date-selected-label-text-color)]',
       'data-[range=end]:[--_wm-focus-ring-color:var(--_md-comp-date-picker-modal-date-selected-label-text-color)]',
+      // In forced colours the two ends are filled with `Highlight` (2026-12-26).
+      'forced-colors:data-[range=start]:[--_wm-forced-focus-ring-color:HighlightText]',
+      'forced-colors:data-[range=end]:[--_wm-forced-focus-ring-color:HighlightText]',
     ],
     day: [
       // The 40px circle; its ::before widens the touch target to the 48px cell.

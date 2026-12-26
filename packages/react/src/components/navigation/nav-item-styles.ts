@@ -75,7 +75,7 @@ export const navItemStyles = tv({
     ],
     // The pill area: indicator, state layer and content overlap here; it carries the focus ring.
     pill: [
-      'grid rounded-full outline-offset-(--md-sys-focus-indicator-offset) outline-[color:var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))]',
+      'grid rounded-full outline-offset-(--md-sys-focus-indicator-offset) outline-[color:var(--_wm-forced-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))]',
       'group-data-focus-visible/nav:outline-(length:--md-sys-focus-indicator-thickness) group-data-focus-visible/nav:outline-solid',
     ],
     indicator: [

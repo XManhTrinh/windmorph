@@ -351,7 +351,8 @@ export default async function CustomisationPage() {
             <InlineCode>[--md-sys-focus-indicator-color:var(--md-sys-color-on-primary)]</InlineCode>
             ). Everything inside inherits it, so on what has a surface of its own there, such as a
             card, tabs or a toolbar, set it back (
-            <InlineCode>[--md-sys-focus-indicator-color:initial]</InlineCode>).
+            <InlineCode>[--md-sys-focus-indicator-color:initial]</InlineCode>). In forced colours
+            the ring is always a system colour.
           </li>
         </ul>
         <CodeBlock code={LAYOUT_SNIPPET} html={layoutHtml} lang="tsx" title="layout.tsx" />

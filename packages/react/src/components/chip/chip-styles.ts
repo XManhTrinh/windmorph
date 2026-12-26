@@ -78,7 +78,7 @@ export const chipStyles = tv({
       // input chip's action) draws that button's focus indicator itself, round the whole
       // chip: on the button inside, a consumer `overflow-hidden` on the chip clipped it. As the
       // `focus-ring` utility's, its colour follows the ground the chip is on.
-      'has-[[data-chip-primary][data-focus-visible]]:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))]',
+      'has-[[data-chip-primary][data-focus-visible]]:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-forced-focus-ring-color,_var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))))]',
       'has-[[data-chip-primary][data-focus-visible]]:[outline-offset:var(--md-sys-focus-indicator-offset)]',
       ...motion,
       'data-disabled:cursor-default data-disabled:text-on-surface/38',
@@ -189,7 +189,7 @@ export const chipStyles = tv({
       removeOnly: {
         root: [
           ...containerStates,
-          'has-data-focus-visible:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))]',
+          'has-data-focus-visible:[outline:var(--md-sys-focus-indicator-thickness)_solid_var(--_wm-forced-focus-ring-color,_var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))))]',
           'has-data-focus-visible:[outline-offset:var(--md-sys-focus-indicator-offset)]',
         ],
         remove: 'outline-none',
