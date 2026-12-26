@@ -95,13 +95,13 @@ describe('a swipe on a component page', () => {
     width.mockRestore();
   });
 
-  it('stays on it from the playground', () => {
+  it('stays on it from the playground', async () => {
     page(
       <DisplaySettingsProvider>
         <Playground slug="divider" componentName="Divider" componentProps={{ Divider: [] }} />
       </DisplaySettingsProvider>,
     );
-    swipe(screen.getByRole('group', { name: 'Divider props' }));
+    swipe(await screen.findByRole('group', { name: 'Divider props' }));
     expect(selected()).toHaveTextContent('Overview');
   });
 });
