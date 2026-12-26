@@ -71,10 +71,15 @@ export function useTouchHold({ disabled = false, onHold, onLift }: TouchHoldOpti
     wait.signal.addEventListener('abort', () => clearTimeout(timer));
     signal.addEventListener('abort', () => wait.abort());
 
+    /** This finger's, or sent without an id by a component around it that takes the touch over. */
+    const isOurs = (end: PointerEvent) => {
+      if (end.pointerId === pointerId) return true;
+      if (end.type !== 'pointercancel' || end.pointerId !== 0) return false;
+      const { target } = end;
+      return !(target instanceof Node) || target.contains(element) || element.contains(target);
+    };
     const lift = (end: PointerEvent) => {
-      // Another finger, resting on the page. A `pointercancel` counts whatever its id: a component
-      // that takes the touch over sends one with none.
-      if (ending || lifted || (end.type === 'pointerup' && end.pointerId !== pointerId)) return;
+      if (ending || lifted || !isOurs(end)) return;
       lifted = true;
       wait.abort();
       const late = setTimeout(() => all.abort(), LATE_EVENTS);

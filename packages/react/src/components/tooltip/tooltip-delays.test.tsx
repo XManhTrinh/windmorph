@@ -515,6 +515,29 @@ describe('The touch long press', () => {
       expect(shown()).toBe(true);
     });
 
+    it('goes on as another finger holds another trigger, or loses its touch to a scroll', () => {
+      const onOpenChange = vi.fn();
+      render(
+        <>
+          <Plain onOpenChange={onOpenChange} />
+          <TooltipTrigger>
+            <Button>Other</Button>
+            <Tooltip>Another</Tooltip>
+          </TooltipTrigger>
+        </>,
+      );
+      const other = { pointerType: 'touch', pointerId: 2, button: 0 };
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Other' }), other);
+      wait(200);
+      press(screen.getByRole('button', { name: 'Favourite' }));
+      // The other hold is reached now, and sends its own trigger a `pointercancel`.
+      wait(350);
+      fireEvent.pointerCancel(document.body, other);
+      expect(onOpenChange).not.toHaveBeenCalled();
+      wait(200);
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+    });
+
     it('goes on, and so does the hold, whatever another finger does', () => {
       render(<Plain />);
       const trigger = screen.getByRole('button', { name: 'Favourite' });
