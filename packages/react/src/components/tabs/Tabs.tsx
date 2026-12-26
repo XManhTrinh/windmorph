@@ -16,6 +16,7 @@ import {
 } from 'react';
 import {
   mergeProps,
+  useFocusRing,
   useLocale,
   useObjectRef,
   useTab,
@@ -678,8 +679,15 @@ function TabPanel({
   const ref = useRef<HTMLDivElement>(null);
   const { tabPanelProps } = useTabPanel({}, listState, ref);
   const swipeProps = useSwipeToSelect(state, rtl, swipeable);
+  // A panel holding nothing focusable is a Tab stop itself, so it shows the ring.
+  const { isFocusVisible, focusProps } = useFocusRing();
   return (
-    <div {...mergeProps(tabPanelProps, swipeProps)} ref={ref} className={className}>
+    <div
+      {...mergeProps(tabPanelProps, swipeProps, focusProps)}
+      ref={ref}
+      data-focus-visible={isFocusVisible || undefined}
+      className={className}
+    >
       {(state.selectedItem?.props as TabProps | undefined)?.children}
     </div>
   );

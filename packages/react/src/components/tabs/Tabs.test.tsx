@@ -65,6 +65,34 @@ function swipeFrom(target: Element, dx: number, pointerType = 'touch') {
 const afterPress = () => act(() => new Promise((resolve) => setTimeout(resolve, 120)));
 
 describe('Tabs', () => {
+  // A panel holding nothing focusable is a Tab stop of its own; its ring never showed (2026-12-26).
+  it('marks its panel focused by the keyboard, and only then, for its ring', async () => {
+    render(
+      <Tabs aria-label="Trip">
+        <Tab key="flights" title="Flights">
+          Flight details
+        </Tab>
+        <Tab key="hotels" title="Hotels">
+          <button type="button">Book</button>
+        </Tab>
+      </Tabs>,
+    );
+    await userEvent.tab();
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveClass('focus-ring-inset');
+    expect(panel).not.toHaveAttribute('data-focus-visible');
+    await userEvent.tab();
+    expect(panel).toHaveFocus();
+    expect(panel).toHaveAttribute('data-focus-visible', 'true');
+    await userEvent.tab({ shift: true });
+    expect(panel).not.toHaveAttribute('data-focus-visible');
+    await userEvent.click(screen.getByRole('tab', { name: 'Hotels' }));
+    await userEvent.tab();
+    // The button's focus is its own, not the panel's.
+    expect(screen.getByRole('button', { name: 'Book' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).not.toHaveAttribute('data-focus-visible');
+  });
+
   it('renders a tab list with the first tab selected and its panel', async () => {
     const { container } = render(<Trip />);
     const list = screen.getByRole('tablist', { name: 'Trip' });

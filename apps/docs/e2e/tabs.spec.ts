@@ -128,6 +128,18 @@ test.describe('Tabs behaviour', () => {
     await expect(page.getByRole('tab', { name: 'New' })).toHaveAccessibleDescription('999+');
   });
 
+  test('a panel reached with Tab shows its ring, inside its box', async ({ page }) => {
+    await openStory(page, 'components-tabs--playground');
+    const panel = page.getByRole('tabpanel');
+    await page.getByRole('tab').first().click();
+    await expect(panel).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Tab');
+    await expect(panel).toBeFocused();
+    await expect(panel).toHaveCSS('outline-style', 'solid');
+    await expect(panel).toHaveCSS('outline-width', '3px');
+    await expect(panel).toHaveCSS('outline-offset', '-3px');
+  });
+
   test('a swipe on a swipeable panel changes tab', async ({ page }) => {
     await openStory(page, 'components-tabs--playground', {}, { swipeable: true });
     const panel = page.getByRole('tabpanel');
