@@ -981,6 +981,7 @@ test('two dialogs in a page hidden and shown again keep their order, text and fo
     };
     requestAnimationFrame(note);
   });
+  const motion = await recordDialogMotion(page);
   await back.click();
   await expect(stop).toBeVisible();
   await settle(page);
@@ -994,10 +995,22 @@ test('two dialogs in a page hidden and shown again keep their order, text and fo
     await page.keyboard.press('Tab');
     expect(await stop.evaluate((panel) => panel.contains(document.activeElement))).toBe(true);
   }
+  // The entrance the browser plays for what was hidden, once each.
+  expect((await motion.all()).map(({ property }) => property).sort()).toEqual([
+    'clip-path',
+    'clip-path',
+    'opacity',
+    'opacity',
+    'translate',
+    'translate',
+  ]);
+  // One Back each, though the page came back through one.
   await page.goBack();
   await expect(stop).toBeHidden();
   await expect(trip).toBeVisible();
   await expect(trip.getByRole('button', { name: 'Add a stop' })).toBeFocused();
-  await page.keyboard.press('Escape');
+  await settle(page);
+  await page.goBack();
   await expect(trip).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Edit trip' })).toBeVisible();
 });

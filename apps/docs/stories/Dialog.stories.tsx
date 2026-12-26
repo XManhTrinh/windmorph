@@ -22,7 +22,7 @@ import {
   Switch,
   TextField,
 } from '@windmorph/react';
-import { Activity, useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { AddIcon, DeleteIcon, EditIcon } from './icons';
 import {
   LAYOUT_OVERRIDE_NAMES,
@@ -1077,6 +1077,12 @@ export const RowMenus: Story = { render: () => <SharedWith /> };
 /** Two pages, the one left kept and hidden, as a router that keeps its pages does. */
 function KeptPages() {
   const [page, setPage] = useState<'trip' | 'map'>('trip');
+  useEffect(() => {
+    if (page !== 'map') return;
+    const back = () => setPage('trip');
+    window.addEventListener('popstate', back, { once: true });
+    return () => window.removeEventListener('popstate', back);
+  }, [page]);
   return (
     <>
       <Activity mode={page === 'trip' ? 'visible' : 'hidden'}>
@@ -1096,7 +1102,13 @@ function KeptPages() {
                         <TextField label="Stop name" />
                       </DialogContent>
                       <DialogActions>
-                        <Button variant="text" onPress={() => setPage('map')}>
+                        <Button
+                          variant="text"
+                          onPress={() => {
+                            history.pushState(null, '');
+                            setPage('map');
+                          }}
+                        >
                           See the map
                         </Button>
                         <Button variant="text" onPress={close}>
@@ -1112,7 +1124,7 @@ function KeptPages() {
         </DialogTrigger>
       </Activity>
       {page === 'map' && (
-        <Button variant="tonal" onPress={() => setPage('trip')}>
+        <Button variant="tonal" onPress={() => history.back()}>
           Back to the trip
         </Button>
       )}
