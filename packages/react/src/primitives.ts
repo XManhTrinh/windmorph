@@ -22,6 +22,7 @@ export {
   type ButtonBaseDivActionProps,
   type ButtonBaseLinkProps,
   type ButtonBasePendingProps,
+  type ButtonBaseSoftDisabledProps,
   type ButtonBaseProps,
   type ButtonBaseRenderProps,
   type ButtonBaseRenderState,

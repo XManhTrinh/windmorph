@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  useCallback,
   Children,
   isValidElement,
   useEffect,
@@ -26,6 +25,7 @@ import {
 } from '../../primitives/use-m3-interaction';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
 import { useDomDirection } from '../../primitives/use-dom-direction';
+import { useFocusHandOver } from '../../primitives/use-focus-hand-over';
 import { useRootRef } from '../../primitives/use-root-ref';
 import { useHydratedReducedMotion } from '../../motion/use-hydrated-reduced-motion';
 import { hasModifier } from '../../utils/has-modifier';
@@ -836,23 +836,8 @@ function CarouselLinkItem({
   children,
 }: CarouselItemProps) {
   const linkRef = useRef<HTMLAnchorElement | null>(null);
-  const focused = useRef<HTMLAnchorElement | null>(null);
-  // Disabled, the app's link gives way to an `<a>` of the item's own, which is still a tab stop:
-  // focus goes on to the new element, so the keyboard keeps its place.
-  const attachLink = useCallback((node: HTMLAnchorElement | null) => {
-    linkRef.current = node;
-    const before = focused.current;
-    focused.current = null;
-    // Not the same one back after its page was hidden, nor once focus is somewhere else.
-    if (node && before && before !== node) {
-      const now = node.ownerDocument.activeElement;
-      if (!now || now === node.ownerDocument.body) node.focus({ preventScroll: true });
-    }
-    return () => {
-      if (node && node === node.ownerDocument.activeElement) focused.current = node;
-      linkRef.current = null;
-    };
-  }, []);
+  // Disabled, the app's link gives way to an `<a>` of the item's own, which is still a tab stop.
+  const attachLink = useFocusHandOver(linkRef);
   const link = useLinkElement({ render, href, disabled });
   useLayoutEffect(() => {
     focusRef(linkRef.current);

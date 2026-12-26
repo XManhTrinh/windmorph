@@ -975,6 +975,28 @@ describe('ButtonGroup overflow', () => {
     restore();
   });
 
+  it('keeps a folded soft-disabled button disabled in the menu', async () => {
+    const restore = stubLayout();
+    const user = userEvent.setup();
+    const onArchive = vi.fn();
+    render(
+      <ButtonGroup aria-label="Actions" overflow>
+        <Button>Reply</Button>
+        <Button>Forward</Button>
+        <Button softDisabled onPress={onArchive}>
+          Archive
+        </Button>
+        <Button>Delete</Button>
+      </ButtonGroup>,
+    );
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    const archive = await screen.findByRole('menuitem', { name: 'Archive' });
+    expect(archive).toHaveAttribute('aria-disabled', 'true');
+    await user.click(archive);
+    expect(onArchive).not.toHaveBeenCalled();
+    restore();
+  });
+
   it('makes only folded toggles checkable; actions stay plain menu items', async () => {
     const restore = stubLayout();
     const user = userEvent.setup();

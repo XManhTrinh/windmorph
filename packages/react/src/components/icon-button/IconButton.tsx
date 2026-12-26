@@ -100,6 +100,15 @@ interface IconButtonOwnProps {
    * @default true
    */
   tooltip?: boolean;
+  /**
+   * Looks disabled and does nothing when pressed, but keeps its place in the Tab order, its focus
+   * ring, its tooltip and its description, and is announced as unavailable
+   * (`aria-disabled="true"`). For an action people should still find, say why in a tooltip or with
+   * `aria-describedby`. It doesn't submit a form, a link goes nowhere and a toggle keeps its
+   * selection. `disabled` wins when both are set, a `ButtonGroup`'s too.
+   * @default false
+   */
+  softDisabled?: boolean;
   /** Classes for each part. `classNames.root` is merged with `className`. */
   classNames?: IconButtonClassNames;
   /**
