@@ -158,6 +158,32 @@ describe('useCloseOnBack', () => {
     expect(closed).toEqual(['first', 'second']);
   });
 
+  it('a surface closed under another, then a link: one Back closes the one opened last alone', async () => {
+    const closed: string[] = [];
+    const names = ['a', 'b', 'c', 'd'];
+    const page = (open: string) =>
+      names.map((name) => (
+        <Surface key={name} open={open.includes(name)} onClose={() => closed.push(name)} />
+      ));
+    const { rerender } = render(page('a'));
+    rerender(page('ab'));
+    rerender(page('b'));
+    history.pushState({}, '', '?next');
+    rerender(page('bc'));
+    rerender(page('bcd'));
+    history.back();
+    await waitFor(() => expect(closed).toEqual(['d']));
+    rerender(page('bc'));
+    await settled();
+    history.back();
+    await waitFor(() => expect(closed).toEqual(['d', 'c']));
+    rerender(page('b'));
+    await settled();
+    history.back();
+    await settled();
+    expect(closed).toEqual(['d', 'c']);
+  });
+
   it('a page that comes back to its open surfaces takes up their entries with no press', async () => {
     const closed: string[] = [];
     const page = (open: boolean, inner = open) => (
@@ -435,6 +461,24 @@ describe('useCloseOnBack', () => {
       // The router hears where the page is now.
       expect(router).toHaveBeenCalledTimes(1);
       window.removeEventListener('popstate', router);
+    });
+
+    it("a surface open over the page's links stays open on a Back between them, and on Forward", async () => {
+      const { travel } = fakeNavigation();
+      history.replaceState({ page: 'home' }, '');
+      const { getByText, getByTestId } = render(<Controlled />);
+      act(() => getByText('open').click());
+      history.pushState({ page: 2 }, '', '?2');
+      history.pushState({ page: 3 }, '', '?3');
+      const state = () => getByTestId('state').textContent;
+      await act(() => travel(-1));
+      expect(state()).toBe('open');
+      await act(() => travel(-1));
+      await act(() => travel(1));
+      expect(state()).toBe('open');
+      await act(() => travel(-1));
+      await act(() => travel(-1));
+      expect(state()).toBe('closed');
     });
 
     it('scroll restoration passes over the step, though the router dropped the mark', async () => {

@@ -54,9 +54,15 @@ interface Armed {
   order: number;
   /** Where its entry's mark lists it: its last place there, if it has been opened twice. */
   at: number;
+  /** Its entry's key, where the browser has the Navigation API. */
+  key: string | undefined;
 }
 
+// In the order their entries lie.
 let armed: Armed[] = [];
+// The key and address of the entry each surface had last, for one whose page is hidden and shown
+// again, and whether it has closed since, rather than been hidden with its page.
+const places = new Map<string, { key: string | undefined; href: string; closed: boolean }>();
 // Surfaces waiting to add their entry: until the page has had a user activation, or, arming
 // again after a Back, until every surface opened since that Back has closed (a question asked
 // inside the dialog, whose entry must stay on top).
@@ -231,6 +237,24 @@ function withoutHash(href: string): string {
   return at === -1 ? href : href.slice(0, at);
 }
 
+// Whether the page, on the entry with this mark, is still on the overlay's entry or past it. The
+// Navigation API tells by the entries' places, so a page's own entries, which have no mark, and a
+// Forward close nothing (2026-12-26). Elsewhere the mark tells, by the overlay's place in it and
+// not its name alone: one closed and opened again over another is listed twice.
+function holds({ id, at, key }: Armed, mark: Mark | null): boolean {
+  const here = navigationApi()?.currentEntry?.index;
+  if (here === undefined || key === undefined) return mark?.open[at] === id;
+  // Not found, it's one the browser dropped from the start of a long history.
+  return (placeOf(key) ?? 0) <= here;
+}
+
+// Where the entry with this key is in history, where the Navigation API tells.
+function placeOf(key: string | undefined): number | undefined {
+  return navigationApi()
+    ?.entries?.()
+    .find((entry) => entry.key === key)?.index;
+}
+
 function onPopState() {
   const mark = readMark();
   const from = lastSeenMark();
@@ -256,14 +280,13 @@ function onPopState() {
     return;
   }
   see(mark);
-  const liveBefore = new Set(armed.map((entry) => entry.id));
+  const before = armed;
+  // Whether the entry a mark is on is that of a surface open until now.
+  const live = (on: Mark | null) =>
+    on !== null && before.some(({ id, at }) => at === on.open.length - 1 && on.open[at] === id);
   // Every armed overlay whose entry is gone closes, the newest first.
-  // By its place, not its name alone: one closed and opened again over another is listed twice,
-  // and the entry under it is the other's (2026-12-26).
-  const has = ({ id, at }: Armed) =>
-    mark?.open[at] === id || (mark?.page === true && mark.open.includes(id));
-  const gone = armed.filter((entry) => !has(entry)).reverse();
-  armed = armed.filter(has);
+  const gone = armed.filter((entry) => !holds(entry, mark)).reverse();
+  armed = armed.filter((entry) => !gone.includes(entry));
   for (const entry of gone) added.delete(entry.id);
   counter += 1;
   const step = counter;
@@ -279,7 +302,8 @@ function onPopState() {
   // A Back that closed nothing because the entry it left was dead (its surface closed another
   // way, or before a reload) goes on one more step, so no Back is a press that does nothing.
   // Only backwards through one page's own entries, never across pages.
-  const wasLive = from?.open.at(-1) !== undefined && liveBefore.has(from.open.at(-1)!);
+  // Nor from the page's own entry, whose Back is one to another page.
+  const wasLive = from?.page || live(from);
   // The entry landed on is the same page's, nearer its start: one with a shorter mark of the
   // same page, or, where a router replaced its state (the Pages Router does on Back), the entry
   // one step below where the Navigation API tells (the one the overlay was opened on, whose
@@ -299,7 +323,7 @@ function onPopState() {
   // inside one left it): go on forward where the Navigation API says there is somewhere to go;
   // elsewhere the page stays there, and the next Back steps over it.
   const navigation = navigationApi();
-  if (gone.length === 0 && mark && mark.open.length > 0 && !liveBefore.has(mark.open.at(-1)!)) {
+  if (gone.length === 0 && mark && mark.open.length > 0 && !live(mark)) {
     // The page's own entries: the same base, or, from an entry a router stripped of its mark
     // (the Pages Router does on Back) in a page loaded anew, the same address.
     const samePage = from
@@ -408,13 +432,20 @@ function stopWatchingActivation() {
 
 // Where the mark of the entry the page is on lists the overlay, if it can take up the entry it
 // added before: it opened again as it left, or its page came back with the entry (a link, then
-// Back, in a router that keeps its pages; 2026-12-26). -1 under another overlay still open, which
-// it lies over now.
+// Back, in a router that keeps its pages; 2026-12-26). -1 if it closed and opens again over
+// another, still open, whose entry lies above, or on another page of the app's.
 function ownPlace(id: string): number {
   const mark = readMark();
   if (!mark || mark.page) return -1;
   const at = mark.open.lastIndexOf(id);
-  return armed.some((entry) => entry.at > at) ? -1 : at;
+  const last = places.get(id);
+  if (!last) return -1;
+  if (last.closed && (last.href !== location.href || armed.some((entry) => entry.at > at)))
+    return -1;
+  // Under another's entry, only if its last entry is there still: one ahead, or gone, isn't.
+  const here = navigationApi()?.currentEntry?.index;
+  const under = here === undefined || (placeOf(last.key) ?? Infinity) < here;
+  return under || at === mark.open.length - 1 ? at : -1;
 }
 
 function ready(request: Request): boolean {
@@ -455,7 +486,10 @@ function armNow({ id, onBack, after }: Request) {
     (top
       ? {
           base: added.get(top.id)?.mark.base ?? uniqueBase(),
-          open: armed.map((entry) => entry.id),
+          // Each in its own place, those closed meanwhile left empty.
+          open: Array.from({ length: top.at + 1 }, (_, at) => {
+            return armed.find((entry) => entry.at === at)?.id ?? '';
+          }),
           page: true,
         }
       : null);
@@ -475,6 +509,7 @@ function armNow({ id, onBack, after }: Request) {
     see(mark);
     at = mark.open.length - 1;
     closing.delete(spentTop);
+    places.delete(spentTop);
     added.delete(spentTop);
   } else {
     const base = current?.base ?? uniqueBase();
@@ -487,21 +522,22 @@ function armNow({ id, onBack, after }: Request) {
   }
   // Open again (its old entry left under a push of the page's): it's no closed overlay now.
   closing.delete(id);
+  let { key, href } = places.get(id) ?? { key: undefined, href: location.href };
   // Not where the entry the page is on is another's, above its own.
-  if (owner(currentMark()) === id)
-    added.set(id, {
-      mark: currentMark()!,
-      key: navigationApi()?.currentEntry?.key,
-      href: location.href,
-    });
+  if (owner(currentMark()) === id) {
+    key = navigationApi()?.currentEntry?.key;
+    href = location.href;
+    added.set(id, { mark: currentMark()!, key, href });
+  }
+  places.set(id, { key, href, closed: false });
   watchWrites();
   // One armed again after a Back keeps that Back's number, so others waiting on the same Back
   // aren't held behind it.
   if (after === undefined) counter += 1;
   armed = [
     ...armed.filter((entry) => entry.id !== id),
-    { id, onBack, order: after ?? counter, at },
-  ];
+    { id, onBack, order: after ?? counter, at, key },
+  ].sort((one, other) => one.at - other.at);
 }
 
 // The overlay closed, or its effect ends: it stops waiting, and an armed one is disarmed.
@@ -669,7 +705,7 @@ function stay(to: string) {
   if (navigationApi()?.currentEntry?.key !== to) return;
   const mark = readMark();
   see(mark);
-  const gone = armed.filter((entry) => !mark?.open.includes(entry.id));
+  const gone = armed.filter((entry) => !holds(entry, mark));
   armed = armed.filter((entry) => !gone.includes(entry));
   counter += 1;
   for (const { id, onBack } of gone) {
@@ -914,6 +950,9 @@ export function useCloseOnBack({
   const active = useOverlayTurn() && open && enabled;
 
   useEffect(() => {
+    // Closed, not hidden with its page, whose effects don't run.
+    const last = places.get(id);
+    if (!open && last) last.closed = true;
     if (!active || !modal) {
       takenAt.current = undefined;
       return;
@@ -930,7 +969,7 @@ export function useCloseOnBack({
       },
     });
     return () => release(id);
-  }, [active, modal, id, backs]);
+  }, [active, open, modal, id, backs]);
 
   // A non-modal surface takes only a close request (Android's back gesture).
   useCloseWatcher({ open: active && !modal, onClose: requestClose });
@@ -942,6 +981,7 @@ export function resetCloseOnBackForTests() {
   waiting = [];
   closing = new Set();
   added.clear();
+  places.clear();
   if (watchingWrites) {
     navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
     navigationApi()?.removeEventListener?.('navigate', noteWrite);
