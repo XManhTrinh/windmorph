@@ -94,7 +94,7 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
    * Runs once for each opening, however often it's asked for. In a dialog you keep open (`open`
    * stays `true`) it can run again half a second later, and an async one once it's done.
    */
-  onConfirm?: () => void | Promise<void>;
+  onConfirm?: (() => void) | (() => Promise<void>);
   /**
    * The confirm button (last, at the end): a {@link PickerDialogConfirmButton}, which calls
    * `onConfirm` once the picker has nothing to correct.

@@ -15,6 +15,7 @@
     "components/date-picker/DateField": 45150,
     "components/date-picker/DatePicker": 38900,
     "components/date-picker/PickerDialog": 28200,
+    "components/date-picker/PickerDialogConfirmButton": 12900,
     "components/dialog/Dialog": 28750,
     "components/divider/Divider": 3450,
     "components/fab-menu/FabMenu": 28700,
@@ -58,7 +59,7 @@
     "components/date-picker/CompactDateDialog": 13050,
     "components/list/list-reorder-handle": 14400,
     "components/menu/menu-in-place": 4500,
-    "components/time-picker/TimeFieldDialog": 17600,
+    "components/time-picker/TimeFieldDialog": 18100,
     "components/time-picker/TimeFieldList": 9300
   }
 }

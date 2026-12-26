@@ -72,7 +72,7 @@ describe('onConfirm runs once', () => {
 
   // An arrow function gives back whatever its one call does.
   it('whatever it returns', async () => {
-    const onConfirm = vi.fn(() => 5 as unknown as void);
+    const onConfirm = vi.fn(() => 5);
     open(onConfirm);
     fireEvent.click(button('Save'));
     await wait(30);
