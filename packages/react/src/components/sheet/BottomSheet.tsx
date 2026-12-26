@@ -40,7 +40,7 @@ import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
-import { useTurnState } from '../../utils/overlay-nest';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 import { useThemeScope } from '../../theme/context';
 import { IconButton } from '../icon-button/IconButton';
 import { CloseIcon, CollapseIcon } from './sheet-icons';
@@ -307,7 +307,7 @@ function ModalBottomSheet({
   // dialog while it saves) is that overlay's own, whether or not it closes on it.
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
-    useTurnState(state),
+    useNestedOverlayState(state),
     panelRef,
   );
   const { dialogProps } = useDialog(props as AriaDialogProps, panelRef);

@@ -24,7 +24,8 @@ const importSnippet = `import {
   useM3Spring, getM3Spring, springWithVelocityToLinearEasing, springProgressWithVelocity,
   useM3SpringValue, useM3SpringValues, resample, AnimatedNumber, staggerDelays, useEntrance,
   // Overlay plumbing
-  TriggerContext, useTriggerProps, usePresence, useCloseOnBack, closeOnBackEnabled, DomDirectionLocale, localeWithDirection,
+  TriggerContext, useTriggerProps, usePresence, useNestedOverlayState, useCloseOnBack, closeOnBackEnabled,
+  DomDirectionLocale, localeWithDirection,
   // The on-screen keyboard
   useKeyboardInset,
   // Scrolling
@@ -352,6 +353,15 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               Back keeps the page but holds the overlay open), with{' '}
               <InlineCode>closeOnBackEnabled</InlineCode> (whether Back takes part for a{' '}
               <InlineCode>closeOnBack</InlineCode> and <InlineCode>closedBy</InlineCode>).
+            </li>
+            <li>
+              <InlineCode>useNestedOverlayState</InlineCode> (the state to give React Aria&apos;s{' '}
+              <InlineCode>useModalOverlay</InlineCode> or <InlineCode>usePopover</InlineCode> in the
+              content of an <InlineCode>Overlay</InlineCode>, so an overlay of your own inside a
+              dialog stays on top and closes first on Escape, also after an{' '}
+              <InlineCode>&lt;Activity&gt;</InlineCode> hides and shows them). Call it in a
+              component inside the <InlineCode>Overlay</InlineCode>, and keep the state itself for
+              what you render.
             </li>
             <li>
               <InlineCode>useKeepPressedInPlace</InlineCode> (keeps the item a person pressed still

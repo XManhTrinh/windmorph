@@ -36,8 +36,17 @@ export function useOverlayTurn(): boolean {
   return around && after;
 }
 
-// The state an overlay's content gives React Aria: closed while its own overlay's turn is off.
-export function useTurnState<State extends { isOpen: boolean }>(state: State): State {
+/**
+ * The state to give React Aria's `useModalOverlay`, `usePopover` or `useOverlay` in the content of
+ * an `Overlay`, so it keeps its place among nested ones: Escape closes the inner one first, also
+ * after an `<Activity>` hid and showed both. It reads closed for a moment while they take their
+ * order again, before the page paints, so keep `state` itself for what you render. Call it inside
+ * the `Overlay`, not beside it.
+ *
+ * @example
+ * const { popoverProps } = usePopover({ popoverRef, triggerRef }, useNestedOverlayState(state));
+ */
+export function useNestedOverlayState<State extends { isOpen: boolean }>(state: State): State {
   const on = useContext(OverlayNestContext)?.on ?? true;
   return on || !state.isOpen ? state : { ...state, isOpen: false };
 }

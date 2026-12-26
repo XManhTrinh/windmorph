@@ -28,7 +28,7 @@ import { useRailItemMorph } from './use-rail-item-morph';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { withoutInputMethodKeys } from '../../utils/input-method';
-import { useTurnState } from '../../utils/overlay-nest';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 /** Registered in utilities.css (96px); every rail inset is derived from it. */
 const COLLAPSED_WIDTH_VAR = '--m3-rail-collapsed-width';
@@ -487,7 +487,7 @@ function ModalSheet({
   const lastIndicatorRef = useRef<HTMLElement>(null);
   const { modalProps, underlayProps } = useModalOverlay(
     { isDismissable: !isExiting },
-    useTurnState(state),
+    useNestedOverlayState(state),
     ref,
   );
   const { dialogProps } = useDialog(naming, ref);

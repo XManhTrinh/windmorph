@@ -98,7 +98,7 @@ export {
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { withoutInputMethodKeys } from '../../utils/input-method';
-import { useTurnState } from '../../utils/overlay-nest';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 const CheckIcon = () => (
   <svg viewBox="0 -960 960 960" fill="currentColor">
@@ -892,7 +892,7 @@ export function useMenuPopover(
       ...(boundaryElement && { boundaryElement }),
       ...(shouldUpdatePosition === false && { shouldUpdatePosition }),
     },
-    useTurnState(trigger.state),
+    useNestedOverlayState(trigger.state),
   );
   return { ...popover, menuDirection: direction };
 }
@@ -1715,7 +1715,7 @@ function SubmenuPopoverContent({
       // Within the root's `portalContainer`, as the root menu is.
       ...(tree.boundary && { boundaryElement: tree.boundary }),
     },
-    useTurnState(state),
+    useNestedOverlayState(state),
   );
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);

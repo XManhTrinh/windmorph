@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Activity, StrictMode, useRef, useState, type ReactNode } from 'react';
-import { useModalOverlay } from 'react-aria';
-import { useOverlayTriggerState } from 'react-stately';
+import { Activity, StrictMode, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { usePopover } from 'react-aria';
+import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Dialog, DialogContent } from '../components/dialog/Dialog';
 import { Menu, MenuItem, MenuTrigger } from '../components/menu/Menu';
 import { Button } from '../components/button/Button';
-import { Overlay } from './Overlay';
+import { Overlay, useNestedOverlayState } from '../primitives';
 import { resetCloseOnBackForTests } from '../utils/close-on-back';
 
 // An overlay around others whose own effects run again while they're mounted: React runs an inner
@@ -230,48 +230,68 @@ describe('an overlay opened again around others', () => {
     );
   });
 
-  // A surface of an app's own, on React Aria's hooks alone.
-  function Raw({ onClose }: { onClose: () => void }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const state = useOverlayTriggerState({ isOpen: true });
-    const { modalProps } = useModalOverlay({}, { ...state, close: onClose }, ref);
+  // A popover of an app's own, on the public `Overlay` and React Aria's hook.
+  function OwnPopover({ onClose }: { onClose: () => void }) {
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const state = { ...useOverlayTriggerState({ isOpen: true }), close: onClose };
     return (
-      <div {...modalProps} ref={ref}>
-        <input aria-label="Raw" />
+      <>
+        <button type="button" ref={triggerRef}>
+          Places
+        </button>
+        <Overlay>
+          <OwnPopoverPanel state={state} triggerRef={triggerRef} />
+        </Overlay>
+      </>
+    );
+  }
+  function OwnPopoverPanel({
+    state,
+    triggerRef,
+  }: {
+    state: OverlayTriggerState;
+    triggerRef: RefObject<HTMLButtonElement | null>;
+  }) {
+    const popoverRef = useRef<HTMLDivElement>(null);
+    const { popoverProps } = usePopover({ popoverRef, triggerRef }, useNestedOverlayState(state));
+    return (
+      <div {...popoverProps} ref={popoverRef}>
+        <input aria-label="Place" />
       </div>
     );
   }
 
-  it.each(['later', 'together', 'activity'])('a surface on React Aria alone: %s', async (how) => {
-    const closed: string[] = [];
-    const page = (raw: boolean, mode: 'visible' | 'hidden' = 'visible') => (
-      <Activity mode={mode}>
-        <Dialog open onOpenChange={() => closed.push('dialog')} aria-label="Trip">
-          <DialogContent>
-            <input aria-label="Trip" />
-            {raw && (
-              <Overlay>
-                <Raw onClose={() => closed.push('raw')} />
-              </Overlay>
-            )}
-          </DialogContent>
-        </Dialog>
-      </Activity>
-    );
-    const { rerender } = render(page(how === 'together'));
-    rerender(page(true));
-    if (how === 'activity') {
-      rerender(page(true, 'hidden'));
-      await settle();
+  it.each(['later', 'together', 'after an Activity'])(
+    "an app's own popover in a dialog, opened %s, closes first on Escape",
+    async (how) => {
+      const closed: string[] = [];
+      const page = (popover: boolean, mode: 'visible' | 'hidden' = 'visible') => (
+        <Activity mode={mode}>
+          <Dialog open onOpenChange={() => closed.push('dialog')} aria-label="Trip">
+            <DialogContent>
+              <input aria-label="Trip" />
+              {popover && <OwnPopover onClose={() => closed.push('popover')} />}
+            </DialogContent>
+          </Dialog>
+        </Activity>
+      );
+      const { rerender } = render(page(how === 'together'));
       rerender(page(true));
-      await settle();
-    }
-    expect(hidden('Raw')).toBe(false);
-    // It isn't told of its turn, so after an `<Activity>` it answers a press, not Escape.
-    if (how === 'activity') return;
-    expect(hidden('Trip')).toBe(true);
-    act(() => box('Raw').focus());
-    escape();
-    expect(closed).toEqual(['raw']);
-  });
+      const input = box('Place');
+      fireEvent.change(input, { target: { value: 'Lake' } });
+      act(() => input.focus());
+      if (how === 'after an Activity') {
+        rerender(page(true, 'hidden'));
+        await settle();
+        rerender(page(true));
+        await settle();
+      }
+      expect(box('Place')).toBe(input);
+      expect(input).toHaveValue('Lake');
+      expect(input).toHaveFocus();
+      expect(['Trip', 'Place'].map(hidden)).toEqual([true, false]);
+      escape();
+      expect(closed).toEqual(['popover']);
+    },
+  );
 });

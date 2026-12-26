@@ -177,7 +177,8 @@ function LeaveOpener({ children }: { children: ReactNode }) {
  * rendered. Its content leaves the opener's contexts behind; as it closes, focus inside it goes
  * back to where it was without resting on the page. `topLayer` keeps it visible beside a modal.
  * One that opens together with the overlay around it opens after it, on top, and stays on top
- * when that one opens again or an `<Activity>` shows both again.
+ * when that one opens again or an `<Activity>` shows both again; content that calls React Aria's
+ * overlay hooks itself passes them its state through `useNestedOverlayState` for that.
  */
 export function Overlay(props: OverlayProps) {
   const turn = useOverlayTurn();

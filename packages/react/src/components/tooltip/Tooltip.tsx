@@ -55,7 +55,7 @@ import {
 } from './tooltip-trigger';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import type { RootDOMProps } from '../../utils/root-props';
-import { useTurnState } from '../../utils/overlay-nest';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 export {
   TooltipPlacementContext,
@@ -447,7 +447,7 @@ function PersistentRichPopup({
       isKeyboardDismissDisabled: true,
       shouldCloseOnInteractOutside: isOutside,
     },
-    useTurnState(state),
+    useNestedOverlayState(state),
   );
   // "They only disappear once a person interacts with another UI element": a press anywhere
   // else closes it, which a non-modal popover doesn't do on its own.

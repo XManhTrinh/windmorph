@@ -12,6 +12,7 @@ export {
   type SurfaceVariants,
 } from './primitives/Surface';
 export { Overlay, type OverlayProps } from './primitives/Overlay';
+export { useNestedOverlayState } from './utils/overlay-nest';
 export { useCloseOnBack, type CloseOnBackOptions } from './utils/close-on-back';
 export { closeOnBackEnabled } from './utils/closed-by';
 export { TouchTarget, type TouchTargetProps } from './primitives/TouchTarget';

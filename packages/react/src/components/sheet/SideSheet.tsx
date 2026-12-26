@@ -41,7 +41,7 @@ import { SheetTriggerContext } from './SheetTrigger';
 import { useSideSwipe } from './use-side-swipe';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { withoutInputMethodKeys } from '../../utils/input-method';
-import { useTurnState } from '../../utils/overlay-nest';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 export interface SideSheetClassNames {
   /**
@@ -430,7 +430,7 @@ function ModalSideSheet({
   });
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
-    useTurnState(state),
+    useNestedOverlayState(state),
     panelRef,
   );
   const { dialogProps } = useDialog(

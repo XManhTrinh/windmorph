@@ -2326,6 +2326,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'useLabels',
       'useRevealEntering',
       'useLinkElement',
+      'useNestedOverlayState',
       'useM3Interaction',
       'useM3Morph',
       'useM3Spring',
