@@ -6,6 +6,7 @@ import {
   StrictMode,
   useActionState,
   useReducer,
+  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -305,6 +306,39 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       await act(async () => {});
       expect(screen.getByRole('status')).toHaveTextContent('Ready');
       expectBoth(third);
+    });
+
+    it('is reset in an action when another reset right after is stopped', async () => {
+      let finish = () => {};
+      const ended = new Promise<void>((resolve) => (finish = resolve));
+      onTestFinished(() => act(async () => finish()));
+      function Edit() {
+        const [saving, startTransition] = useTransition();
+        const stop = useRef(false);
+        const start = (form: HTMLFormElement | null) => {
+          startTransition(async () => {
+            form?.reset();
+            await ended;
+          });
+          stop.current = true;
+          form?.reset();
+        };
+        return (
+          <form onReset={(event) => stop.current && event.preventDefault()}>
+            <Field defaultValue={valueOf(first)} onChange={() => {}} />
+            <input aria-label="Native" name="native" defaultValue={first} />
+            <button type="button" onClick={(event) => start(event.currentTarget.form)}>
+              Save
+            </button>
+            <p role="status">{saving && 'Saving'}</p>
+          </form>
+        );
+      }
+      render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+      await type(second);
+      await save();
+      await waitFor(() => expectBoth(first));
+      expect(screen.getByRole('status')).toHaveTextContent('Saving');
     });
 
     it('goes back to its default when its own change resets the form in an action', async () => {

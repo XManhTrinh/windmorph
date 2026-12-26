@@ -120,9 +120,10 @@ export function useFormReset(
     const isOwn = (event: Event) => event.target === nativeControls(element.current)[0]?.form;
     const settle = (event: Event) => {
       clearTimeout(missed);
-      clearTimeout(again.current);
       resetting.current = false;
+      // One the app stops leaves the reset before it to be answered.
       if (event.defaultPrevented) return;
+      clearTimeout(again.current);
       const asked = (due.current = {});
       setReset(asked);
       // In an action, that waits for its end, and a native input is reset at once: asked for again
