@@ -10,9 +10,11 @@ import { useState } from 'react';
  * birth. The edit / calendar button in its header switches between typing and the calendar.
  * The typed mode is titled "Enter date" ("Enter dates" for a range); `labels.inputTitle`
  * words it for the task. A range types a start and an end date.
+ * OK waits, through `onInvalidChange`, while a typed date is refused.
  */
 export function DateInput() {
   const [open, setOpen] = useState<'single' | 'range' | null>(null);
+  const [invalid, setInvalid] = useState(false);
   const close = () => setOpen(null);
   return (
     <div className="flex flex-wrap gap-3">
@@ -33,17 +35,18 @@ export function DateInput() {
           </Button>
         }
         confirmButton={
-          <Button variant="text" onPress={close}>
+          <Button variant="text" onPress={() => !invalid && close()}>
             OK
           </Button>
         }
       >
         {open === 'range' ? (
-          <DateRangePicker defaultMode="input" />
+          <DateRangePicker defaultMode="input" onInvalidChange={setInvalid} />
         ) : (
           <DatePicker
             defaultMode="input"
             defaultValue={new CalendarDate(1990, 6, 21)}
+            onInvalidChange={setInvalid}
             labels={{ inputTitle: 'Enter your date of birth' }}
           />
         )}

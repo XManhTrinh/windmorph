@@ -7,7 +7,8 @@ import { useState } from 'react';
 /**
  * The modal date range picker, full screen as M3 recommends for ranges on phones
  * (`fullScreen="compact"`): its months scroll vertically, and Save applies the range. On
- * larger windows it sits in a dialog with Cancel and OK.
+ * larger windows it sits in a dialog with Cancel and OK, which `onInvalidChange` holds while a typed
+ * date is refused, as Save is.
  */
 export function DateRangeModal() {
   const [open, setOpen] = useState(false);
@@ -16,6 +17,7 @@ export function DateRangeModal() {
     end: new CalendarDate(2030, 7, 12),
   });
   const [draft, setDraft] = useState<DateRange | null>(value);
+  const [invalid, setInvalid] = useState(false);
   const save = () => {
     if (draft) setValue(draft);
   };
@@ -48,6 +50,7 @@ export function DateRangeModal() {
           <Button
             variant="text"
             onPress={() => {
+              if (invalid) return;
               save();
               setOpen(false);
             }}
@@ -56,7 +59,12 @@ export function DateRangeModal() {
           </Button>
         }
       >
-        <DateRangePicker value={draft} onChange={setDraft} yearRange={[2025, 2035]} />
+        <DateRangePicker
+          value={draft}
+          onChange={setDraft}
+          onInvalidChange={setInvalid}
+          yearRange={[2025, 2035]}
+        />
       </PickerDialog>
     </div>
   );

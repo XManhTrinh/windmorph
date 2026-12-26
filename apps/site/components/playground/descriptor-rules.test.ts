@@ -83,6 +83,12 @@ describe('control combinations', () => {
       'mode={mode} onModeChange={setMode}',
     );
     expect(snippet('picker-dialog', { variant: 'date' })).not.toContain('TimePickerModeToggle');
+    // The OK of a date dialog waits for a typed date the picker refuses.
+    const date = snippet('picker-dialog', { variant: 'date' });
+    expect(date).toContain('const [invalid, setInvalid] = useState(false);');
+    expect(date).toContain('onPress={() => !invalid && setOpen(false)}>OK<');
+    expect(date).toContain('onInvalidChange={setInvalid}');
+    expect(snippet('picker-dialog', { variant: 'time' })).not.toContain('nvalid');
   });
 
   it('the menu never pairs a sheet with instant', () => {

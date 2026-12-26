@@ -72,6 +72,7 @@ function PickerDialogPreview({
   update: PlaygroundUpdate;
 }) {
   const [mode, setMode] = useState<'dial' | 'input'>('dial');
+  const [invalid, setInvalid] = useState(false);
   const close = () => update('open', false);
   const time = props.variant === 'time';
   return createElement(
@@ -86,7 +87,11 @@ function PickerDialogPreview({
         title: title === '' ? undefined : title,
         onOpenChange: (open: boolean) => update('open', open),
         onConfirm: close,
-        confirmButton: createElement(ButtonAny, { variant: 'text', onPress: close }, 'OK'),
+        confirmButton: createElement(
+          ButtonAny,
+          { variant: 'text', onPress: () => !invalid && close() },
+          'OK',
+        ),
         ...(dismissButton === true && {
           dismissButton: createElement(ButtonAny, { variant: 'text', onPress: close }, 'Cancel'),
         }),
@@ -102,7 +107,11 @@ function PickerDialogPreview({
             mode,
             onModeChange: setMode,
           })
-        : createElement(DatePickerAny, { defaultValue: DATE, yearRange: [2020, 2040] }),
+        : createElement(DatePickerAny, {
+            defaultValue: DATE,
+            yearRange: [2020, 2040],
+            onInvalidChange: setInvalid,
+          }),
     ),
   );
 }
@@ -615,10 +624,12 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       closeIcon: CLOSE,
     },
     // The snippet opens the dialog from a button and keeps `open` in state, as the preview
-    // does; with the mode toggle, the time picker's mode too.
+    // does; with the mode toggle, the time picker's mode too, and a date's OK waits while the
+    // picker refuses a typed one.
     codeState: (values) => ({
       open: `useState(${values.open === true})`,
       ...(values.modeToggleButton === true && { mode: "useState<'dial' | 'input'>('dial')" }),
+      ...(values.variant !== 'time' && { invalid: 'useState(false)' }),
     }),
     codeWrap: (values) => ({
       before: `<>\n  <Button variant="tonal" onPress={() => setOpen(true)}>\n    ${
@@ -632,7 +643,8 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       open: 'open',
       onOpenChange: 'setOpen',
       'aria-label': (values) => (values.variant === 'time' ? '"Select time"' : '"Select date"'),
-      confirmButton: '<Button variant="text" onPress={() => setOpen(false)}>OK</Button>',
+      confirmButton: (values) =>
+        `<Button variant="text" onPress={() => ${values.variant === 'time' ? '' : '!invalid && '}setOpen(false)}>OK</Button>`,
       onConfirm: "() => console.log('Saved')",
     },
     codeChildren: (values) =>
@@ -640,6 +652,6 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
         ? values.modeToggleButton === true
           ? '<TimePicker defaultValue={new Time(14, 35)} mode={mode} onModeChange={setMode} />'
           : '<TimePicker defaultValue={new Time(14, 35)} />'
-        : '<DatePicker defaultValue={new CalendarDate(2030, 3, 14)} />',
+        : '<DatePicker defaultValue={new CalendarDate(2030, 3, 14)} onInvalidChange={setInvalid} />',
   },
 };

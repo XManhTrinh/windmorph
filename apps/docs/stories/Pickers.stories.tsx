@@ -229,6 +229,7 @@ export const DateDialog: Story = {
     const [open, setOpen] = useState(false);
     const [value, setValue] = useState<CalendarDate>(DATE);
     const [draft, setDraft] = useState<CalendarDate | null>(DATE);
+    const [invalid, setInvalid] = useState(false);
     const confirm = () => {
       if (draft) setValue(draft);
       setOpen(false);
@@ -251,12 +252,12 @@ export const DateDialog: Story = {
             </Button>
           }
           confirmButton={
-            <Button variant="text" onPress={confirm}>
+            <Button variant="text" onPress={() => !invalid && confirm()}>
               OK
             </Button>
           }
         >
-          <DatePicker value={draft} onChange={setDraft} />
+          <DatePicker value={draft} onChange={setDraft} onInvalidChange={setInvalid} />
         </PickerDialog>
       </div>
     );
@@ -271,6 +272,7 @@ export const DateRangeDialog: Story = {
       start: new CalendarDate(2030, 3, 10),
       end: new CalendarDate(2030, 3, 13),
     });
+    const [invalid, setInvalid] = useState(false);
     return (
       <>
         <Button onPress={() => setOpen(true)}>Pick dates</Button>
@@ -286,12 +288,17 @@ export const DateRangeDialog: Story = {
             </Button>
           }
           confirmButton={
-            <Button variant="text" onPress={() => setOpen(false)}>
+            <Button variant="text" onPress={() => !invalid && setOpen(false)}>
               OK
             </Button>
           }
         >
-          <DateRangePicker value={draft} onChange={setDraft} yearRange={[2020, 2040]} />
+          <DateRangePicker
+            value={draft}
+            onChange={setDraft}
+            onInvalidChange={setInvalid}
+            yearRange={[2020, 2040]}
+          />
         </PickerDialog>
       </>
     );

@@ -160,8 +160,8 @@ export type PickerDialogProps = PickerDialogOwnProps & Naming;
  * <PickerDialog aria-label="Select date" open={open} onOpenChange={setOpen}
  *   onConfirm={() => setDate(draft)}
  *   dismissButton={<Button variant="text" onPress={() => setOpen(false)}>Cancel</Button>}
- *   confirmButton={<Button variant="text" onPress={confirm}>OK</Button>}>
- *   <DatePicker value={draft} onChange={setDraft} />
+ *   confirmButton={<Button variant="text" onPress={() => !invalid && confirm()}>OK</Button>}>
+ *   <DatePicker value={draft} onChange={setDraft} onInvalidChange={setInvalid} />
  * </PickerDialog>
  */
 export function PickerDialog({
