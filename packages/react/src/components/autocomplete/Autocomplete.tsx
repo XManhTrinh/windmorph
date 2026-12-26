@@ -530,7 +530,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
     },
     comboState,
   );
-  const { keyboardProps: appKeys } = useKeyboard({ onKeyDown: ariaProps.onKeyDown });
+  const { keyboardProps: appKeys } = useKeyboard({ onKeyDown: stately.onKeyDown });
   const arrowPress = buttonProps.onPress;
   const { buttonProps: arrowProps } = useButton(
     {

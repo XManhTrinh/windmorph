@@ -25,7 +25,8 @@ import {
 import { Item, useTabListState, type Key, type Node, type TabListState } from 'react-stately';
 import { useM3Spring } from '../../motion/use-m3-spring';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
-import { DirectionLocale, useDomDirection } from '../../primitives/DomDirectionLocale';
+import { DirectionLocale } from '../../primitives/DomDirectionLocale';
+import { useDomDirection } from '../../primitives/use-dom-direction';
 import { useRootRef } from '../../primitives/use-root-ref';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { FOCUSABLE_DISABLED_OPTIONS } from '../../utils/focusable-disabled';

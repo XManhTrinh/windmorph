@@ -1,6 +1,7 @@
 import type { FocusEvent, KeyboardEvent, PointerEvent } from 'react';
-import { hasModifier, isRtl, moveFor, target, TEXT_ENTRY } from './composite-keys';
+import { isRtl, moveFor, target, TEXT_ENTRY } from './composite-keys';
 import { tabbables } from './focus';
+import { hasModifier } from './has-modifier';
 
 /** A group's radios that can be checked, in order. */
 function radios(root: HTMLElement): HTMLElement[] {

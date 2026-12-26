@@ -1,8 +1,5 @@
 import { useRef, type HTMLAttributes, type KeyboardEvent } from 'react';
-
-/** Whether a key is pressed with Alt, Control or Command: a shortcut, not a step. */
-export const withModifier = (event: KeyboardEvent) =>
-  event.altKey || event.ctrlKey || event.metaKey;
+import { hasModifier } from '../../utils/has-modifier';
 
 /**
  * React Aria's props for a slider's track or thumb, not hearing a key pressed with a modifier.
@@ -15,7 +12,7 @@ export function plainKeys<Props extends object>(props: Props): Props {
   return {
     ...props,
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      if (!withModifier(event)) onKeyDown(event);
+      if (!hasModifier(event)) onKeyDown(event);
     },
   };
 }
@@ -31,7 +28,7 @@ export function useIgnoredNativeStep(): Pick<
   const ignoring = useRef(false);
   return {
     onKeyDownCapture: (event) => {
-      if (!withModifier(event)) return;
+      if (!hasModifier(event)) return;
       ignoring.current = true;
       setTimeout(() => {
         ignoring.current = false;

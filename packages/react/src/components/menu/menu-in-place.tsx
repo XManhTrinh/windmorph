@@ -20,7 +20,7 @@ import { mergeProps, useButton, useLocale } from 'react-aria';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
 import { DRAWS_NO_CHILDREN, Overlay } from '../../primitives/Overlay';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
-import { hasModifier } from '../../utils/composite-keys';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useLabels } from '../labels/use-labels';

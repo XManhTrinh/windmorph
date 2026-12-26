@@ -1,13 +1,7 @@
 import type { KeyboardEvent } from 'react';
-import {
-  hasModifier,
-  isRtl,
-  moveFor,
-  target,
-  TEXT_ENTRY,
-  type KeyOrientation,
-} from './composite-keys';
+import { isRtl, moveFor, target, TEXT_ENTRY, type KeyOrientation } from './composite-keys';
 import { tabbables } from './focus';
+import { hasModifier } from './has-modifier';
 
 /**
  * The WAI-ARIA APG toolbar keys, for a toolbar's `onKeyDownCapture`: the arrow keys along

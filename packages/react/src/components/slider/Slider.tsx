@@ -22,11 +22,12 @@ import { useSliderState, type SliderState } from 'react-stately';
 import { useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useFormValue } from '../../utils/use-form-reset';
-import { plainKeys, useIgnoredNativeStep, withModifier } from './slider-modifier-keys';
+import { plainKeys, useIgnoredNativeStep } from './slider-modifier-keys';
 import { sliderArrowRaises, sliderThumbInputProps } from './slider-thumb-input';
 import { useSliderTouchTrack } from './use-slider-touch-track';
 import {
@@ -523,7 +524,7 @@ function Thumb({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const intervalKeys = {
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-      if (withModifier(event)) return;
+      if (hasModifier(event)) return;
       if (event.key === ' ') {
         event.preventDefault();
         setSpaceHeld(true);

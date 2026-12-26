@@ -30,7 +30,7 @@ import type { IconTransition } from '../../primitives/icon-faces-styles';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { isTabbable } from '../../utils/focus';
-import { hasModifier } from '../../utils/composite-keys';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { useCloseWatcher } from '../../utils/close-watcher';
 import { Menu, MenuItem, MenuTrigger, type MenuItemProps } from '../menu/Menu';

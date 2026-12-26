@@ -20,14 +20,14 @@ import { mergeProps, useFocusRing, useFocusVisible, useHover } from 'react-aria'
 import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { useM3Spring } from '../../motion/use-m3-spring';
-import { useDomDirection } from '../../primitives/DomDirectionLocale';
+import { useDomDirection } from '../../primitives/use-dom-direction';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import { useRootRef } from '../../primitives/use-root-ref';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { isInputMethodKey } from '../../utils/input-method';
-import { hasModifier } from '../../utils/composite-keys';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { toLatinDigits } from '../../utils/latin-digits';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';

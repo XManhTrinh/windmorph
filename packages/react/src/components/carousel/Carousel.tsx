@@ -26,7 +26,7 @@ import {
   type M3InteractionDataAttributes,
 } from '../../primitives/use-m3-interaction';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
-import { hasModifier } from '../../utils/composite-keys';
+import { hasModifier } from '../../utils/has-modifier';
 import { tabbables } from '../../utils/focus';
 import { isLinkProps, linkRel } from '../../utils/link-props';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';

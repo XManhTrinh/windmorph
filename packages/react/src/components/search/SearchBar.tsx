@@ -23,7 +23,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
-import { hasModifier } from '../../utils/composite-keys';
+import { hasModifier } from '../../utils/has-modifier';
 import { firstTabbable } from '../../utils/focus';
 import { isInputMethodKey } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';

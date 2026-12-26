@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { mergeProps, useLocale } from 'react-aria';
 import type { CalendarState, RangeCalendarState } from 'react-stately';
-import { hasModifier } from '../../utils/composite-keys';
+import { hasModifier } from '../../utils/has-modifier';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
