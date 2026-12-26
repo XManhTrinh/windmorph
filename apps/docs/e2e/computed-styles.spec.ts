@@ -180,7 +180,14 @@ async function readStyles(page: Page, combo: Combo) {
             return property === 'outline-color' ? (platformRing.get(value) ?? value) : value;
           }),
         ]);
-        [...element.children].forEach((child, index) => {
+        // What Storybook puts in the page (its loading, error and docs panels, its highlights and
+        // filters) isn't the story, and changes with its version.
+        const children = [...element.children].filter(
+          (child) =>
+            element !== document.body ||
+            !child.matches('script, .sb-wrapper, [id^="storybook-"]:not(#storybook-root)'),
+        );
+        children.forEach((child, index) => {
           if (!['SCRIPT', 'STYLE', 'LINK', 'META', 'TEMPLATE'].includes(child.tagName)) {
             walk(child, path ? `${path}.${index}` : String(index));
           }
