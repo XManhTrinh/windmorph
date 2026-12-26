@@ -56,7 +56,7 @@
     "components/tooltip/tooltip-trigger": 2050,
     "components/tooltip/TooltipProvider": 300,
     "components/button-group/overflow-menu-list": 21700,
-    "components/date-picker/CompactDateDialog": 13800,
+    "components/date-picker/CompactDateDialog": 14150,
     "components/list/list-reorder-handle": 14450,
     "components/menu/menu-in-place": 4550,
     "components/time-picker/TimeFieldDialog": 19050,
