@@ -168,6 +168,27 @@ test.describe('Date picker', () => {
     await expect(dialog).toBeHidden();
   });
 
+  // The press on OK is what leaves the field: the app hears of the refusal before its click.
+  test('the app’s own OK waits for a typed date the picker refuses', async ({ page }) => {
+    await openStory(page, 'components-pickers--date-dialog');
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Select date' });
+    await dialog.getByRole('button', { name: 'Switch to text input mode' }).click();
+    const field = dialog.getByRole('textbox', { name: 'Date' });
+    await field.fill('02/30/2031');
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    // Longer than the dialog takes to close.
+    await page.waitForTimeout(600);
+    await expect(field).toHaveValue('02/30/2031');
+    // Cancelled with its dialog, it never holds the next one.
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('the dialog fills a compact window', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await openStory(page, 'components-pickers--date-dialog');
