@@ -170,6 +170,8 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
    * hidden by an `Activity` calls `false` as well. `onChange` only gives dates, so this is what
    * holds back a Save of your own while the picker shows a text its value isn't. A field emptied while the picker keeps its date is refused too, as `format`. A
    * range is refused while either of its fields is, with the start's reason, or else the end's.
+   * A Save of your own takes the focus before it reads the answer: a typed text is read as the
+   * focus leaves the field, which a screen reader's click doesn't make it do.
    */
   onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
   /** Earliest date allowed; earlier days are disabled. */

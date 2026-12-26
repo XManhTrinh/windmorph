@@ -118,6 +118,8 @@ export interface TimePickerProps extends Omit<WrapperRootDOMProps, DescriptionAr
    * (the person moves on in the picker, the mode or clock changes, a new `value`), or the picker
    * leaves the page or is hidden by an `Activity`. As `onChange`, it's called as they type.
    * `onChange` only gives times, so this is what holds back an OK or a Save of your own.
+   * Such a Save needn't take the focus first, as one beside a typed date does: both have been
+   * called by then.
    */
   onInvalidChange?: (invalid: boolean, reason: TimeInvalidReason | null) => void;
   /** 12- or 24-hour clock. Left out, the locale's hour cycle (12 in en-US, 24 in en-GB). */

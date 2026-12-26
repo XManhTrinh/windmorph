@@ -125,6 +125,10 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
    * refused field that leaves the page (a new `key` too) or is hidden by an `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
    * `onChange(null)` can't tell a refused time from a cleared field, and isn't called when the
    * field held no time; this is, so an optional time can still hold a form back.
+   * A Save of your own takes the focus before it reads the answer: a typed text is read as the
+   * focus leaves the field, which a screen reader's click doesn't make it do.
+   * A field made `disabled` or `readOnly` calls `false`, and `true` again once it can be edited, if
+   * it's still refused.
    */
   onInvalidChange?: (invalid: boolean, reason: TimeInvalidReason | null) => void;
   /** Earliest time allowed. */

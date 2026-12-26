@@ -234,7 +234,12 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             end leaves the refused text as it is. Switching to the calendar drops the refused text,
             and the picker is valid again. A refused field or picker that leaves the page, with its
             dialog or for a new <InlineCode>key</InlineCode>, is valid for the app too, so a Save
-            never waits for one that isn&apos;t there.
+            never waits for one that isn&apos;t there. A <InlineCode>DateField</InlineCode> made{' '}
+            <InlineCode>disabled</InlineCode> or <InlineCode>readOnly</InlineCode> calls{' '}
+            <InlineCode>false</InlineCode>, and <InlineCode>true</InlineCode> again once it can be
+            edited, if it&apos;s still refused. A typed date is read as the focus leaves its field,
+            which a screen reader&apos;s click doesn&apos;t make it do, so a Save of your own takes
+            the focus before it reads the date, as in the example above.
           </p>
         </section>
       </>

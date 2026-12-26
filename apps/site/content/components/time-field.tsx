@@ -78,9 +78,14 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               is refused (<InlineCode>format</InlineCode> or <InlineCode>outOfRange</InlineCode>) or
               valid again, so an optional time can hold a form back too. In a{' '}
               <InlineCode>PickerDialog</InlineCode>, its Save and{' '}
-              <InlineCode>PickerDialogConfirmButton</InlineCode> wait by themselves. A refused field
-              that leaves the page is valid for the app as well. A time out of range is read again
-              when <InlineCode>min</InlineCode> or <InlineCode>max</InlineCode> changes:
+              <InlineCode>PickerDialogConfirmButton</InlineCode> wait by themselves; a Save of your
+              own takes the focus before it reads the time, since the text is read as the focus
+              leaves the field, which a screen reader&apos;s click doesn&apos;t make it do. A
+              refused field that leaves the page is valid for the app as well. One made{' '}
+              <InlineCode>disabled</InlineCode> or <InlineCode>readOnly</InlineCode> calls{' '}
+              <InlineCode>false</InlineCode>, and <InlineCode>true</InlineCode> again once it can be
+              edited, if it&apos;s still refused. A time out of range is read again when{' '}
+              <InlineCode>min</InlineCode> or <InlineCode>max</InlineCode> changes:
               &quot;closes&quot; typed before &quot;opens&quot; is put right is then taken, through{' '}
               <InlineCode>onChange</InlineCode>.
             </li>
