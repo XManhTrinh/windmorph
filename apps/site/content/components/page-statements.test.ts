@@ -288,7 +288,10 @@ const STATEMENTS: readonly Statement[] = [
   ].map((file) => ({
     file,
     not: [/0\.1\.0 is tested/, /tested on Chrome and Edge/],
-    says: [/Tested in Chromium, the engine of Chrome and Edge/],
+    says: [
+      /Chrome and Edge 113\+, Safari 17\.5\+ and Firefox 129\+/,
+      /tested in Chromium, the engine of Chrome and Edge/,
+    ],
     why: 'the tests run in Chromium at every version, and in part in the other two engines',
   })),
   {
