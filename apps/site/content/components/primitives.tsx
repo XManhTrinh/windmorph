@@ -338,7 +338,8 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               nest), <InlineCode>usePresence</InlineCode> (keeps an overlay mounted until its exit
               transition ends), and <InlineCode>DomDirectionLocale</InlineCode> /{' '}
               <InlineCode>localeWithDirection</InlineCode> (give React Aria the keyboard direction
-              of the DOM without changing the app&apos;s language).
+              of the DOM, also when a <InlineCode>dir</InlineCode> changes while the page is open,
+              without changing the app&apos;s language).
             </li>
             <li>
               <InlineCode>useRevealEntering</InlineCode>, <InlineCode>toAriaPlacement</InlineCode>{' '}

@@ -37,7 +37,7 @@ export const search: ComponentAccessibility = {
     },
   ],
   keyboardNotes: [
-    'Typing into the collapsed input, or pressing it, also expands the bar.',
+    'Typing into the collapsed input, or pressing it, also expands the bar. With an input method (Japanese, Chinese, Korean), it expands once the word is composed.',
     'Moving between results with the arrow keys is up to the results themselves, such as a {@link List}.',
   ],
   screenReader: {

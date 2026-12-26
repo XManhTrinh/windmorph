@@ -145,6 +145,30 @@ test.describe('Search geometry and behaviour', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
+  test('a word composed with an input method stays whole, and opens the view as it ends', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-search--playground');
+    const bar = page.getByRole('combobox');
+    await bar.focus();
+    const client = await page.context().newCDPSession(page);
+    const compose = (text: string) =>
+      client.send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    await compose('に');
+    await compose('にほ');
+    await expect(bar).toHaveValue('にほ');
+    await expect(bar).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await client.send('Input.insertText', { text: '日本' });
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('searchbox')).toHaveValue('日本');
+    await expect(page.getByRole('searchbox')).toBeFocused();
+  });
+
   // A leaving docked view is invisible over the bar for a while (the spring's tail); a
   // press there used to run one of its suggestions (2026-10-15).
   for (const wait of [100, 250]) {
