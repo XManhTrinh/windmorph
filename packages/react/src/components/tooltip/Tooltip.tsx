@@ -46,6 +46,7 @@ import {
   RichContext,
   TooltipContext,
   TooltipTrigger,
+  keptOnHeldPress,
   useInTooltipTrigger,
   useResolvedDelays,
   useTooltipState,
@@ -334,7 +335,7 @@ function TransientRichTrigger({
   const triggerRef = useRef<HTMLElement>(null);
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
   const triggerValue = useTriggerProps({
-    ...(mergeProps(triggerProps, longPressProps) as TriggerContextValue),
+    ...(mergeProps(keptOnHeldPress(triggerProps), longPressProps) as TriggerContextValue),
     ref: triggerRef,
   });
   const [trigger, ...tooltip] = Children.toArray(children);

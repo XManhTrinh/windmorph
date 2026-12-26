@@ -17,6 +17,7 @@ import {
   useRef,
   type DOMAttributes,
   type FocusEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { mergeProps, useTooltipTrigger } from 'react-aria';
@@ -168,6 +169,22 @@ function withoutInitialFocus<T extends DOMAttributes<HTMLElement>>(triggerProps:
   };
 }
 
+/**
+ * React Aria's trigger props, minus closing the tooltip on a press that does nothing: a held button
+ * (soft-disabled or pending) keeps the tooltip that says why until the pointer leaves, as it does
+ * through its keys. Merge the long press in after it, which every trigger keeps.
+ */
+export function keptOnHeldPress<T extends DOMAttributes<HTMLElement>>(triggerProps: T): T {
+  const { onPointerDown } = triggerProps;
+  if (!onPointerDown) return triggerProps;
+  return {
+    ...triggerProps,
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.currentTarget.getAttribute('aria-disabled') !== 'true') onPointerDown(event);
+    },
+  };
+}
+
 /* ------------------------------------------------------------------ Plain */
 
 export interface TooltipTriggerProps {
@@ -242,7 +259,8 @@ export function TooltipTrigger({
   };
   const [state, longPressProps] = useTooltipState(options);
   const triggerRef = useRef<HTMLElement>(null);
-  const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
+  const { triggerProps: ariaProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
+  const triggerProps = keptOnHeldPress(ariaProps);
   const [trigger, ...tooltip] = Children.toArray(children);
   const triggerValue = useTriggerProps({
     // A tooltip that only repeats the trigger's name (an icon button's label) stays closed on a

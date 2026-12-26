@@ -170,9 +170,10 @@ export async function ButtonBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Use <InlineCode>softDisabled</InlineCode> instead of <InlineCode>disabled</InlineCode>{' '}
-              for an action people should still find, and say what it waits for in a tooltip or with{' '}
-              <InlineCode>aria-describedby</InlineCode>: it looks disabled and does nothing, but Tab
-              still reaches it.
+              for an action people should still find: it looks disabled and does nothing, but Tab
+              still reaches it. Say what it waits for in visible text named by its{' '}
+              <InlineCode>aria-describedby</InlineCode>. A tooltip is second best: a tap
+              doesn&apos;t show it, only a long press.
             </li>
           </ul>
         </section>

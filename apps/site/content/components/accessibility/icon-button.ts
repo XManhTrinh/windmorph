@@ -43,7 +43,7 @@ export const iconButton: ComponentAccessibility = {
     'Name every icon button with an `aria-label` that says what it does ("Add to favourites", "Send message"), not what the icon shows.',
     'For a toggle, keep one label and let `aria-pressed` carry the state.',
     'Keep the icon at 3:1 contrast or more against what is behind it when you override colours.',
-    "For an action people should find while it isn't available, use `softDisabled`, wrapped in a `TooltipTrigger` whose tooltip says why (or with `aria-describedby`); use `disabled` where nobody needs to find it.",
+    "For an action people should find while it isn't available, use `softDisabled` and say why in visible text named by `aria-describedby`. Where there is no room for one, wrap the button in a `TooltipTrigger` whose tooltip says why, which a tap doesn't show, only a long press. Use `disabled` where nobody needs to find it.",
     "Set `pending` only while the action runs, don't also set `disabled` (it drops focus), and announce the result yourself.",
   ],
 };

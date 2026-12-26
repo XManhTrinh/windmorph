@@ -9,7 +9,7 @@ import { IconButton } from '../components/icon-button/IconButton';
 import { Menu, MenuItem } from '../components/menu/Menu';
 import { MenuTrigger } from '../components/menu/menu-trigger';
 import { DockedToolbar } from '../components/toolbar/Toolbar';
-import { Tooltip } from '../components/tooltip/Tooltip';
+import { RichTooltip, RichTooltipTrigger, Tooltip } from '../components/tooltip/Tooltip';
 import { TooltipTrigger } from '../components/tooltip/tooltip-trigger';
 import { ButtonBase } from './ButtonBase';
 import { LinkProvider } from './link-element';
@@ -181,6 +181,70 @@ describe('softDisabled', () => {
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
     await userEvent.tab();
     await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Share'));
+  });
+
+  describe('a press', () => {
+    const tip = <Tooltip>Name the trip first</Tooltip>;
+    const richTip = <RichTooltip>Name the trip first</RichTooltip>;
+    const inPlain = (trigger: ReactElement) => (
+      <TooltipTrigger closeDelay={100}>
+        {trigger}
+        {tip}
+      </TooltipTrigger>
+    );
+    const inRich = (trigger: ReactElement) => (
+      <RichTooltipTrigger closeDelay={100}>
+        {trigger}
+        {richTip}
+      </RichTooltipTrigger>
+    );
+    const cases: [string, (held: object) => ReactElement][] = [
+      ['a tooltip', (held) => inPlain(<Button {...held}>Save</Button>)],
+      ['a rich tooltip', (held) => inRich(<Button {...held}>Save</Button>)],
+      ['a toggle', (held) => inPlain(<Button {...held} toggle children="Save" />)],
+      ['a link', (held) => inPlain(<Button {...held} href="#save" children="Save" />)],
+      ['an icon button', (held) => <IconButton {...held} aria-label="Save" icon={<Icon />} />],
+    ];
+    const trigger = () => screen.queryByRole('link') ?? button('Save');
+    const isShown = (tooltip: Element) =>
+      tooltip.isConnected && !tooltip.hasAttribute('data-exiting');
+    async function hover() {
+      fireEvent.pointerMove(document.body);
+      await userEvent.hover(trigger());
+      return screen.findByRole('tooltip');
+    }
+
+    it.each(cases)(
+      'keeps %s while it does nothing, until the pointer leaves',
+      async (name, draw) => {
+        const { rerender } = render(draw({ softDisabled: true }));
+        const shown = await hover();
+        await userEvent.click(trigger());
+        await userEvent.click(trigger());
+        expect(isShown(shown)).toBe(true);
+        await userEvent.unhover(trigger());
+        await waitFor(() => expect(screen.queryByRole('tooltip')).toBe(null), { timeout: 3000 });
+        // One that acts still closes it at once.
+        if (name === 'a link') return;
+        rerender(draw({}));
+        const acting = await hover();
+        await userEvent.click(trigger());
+        expect(isShown(acting)).toBe(false);
+      },
+    );
+
+    it('still opens it under a held finger', () => {
+      vi.useFakeTimers();
+      try {
+        render(inPlain(<Button softDisabled>Save</Button>));
+        const touch = { pointerType: 'touch', pointerId: 1, button: 0 };
+        fireEvent.pointerDown(button(), touch);
+        act(() => vi.advanceTimersByTime(600));
+        expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it.each(['softDisabled', 'pending'])('opens no menu: %s', async (held) => {

@@ -41,7 +41,7 @@ export const button: ComponentAccessibility = {
     'Give every button a visible text label. For an icon-only action use `IconButton`, which requires an `aria-label`.',
     'For a toggle, keep the label true in both states (Star / Starred), or keep one label and let `aria-pressed` carry the state.',
     'Use `href` or `render` for navigation and `onPress` for actions, so the element and its keys match what it does.',
-    "For an action people should find while it isn't available, use `softDisabled` with a tooltip or `aria-describedby` that says why; use `disabled` where nobody needs to find it.",
+    "For an action people should find while it isn't available, use `softDisabled` and say why in visible text named by `aria-describedby`; a tooltip can say it too, but a tap doesn't show it, only a long press. Use `disabled` where nobody needs to find it.",
     "Set `pending` only while the action runs, and don't also set `disabled`, which drops focus to the page. Announce the result yourself (a snackbar, an error message, the next page).",
   ],
 };
