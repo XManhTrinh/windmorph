@@ -1014,3 +1014,33 @@ test('two dialogs in a page hidden and shown again keep their order, text and fo
   await expect(trip).toBeHidden();
   await expect(page.getByRole('button', { name: 'Edit trip' })).toBeVisible();
 });
+
+// The entries the page came back to waited for a press, so the second Back stepped over them and
+// left the page (2026-12-26).
+test('a kept page come back to with Back closes one dialog a Back, with no press between', async ({
+  page,
+}) => {
+  await openStory(page, 'components-dialog--kept-page');
+  const home = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: 'Edit trip' }).click();
+  await settle(page);
+  await page.getByRole('button', { name: 'Add a stop' }).click();
+  await settle(page);
+  const stop = page.getByTestId('stop');
+  const trip = page.getByTestId('trip');
+  await stop.getByRole('button', { name: 'See the map' }).click();
+  await expect(page.getByRole('button', { name: 'Back to the trip' })).toBeVisible();
+  // As the browser's own button: no user activation comes with it.
+  await page.goBack();
+  await expect(stop).toBeVisible();
+  await settle(page);
+  await page.goBack();
+  await expect(stop).toBeHidden();
+  await expect(trip).toBeVisible();
+  await settle(page);
+  await page.goBack();
+  await expect(trip).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Edit trip' })).toBeVisible();
+  // No entry was added on the way: the two dialogs' and the map's.
+  expect(await page.evaluate(() => history.length)).toBe(home + 3);
+});

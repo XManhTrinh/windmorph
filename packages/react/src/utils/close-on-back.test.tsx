@@ -136,6 +136,60 @@ describe('useCloseOnBack', () => {
     expect(mark()).toMatchObject({ spent: true });
   });
 
+  it('of two surfaces, one closed and opened again over the other closes first, one Back each', async () => {
+    const closed: string[] = [];
+    const page = (first: boolean, second: boolean) => (
+      <>
+        <Surface open={first} onClose={() => closed.push('first')} />
+        <Surface open={second} onClose={() => closed.push('second')} />
+      </>
+    );
+    const { rerender } = render(page(true, false));
+    rerender(page(true, true));
+    rerender(page(false, true));
+    rerender(page(true, true));
+    history.back();
+    await waitFor(() => expect(closed).toEqual(['first']));
+    rerender(page(false, true));
+    await settled();
+    history.back();
+    await waitFor(() => expect(closed).toEqual(['first', 'second']));
+    await settled();
+    expect(closed).toEqual(['first', 'second']);
+  });
+
+  it('a page that comes back to its open surfaces takes up their entries with no press', async () => {
+    const closed: string[] = [];
+    const page = (open: boolean, inner = open) => (
+      <>
+        <Surface open={open} onClose={() => closed.push('outer')} />
+        <Surface open={inner} onClose={() => closed.push('inner')} />
+      </>
+    );
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, {
+        userActivation: { value: { hasBeenActive: true, isActive: true } },
+      }),
+    );
+    fireEvent.keyDown(window, { key: 'a' });
+    const { rerender } = render(page(true, false));
+    rerender(page(true));
+    const open = mark();
+    const entries = length();
+    history.pushState({}, '', '?map');
+    rerender(page(false));
+    await back();
+    rerender(page(true));
+    expect(mark()).toEqual(open);
+    expect(length()).toBe(entries + 1);
+    await back();
+    expect(closed).toEqual(['inner']);
+    rerender(page(true, false));
+    await back();
+    expect(closed).toEqual(['inner', 'outer']);
+  });
+
   it('a Back leaving a spent entry goes one step further', async () => {
     const { getByText } = render(<Controlled />);
     act(() => getByText('open').click());

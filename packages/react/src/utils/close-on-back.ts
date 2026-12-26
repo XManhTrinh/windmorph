@@ -52,6 +52,8 @@ interface Armed {
   onBack: OnBack;
   /** Which arming this was: surfaces armed after a Back have a higher number than the Back. */
   order: number;
+  /** Where its entry's mark lists it: its last place there, if it has been opened twice. */
+  at: number;
 }
 
 let armed: Armed[] = [];
@@ -254,11 +256,14 @@ function onPopState() {
     return;
   }
   see(mark);
-  const open = new Set(mark?.open ?? []);
   const liveBefore = new Set(armed.map((entry) => entry.id));
   // Every armed overlay whose entry is gone closes, the newest first.
-  const gone = armed.filter((entry) => !open.has(entry.id)).reverse();
-  armed = armed.filter((entry) => open.has(entry.id));
+  // By its place, not its name alone: one closed and opened again over another is listed twice,
+  // and the entry under it is the other's (2026-12-26).
+  const has = ({ id, at }: Armed) =>
+    mark?.open[at] === id || (mark?.page === true && mark.open.includes(id));
+  const gone = armed.filter((entry) => !has(entry)).reverse();
+  armed = armed.filter(has);
   for (const entry of gone) added.delete(entry.id);
   counter += 1;
   const step = counter;
@@ -401,9 +406,21 @@ function stopWatchingActivation() {
   for (const type of ACTIVATING) window.removeEventListener(type, onActivation, true);
 }
 
+// Where the mark of the entry the page is on lists the overlay, if it can take up the entry it
+// added before: it opened again as it left, or its page came back with the entry (a link, then
+// Back, in a router that keeps its pages; 2026-12-26). -1 under another overlay still open, which
+// it lies over now.
+function ownPlace(id: string): number {
+  const mark = readMark();
+  if (!mark || mark.page) return -1;
+  const at = mark.open.lastIndexOf(id);
+  return armed.some((entry) => entry.at > at) ? -1 : at;
+}
+
 function ready(request: Request): boolean {
-  // A step off a closed overlay's entry is under way: the entry is added where it lands.
-  if (popping || !activated()) return false;
+  // A step off a closed overlay's entry is under way: the entry is added where it lands. One
+  // taken up is no new entry, so it needs no activation: waiting, it was a dead one to a Back.
+  if (popping || (!activated() && ownPlace(request.id) < 0)) return false;
   const { after } = request;
   return after === undefined || !armed.some((entry) => entry.order > after);
 }
@@ -444,19 +461,19 @@ function armNow({ id, onBack, after }: Request) {
       : null);
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
-  const marked = readMark();
-  if (current && !marked) write('replaceState', stateWith(current));
+  let at = ownPlace(id);
+  if (current && !readMark()) write('replaceState', stateWith(current));
   const spentTop = current?.spent && current.open.at(-1);
-  if (marked?.open.includes(id) && !marked.page && spentTop !== id) {
-    // Its own entry is still in history, here or under the one of a surface inside it: it opened
-    // again as it left, or its page came back with the entry (a link, then Back, in a router that
-    // keeps its pages). A second one would be a Back that does nothing (2026-12-26).
+  if (at >= 0 && spentTop !== id) {
+    // Still in history, here or under a surface inside it: a second entry would be a Back that
+    // does nothing.
   } else if (current && spentTop) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
     if (!write('replaceState', stateWith(mark))) return;
     see(mark);
+    at = mark.open.length - 1;
     closing.delete(spentTop);
     added.delete(spentTop);
   } else {
@@ -465,6 +482,7 @@ function armNow({ id, onBack, after }: Request) {
     const mark: Mark = { base, open: [...(current?.open ?? []), id] };
     if (!write('pushState', stateWith(mark))) return;
     see(mark);
+    at = mark.open.length - 1;
     marksAhead = false;
   }
   // Open again (its old entry left under a push of the page's): it's no closed overlay now.
@@ -480,7 +498,10 @@ function armNow({ id, onBack, after }: Request) {
   // One armed again after a Back keeps that Back's number, so others waiting on the same Back
   // aren't held behind it.
   if (after === undefined) counter += 1;
-  armed = [...armed.filter((entry) => entry.id !== id), { id, onBack, order: after ?? counter }];
+  armed = [
+    ...armed.filter((entry) => entry.id !== id),
+    { id, onBack, order: after ?? counter, at },
+  ];
 }
 
 // The overlay closed, or its effect ends: it stops waiting, and an armed one is disarmed.
