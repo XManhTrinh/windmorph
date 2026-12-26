@@ -35,10 +35,17 @@ interface FailureProps {
   /** Asks for the code again, unless only a new page can bring it. */
   retry?: (() => void) | undefined;
   loading?: boolean;
+  /** The code came, and failed while it rendered. */
+  crashed?: boolean;
 }
 
 /** Says that a part of the page didn't load, with a way to get it. */
-function Failure({ over, retry, loading = false }: FailureProps) {
+function Failure({ over, retry, loading = false, crashed = false }: FailureProps) {
+  const words = crashed
+    ? 'This part of the page stopped working. Reload the page to get it back.'
+    : retry || loading
+      ? 'This part of the page didn’t load.'
+      : 'This part of the page still didn’t load. Reload the page to get it.';
   // Screen readers only announce what changes in a region they know, so it comes in empty.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -51,10 +58,7 @@ function Failure({ over, retry, loading = false }: FailureProps) {
       className={`${over ? 'absolute inset-x-2 top-2 z-1' : 'w-full'} flex min-h-14 items-center justify-between gap-x-4 rounded-corner-medium bg-inverse-surface py-1 ps-4 pe-2 text-inverse-on-surface`}
     >
       <p role="status" className="min-w-0 py-2 text-body-medium">
-        {ready &&
-          (retry || loading
-            ? 'This part of the page didn’t load.'
-            : 'This part of the page still didn’t load. Reload the page to get it.')}
+        {ready && words}
       </p>
       <Button
         variant="text"
@@ -78,7 +82,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 
   override render() {
-    return this.state.failed ? <Failure over={false} /> : this.props.children;
+    return this.state.failed ? <Failure over={false} crashed /> : this.props.children;
   }
 }
 

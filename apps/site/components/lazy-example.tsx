@@ -73,6 +73,12 @@ export function LazyExample({
   const markReady = useCallback(() => wrapper.current?.setAttribute('data-ready', ''), []);
   return (
     <div ref={wrapper} className="contents" data-example={file}>
+      {/* The server sends many examples in a hidden part of the page, which a script puts here. */}
+      <noscript>
+        <p className="text-body-medium text-on-surface-variant">
+          This live example needs JavaScript.
+        </p>
+      </noscript>
       <Suspense>
         <LoadedExample file={file} name={name} decorative={decorative} onReady={markReady} />
       </Suspense>
