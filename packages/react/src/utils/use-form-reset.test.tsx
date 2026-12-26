@@ -1,5 +1,5 @@
 import { CalendarDate, Time } from '@internationalized/date';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   startTransition,
@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { pressInPage } from '../../test/press-in-page';
 import { setMediaQueries } from '../../test/setup';
 import { DateField } from '../components/date-picker/DateField';
 import { DateRangePicker, type DateRange } from '../components/date-picker/DatePicker';
@@ -228,8 +229,49 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       },
     );
 
+    // Answered before the transition is rendered, it went back to the old default on the way.
+    it.each(['now', 'after a save'])(
+      'hears nothing of a reset in a transition that brings what was typed: %s',
+      async (when) => {
+        const onChange = vi.fn();
+        function Edit() {
+          const [saved, setSaved] = useState(first);
+          const [, startTransition] = useTransition();
+          const answer = (form: HTMLFormElement | null) =>
+            startTransition(() => {
+              setSaved(second);
+              form?.reset();
+            });
+          const start = (form: HTMLFormElement | null) => {
+            if (when === 'now') return answer(form);
+            startTransition(async () => {
+              await Promise.resolve();
+              answer(form);
+            });
+          };
+          return (
+            <form>
+              <Field defaultValue={valueOf(saved)} onChange={onChange} />
+              <input aria-label="Native" name="native" defaultValue={saved} />
+              <button type="button" onClick={(event) => start(event.currentTarget.form)}>
+                Save
+              </button>
+              <p>{saved === second && 'Saved'}</p>
+            </form>
+          );
+        }
+        render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
+        await type(second);
+        await userEvent.tab();
+        onChange.mockClear();
+        await pressInPage('Save');
+        expectBoth(second);
+        expect(onChange).not.toHaveBeenCalled();
+      },
+    );
+
     // A state change made in an action waits for its end, which the browser's own reset doesn't.
-    it('is reset at once in an action, and keeps an edit made before that ends', async () => {
+    it('is reset soon in an action, and keeps an edit made before that ends', async () => {
       let finish = () => {};
       const ended = new Promise<void>((resolve) => (finish = resolve));
       // An action left open would hold back those of the tests after it.
@@ -255,8 +297,9 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
       await type(second);
       await save();
+      expect(box('Native')).toHaveValue(first);
+      await waitFor(() => expectBoth(first));
       expect(screen.getByRole('status')).toHaveTextContent('Saving');
-      expectBoth(first);
       await type(third);
       finish();
       await act(async () => {});
@@ -290,7 +333,7 @@ describe.each(Object.entries(KINDS))('%s in a form with an action', (_, { values
       render(strict ? <StrictMode children={<Edit />} /> : <Edit />);
       await type(second);
       await userEvent.tab();
-      expectBoth(first);
+      await waitFor(() => expectBoth(first));
       finish();
       await act(async () => {});
       expectBoth(first);
