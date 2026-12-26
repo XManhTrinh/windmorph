@@ -14,8 +14,8 @@ accessible components by default. Works with Vite and Next.js (App Router and Pa
 npm i @windmorph/react motion
 ```
 
-Peer dependencies: `react` and `react-dom` 19, `motion` 14.12 or later, and optionally `tailwindcss` 4.1 or
-later and `next` 15.3 or later.
+Peer dependencies: `react` and `react-dom` 19, `motion` 14 from 14.12 on or any 15, and optionally
+`tailwindcss` 4.1 or later and `next` 15.3 or later.
 
 ### Browser support
 

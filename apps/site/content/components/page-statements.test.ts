@@ -656,7 +656,16 @@ describe("the package README's peer dependencies", () => {
     prose('../../packages/react/README.md'),
   )!;
 
-  it.each(['motion', 'tailwindcss', 'next'])('names the lowest %s the package takes', (name) => {
+  it('names the versions of motion the package takes, and no later ones', () => {
+    // `^14.12.0 || ^15.0.0` in words: a version from a release on, or any release of it.
+    const words = peerDependencies.motion!.split(' || ').map((range) => {
+      const [, major, minor] = /^\^(\d+)\.(\d+)\.0$/.exec(range)!;
+      return minor === '0' ? `any ${major}` : `${major} from ${major}.${minor} on`;
+    });
+    expect(line).toContain(`\`motion\` ${words.join(' or ')}, and`);
+  });
+
+  it.each(['tailwindcss', 'next'])('names the lowest %s the package takes', (name) => {
     expect(line).toContain(`\`${name}\` ${minimumVersion(peerDependencies[name]!)} or later`);
   });
 });
