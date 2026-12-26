@@ -161,6 +161,16 @@ const STATEMENTS: readonly Statement[] = [
     why: 'typed dates, form resets, Save and the calendar, as the fields have them now',
   },
   {
+    file: 'content/components/date-picker.tsx',
+    says: [/an emptied field shows the format error/, /the start's reason, or else the end's/],
+    why: 'the pickers tell the app what their typed fields refuse, a cleared date too',
+  },
+  {
+    file: 'content/components/time-field.tsx',
+    says: [/onInvalidChange\(invalid, reason\)/],
+    why: 'an optional time typed wrongly can hold a form back',
+  },
+  {
     file: 'content/components/accessibility/date-picker.ts',
     not: [/focus on the current year\./],
     says: [

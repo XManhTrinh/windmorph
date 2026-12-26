@@ -22,6 +22,11 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
       name: 'TimeFieldSchedule',
     },
     {
+      title: 'Optional, beside a Save',
+      file: 'time-field/time-field-optional',
+      name: 'TimeFieldOptional',
+    },
+    {
       title: 'Docked: a list of times under the field',
       file: 'time-field/time-field-docked',
       name: 'TimeFieldDocked',
@@ -65,6 +70,13 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               the earlier time. <InlineCode>9:3</InlineCode> is refused: it could mean 9:03 or 9:30.
               To clear a refused text from the app, give the field a new{' '}
               <InlineCode>key</InlineCode>.
+            </li>
+            <li>
+              <InlineCode>onChange(null)</InlineCode> also means &quot;cleared&quot;, and isn&apos;t
+              called when the field held no time.{' '}
+              <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells the app that the text
+              is refused (<InlineCode>format</InlineCode> or <InlineCode>outOfRange</InlineCode>) or
+              valid again, so an optional time can hold a form back too.
             </li>
             <li>
               Resetting the form it&apos;s in takes it back to its{' '}

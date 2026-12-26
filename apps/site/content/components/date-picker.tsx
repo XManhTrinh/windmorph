@@ -13,6 +13,7 @@ const DateRangeExample = lazyExample('date-picker/date-range', 'DateRangeExample
 const DateInput = lazyExample('date-picker/date-input', 'DateInput');
 const DateRangeModal = lazyExample('date-picker/date-range-modal', 'DateRangeModal');
 const DatePickerModal = lazyExample('date-picker/date-picker-modal', 'DatePickerModal');
+const DatePickerSave = lazyExample('date-picker/date-picker-save', 'DatePickerSave');
 const DatePickerDensityExample = lazyExample(
   'date-picker/date-picker-density',
   'DatePickerDensity',
@@ -40,6 +41,8 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
       highlightSource(dateInput),
     ]);
 
+  const saveSource = await readExampleSource('date-picker/date-picker-save.tsx');
+  const saveHtml = await highlightSource(saveSource);
   const densitySource = await readExampleSource('date-picker/date-picker-density.tsx');
   const densityHtml = await highlightSource(densitySource);
   return {
@@ -100,6 +103,14 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             fileName="date-input.tsx"
           >
             <DateInput />
+          </ExampleViewer>
+          <ExampleViewer
+            title="Typed, beside your own Save"
+            code={saveSource}
+            html={saveHtml}
+            fileName="date-picker-save.tsx"
+          >
+            <DatePickerSave />
           </ExampleViewer>
           <ExampleViewer
             title="Density: the typed field"
@@ -204,9 +215,19 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             the picker still has a date: the dialog stays open, with the error shown and the field
             focused. The <InlineCode>onChange</InlineCode> of <InlineCode>DatePicker</InlineCode>{' '}
             and <InlineCode>DateRangePicker</InlineCode> only gives dates, so a confirm button of
-            your own still saves the last one. <InlineCode>DateField</InlineCode>&apos;s own
-            full-screen picker saves a cleared date as <InlineCode>null</InlineCode>. A range typed
-            past an unavailable day is refused, as the calendar stops at it.
+            your own still saves the last one, unless <InlineCode>onInvalidChange</InlineCode> holds
+            it back. <InlineCode>DateField</InlineCode>&apos;s own full-screen picker saves a
+            cleared date as <InlineCode>null</InlineCode>. A range typed past an unavailable day is
+            refused, as the calendar stops at it.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <InlineCode>DatePicker</InlineCode> and <InlineCode>DateRangePicker</InlineCode> take
+            the same <InlineCode>onInvalidChange(invalid, reason)</InlineCode> as{' '}
+            <InlineCode>DateField</InlineCode>, for a typed date beside a Save of your own. They
+            keep their date when a field is emptied, so an emptied field shows the format error and
+            is refused too, as <InlineCode>format</InlineCode>. A range is refused while either of
+            its fields is, with the start&apos;s reason, or else the end&apos;s. Switching to the
+            calendar drops the refused text, and the picker is valid again.
           </p>
         </section>
       </>
