@@ -22,6 +22,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { isInputMethodKey } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import {
@@ -414,8 +415,10 @@ export function SearchBar(props: SearchBarProps) {
       textAlign: align,
     }).input({ class: classNames?.input });
 
+  /** How much text the bar held as an input method began to compose. */
+  const composedFromRef = useRef(0);
   const submitOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+    if (event.key === 'Enter' && !isInputMethodKey(event)) {
       event.preventDefault();
       // Not the repeat of the Enter that opened the view, which lands here as the view's
       // field takes focus and submitted the query as it stood.
@@ -441,16 +444,25 @@ export function SearchBar(props: SearchBarProps) {
           {...sharedInputProps({
             onChange: (event: ChangeEvent<HTMLInputElement>) => {
               const next = event.target.value;
-              // Compose expands the bar as the user types into it.
-              if (next.length > query.length) state.open();
               setQuery(next);
+              // Compose expands the bar as the user types into it.
+              const composing = (event.nativeEvent as InputEvent).isComposing;
+              if (next.length > query.length && !composing) state.open();
+            },
+            // Opening moves focus to the view's own input, which ended an input method's
+            // composition at its first letter: the bar opens once the text is composed.
+            onCompositionStart: (event) => {
+              composedFromRef.current = event.currentTarget.value.length;
+            },
+            onCompositionEnd: (event) => {
+              if (event.currentTarget.value.length > composedFromRef.current) state.open();
             },
             onClick: state.open,
             // Enter and ↓ open the search view, as a click does (Compose expands the bar
             // as its field takes focus); the query is submitted from the open view.
             onKeyDown: (event) => {
-              const enter = event.key === 'Enter' && !event.nativeEvent.isComposing;
-              if (enter || event.key === 'ArrowDown') {
+              if (isInputMethodKey(event)) return;
+              if (event.key === 'Enter' || event.key === 'ArrowDown') {
                 event.preventDefault();
                 state.open();
               }
@@ -498,7 +510,7 @@ export function SearchBar(props: SearchBarProps) {
                         contentRef.current?.focus();
                         return;
                       }
-                      if (event.key === 'ArrowDown') {
+                      if (event.key === 'ArrowDown' && !isInputMethodKey(event)) {
                         const first = contentRef.current?.querySelector<HTMLElement>(FOCUSABLE);
                         if (first) {
                           event.preventDefault();

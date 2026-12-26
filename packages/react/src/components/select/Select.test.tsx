@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { I18nProvider } from 'react-aria';
@@ -473,6 +473,22 @@ const countryField = () => screen.getByRole('button', { name: /Country/ });
 const searchBox = () => screen.getByRole('searchbox', { name: 'Search' });
 
 describe('Select searchable', () => {
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'leaves an input method its keys in the search (%o)',
+    async (composing) => {
+      const onChange = vi.fn();
+      render(<Countries onChange={onChange} />);
+      await userEvent.click(countryField());
+      await userEvent.keyboard('cote{ArrowDown}');
+      const active = searchBox().getAttribute('aria-activedescendant');
+      expect(active).toBeTruthy();
+      expect(fireEvent.keyDown(searchBox(), { key: 'ArrowDown', ...composing })).toBe(true);
+      expect(fireEvent.keyDown(searchBox(), { key: 'Enter', ...composing })).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(searchBox()).toHaveValue('cote');
+    },
+  );
+
   it('opens a dialog whose search has focus and filters, ignoring accents', async () => {
     const onChange = vi.fn();
     const { container } = render(<Countries onChange={onChange} />);

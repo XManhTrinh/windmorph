@@ -21,6 +21,7 @@ import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import { useRootRef } from '../../primitives/use-root-ref';
 import type { Density } from '../../tokens/density';
+import { isInputMethodKey } from '../../utils/input-method';
 import { cn } from '../../utils/cn';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
@@ -492,7 +493,7 @@ function TimeFieldInner({
         }}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter') {
+          if (event.key !== 'Enter' || isInputMethodKey(event)) {
             event.continuePropagation();
             return;
           }

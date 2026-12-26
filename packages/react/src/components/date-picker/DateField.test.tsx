@@ -54,6 +54,19 @@ describe('DateField (docked date picker)', () => {
     expect(screen.getByRole('textbox', { name: 'Start date' })).toHaveValue('03/12/2030');
   });
 
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'does not read the text on the Enter of an input method (%o)',
+    async (composing) => {
+      render(<DateField label="Start date" />);
+      const input = screen.getByRole('textbox', { name: 'Start date' });
+      await userEvent.type(input, '13452030');
+      fireEvent.keyDown(input, { key: 'Enter', ...composing });
+      expect(input).not.toBeInvalid();
+      await userEvent.keyboard('{Enter}');
+      expect(input).toBeInvalid();
+    },
+  );
+
   it('styles the compact picker with the calendar classNames', async () => {
     setMediaQueries({ [COMPACT_WINDOW]: true });
     render(

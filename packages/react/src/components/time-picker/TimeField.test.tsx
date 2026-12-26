@@ -1,5 +1,5 @@
 import { Time } from '@internationalized/date';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -61,6 +61,18 @@ describe('TimeField', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(field()).toHaveValue('21:30');
   });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'does not commit on the Enter of an input method (%o)',
+    async (composing) => {
+      const onChange = vi.fn();
+      render(<Sample onChange={onChange} />);
+      await userEvent.type(field(), '2130');
+      fireEvent.keyDown(field(), { key: 'Enter', ...composing });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(field()).toHaveValue('2130');
+    },
+  );
 
   // A time the field refuses is not the app's value: the field shows an error for what is typed,
   // so the app is told `null`, as for a cleared field, and a form never sends the earlier time.

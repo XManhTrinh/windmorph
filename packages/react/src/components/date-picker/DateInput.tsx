@@ -16,6 +16,7 @@ import {
 import { mergeRefs, useObjectRef } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
+import { isInputMethodKey } from '../../utils/input-method';
 import { useFormReset } from '../../utils/use-form-reset';
 import { useInvalidChange } from '../../utils/use-invalid-change';
 import { useReadAgain } from '../../utils/use-read-again';
@@ -486,7 +487,7 @@ export function DateInput({
           commit();
         }}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter') {
+          if (event.key !== 'Enter' || isInputMethodKey(event)) {
             event.continuePropagation();
             return;
           }

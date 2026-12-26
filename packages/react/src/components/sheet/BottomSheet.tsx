@@ -29,6 +29,7 @@ import { useLabels } from '../labels/use-labels';
 import { Overlay } from '../../primitives/Overlay';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { isInputMethodKey } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
@@ -628,7 +629,7 @@ function BottomSheetPanel({
   const onKeyDown = (event: KeyboardEvent) => {
     if (!standard || current !== 'expanded' || !hasLower) return;
     // Escape while a text is being composed cancels the composition, as in React Aria's overlays.
-    if (event.key !== 'Escape' || isExiting || event.nativeEvent.isComposing) return;
+    if (event.key !== 'Escape' || isExiting || isInputMethodKey(event)) return;
     // React hands up the keys of an overlay opened from inside the sheet, through its portal.
     // Escape there is that overlay's own, whether or not it closes on it: never the sheet's.
     if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;

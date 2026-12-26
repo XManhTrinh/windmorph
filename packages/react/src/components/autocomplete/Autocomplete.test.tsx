@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -46,6 +46,27 @@ describe('Autocomplete', () => {
     expect(input()).toHaveAttribute('autocorrect', 'off');
     expect(input()).toHaveAttribute('enterkeyhint', 'search');
   });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'leaves an input method its keys (%o)',
+    async (composing) => {
+      const onChange = vi.fn();
+      const onKeyDown = vi.fn();
+      render(<Cities onChange={onChange} onKeyDown={onKeyDown} />);
+      await userEvent.click(input());
+      await userEvent.keyboard('{ArrowDown}');
+      const active = input().getAttribute('aria-activedescendant');
+      expect(active).toBeTruthy();
+      onKeyDown.mockClear();
+      expect(fireEvent.keyDown(input(), { key: 'ArrowDown', ...composing })).toBe(true);
+      expect(input()).toHaveAttribute('aria-activedescendant', active);
+      expect(fireEvent.keyDown(input(), { key: 'Enter', ...composing })).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input()).toHaveAttribute('aria-expanded', 'true');
+      // The app still hears them.
+      expect(onKeyDown).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it.each(['a press elsewhere', 'Tab'])(
     'keeps a multiple selection when text is left in the input and %s leaves it',
