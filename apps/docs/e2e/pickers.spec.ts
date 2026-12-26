@@ -254,6 +254,18 @@ test.describe('Date picker', () => {
     await expect(page.getByText('Apr 2 – Apr 5')).toBeVisible();
   });
 
+  test('the range picker comes back from the text input mode on the month typed', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-range');
+    await page.getByRole('button', { name: 'Switch to text input mode' }).click();
+    await page.getByRole('textbox', { name: 'Start date' }).fill('10/09/2031');
+    await page.getByRole('button', { name: 'Switch to calendar input mode' }).click();
+    const picker = page.getByTestId('picker');
+    await expect(picker.getByText('October 2031')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /October 9, 2031/ })).toBeInViewport();
+  });
+
   // Every month between the focused day's and the ones in view was drawn.
   test('the range picker keeps a day’s focus as the months scroll far from it', async ({
     page,

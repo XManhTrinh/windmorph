@@ -67,6 +67,23 @@ test('is reached with Tab, with its focus ring and tooltip, and its keys do noth
   await expect(page.getByTestId('soft-filled')).toBeFocused();
 });
 
+test('keeps its tooltip through a click, until the pointer leaves', async ({ page }) => {
+  await openStory(page, 'components-button--soft-disabled');
+  const box = (await page.getByTestId('soft-filled').boundingBox())!;
+  // A hover counts once the pointer has moved.
+  await page.mouse.move(5, 5);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const tooltip = page.getByRole('tooltip', { name: 'Add a recipient first' });
+  await expect(tooltip).toBeVisible();
+  await page.mouse.down();
+  await page.mouse.up();
+  // Longer than its exit takes.
+  await page.waitForTimeout(500);
+  await expect(tooltip).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+});
+
 // Forced clicks: Playwright waits for a control that says `aria-disabled` to be enabled.
 test('sends no form, keeps a toggle and follows no link', async ({ page, context }) => {
   await openStory(page, 'components-button--soft-disabled');
