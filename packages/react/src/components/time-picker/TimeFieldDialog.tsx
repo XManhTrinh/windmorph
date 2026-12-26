@@ -15,6 +15,8 @@ export interface TimeFieldDialogProps {
   onOpenChange: (open: boolean) => void;
   value: Time | null;
   onCommit: (time: Time) => void;
+  /** How often the app has given the field another value (`useAppChanges`). */
+  appChanges: number;
   /** The field's `closeOnBack`, for the dialog. */
   closeOnBack: boolean;
   hourCycle: 12 | 24;
@@ -34,13 +36,14 @@ export function TimeFieldDialog({
   open,
   onOpenChange,
   value,
+  appChanges,
   onCommit,
   closeOnBack,
   hourCycle,
   labels,
   className,
 }: TimeFieldDialogProps) {
-  const [fieldDraft, setDraft] = useDraft(value, open);
+  const [fieldDraft, setDraft] = useDraft(value, appChanges, open);
   const draft = fieldDraft ?? NOON;
   const [mode, setMode] = useState<TimePickerMode>('input');
   const [wasOpen, setWasOpen] = useState(open);

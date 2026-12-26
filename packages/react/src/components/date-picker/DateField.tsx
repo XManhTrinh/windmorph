@@ -37,6 +37,7 @@ import { OptionPopover } from '../select/option-list';
 import type { TextFieldClassNames } from '../text-field/TextField';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
+import { useAppChanges } from '../../utils/use-app-changes';
 import { useDraft } from '../../utils/use-draft';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
@@ -367,7 +368,19 @@ function DateFieldInner({
   const defaultValue = toGregorian(givenDefault);
   const min = toGregorian(givenMin);
   const max = toGregorian(givenMax);
-  const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [value, setControlledValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [appChanges, give] = useAppChanges(value?.toString() ?? '');
+  const setValue = (date: CalendarDate | null) => {
+    give(date?.toString() ?? '');
+    setControlledValue(date);
+  };
+  // The text box stays in reach beside the docked calendar: a date typed there takes the place of
+  // one picked before it.
+  const [typedChanges, setTypedChanges] = useState(0);
+  const typed = (date: CalendarDate | null) => {
+    setTypedChanges((count) => count + 1);
+    setValue(date);
+  };
   const inputHandle = useRef<DateInputHandle>(null);
   const pick = (date: CalendarDate | null) => {
     inputHandle.current?.picked();
@@ -415,12 +428,12 @@ function DateFieldInner({
         label={label}
         value={value}
         defaultValue={defaultValue}
-        onCommit={setValue}
-        onRefuse={() => setValue(null)}
+        onCommit={typed}
+        onRefuse={() => typed(null)}
         onReset={() => {
           // As a native input: a controlled value is the app's, and stays.
           const isDefault = value?.toString() === defaultValue?.toString();
-          if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+          if (valueProp === undefined && !isDefault) setControlledValue(defaultValue ?? null);
         }}
         handleRef={inputHandle}
         onInvalidChange={onInvalidChange}
@@ -462,6 +475,7 @@ function DateFieldInner({
             open={overlay.isOpen}
             onOpenChange={overlay.setOpen}
             value={value}
+            appChanges={appChanges}
             onCommit={pick}
             closeOnBack={closeOnBack}
             min={min}
@@ -483,6 +497,7 @@ function DateFieldInner({
           <GregorianLocale>
             <DockedCalendar
               value={value}
+              restart={appChanges + typedChanges}
               onCommit={(date) => {
                 pick(date);
                 overlay.close();
@@ -508,6 +523,7 @@ type View = 'days' | 'months' | 'years';
 /** The dropdown calendar of a {@link DateField}. */
 function DockedCalendar({
   value,
+  restart,
   onCommit,
   onCancel,
   min: minValue,
@@ -519,6 +535,8 @@ function DockedCalendar({
   classNames,
 }: {
   value: CalendarDate | null;
+  /** Changes as another value takes the place of what is picked. */
+  restart: number;
   onCommit: (date: CalendarDate | null) => void;
   onCancel: () => void;
   min: DateValue | undefined;
@@ -530,7 +548,7 @@ function DockedCalendar({
   classNames: Pick<DateFieldClassNames, 'menuButton' | 'weekday' | 'day' | 'item'>;
 }) {
   const { locale } = useLocale();
-  const [draft, setDraft] = useDraft(value);
+  const [draft, setDraft, isPicked] = useDraft(value, restart);
   const state = useCalendarState({
     value: draft,
     onChange: (date) => setDraft(date as CalendarDate),
@@ -541,6 +559,13 @@ function DockedCalendar({
     locale,
     createCalendar: createGregorianCalendar,
   });
+  // Another date in the field: its month, and its day for Enter to save, not the one before.
+  const fieldDate = isPicked ? null : draft;
+  const [shownDate, setShownDate] = useState(fieldDate);
+  if (String(fieldDate) !== String(shownDate)) {
+    setShownDate(fieldDate);
+    if (fieldDate) state.setFocusedDate(fieldDate);
+  }
   const { calendarProps, prevButtonProps, nextButtonProps } = useCalendar({}, state);
   const panelRef = useRef<HTMLDivElement>(null);
   const { dialogProps } = useDialog({ 'aria-label': labels.calendar ?? 'Choose a date' }, panelRef);

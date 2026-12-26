@@ -1,7 +1,6 @@
 'use client';
 
 import type { CalendarDate, DateValue } from '@internationalized/date';
-import { useCallback } from 'react';
 import { useDraft } from '../../utils/use-draft';
 import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
@@ -17,6 +16,8 @@ export interface CompactDateDialogProps {
   onOpenChange: (open: boolean) => void;
   value: CalendarDate | null;
   onCommit: (date: CalendarDate | null) => void;
+  /** How often the app has given the field another value (`useAppChanges`). */
+  appChanges: number;
   /** The field's `closeOnBack`, for the dialog. */
   closeOnBack: boolean;
   min: DateValue | undefined;
@@ -42,6 +43,7 @@ export function CompactDateDialog({
   open,
   onOpenChange,
   value,
+  appChanges,
   onCommit,
   closeOnBack,
   min,
@@ -52,8 +54,8 @@ export function CompactDateDialog({
   labels,
   classNames,
 }: CompactDateDialogProps) {
-  const [draft, setDraft] = useDraft(value, open);
-  const clear = useCallback(() => setDraft(null), [setDraft]);
+  const [draft, setDraft] = useDraft(value, appChanges, open);
+  const clear = () => setDraft(null);
   return (
     <PickerDialog
       aria-label={labels.calendar ?? 'Choose a date'}

@@ -1,20 +1,21 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useState } from 'react';
 
 /**
- * What a field's own picker edits until its OK: a copy of the field's `value`. It starts over with
- * each opening, and when the app gives the field another value meanwhile, compared by its text and
- * not by the object: OK would save the earlier one over it.
+ * What a field's own picker edits until its OK. It's the field's `value` until something is picked,
+ * and again with each opening and as `restart` changes (the app gave the field another value, as
+ * `useAppChanges` counts them): OK would save the earlier choice over it.
  */
-export function useDraft<T extends object>(
-  value: T | null,
+export function useDraft<T>(
+  value: T,
+  restart: unknown,
   open = true,
-): [T | null, Dispatch<SetStateAction<T | null>>] {
-  const [draft, setDraft] = useState(value);
-  const from = open ? String(value) : 'closed';
-  const [startedFrom, setStartedFrom] = useState(from);
-  if (from !== startedFrom) {
-    setStartedFrom(from);
-    if (open) setDraft(value);
+): [draft: T, setDraft: (draft: T) => void, isPicked: boolean] {
+  const [picked, setPicked] = useState<{ draft: T } | null>(null);
+  const [startedFrom, setStartedFrom] = useState({ restart, open });
+  if (restart !== startedFrom.restart || open !== startedFrom.open) {
+    setStartedFrom({ restart, open });
+    // As it closes, it keeps showing what was picked.
+    if (open) setPicked(null);
   }
-  return [draft, setDraft];
+  return [picked ? picked.draft : value, (draft) => setPicked({ draft }), picked !== null];
 }

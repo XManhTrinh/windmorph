@@ -52,6 +52,7 @@ import {
   type DescriptionAria,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useAppChanges } from '../../utils/use-app-changes';
 import { useInvalidChange } from '../../utils/use-invalid-change';
 import { Button } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
@@ -380,10 +381,9 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     toGregorianRange(props.defaultValue) ?? null,
     props.onChange as (value: DateRange | null) => void,
   );
-  // The range last given to the app, which it may answer with later (in a transition).
-  const [given, setGiven] = useState<string | null>(null);
+  const [appChanges, give] = useAppChanges(rangeKey(value));
   const setValue = (range: DateRange) => {
-    setGiven(rangeKey(range));
+    give(rangeKey(range));
     setControlledValue(range);
   };
   const min = toGregorian(props.min);
@@ -412,16 +412,11 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   // a range picked here is neither.
   const { isDateUnavailable } = props;
   const anchor = state.anchorDate;
-  const key = rangeKey(value);
-  const [shownKey, setShownKey] = useState(key);
-  const isGivenByApp = key !== shownKey && key !== given;
-  if (key !== shownKey) {
-    setShownKey(key);
-    setGiven(null);
-  }
+  const [seenChanges, setSeenChanges] = useState(appChanges);
+  if (appChanges !== seenChanges) setSeenChanges(appChanges);
   if (
     anchor &&
-    (isGivenByApp ||
+    (appChanges !== seenChanges ||
       (min && anchor.compare(toCalendarDate(min)) < 0) ||
       (max && anchor.compare(toCalendarDate(max)) > 0) ||
       isDateUnavailable?.(anchor))

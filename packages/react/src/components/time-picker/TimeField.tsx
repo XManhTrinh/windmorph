@@ -26,6 +26,7 @@ import { cn } from '../../utils/cn';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
+import { useAppChanges } from '../../utils/use-app-changes';
 import { useFormReset } from '../../utils/use-form-reset';
 import { useInvalidChange } from '../../utils/use-invalid-change';
 import { useReadAgain } from '../../utils/use-read-again';
@@ -322,7 +323,12 @@ function TimeFieldInner({
     invalidTime: withHint(words.invalidTime ?? 'Enter a time such as {hint}', hint),
   };
 
-  const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [value, setControlledValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [appChanges, give] = useAppChanges(value?.toString() ?? '');
+  const setValue = (time: Time | null) => {
+    give(time?.toString() ?? '');
+    setControlledValue(time);
+  };
   const show = (time: Time | null) => (time ? formatTime(time, locale, hourCycle) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
@@ -333,6 +339,7 @@ function TimeFieldInner({
   // A field nobody can edit has nothing to put right, as `DateInput`.
   const isEditable = !disabled && !readOnly;
   const [isUnread, setUnread] = useState(false);
+  const typedRef = useRef(false);
   const isRead = isEditable && !isUnread;
   const shownError = isRead ? error : null;
   useInvalidChange(isRead ? refusal : null, onInvalidChange);
@@ -382,7 +389,7 @@ function TimeFieldInner({
     () => {
       resetRef.current = true;
       const isDefault = value?.toString() === defaultValue?.toString();
-      if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+      if (valueProp === undefined && !isDefault) setControlledValue(defaultValue ?? null);
       setShown('');
     },
     value,
@@ -425,12 +432,14 @@ function TimeFieldInner({
 
   const pick = (time: Time) => {
     edited();
+    typedRef.current = false;
     accept(time);
   };
 
   /** Reads the text; `false` when the field refuses it. */
   const commit = (): boolean => {
     if (!isEditable) return true;
+    typedRef.current = false;
     if (text.trim() === '') {
       setError(null);
       setRefusal(null);
@@ -466,7 +475,7 @@ function TimeFieldInner({
   const { commitRef, onLeave } = useReadOnLeave(
     domInputRef,
     commit,
-    { isEditable, isUnread, setUnread },
+    { isEditable, isUnread, setUnread, typedRef },
     resetting,
   );
   useEffect(
@@ -504,6 +513,7 @@ function TimeFieldInner({
         value={text}
         onChange={(next: string) => {
           if (resetting.current) return;
+          typedRef.current = true;
           setText(next);
           if (error) setError(null);
         }}
@@ -570,6 +580,7 @@ function TimeFieldInner({
           open={overlay.isOpen}
           onOpenChange={overlay.setOpen}
           value={value}
+          appChanges={appChanges}
           onCommit={pick}
           closeOnBack={closeOnBack}
           hourCycle={hourCycle}

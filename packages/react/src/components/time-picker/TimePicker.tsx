@@ -37,6 +37,7 @@ import {
   type RootDOMProps,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useAppChanges } from '../../utils/use-app-changes';
 import { useInvalidChange } from '../../utils/use-invalid-change';
 import { PickerDialogContext } from '../date-picker/picker-dialog-context';
 import { KeyboardIcon, ScheduleIcon } from '../date-picker/picker-icons';
@@ -184,8 +185,6 @@ type TimeUnit = 'hour' | 'minute';
 interface TypedNumber {
   field: TimeUnit;
   text: string;
-  /** The time last given to the app from this field, which it may answer with later. */
-  given: Time | undefined;
 }
 
 const numberOf = (text: string) => Number(toLatinDigits(text));
@@ -236,14 +235,16 @@ export function TimePicker({
   const locale = usePageLocale();
   const hourCycle = hourCycleProp ?? localeHourCycle(locale);
   const [time, setValue] = useControlledState(value, defaultValue ?? new Time(12, 0), onChange);
+  const [appChanges, give] = useAppChanges(time.toString());
   // What is typed in a field, over the time's own number. One that can't be used stays as the focus
   // leaves the picker, for the person to correct: pressing the app's OK is what left it, and the
   // time there was isn't theirs. It gives way once they do anything else in the picker, that time
-  // in sight, and to a new time from the app: any change after the one its typing made, but for the
-  // app's late answer to it, or to a number typed on the way ("2", then "25").
+  // in sight, and to a new time from the app: not its answer to the typing, late too, nor what it
+  // makes of the number as it's typed (to five minutes).
   const [typed, setTyped] = useState<TypedNumber | null>(null);
   const setTime = (next: Time) => {
     setTyped(null);
+    give(next.toString());
     setValue(next);
   };
   const [chosenMode] = useControlledState(modeProp, defaultMode, onModeChange);
@@ -264,10 +265,10 @@ export function TimePicker({
     setShownFace(face);
     setTyped(null);
   }
-  const [seen, setSeen] = useState({ typed, time });
-  if (typed !== seen.typed || time.compare(seen.time) !== 0) {
-    setSeen({ typed, time });
-    if (typed && typed === seen.typed && typed.given?.compare(time) !== 0) setTyped(null);
+  const [seen, setSeen] = useState({ typed, appChanges });
+  if (typed !== seen.typed || appChanges !== seen.appChanges) {
+    setSeen({ typed, appChanges });
+    if (typed === seen.typed) setTyped(null);
   }
   const refused = typed && !isUsable(typed.text, ranges[typed.field]) ? typed.field : null;
   useInvalidChange(refused === null ? null : 'format', onInvalidChange);
@@ -311,10 +312,7 @@ export function TimePicker({
     ...ranges[field],
     draft: typed?.field === field ? typed.text : null,
     onCommit: (n: number) => setTime(timeWith(field, n)),
-    onType: (text: string) => {
-      const given = isUsable(text, ranges[field]) ? timeWith(field, numberOf(text)) : typed?.given;
-      setTyped({ field, text, given });
-    },
+    onType: (text: string) => setTyped({ field, text }),
     onFocus: () => {
       setTyped((current) => (current?.field === field ? current : null));
       setSelection(field);

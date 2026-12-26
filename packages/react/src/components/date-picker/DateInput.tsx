@@ -207,6 +207,7 @@ export function DateInput({
   const isEditable = !disabled && !readOnly;
   // Nor does a text it hasn't read yet, typed just before that.
   const [isUnread, setUnread] = useState(false);
+  const typedRef = useRef(false);
   const isRead = isEditable && !isUnread;
   const shownRefusal = isRead ? refusal : null;
   const shownError = isRead ? error : null;
@@ -262,6 +263,7 @@ export function DateInput({
    */
   const commit = (typed: string = text): CalendarDate | null | undefined => {
     if (!isEditable) return value;
+    typedRef.current = false;
     // Unchanged text needs no reading: it's the date the field was given, which may lie outside
     // the limits (an earlier booking), and only what is typed is refused.
     if (value && typed === show(value)) {
@@ -362,7 +364,7 @@ export function DateInput({
   const { commitRef, onLeave } = useReadOnLeave(
     inputBox,
     commit,
-    { isEditable, isUnread, setUnread },
+    { isEditable, isUnread, setUnread, typedRef },
     resetting,
   );
   useEffect(
@@ -495,6 +497,7 @@ export function DateInput({
             commit(next);
             return;
           }
+          typedRef.current = true;
           type(next);
           if (error) setError(null);
         }}
