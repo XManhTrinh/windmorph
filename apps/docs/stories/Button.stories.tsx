@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Button,
   CircularProgressIndicator,
+  Tooltip,
+  TooltipTrigger,
   type ButtonShape,
   type ButtonSize,
   type ButtonVariant,
@@ -27,6 +29,7 @@ const meta = {
     size: { control: 'inline-radio', options: SIZES },
     shape: { control: 'inline-radio', options: SHAPES },
     disabled: { control: 'boolean' },
+    softDisabled: { control: 'boolean' },
     pending: { control: 'boolean' },
   },
 } satisfies Meta<typeof Button>;
@@ -245,6 +248,62 @@ export const PendingAction: StoryObj<{ duration: number }> = {
       </div>
     );
   },
+};
+
+/**
+ * `softDisabled` beside `disabled`: the same look, but still reached with Tab, with its focus ring
+ * and the tooltip that says why. The last row holds a toggle, a link and a form's submit button.
+ */
+export const SoftDisabled: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4" data-testid="soft-disabled">
+      {VARIANTS.map((variant) => (
+        <div key={variant} className="flex flex-wrap items-center gap-4">
+          <TooltipTrigger>
+            <Button
+              variant={variant}
+              softDisabled
+              leadingIcon={<SendIcon />}
+              data-testid={`soft-${variant}`}
+            >
+              Send
+            </Button>
+            <Tooltip>Add a recipient first</Tooltip>
+          </TooltipTrigger>
+          <Button
+            variant={variant}
+            disabled
+            leadingIcon={<SendIcon />}
+            data-testid={`disabled-${variant}`}
+          >
+            Send
+          </Button>
+        </div>
+      ))}
+      <form
+        className="flex flex-wrap items-center gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.currentTarget.dataset.submitted = 'true';
+        }}
+        data-testid="soft-form"
+      >
+        <input aria-label="Name" className="rounded-corner-small border border-outline p-2" />
+        <Button type="submit" softDisabled data-testid="soft-submit">
+          Save
+        </Button>
+        <Button toggle defaultSelected softDisabled variant="tonal" data-testid="soft-toggle">
+          Starred
+        </Button>
+        <Button toggle defaultSelected disabled variant="tonal" data-testid="disabled-toggle">
+          Starred
+        </Button>
+        <Button href="#report" softDisabled variant="outlined" data-testid="soft-link">
+          Report
+        </Button>
+      </form>
+    </div>
+  ),
 };
 
 export const Link: Story = {

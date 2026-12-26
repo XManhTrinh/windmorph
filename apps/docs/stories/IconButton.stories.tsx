@@ -33,6 +33,7 @@ const meta = {
     width: { control: 'inline-radio', options: WIDTHS },
     shape: { control: 'inline-radio', options: SHAPES },
     disabled: { control: 'boolean' },
+    softDisabled: { control: 'boolean' },
     tooltip: { control: 'boolean' },
     pending: { control: 'boolean' },
     icon: { control: false },
@@ -275,6 +276,28 @@ export const Pending: StoryObj<{ pending: boolean }> = {
         </div>
       )}
     </DensityColumns>
+  ),
+};
+
+/** `softDisabled` above `disabled`: the same look, but still reached with Tab, with its tooltip. */
+export const SoftDisabled: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4" data-testid="soft-disabled">
+      {(['softDisabled', 'disabled'] as const).map((state) => (
+        <div key={state} className="flex flex-wrap items-center gap-4">
+          {VARIANTS.map((variant) => (
+            <IconButton
+              key={variant}
+              variant={variant}
+              icon={<RefreshIcon />}
+              aria-label="Refresh"
+              data-testid={`${state}-${variant}`}
+              {...{ [state]: true }}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
   ),
 };
 
