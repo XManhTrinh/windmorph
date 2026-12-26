@@ -106,6 +106,41 @@ describe.each(Object.entries(PICKERS))('%s, as the app gives a value', (name, dr
     expect(shown()).toBe('May 2030');
   });
 
+  it('turns to a date typed in the text input mode as the calendar comes back', async () => {
+    function Page() {
+      const [value, setValue] = useState<Value>(day(3, 10));
+      if (!isRange) return draw(value, setValue);
+      return (
+        <DateRangePicker
+          monthLayout={isScrolling ? 'scroll' : 'paged'}
+          defaultValue={range(day(3, 10), 3)}
+        />
+      );
+    }
+    render(<Page />);
+    if (name.startsWith('a DateField')) await userEvent.click(button('Open calendar'));
+    await screen.findAllByRole('grid');
+    const type = async (date: string) => {
+      await userEvent.click(button('Switch to text input mode'));
+      const input = screen
+        .getAllByRole('textbox', { name: isRange ? 'Start date' : 'Date' })
+        .at(-1)!;
+      await userEvent.clear(input);
+      await userEvent.type(input, date);
+      await userEvent.click(button('Switch to calendar input mode'));
+      expect(button('Switch to text input mode')).toHaveFocus();
+    };
+    await type('10/09/2031');
+    expect(shown()).toBe('October 2031');
+    expect(button(/October 9, 2031/)).toHaveAttribute('tabindex', '0');
+    // Back from a month browsed to, the date there is shows too.
+    if (isScrolling) list().scrollTop += 336 * 2;
+    else await userEvent.click(button('Next month'));
+    await userEvent.click(button('Switch to text input mode'));
+    await userEvent.click(button('Switch to calendar input mode'));
+    expect(shown()).toBe('October 2031');
+  });
+
   it('keeps the focus in the calendar on the new day, and never takes it', async () => {
     const { give } = await open();
     act(() => (document.activeElement as HTMLElement).blur());

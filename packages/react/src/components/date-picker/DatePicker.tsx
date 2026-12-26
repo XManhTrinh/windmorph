@@ -348,7 +348,11 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
       range={false}
       state={state}
       headline={headline}
-      onInputEnd={() => setRefusal(null)}
+      onInputEnd={() => {
+        setRefusal(null);
+        // To the date there is, typed here or not, as Compose's display mode does.
+        if (value) state.setFocusedDate(value);
+      }}
       input={
         <DateInput
           label={labels.dateLabel ?? 'Date'}
@@ -535,6 +539,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       onInputEnd={() => {
         setStartRefusal(null);
         setEndRefusal(null);
+        if (value) state.setFocusedDate(value.start);
       }}
       input={
         <>
