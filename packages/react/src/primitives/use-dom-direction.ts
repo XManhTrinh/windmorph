@@ -41,14 +41,18 @@ export function useDomDirection(): [Direction, RefCallback<HTMLElement>] {
   const { locale, direction: localeDirection } = useLocale();
   const [direction, setDirection] = useState<Direction>(localeDirection);
   const elementRef = useRef<HTMLElement | null>(null);
+  const lastRef = useRef<HTMLElement | null>(null);
   const read = useCallback(() => {
     if (!elementRef.current) return;
     setDirection(getComputedStyle(elementRef.current).direction === 'rtl' ? 'rtl' : 'ltr');
   }, []);
-  // Only keeps the element: a component's inline ref calls it on every render.
+  // A component's inline ref calls it on every render, with null and then the same element: only
+  // another element is read.
   const directionRef = useCallback<RefCallback<HTMLElement>>(
     (element) => {
       elementRef.current = element;
+      if (!element || element === lastRef.current) return;
+      lastRef.current = element;
       read();
     },
     [read],

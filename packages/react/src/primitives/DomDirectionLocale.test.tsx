@@ -72,6 +72,45 @@ describe('DomDirectionLocale', () => {
     expect(screen.getByTestId('direction')).toHaveTextContent('rtl');
   });
 
+  // A slider's inline ref runs on each step of a drag, a list's on each of its renders.
+  it('reads the element as it comes, not on every render', async () => {
+    const spy = vi.spyOn(window, 'getComputedStyle');
+    const reads = () => {
+      const count = spy.mock.calls.filter(
+        ([target]) => (target as HTMLElement).dataset.testid === 'laid-out',
+      ).length;
+      spy.mockClear();
+      return count;
+    };
+    const page = (key: string, locale = 'en-US') => (
+      <I18nProvider locale={locale}>
+        <DomDirectionLocale>
+          {(ref) => (
+            <div key={key} ref={(element) => ref(element)} data-testid="laid-out">
+              <Direction />
+            </div>
+          )}
+        </DomDirectionLocale>
+      </I18nProvider>
+    );
+    const { rerender } = render(page('a'));
+    expect(reads()).toBeGreaterThan(0);
+    rerender(page('a'));
+    rerender(page('a'));
+    expect(reads()).toBe(0);
+    await turn(screen.getByTestId('laid-out'), 'rtl');
+    expect(reads()).toBe(1);
+    expect(screen.getByTestId('direction')).toHaveTextContent('rtl');
+    // Another element.
+    rerender(page('b'));
+    expect(reads()).toBe(1);
+    expect(screen.getByTestId('direction')).toHaveTextContent('ltr');
+    // Another locale.
+    rerender(page('b', 'fr-FR'));
+    expect(reads()).toBe(1);
+    vi.restoreAllMocks();
+  });
+
   it('watches the page once for them all, until the last one leaves', () => {
     const observe = vi.spyOn(MutationObserver.prototype, 'observe');
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
