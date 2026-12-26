@@ -444,6 +444,7 @@ export const TimeDialog: Story = {
   render: function TimeDialogStory() {
     const [open, setOpen] = useState(true);
     const [mode, setMode] = useState<TimePickerMode>('dial');
+    const [invalid, setInvalid] = useState(false);
     return (
       <>
         <Button onPress={() => setOpen(true)}>Pick a time</Button>
@@ -460,7 +461,7 @@ export const TimeDialog: Story = {
             </Button>
           }
           confirmButton={
-            <Button variant="text" onPress={() => setOpen(false)}>
+            <Button variant="text" onPress={() => !invalid && setOpen(false)}>
               OK
             </Button>
           }
@@ -468,6 +469,7 @@ export const TimeDialog: Story = {
           <TimePicker
             defaultValue={new Time(7, 30)}
             hourCycle={12}
+            onInvalidChange={setInvalid}
             mode={mode}
             onModeChange={setMode}
           />

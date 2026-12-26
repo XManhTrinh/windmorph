@@ -1,7 +1,7 @@
 import { Time } from '@internationalized/date';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../button/Button';
 import { PickerDialog } from '../date-picker/PickerDialog';
@@ -113,5 +113,140 @@ describe('confirming a typed time', () => {
     await press('Toggle dial picker');
     await press('Save');
     await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith('02:30:00'));
+  });
+});
+
+/** A picker beside the app's own OK, as in a dialog's actions on a wide window. */
+function openOwn({ mode: initialMode = 'input' as TimePickerMode, strict = false } = {}) {
+  const saved = vi.fn();
+  const onInvalidChange = vi.fn();
+  function Page() {
+    const [time, setTime] = useState(new Time(9, 30));
+    const [mode, setMode] = useState(initialMode);
+    const [invalid, setInvalid] = useState(false);
+    const [shown, setShown] = useState<'picker' | 'hidden' | 'gone'>('picker');
+    const [cycle, setCycle] = useState<12 | 24>(24);
+    return (
+      <>
+        <Activity mode={shown === 'hidden' ? 'hidden' : 'visible'}>
+          {shown !== 'gone' && (
+            <TimePicker
+              value={time}
+              onChange={setTime}
+              onInvalidChange={(next, reason) => {
+                onInvalidChange(next, reason);
+                setInvalid(next);
+              }}
+              mode={mode}
+              hourCycle={cycle}
+            />
+          )}
+        </Activity>
+        <TimePickerModeToggle mode={mode} onModeChange={setMode} />
+        <button type="button" onClick={() => !invalid && saved(time.toString())}>
+          OK
+        </button>
+        <button type="button" onClick={() => setTime(new Time(20, 15))}>
+          Evening
+        </button>
+        <button type="button" onClick={() => setCycle(cycle === 24 ? 12 : 24)}>
+          Clock
+        </button>
+        <button type="button" onClick={() => setShown('hidden')}>
+          Hide
+        </button>
+        <button type="button" onClick={() => setShown('gone')}>
+          Remove
+        </button>
+      </>
+    );
+  }
+  render(strict ? <StrictMode children={<Page />} /> : <Page />);
+  return { saved, onInvalidChange };
+}
+
+describe('onInvalidChange', () => {
+  it.each([
+    ['Hour', '25', 'input', false],
+    ['Hour', '25', 'input', true],
+    ['Hour', '', 'input', false],
+    ['Minute', '75', 'input', false],
+    ['Hour', '25', 'dial', false],
+  ] as const)(
+    'holds the app’s own OK on %s "%s" (%s, strict %s)',
+    async (name, text, mode, strict) => {
+      const { saved, onInvalidChange } = openOwn({ mode, strict });
+      expect(onInvalidChange).not.toHaveBeenCalled();
+      await type(name, text);
+      expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+      const calls = onInvalidChange.mock.calls.length;
+      for (let presses = 0; presses < 2; presses += 1) await press('OK');
+      expect(saved).not.toHaveBeenCalled();
+      // It stays in sight, and refused, once it's left.
+      expect(box(name)).toHaveValue(text);
+      expect(box(name)).toBeInvalid();
+      expect(onInvalidChange).toHaveBeenCalledTimes(calls);
+      await type(name, '12');
+      expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+      await press('OK');
+      expect(saved).toHaveBeenCalledExactlyOnceWith(name === 'Hour' ? '12:30:00' : '09:12:00');
+    },
+  );
+
+  it('says nothing of a time typed as it should be', async () => {
+    const { onInvalidChange } = openOwn();
+    await userEvent.click(box('Hour'));
+    await userEvent.keyboard('1245');
+    expect(box('Minute')).toHaveValue('45');
+    expect(onInvalidChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the other field is entered', 'input', () => userEvent.click(box('Minute')), '02'],
+    ['an arrow key steps it', 'input', () => userEvent.type(box('Hour'), '{ArrowUp}'), '03'],
+    ['the dial is switched to', 'input', () => press('Toggle dial picker'), '02'],
+    ['the input is switched to', 'dial', () => press('Toggle input picker'), '02'],
+    ['the app gives a time', 'input', () => press('Evening'), '20'],
+    ['the clock changes', 'input', () => press('Clock'), '02'],
+    [
+      'the dial gives an hour',
+      'dial',
+      () =>
+        fireEvent.keyDown(screen.getByRole('button', { name: '08 hours of 24' }), { key: 'Enter' }),
+      '08',
+    ],
+  ] as const)('is told once more as %s', async (_, mode, act, hour) => {
+    const { onInvalidChange } = openOwn({ mode });
+    await type('Hour', '25');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+    await act();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    await waitFor(() => expect(box('Hour')).toHaveValue(hour));
+    expect(box('Hour')).not.toBeInvalid();
+  });
+
+  it('is told once more as AM or PM is pressed, also the one there is', async () => {
+    const onInvalidChange = vi.fn();
+    render(
+      <TimePicker
+        defaultValue={new Time(9, 30)}
+        hourCycle={12}
+        mode="input"
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    await type('Hour', '13');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+    // Safari gives a pressed button no focus, so only the press says the person moved on.
+    fireEvent.click(screen.getByRole('radio', { name: 'AM' }));
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(box('Hour')).toHaveValue('01');
+  });
+
+  it.each(['Hide', 'Remove'])('never holds an OK for a picker that goes (%s)', async (how) => {
+    const { onInvalidChange } = openOwn();
+    await type('Hour', '25');
+    await press(how);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
   });
 });

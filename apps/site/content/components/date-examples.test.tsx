@@ -5,9 +5,11 @@ import { DateInput } from '../../examples/date-picker/date-input';
 import { DatePickerModal } from '../../examples/date-picker/date-picker-modal';
 import { DateRangeModal } from '../../examples/date-picker/date-range-modal';
 import { PickerDialogDate } from '../../examples/picker-dialog/picker-dialog-date';
+import { PickerDialogTime } from '../../examples/picker-dialog/picker-dialog-time';
+import { TimePickerModal } from '../../examples/time-picker/time-picker-modal';
 
 /*
- * The dialogs people copy: their own OK never closes on a typed date the picker refuses, and
+ * The dialogs people copy: their own OK never closes on a typed date or time the picker refuses, and
  * works again in the next dialog once that one was cancelled.
  */
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
@@ -43,6 +45,31 @@ describe('the examples of a date dialog', () => {
     await closed();
     await press(open);
     await typeDate(field, field === 'Date' ? '04202030' : '07202030');
+    await press('OK');
+    await closed();
+    if (saved) expect(container).toHaveTextContent(saved);
+  });
+});
+
+describe('the examples of a time dialog', () => {
+  it.each([
+    ['time-picker-modal', TimePickerModal, 'Set an alarm', '11:30:00'],
+    ['picker-dialog-time', PickerDialogTime, 'Pick a time', null],
+  ])('%s: OK waits for a time', async (_, Example, open, saved) => {
+    const { container } = render(<Example />);
+    await press(open);
+    await userEvent.clear(box('Hour'));
+    await userEvent.type(box('Hour'), '25');
+    await press('OK');
+    await exited();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(box('Hour')).toHaveValue('25');
+    expect(box('Hour')).toBeInvalid();
+    await press('Cancel');
+    await closed();
+    await press(open);
+    await userEvent.clear(box('Hour'));
+    await userEvent.type(box('Hour'), '11');
     await press('OK');
     await closed();
     if (saved) expect(container).toHaveTextContent(saved);

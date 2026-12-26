@@ -116,8 +116,8 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
    * The text was refused, or is valid again: `true` with the reason (`format` or `outOfRange`)
    * when leaving the field or Enter commits text it refuses, or the picker gives a time out of
    * range, and `false` with `null` when a commit, a picked time, a new value, the form's reset or
-   * a new `min` or `max` leaves it valid: a time these let after all is given to `onChange` then. A refused field that leaves the page (a new `key` too) or is hidden by an
-   * `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
+   * a new `min` or `max` leaves it valid: a time these let after all is given to `onChange` then. A
+   * refused field that leaves the page (a new `key` too) or is hidden by an `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
    * `onChange(null)` can't tell a refused time from a cleared field, and isn't called when the
    * field held no time; this is, so an optional time can still hold a form back.
    */

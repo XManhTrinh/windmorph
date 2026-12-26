@@ -43,11 +43,13 @@ import {
   type RootDOMProps,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useInvalidChange } from '../../utils/use-invalid-change';
 import { PickerDialogContext } from '../date-picker/picker-dialog-context';
 import { KeyboardIcon, ScheduleIcon } from '../date-picker/picker-icons';
 import { useMediaQuery } from '../date-picker/use-media-query';
 import { IconButton } from '../icon-button/IconButton';
 import { localeHourCycle } from './hour-cycle';
+import type { TimeInvalidReason } from './TimeField';
 import { timePickerStyles } from './time-picker-styles';
 
 /** Compose's clock geometry (TimePicker.kt), in px on the 256px dial. */
@@ -115,6 +117,15 @@ export interface TimePickerProps extends Omit<WrapperRootDOMProps, DescriptionAr
   defaultValue?: Time;
   /** Called with the new time when the user changes it. */
   onChange?: (value: Time) => void;
+  /**
+   * The typed hour or minute can't be used, or is right again: `true` with the reason as a number
+   * that isn't one shows (25, or an emptied field: `format`, never `outOfRange`, since the picker
+   * has no limits), and `false` with `null` once it's corrected, or gives way to the time there is
+   * (the person moves on in the picker, the mode or clock changes, a new `value`), or the picker
+   * leaves the page or is hidden by an `Activity`. As `onChange`, it's called as they type.
+   * `onChange` only gives times, so this is what holds back an OK or a Save of your own.
+   */
+  onInvalidChange?: (invalid: boolean, reason: TimeInvalidReason | null) => void;
   /** 12- or 24-hour clock. Left out, the locale's hour cycle (12 in en-US, 24 in en-GB). */
   hourCycle?: 12 | 24;
   /** The clock dial, or typed hour and minute fields (controlled). */
@@ -172,6 +183,21 @@ export function useTimePickerRoom(): 'vertical' | 'horizontal' | 'none' {
   return noRoom ? 'none' : short ? 'horizontal' : 'vertical';
 }
 
+type TimeUnit = 'hour' | 'minute';
+
+interface TypedNumber {
+  field: TimeUnit;
+  text: string;
+  /** The time there was as the person left the picker, the text one that can't be used. */
+  left?: Time;
+}
+
+const numberOf = (text: string) => Number(toLatinDigits(text));
+
+/** Whether a typed text is a number in the range: not an empty one, nor a digit nothing reads. */
+const isUsable = (text: string, { min, max }: { min: number; max: number }) =>
+  text !== '' && numberOf(text) >= min && numberOf(text) <= max;
+
 const defaultDialValue = (value: string, total: number, unit: 'hours' | 'minutes') =>
   `${value} ${unit} of ${total}`;
 
@@ -183,9 +209,9 @@ const defaultDialValue = (value: string, total: number, unit: 'hours' | 'minutes
  * no room for the dial. Put it in a {@link PickerDialog} for the modal form, with a
  * {@link TimePickerModeToggle}.
  *
- * A typed number that isn't an hour or a minute (25) gives way to the time there was as the person
- * leaves it. The dialog's own full-screen Save waits for a time instead; a `confirmButton` of your
- * own saves the time there was.
+ * A typed number that isn't an hour or a minute (25) stays, marked invalid, until it's corrected or
+ * the person moves on in the picker. The dialog's own full-screen Save waits for a time;
+ * `onInvalidChange` holds a `confirmButton` of your own.
  *
  * @example
  * <TimePicker value={time} onChange={setTime} />
@@ -194,6 +220,7 @@ export function TimePicker({
   value,
   defaultValue,
   onChange,
+  onInvalidChange,
   hourCycle: hourCycleProp,
   mode: modeProp,
   defaultMode = 'dial',
@@ -213,26 +240,15 @@ export function TimePicker({
   const locale = usePageLocale();
   const hourCycle = hourCycleProp ?? localeHourCycle(locale);
   const [time, setValue] = useControlledState(value, defaultValue ?? new Time(12, 0), onChange);
-  // Shows again the last typed number that isn't an hour or a minute. It gives way to the time
-  // there was as the person leaves it, which a dialog's Save must not take for theirs: pressing
-  // Save is what left it. Gone once they do anything else in the picker, that time in sight.
-  const unreadRef = useRef<(() => void) | null>(null);
+  // What is typed in a field, over the time's own number. One that can't be used stays as the focus
+  // leaves the picker, for the person to correct: pressing the app's OK is what left it, and the
+  // time there was isn't theirs. It gives way once they do anything else in the picker, that time
+  // in sight, and to a new time from the app after they left it (`left`, the time there was then).
+  const [typed, setTyped] = useState<TypedNumber | null>(null);
   const setTime = (next: Time) => {
-    unreadRef.current = null;
+    setTyped(null);
     setValue(next);
   };
-  const dialog = useContext(PickerDialogContext);
-  useEffect(
-    () =>
-      dialog?.addCheck(() => {
-        const showUnread = unreadRef.current;
-        if (!showUnread) return true;
-        showUnread();
-        unreadRef.current = showUnread;
-        return false;
-      }),
-    [dialog],
-  );
   const [chosenMode] = useControlledState(modeProp, defaultMode, onModeChange);
   const room = useTimePickerRoom();
   const fits = layout === 'auto' ? room : layout;
@@ -240,9 +256,38 @@ export function TimePicker({
   const resolvedLayout = mode === 'input' || fits === 'none' ? 'vertical' : fits;
   const [selection, setSelection] = useState<'hour' | 'minute'>('hour');
   const styles = timePickerStyles({ hourCycle, mode, layout: resolvedLayout });
-  useEffect(() => {
-    unreadRef.current = null;
-  }, [mode]);
+  const ranges = {
+    hour: hourCycle === 24 ? { min: 0, max: 23 } : { min: 1, max: 12 },
+    minute: { min: 0, max: 59 },
+  };
+  // Another face or clock starts from the time there is.
+  const face = `${mode}|${hourCycle}`;
+  const [shownFace, setShownFace] = useState(face);
+  if (face !== shownFace) {
+    setShownFace(face);
+    setTyped(null);
+  } else if (typed?.left && typed.left.compare(time) !== 0) {
+    setTyped(null);
+  }
+  const refused = typed && !isUsable(typed.text, ranges[typed.field]) ? typed.field : null;
+  useInvalidChange(refused === null ? null : 'format', onInvalidChange);
+  const hourRef = useRef<HTMLInputElement>(null);
+  const minuteRef = useRef<HTMLInputElement>(null);
+  const refusedRef = useRef(refused);
+  useLayoutEffect(() => {
+    refusedRef.current = refused;
+  });
+  // A dialog's own Save asks: it stays open on a number that can't be used, with the focus there.
+  const dialog = useContext(PickerDialogContext);
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        if (refusedRef.current === null) return true;
+        (refusedRef.current === 'hour' ? hourRef : minuteRef).current?.focus();
+        return false;
+      }),
+    [dialog],
+  );
   const pad = usePageNumberFormatter({ minimumIntegerDigits: 2, useGrouping: false });
   const plain = usePageNumberFormatter({ useGrouping: false });
   const isPm = time.hour >= 12;
@@ -252,17 +297,28 @@ export function TimePicker({
   // unpadded; its minutes and 24-hour hours are two digits, and each is named as shown.
   const formatHour = (n: number) => pad.format(n);
   const setPeriod = (pm: boolean) => {
-    if (pm !== isPm) setTime(time.set({ hour: (time.hour + 12) % 24 }));
+    if (pm === isPm) setTyped(null);
+    else setTime(time.set({ hour: (time.hour + 12) % 24 }));
   };
   const commitHour = (hour: number) =>
     setTime(time.set({ hour: hourCycle === 24 ? hour : (hour % 12) + (isPm ? 12 : 0) }));
-  const focusOn = (field: 'hour' | 'minute') => {
-    unreadRef.current = null;
-    setSelection(field);
-  };
+  const typing = (field: TimeUnit) => ({
+    ...ranges[field],
+    draft: typed?.field === field ? typed.text : null,
+    onType: (text: string) => setTyped({ field, text }),
+    onFocus: () => {
+      setTyped((current) => (current?.field === field ? current : null));
+      setSelection(field);
+    },
+    onLeave: (isInPicker: boolean) =>
+      setTyped((current) =>
+        isInPicker || !current || isUsable(current.text, ranges[current.field])
+          ? null
+          : { ...current, left: time },
+      ),
+  });
   const hourLabel = labels.hour ?? 'Hour';
   const minuteLabel = labels.minute ?? 'Minute';
-  const minuteRef = useRef<HTMLInputElement>(null);
   // The page's direction where the picker sits (its `dir`, not only the locale's), which the
   // AM / PM options follow inside the time's left-to-right row (2026-10-17).
   const [domDirection, setDomDirection] = useState<'ltr' | 'rtl' | undefined>(undefined);
@@ -290,16 +346,14 @@ export function TimePicker({
           <NumberField
             label={hourLabel}
             value={displayHour}
-            min={hourCycle === 24 ? 0 : 1}
-            max={hourCycle === 24 ? 23 : 12}
+            {...typing('hour')}
+            inputRef={hourRef}
             format={formatHour}
             onCommit={commitHour}
             // Input mode moves on to the minute once the hour is complete (Compose's TimeInput).
             onComplete={mode === 'input' ? () => minuteRef.current?.focus() : undefined}
             selector={mode === 'dial'}
             selected={selection === 'hour'}
-            onFocus={() => focusOn('hour')}
-            unreadRef={unreadRef}
             styles={styles}
             classNames={classNames}
           />
@@ -309,15 +363,12 @@ export function TimePicker({
           <NumberField
             label={minuteLabel}
             value={time.minute}
-            min={0}
-            max={59}
+            {...typing('minute')}
             format={(n) => pad.format(n)}
             onCommit={(minute) => setTime(time.set({ minute }))}
             inputRef={minuteRef}
             selector={mode === 'dial'}
             selected={selection === 'minute'}
-            onFocus={() => focusOn('minute')}
-            unreadRef={unreadRef}
             styles={styles}
             classNames={classNames}
           />
@@ -549,8 +600,10 @@ function NumberField({
   inputRef,
   selector,
   selected,
+  draft,
+  onType,
   onFocus,
-  unreadRef,
+  onLeave,
   styles,
   classNames,
 }: {
@@ -565,21 +618,21 @@ function NumberField({
   inputRef?: RefObject<HTMLInputElement | null>;
   selector: boolean;
   selected: boolean;
+  /** What is typed, over the `value`; `null` for nothing typed. */
+  draft: string | null;
+  onType: (text: string) => void;
   onFocus: () => void;
-  /** Holds what shows a number that can't be used again, once it has given way. */
-  unreadRef: RefObject<(() => void) | null>;
+  /** The focus leaves the field, for another part of the picker or not. */
+  onLeave: (isInPicker: boolean) => void;
   styles: ReturnType<typeof timePickerStyles>;
   classNames: TimePickerClassNames | undefined;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
   const { focusProps, isFocusVisible } = useFocusRing();
   // A selector shows hover and pressed state layers (M3 states: Enabled, Hover, Focus, Pressed).
   const { hoverProps, isHovered } = useHover({ isDisabled: !selector });
   const [pressed, setPressed] = useState(false);
   const release = () => setPressed(false);
-  const parsed = draft === null ? value : Number(toLatinDigits(draft));
-  const invalid =
-    draft !== null && (draft === '' || Number.isNaN(parsed) || parsed < min || parsed > max);
+  const invalid = draft !== null && !isUsable(draft, { min, max });
   const input = (
     <input
       {...mergeProps(focusProps, hoverProps, {
@@ -606,32 +659,24 @@ function NumberField({
       onChange={(event) => {
         // Digits of any script: the field shows the locale's own.
         const text = event.target.value.replace(/\P{Nd}/gu, '');
-        setDraft(text);
-        const next = Number(toLatinDigits(text));
-        // Also a digit that couldn't be read (`NaN`), which is neither below nor above them.
-        if (text === '' || !(next >= min && next <= max)) {
-          const field = event.currentTarget;
-          unreadRef.current = () => {
-            field.focus();
-            setDraft(text);
-          };
-          return;
-        }
-        onCommit(next);
+        const next = numberOf(text);
+        const usable = isUsable(text, { min, max });
+        if (usable) onCommit(next);
+        // After the commit, which drops what was typed before.
+        onType(text);
+        if (!usable) return;
         if (text.length === 2 || next * 10 > max) onComplete?.();
       }}
       onBlur={(event) => {
-        // On to another part of the picker (its root has `data-layout`), not to the dialog's Save.
+        // The picker's root has `data-layout`.
         const picker = event.currentTarget.closest('[data-layout]');
-        if (picker?.contains(event.relatedTarget)) unreadRef.current = null;
-        setDraft(null);
+        onLeave(picker?.contains(event.relatedTarget) === true);
       }}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();
         const step = event.key === 'ArrowUp' ? 1 : -1;
         const next = value + step > max ? min : value + step < min ? max : value + step;
-        setDraft(null);
         onCommit(next);
       }}
       className={

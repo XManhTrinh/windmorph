@@ -48,8 +48,12 @@ describe('TimePicker', () => {
     const hour = screen.getByRole('textbox', { name: 'Hour' });
     fireEvent.change(hour, { target: { value: '\u{1e955}' } });
     expect(onChange).not.toHaveBeenCalled();
+    // It stays, refused, as the focus leaves the picker, and gives way within it.
     fireEvent.blur(hour);
+    expect(hour).toBeInvalid();
+    fireEvent.focus(screen.getByRole('textbox', { name: 'Minute' }));
     expect(hour).toHaveValue('14');
+    expect(hour).not.toBeInvalid();
   });
 
   it('shows typeable selectors, AM / PM and a dial of number buttons', async () => {

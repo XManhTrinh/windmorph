@@ -477,6 +477,29 @@ test.describe('Docked date picker', () => {
 });
 
 test.describe('Time picker', () => {
+  for (const mode of ['dial', 'input'] as const) {
+    test(`the app’s own OK waits for an hour that isn’t one: ${mode}`, async ({ page }) => {
+      await openStory(page, 'components-pickers--time-dialog');
+      const dialog = page.getByRole('dialog', { name: 'Select time' });
+      if (mode === 'input')
+        await dialog.getByRole('button', { name: 'Toggle input picker' }).click();
+      const hour = dialog.getByRole('textbox', { name: 'Hour' });
+      await hour.fill('25');
+      for (let presses = 0; presses < 2; presses += 1) {
+        await dialog.getByRole('button', { name: 'OK' }).click();
+        // Longer than the dialog takes to close.
+        await page.waitForTimeout(600);
+        await expect(hour).toHaveValue('25');
+        await expect(hour).toHaveAttribute('aria-invalid', 'true');
+      }
+      // Moving on in the picker puts back the time there was, in sight.
+      await dialog.getByRole('radio', { name: 'AM' }).click();
+      await expect(hour).toHaveValue('07');
+      await dialog.getByRole('button', { name: 'OK' }).click();
+      await expect(dialog).toHaveCount(0);
+    });
+  }
+
   test('dragging the dial sets the hour then switches to minutes', async ({ page }) => {
     await openStory(page, 'components-pickers--time-12');
     const dial = page.getByRole('group', { name: 'Clock' });

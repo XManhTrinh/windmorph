@@ -106,6 +106,7 @@ function PickerDialogPreview({
             hourCycle: 12,
             mode,
             onModeChange: setMode,
+            onInvalidChange: setInvalid,
           })
         : createElement(DatePickerAny, {
             defaultValue: DATE,
@@ -624,12 +625,12 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       closeIcon: CLOSE,
     },
     // The snippet opens the dialog from a button and keeps `open` in state, as the preview
-    // does; with the mode toggle, the time picker's mode too, and a date's OK waits while the
-    // picker refuses a typed one.
+    // does; with the mode toggle, the time picker's mode too. OK waits while the picker refuses
+    // what is typed.
     codeState: (values) => ({
       open: `useState(${values.open === true})`,
+      invalid: 'useState(false)',
       ...(values.modeToggleButton === true && { mode: "useState<'dial' | 'input'>('dial')" }),
-      ...(values.variant !== 'time' && { invalid: 'useState(false)' }),
     }),
     codeWrap: (values) => ({
       before: `<>\n  <Button variant="tonal" onPress={() => setOpen(true)}>\n    ${
@@ -643,15 +644,15 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       open: 'open',
       onOpenChange: 'setOpen',
       'aria-label': (values) => (values.variant === 'time' ? '"Select time"' : '"Select date"'),
-      confirmButton: (values) =>
-        `<Button variant="text" onPress={() => ${values.variant === 'time' ? '' : '!invalid && '}setOpen(false)}>OK</Button>`,
+      confirmButton:
+        '<Button variant="text" onPress={() => !invalid && setOpen(false)}>OK</Button>',
       onConfirm: "() => console.log('Saved')",
     },
     codeChildren: (values) =>
       values.variant === 'time'
         ? values.modeToggleButton === true
-          ? '<TimePicker defaultValue={new Time(14, 35)} mode={mode} onModeChange={setMode} />'
-          : '<TimePicker defaultValue={new Time(14, 35)} />'
+          ? '<TimePicker defaultValue={new Time(14, 35)} mode={mode} onModeChange={setMode} onInvalidChange={setInvalid} />'
+          : '<TimePicker defaultValue={new Time(14, 35)} onInvalidChange={setInvalid} />'
         : '<DatePicker defaultValue={new CalendarDate(2030, 3, 14)} onInvalidChange={setInvalid} />',
   },
 };

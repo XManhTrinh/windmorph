@@ -84,7 +84,7 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
    * its Save button. Called after the picker's latest value has rendered, and not at all while a
    * typed field holds a text it refuses (a time picker's hour of 25), or was cleared while the
    * picker still has a date: the dialog stays open, with the error shown and the field focused.
-   * A `confirmButton` of your own isn't held so: the date pickers' `onInvalidChange` tells you when
+   * A `confirmButton` of your own isn't held so: the picker's `onInvalidChange` tells you when
    * to hold it.
    */
   onConfirm?: () => void;

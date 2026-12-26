@@ -98,10 +98,14 @@ export async function TimePickerBody(): Promise<ComponentDoc> {
             it and shows it for a moment before the minutes.
           </p>
           <p className="text-body-large text-on-surface-variant">
-            A typed number that isn&apos;t an hour or a minute, such as 25, gives way to the time
-            there was when the person leaves it. In a <InlineCode>PickerDialog</InlineCode>, the
-            full-screen Save waits for a time instead; a <InlineCode>confirmButton</InlineCode> of
-            your own saves the time there was.
+            A typed number that isn&apos;t an hour or a minute, such as 25, or an emptied field
+            stays, marked invalid, until it&apos;s corrected or the person moves on in the picker,
+            which puts back the time there was. <InlineCode>onChange</InlineCode> only gives times,
+            so <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells you to hold an OK or
+            a Save of your own: <InlineCode>true</InlineCode> with <InlineCode>format</InlineCode>{' '}
+            while such a number shows, and <InlineCode>false</InlineCode> with{' '}
+            <InlineCode>null</InlineCode> once it doesn&apos;t, or the picker leaves the page. The
+            full-screen Save of a <InlineCode>PickerDialog</InlineCode> waits by itself.
           </p>
         </section>
       </>

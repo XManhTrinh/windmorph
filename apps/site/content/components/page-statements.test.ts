@@ -171,6 +171,11 @@ const STATEMENTS: readonly Statement[] = [
     why: 'an optional time typed wrongly can hold a form back',
   },
   {
+    file: 'content/components/time-picker.tsx',
+    says: [/onInvalidChange\(invalid, reason\)/],
+    why: 'a typed hour of 25 holds the app’s own OK',
+  },
+  {
     file: 'content/components/accessibility/date-picker.ts',
     not: [/focus on the current year\./],
     says: [

@@ -1,6 +1,6 @@
-# `onInvalidChange` on DatePicker, DateRangePicker and TimeField
+# `onInvalidChange` on DatePicker, DateRangePicker, TimeField and TimePicker
 
-Status: **built 2026-12-26** (approved the same day with 1A and 2A).
+Status: **built 2026-12-26** (approved the same day with 1A and 2A; widened the same day to `TimePicker`).
 
 ## The gap
 
@@ -9,7 +9,7 @@ Status: **built 2026-12-26** (approved the same day with 1A and 2A).
 - **`TimeField`** calls `onChange(null)`, the same call as for a cleared field, and no call at all when it held no time. An optional time typed wrongly can't hold a form back.
 - **`DatePicker`** and **`DateRangePicker`** in input mode show the error and keep the date there was. In a `PickerDialog` its own OK asks the field first. On a page, beside the app's own Save, the app saves a date the field doesn't show.
 
-`TimePicker` (the dial's typed hour and minute) also marks a number it can't use, but drops it on leaving the box and keeps its time, so nothing it shows differs from what the app has. It isn't part of this. *Since 2026-12-26 a `PickerDialog`'s own Save holds it, though: pressing Save is what leaves the box, so the time from before was saved with the dialog closed.*
+`TimePicker` (the dial's typed hour and minute) also marks a number it can't use, but drops it on leaving the box and keeps its time, so nothing it shows differs from what the app has. It isn't part of this. *Widened 2026-12-26: `TimePicker` takes it too, so one pattern covers every picker. Pressing OK is what leaves the box, so the time from before was saved with the dialog closed. The number now stays, refused, as the focus leaves the picker, and gives way only to something else done in the picker, another mode or clock, or a new time from the app. It has no commit, so it's told live, as `onChange` is, always with `format`.*
 
 ## Decision 1: the range picker's two fields
 
