@@ -4,6 +4,7 @@ import { Time } from '@internationalized/date';
 import { animate, useReducedMotion, type AnimationPlaybackControls } from 'motion/react';
 import {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -42,6 +43,7 @@ import {
   type RootDOMProps,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { PickerDialogContext } from '../date-picker/picker-dialog-context';
 import { KeyboardIcon, ScheduleIcon } from '../date-picker/picker-icons';
 import { useMediaQuery } from '../date-picker/use-media-query';
 import { IconButton } from '../icon-button/IconButton';
@@ -206,7 +208,27 @@ export function TimePicker({
   const { root: data } = splitRootProps(rest, { wrapper: true });
   const locale = usePageLocale();
   const hourCycle = hourCycleProp ?? localeHourCycle(locale);
-  const [time, setTime] = useControlledState(value, defaultValue ?? new Time(12, 0), onChange);
+  const [time, setValue] = useControlledState(value, defaultValue ?? new Time(12, 0), onChange);
+  // Shows again the last typed number that isn't an hour or a minute. It gives way to the time
+  // there was as the person leaves it, which a dialog's Save must not take for theirs: pressing
+  // Save is what left it. Gone once they do anything else in the picker, that time in sight.
+  const unreadRef = useRef<(() => void) | null>(null);
+  const setTime = (next: Time) => {
+    unreadRef.current = null;
+    setValue(next);
+  };
+  const dialog = useContext(PickerDialogContext);
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        const showUnread = unreadRef.current;
+        if (!showUnread) return true;
+        showUnread();
+        unreadRef.current = showUnread;
+        return false;
+      }),
+    [dialog],
+  );
   const [chosenMode] = useControlledState(modeProp, defaultMode, onModeChange);
   const room = useTimePickerRoom();
   const fits = layout === 'auto' ? room : layout;
@@ -214,6 +236,9 @@ export function TimePicker({
   const resolvedLayout = mode === 'input' || fits === 'none' ? 'vertical' : fits;
   const [selection, setSelection] = useState<'hour' | 'minute'>('hour');
   const styles = timePickerStyles({ hourCycle, mode, layout: resolvedLayout });
+  useEffect(() => {
+    unreadRef.current = null;
+  }, [mode]);
   const pad = usePageNumberFormatter({ minimumIntegerDigits: 2, useGrouping: false });
   const plain = usePageNumberFormatter({ useGrouping: false });
   const isPm = time.hour >= 12;
@@ -227,6 +252,10 @@ export function TimePicker({
   };
   const commitHour = (hour: number) =>
     setTime(time.set({ hour: hourCycle === 24 ? hour : (hour % 12) + (isPm ? 12 : 0) }));
+  const focusOn = (field: 'hour' | 'minute') => {
+    unreadRef.current = null;
+    setSelection(field);
+  };
   const hourLabel = labels.hour ?? 'Hour';
   const minuteLabel = labels.minute ?? 'Minute';
   const minuteRef = useRef<HTMLInputElement>(null);
@@ -265,7 +294,8 @@ export function TimePicker({
             onComplete={mode === 'input' ? () => minuteRef.current?.focus() : undefined}
             selector={mode === 'dial'}
             selected={selection === 'hour'}
-            onFocus={() => setSelection('hour')}
+            onFocus={() => focusOn('hour')}
+            unreadRef={unreadRef}
             styles={styles}
             classNames={classNames}
           />
@@ -282,7 +312,8 @@ export function TimePicker({
             inputRef={minuteRef}
             selector={mode === 'dial'}
             selected={selection === 'minute'}
-            onFocus={() => setSelection('minute')}
+            onFocus={() => focusOn('minute')}
+            unreadRef={unreadRef}
             styles={styles}
             classNames={classNames}
           />
@@ -515,6 +546,7 @@ function NumberField({
   selector,
   selected,
   onFocus,
+  unreadRef,
   styles,
   classNames,
 }: {
@@ -530,6 +562,8 @@ function NumberField({
   selector: boolean;
   selected: boolean;
   onFocus: () => void;
+  /** Holds what shows a number that can't be used again, once it has given way. */
+  unreadRef: RefObject<(() => void) | null>;
   styles: ReturnType<typeof timePickerStyles>;
   classNames: TimePickerClassNames | undefined;
 }) {
@@ -571,11 +605,23 @@ function NumberField({
         setDraft(text);
         const next = Number(toLatinDigits(text));
         // Also a digit that couldn't be read (`NaN`), which is neither below nor above them.
-        if (text === '' || !(next >= min && next <= max)) return;
+        if (text === '' || !(next >= min && next <= max)) {
+          const field = event.currentTarget;
+          unreadRef.current = () => {
+            field.focus();
+            setDraft(text);
+          };
+          return;
+        }
         onCommit(next);
         if (text.length === 2 || next * 10 > max) onComplete?.();
       }}
-      onBlur={() => setDraft(null)}
+      onBlur={(event) => {
+        // On to another part of the picker (its root has `data-layout`), not to the dialog's Save.
+        const picker = event.currentTarget.closest('[data-layout]');
+        if (picker?.contains(event.relatedTarget)) unreadRef.current = null;
+        setDraft(null);
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();

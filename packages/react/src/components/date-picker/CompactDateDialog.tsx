@@ -6,6 +6,7 @@ import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
 import { DatePicker } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
+import { PickerDialogOk } from './PickerDialogOk';
 import { ClearDateContext } from './picker-dialog-context';
 import type { DateOrder } from './date-format';
 
@@ -58,16 +59,12 @@ export function CompactDateDialog({
     if (open) setDraft(value);
   }
   const clear = useCallback(() => setDraft(null), []);
-  const confirm = () => {
-    onCommit(draft);
-    onOpenChange(false);
-  };
   return (
     <PickerDialog
       aria-label={labels.calendar ?? 'Choose a date'}
       open={open}
       onOpenChange={onOpenChange}
-      onConfirm={confirm}
+      onConfirm={() => onCommit(draft)}
       closeOnBack={closeOnBack}
       fullScreen="compact"
       {...(classNames.calendar && { classNames: { panel: classNames.calendar } })}
@@ -76,11 +73,7 @@ export function CompactDateDialog({
           {labels.cancel ?? 'Cancel'}
         </Button>
       }
-      confirmButton={
-        <Button variant="text" onPress={confirm}>
-          {labels.ok ?? 'OK'}
-        </Button>
-      }
+      confirmButton={<PickerDialogOk>{labels.ok ?? 'OK'}</PickerDialogOk>}
     >
       <ClearDateContext value={clear}>
         <DatePicker

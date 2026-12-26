@@ -4,6 +4,7 @@ import { Time } from '@internationalized/date';
 import { useState } from 'react';
 import { Button } from '../button/Button';
 import { PickerDialog } from '../date-picker/PickerDialog';
+import { PickerDialogOk } from '../date-picker/PickerDialogOk';
 import type { TimeFieldLabels } from './TimeField';
 import { TimePicker, TimePickerModeToggle, type TimePickerMode } from './TimePicker';
 
@@ -45,10 +46,6 @@ export function TimeFieldDialog({
       setMode('input');
     }
   }
-  const confirm = () => {
-    onCommit(draft);
-    onOpenChange(false);
-  };
   return (
     <PickerDialog
       aria-label={labels.title}
@@ -56,7 +53,7 @@ export function TimeFieldDialog({
       title={labels.title}
       open={open}
       onOpenChange={onOpenChange}
-      onConfirm={confirm}
+      onConfirm={() => onCommit(draft)}
       closeOnBack={closeOnBack}
       fullScreen="compact"
       labels={{ close: labels.close, save: labels.save }}
@@ -67,11 +64,7 @@ export function TimeFieldDialog({
           {labels.cancel}
         </Button>
       }
-      confirmButton={
-        <Button variant="text" onPress={confirm}>
-          {labels.ok}
-        </Button>
-      }
+      confirmButton={<PickerDialogOk>{labels.ok}</PickerDialogOk>}
     >
       <TimePicker
         value={draft}

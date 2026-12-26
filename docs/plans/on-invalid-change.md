@@ -9,7 +9,7 @@ Status: **built 2026-12-26** (approved the same day with 1A and 2A).
 - **`TimeField`** calls `onChange(null)`, the same call as for a cleared field, and no call at all when it held no time. An optional time typed wrongly can't hold a form back.
 - **`DatePicker`** and **`DateRangePicker`** in input mode show the error and keep the date there was. In a `PickerDialog` its own OK asks the field first. On a page, beside the app's own Save, the app saves a date the field doesn't show.
 
-`TimePicker` (the dial's typed hour and minute) also marks a number it can't use, but drops it on leaving the box and keeps its time, so nothing it shows differs from what the app has. It isn't part of this.
+`TimePicker` (the dial's typed hour and minute) also marks a number it can't use, but drops it on leaving the box and keeps its time, so nothing it shows differs from what the app has. It isn't part of this. *Since 2026-12-26 a `PickerDialog`'s own Save holds it, though: pressing Save is what leaves the box, so the time from before was saved with the dialog closed.*
 
 ## Decision 1: the range picker's two fields
 

@@ -88,9 +88,9 @@ export async function PickerDialogBody(): Promise<ComponentDoc> {
             the actions. Without <InlineCode>onConfirm</InlineCode>, the{' '}
             <InlineCode>confirmButton</InlineCode> takes Save&apos;s place. Save and Enter wait for
             a typed date the field refuses: the dialog stays open, with the error shown and the
-            field focused. A <InlineCode>confirmButton</InlineCode> of your own closes and saves as
-            you wrote it: the date pickers&apos; <InlineCode>onInvalidChange</InlineCode> tells it
-            when to wait.
+            field focused, and Save also for a typed hour or minute that isn&apos;t one, such as 25.
+            A <InlineCode>confirmButton</InlineCode> of your own closes and saves as you wrote it:
+            the date pickers&apos; <InlineCode>onInvalidChange</InlineCode> tells it when to wait.
           </p>
         </section>
       </>

@@ -82,9 +82,10 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
    * Saves the picked value. With it, Enter on a day (or in a typed date) confirms and
    * closes the dialog (the M3 date picker keyboard table), and the full-screen form gets
    * its Save button. Called after the picker's latest value has rendered, and not at all while a
-   * typed field holds a text it refuses, or was cleared while the picker still has a date: the
-   * dialog stays open, with the error shown and the field focused. A `confirmButton` of your own
-   * isn't held so.
+   * typed field holds a text it refuses (a time picker's hour of 25), or was cleared while the
+   * picker still has a date: the dialog stays open, with the error shown and the field focused.
+   * A `confirmButton` of your own isn't held so: the date pickers' `onInvalidChange` tells you when
+   * to hold it.
    */
   onConfirm?: () => void;
   /** The confirm button (last, at the end), e.g. `<Button variant="text">OK</Button>`. */
@@ -321,16 +322,19 @@ function PickerDialogModal({
                 <div className={styles.content()}>
                   {typeof children === 'function' ? children({ close: state.close }) : children}
                 </div>
-              </PickerDialogContext>
-              {!full && (
-                <div data-slot="actions" className={styles.actions({ class: classNames?.actions })}>
-                  {modeToggleButton}
-                  <div className={styles.buttons()}>
-                    {dismissButton}
-                    {confirmButton}
+                {!full && (
+                  <div
+                    data-slot="actions"
+                    className={styles.actions({ class: classNames?.actions })}
+                  >
+                    {modeToggleButton}
+                    <div className={styles.buttons()}>
+                      {dismissButton}
+                      {confirmButton}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </PickerDialogContext>
             </div>
           </div>
         </div>
