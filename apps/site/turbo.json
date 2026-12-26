@@ -2,6 +2,7 @@
   "extends": ["//"],
   "tasks": {
     "generate": {
+      "dependsOn": ["^build"],
       "inputs": ["scripts/**", "$TURBO_ROOT$/packages/react/src/**", "$TURBO_ROOT$/pnpm-lock.yaml"],
       "outputs": [".generated/props/**"]
     },
