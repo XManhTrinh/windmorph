@@ -10,14 +10,15 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const site = join(root, 'apps/site');
 
-/** The inputs Turborepo hashes for each of the site's own tasks, as paths from `apps/site`. */
+/** What Turborepo would run for the site: its own tasks, and the ones they wait for. */
 const { tasks } = JSON.parse(
   execFileSync(
     join(root, 'node_modules/.bin/turbo'),
-    ['run', 'generate', 'test', '--filter=site', '--dry=json'],
+    ['run', 'generate', 'build', 'test', '--filter=site', '--dry=json'],
     { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
   ),
 );
+/** The inputs hashed for one of the site's own tasks, as paths from `apps/site`. */
 const inputsOf = (task) =>
   new Set(Object.keys(tasks.find(({ taskId }) => taskId === `site#${task}`).inputs));
 
@@ -55,6 +56,38 @@ describe("the site's Turborepo inputs", () => {
         `${folder} is no input of the site's tests`,
       );
     }
+  });
+
+  it("hold the repository's README, whose sentences the tests check", () => {
+    assert.ok(inputsOf('test').has('../../README.md'));
+  });
+
+  it('hold the TypeScript options the props tables are read with', () => {
+    const inputs = inputsOf('generate');
+    for (const file of [
+      'tsconfig.json',
+      '../../tsconfig.base.json',
+      '../../packages/react/tsconfig.json',
+    ]) {
+      assert.ok(inputs.has(file), `${file} is no input of generate`);
+    }
+  });
+
+  it('hold the shared TypeScript options in every build', () => {
+    const builds = tasks.filter(
+      ({ task, command }) => task === 'build' && command !== '<NONEXISTENT>',
+    );
+    assert.ok(builds.some(({ taskId }) => taskId === 'site#build'));
+    assert.ok(builds.length > 1);
+    assert.deepEqual(
+      builds
+        .filter(
+          ({ inputs }) =>
+            !Object.keys(inputs).some((file) => file.endsWith('../tsconfig.base.json')),
+        )
+        .map(({ taskId }) => taskId),
+      [],
+    );
   });
 
   it("hold the site's own files too", () => {
