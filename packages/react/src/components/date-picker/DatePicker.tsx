@@ -334,8 +334,13 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   // Another date from the app: its month, and its day for Enter, as in DateField's docked calendar.
   // The month the person went to stays through anything else.
   const [seenChanges, setSeenChanges] = useState(appChanges);
-  if (appChanges !== seenChanges) {
+  // The text input mode gives way to the date there is, typed there or not, as Compose's display
+  // mode does: read in the next render, since leaving the field may have just saved it.
+  const [inputEnds, setInputEnds] = useState(0);
+  const [seenEnds, setSeenEnds] = useState(inputEnds);
+  if (appChanges !== seenChanges || inputEnds !== seenEnds) {
     setSeenChanges(appChanges);
+    setSeenEnds(inputEnds);
     if (value) state.setFocusedDate(value);
   }
   const formatter = usePageDateFormatter({ dateStyle: 'medium' });
@@ -353,8 +358,7 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
       headline={headline}
       onInputEnd={() => {
         setRefusal(null);
-        // To the date there is, typed here or not, as Compose's display mode does.
-        if (value) state.setFocusedDate(value);
+        setInputEnds(inputEnds + 1);
       }}
       input={
         <DateInput
@@ -435,6 +439,13 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const anchor = state.anchorDate;
   const [seenChanges, setSeenChanges] = useState(appChanges);
   const [turns, setTurns] = useState(0);
+  // As in `SingleDatePicker`.
+  const [inputEnds, setInputEnds] = useState(0);
+  const [seenEnds, setSeenEnds] = useState(inputEnds);
+  if (inputEnds !== seenEnds) {
+    setSeenEnds(inputEnds);
+    if (value) state.setFocusedDate(value.start);
+  }
   const isAppChange = appChanges !== seenChanges;
   if (
     anchor &&
@@ -545,7 +556,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       onInputEnd={() => {
         setStartRefusal(null);
         setEndRefusal(null);
-        if (value) state.setFocusedDate(value.start);
+        setInputEnds(inputEnds + 1);
       }}
       input={
         <>
@@ -687,7 +698,9 @@ function PickerFrame({
                     ? (labels.inputMode ?? 'Switch to text input mode')
                     : (labels.calendarMode ?? 'Switch to calendar input mode')
                 }
-                onPress={() => {
+                onPress={({ target }) => {
+                  // A click alone leaves the focus in the field, which would go with its text unread.
+                  if (mode === 'input') (target as HTMLElement).focus({ preventScroll: true });
                   captureSize();
                   captureExit(mode === 'calendar' ? '-48px' : '100%');
                   setSwitched(true);

@@ -132,6 +132,15 @@ describe.each(Object.entries(PICKERS))('%s, as the app gives a value', (name, dr
     };
     await type('10/09/2031');
     expect(shown()).toBe('October 2031');
+    // A click alone, as a screen reader's, which leaves the text box its focus until then.
+    await userEvent.click(button('Switch to text input mode'));
+    const input = screen.getAllByRole('textbox', { name: isRange ? 'Start date' : 'Date' }).at(-1)!;
+    await userEvent.clear(input);
+    await userEvent.type(input, '07/04/2031');
+    fireEvent.click(button('Switch to calendar input mode'));
+    expect(document.querySelector('[data-slot="headline"]')).toHaveTextContent('Jul 4');
+    expect(shown()).toBe('July 2031');
+    await type('10/09/2031');
     expect(button(/October 9, 2031/)).toHaveAttribute('tabindex', '0');
     // Back from a month browsed to, the date there is shows too.
     if (isScrolling) list().scrollTop += 336 * 2;
