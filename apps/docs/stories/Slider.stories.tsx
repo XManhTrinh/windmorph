@@ -103,6 +103,27 @@ export const Variants: Story = {
   ),
 };
 
+/** A step that doesn't divide the range: the last stop is the last whole step, 9 of 10. */
+export const UnevenSteps: Story = {
+  render: () => (
+    <div className="flex max-w-[420px] flex-col gap-10 py-8" data-testid="uneven">
+      <Slider aria-label="Single" max={10} step={3} ticks defaultValue={3} />
+      <Slider aria-label="Large" size="xl" max={10} step={3} ticks defaultValue={3} />
+      <RangeSlider aria-label="Range" max={10} step={3} ticks defaultValue={[3, 6]} />
+      <div className="h-[200px]">
+        <Slider
+          aria-label="Vertical"
+          orientation="vertical"
+          max={10}
+          step={3}
+          ticks
+          defaultValue={3}
+        />
+      </div>
+    </div>
+  ),
+};
+
 /** Vertical sliders run bottom to top. */
 export const Vertical: Story = {
   render: () => (

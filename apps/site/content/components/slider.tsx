@@ -127,6 +127,12 @@ export async function SliderBody(): Promise<ComponentDoc> {
               38%).
             </li>
             <li>
+              Choose a <InlineCode>step</InlineCode> that divides the range. With one that
+              doesn&apos;t, the highest value is the last whole step (9 for 0 to 10 in steps of 3),
+              as on a native range input, and with <InlineCode>ticks</InlineCode> the last stop is
+              there too, short of the end of the track.
+            </li>
+            <li>
               Inset icons follow MDC — a <InlineCode>leadingIcon</InlineCode> 10px inside the active
               track&apos;s start and an <InlineCode>trailingIcon</InlineCode> 10px inside the
               inactive end (replacing the stop) on sizes md and up. When the active track is too

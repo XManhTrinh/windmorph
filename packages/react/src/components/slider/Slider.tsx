@@ -33,6 +33,7 @@ import {
   iconSizeWhenFits,
   movedStartIcon,
   segmentLength,
+  stopFractions,
   trackGeometry,
   type TrackSegment,
 } from './slider-geometry';
@@ -84,7 +85,11 @@ interface SliderCommonProps extends RootDOMProps {
   max?: number;
   /** The amount the value changes by in one step. @default 1 */
   step?: number;
-  /** Discrete: show a stop indicator at every step (use a coarse `step`). @default false */
+  /**
+   * Discrete: show a stop indicator at every step (use a coarse `step`). With a `step` that
+   * doesn't divide the range, the last one marks the last whole step, the highest value the
+   * slider takes, short of the end of the track; prefer one that does. @default false
+   */
   ticks?: boolean;
   /** Turns the slider off: it can't be moved or focused. @default false */
   disabled?: boolean;
@@ -305,18 +310,16 @@ function SliderRoot(props: RootProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const { groupProps, trackProps } = useSlider(ariaProps, state, trackRef);
   const { direction } = useLocale();
-  const count = Math.round((max - min) / step);
+  const tickFractions = ticks ? stopFractions(min, max, step) : [];
   const touchTrackProps = useSliderTouchTrack(plainKeys(trackProps), {
     state,
     trackRef,
     orientation,
     direction,
     disabled,
-    discrete: ticks && count > 0,
+    discrete: tickFractions.length > 0,
   });
 
-  const tickFractions =
-    ticks && count > 0 ? Array.from({ length: count + 1 }, (_, i) => i / count) : [];
   const fractions = state.values.map((_, index) => state.getThumbPercent(index));
   const geometry = trackGeometry({ fractions, ticks: tickFractions, centered: centered && !range });
   const styles = sliderStyles({ size, orientation });

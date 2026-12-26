@@ -91,6 +91,47 @@ describe('Slider touch on the track', () => {
     expect(onChangeEnd).toHaveBeenCalledWith(25);
   });
 
+  // No corner to read here, so a stop at 90% of the track is drawn at 180px of its 200 (2026-12-26).
+  it.each([
+    ['ltr', 'horizontal', (at: number) => [at * 200, 20]],
+    ['rtl', 'horizontal', (at: number) => [200 - at * 200, 20]],
+    ['ltr', 'vertical', (at: number) => [20, 200 - at * 200]],
+  ] as const)(
+    'selects each stop it is tapped on when the step does not divide the range · %s, %s',
+    (dir, orientation, point) => {
+      render(
+        <div dir={dir} style={{ direction: dir }}>
+          <Slider
+            aria-label="Rating"
+            max={10}
+            step={3}
+            ticks
+            orientation={orientation}
+            data-testid="s"
+          />
+        </div>,
+      );
+      const track = screen.getByTestId('s').firstElementChild as HTMLElement;
+      vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 200 }),
+      );
+      const input = screen.getByRole('slider', { name: 'Rating' });
+      // The track's end, 10, isn't a value: the last one is 9.
+      for (const [at, value] of [
+        [0.3, '3'],
+        [0.6, '6'],
+        [0.9, '9'],
+        [0, '0'],
+        [1, '9'],
+      ] as const) {
+        const [x, y] = point(at) as [number, number];
+        fireEvent(track, touch('pointerdown', x, y));
+        act(() => window.dispatchEvent(touch('pointerup', x, y)));
+        expect(input).toHaveValue(value);
+      }
+    },
+  );
+
   // The gesture kept the state of the render it began in (2026-11-16).
   it('drops a tap still pending when the slider turns off, and reads the range as it is now', () => {
     const onChangeEnd = vi.fn();

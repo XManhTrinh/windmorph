@@ -37,17 +37,35 @@ export interface TrackTick {
 export interface SliderGeometryInput {
   /** Thumb positions as fractions (one, or two for a range). */
   fractions: number[];
-  /** Tick fractions (discrete sliders), including both ends; empty when continuous. */
+  /** Tick fractions (discrete sliders), from {@link stopFractions}; empty when continuous. */
   ticks: number[];
   centered: boolean;
 }
 
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+
+/**
+ * A discrete slider's stops as fractions of the track: every whole step from `min`. A step that
+ * doesn't divide the range leaves the last one short of the end, as the values do. None when not
+ * one step fits.
+ */
+export function stopFractions(min: number, max: number, step: number): number[] {
+  const steps = (max - min) / step;
+  // A decimal step can land just off a whole number: 0.3 / 0.1 is 2.9999999999999996.
+  const whole = near(steps, Math.round(steps));
+  const count = whole ? Math.round(steps) : Math.floor(steps);
+  if (!(count > 0)) return [];
+  return Array.from({ length: count + 1 }, (_, i) =>
+    whole ? i / count : (i * step) / (max - min),
+  );
+}
+
 /**
  * Where a fraction sits: Compose spreads discrete values between the corners, except at
- * the first and last ticks, so the thumb lines up with the stop indicators.
+ * the track's two ends, so the thumb lines up with the stop indicators.
  */
 export function positionOf(fraction: number, ticks: number[]): string {
-  const onEnd = fraction === ticks[0] || fraction === ticks[ticks.length - 1];
+  const onEnd = near(fraction, 0) || near(fraction, 1);
   return ticks.length > 0 && !onEnd
     ? `calc(${CORNER} + (100% - 2 * ${CORNER}) * ${fraction})`
     : `calc(100% * ${fraction})`;
@@ -181,13 +199,12 @@ export function trackGeometry({ fractions, ticks, centered }: SliderGeometryInpu
     activeRange = [0, fractions[0]!];
   }
 
-  // Ticks: the stop indicators replace the last tick (and the first, when both ends have
-  // one); ticks under a thumb, or at the centre of a centred track, are left out.
+  // Ticks: the stop indicators replace the tick at the end (and the one at the start, when both
+  // ends have one; a last stop short of the end keeps its tick); ticks under a thumb, or at the centre of a centred track, are left out.
   const hasStartStop = centered || fractions.length === 2;
-  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
   const trackTicks = ticks
-    .filter((tick, index) => {
-      if (index === ticks.length - 1 || (hasStartStop && index === 0)) return false;
+    .filter((tick) => {
+      if (near(tick, 1) || (hasStartStop && near(tick, 0))) return false;
       if (fractions.some((fraction) => near(fraction, tick))) return false;
       return !(centered && near(tick, 0.5));
     })

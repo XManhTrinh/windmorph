@@ -25,7 +25,11 @@ export const slider: ComponentAccessibility = {
       action:
         'Holding Shift or Space while pressing any arrow key moves by the larger interval too.',
     },
-    { keys: ['Home', 'End'], action: 'Moves the thumb to the minimum or the maximum.' },
+    {
+      keys: ['Home', 'End'],
+      action:
+        'Moves the thumb to the minimum or the highest value the step reaches, the maximum when it divides the range.',
+    },
   ],
   keyboardNotes: [
     'In a right-to-left layout Arrow Left and Arrow Right swap, so the arrow always points the way the thumb moves.',
