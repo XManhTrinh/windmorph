@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { Autocomplete, type AutocompleteProps } from '../components/autocomplete/Autocomplete';
 import { Checkbox } from '../components/checkbox/Checkbox';
 import { List, ListItem } from '../components/list/List';
@@ -48,8 +48,6 @@ interface Kind {
   shown: () => string;
   /** `false` when the form isn't sent what the field draws. */
   isSent?: boolean;
-  /** `true` when `edit` ends with a step the app isn't told of, as a choice of the text typed. */
-  endsUnheard?: boolean;
 }
 
 const find = <E extends Element = HTMLInputElement>(selector: string) =>
@@ -324,10 +322,11 @@ const KINDS: Record<string, Kind> = {
     'Navy',
     'Plum',
   ]),
-  'Autocomplete, from a text of its own to an option': {
-    ...autocomplete({ allowCustomValue: true }, ['Teal', 'Red', 'Navy']),
-    endsUnheard: true,
-  },
+  'Autocomplete, from a text of its own to an option': autocomplete({ allowCustomValue: true }, [
+    'Teal',
+    'Red',
+    'Navy',
+  ]),
   'Autocomplete, multiple': autocomplete({ selectionMode: 'multiple' }),
   'Autocomplete, multiple with a cap': autocomplete({
     selectionMode: 'multiple',
@@ -562,10 +561,12 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     expect(heard(onChange)).toEqual([word(third)]);
   });
 
-  // A state change made in an action waits for its end, so the reset's answer does too.
-  it('keeps an edit made after a reset that waits for an action to end', async () => {
+  // A state change made in an action waits for its end, which the browser's own reset doesn't.
+  it('is reset at once in an action, and keeps an edit made before that ends', async () => {
     let finish = () => {};
     const ended = new Promise<void>((resolve) => (finish = resolve));
+    // An action left open would hold back those of the tests after it.
+    onTestFinished(() => finish());
     const onChange = vi.fn();
     render(
       <form>
@@ -586,18 +587,18 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
     await kind.edit(second);
     onChange.mockClear();
     await press('Save');
-    // Not answered yet, and nothing rendered: the form is sent what is still drawn.
-    expect(onChange).not.toHaveBeenCalled();
-    expectField(second);
+    // As a native input, whose reset waits for nothing.
+    expect(heard(onChange)).toEqual([word(third)]);
+    expectField(third);
     await kind.edit(first);
     await act(async () => finish());
     expectField(first);
   });
 
-  // The change is drawn at once and the reset waits for the action, but it was asked for after it.
   it('goes back to its default when its own change resets the form in an action', async () => {
     let finish = () => {};
     const ended = new Promise<void>((resolve) => (finish = resolve));
+    onTestFinished(() => finish());
     const onChange = vi.fn();
     render(
       <form>
@@ -615,12 +616,13 @@ describe.each(Object.entries(KINDS))('%s in a form', (_, kind) => {
       </form>,
     );
     await kind.edit(second);
-    expectField(second);
+    await act(async () => {});
+    expectField(first);
+    expect(heard(onChange).at(-1)).toBe(word(first));
     onChange.mockClear();
     await act(async () => finish());
-    // A step after the one that asked for the reset is a later edit, and stays.
-    expectField(kind.endsUnheard ? second : first);
-    expect(heard(onChange)).toEqual(kind.endsUnheard ? [] : [word(first)]);
+    expectField(first);
+    expect(heard(onChange)).toEqual([]);
   });
 
   // Such as the time it is: each `onChange` renders the app, which gives another.

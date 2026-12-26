@@ -115,7 +115,14 @@ export function useFormReset(
     const settle = (event: Event) => {
       clearTimeout(missed);
       resetting.current = false;
-      if (!event.defaultPrevented) setReset((due.current = {}));
+      if (event.defaultPrevented) return;
+      const asked = (due.current = {});
+      setReset(asked);
+      // In an action, that waits for its end, and a native input is reset at once: asked for again
+      // once out of it, unless it's been answered or the field edited since.
+      queueMicrotask(() => {
+        if (due.current === asked) setReset(asked);
+      });
     };
     const start = (event: Event) => {
       if (!isOwn(event)) return;
