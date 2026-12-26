@@ -76,9 +76,11 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               called when the field held no time.{' '}
               <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells the app that the text
               is refused (<InlineCode>format</InlineCode> or <InlineCode>outOfRange</InlineCode>) or
-              valid again, so an optional time can hold a form back too. A refused field that leaves
-              the page is valid for the app as well. A time out of range is read again when{' '}
-              <InlineCode>min</InlineCode> or <InlineCode>max</InlineCode> changes:
+              valid again, so an optional time can hold a form back too. In a{' '}
+              <InlineCode>PickerDialog</InlineCode>, its Save and{' '}
+              <InlineCode>PickerDialogConfirmButton</InlineCode> wait by themselves. A refused field
+              that leaves the page is valid for the app as well. A time out of range is read again
+              when <InlineCode>min</InlineCode> or <InlineCode>max</InlineCode> changes:
               &quot;closes&quot; typed before &quot;opens&quot; is put right is then taken, through{' '}
               <InlineCode>onChange</InlineCode>.
             </li>

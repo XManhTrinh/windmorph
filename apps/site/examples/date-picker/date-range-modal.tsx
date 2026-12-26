@@ -1,14 +1,20 @@
 'use client';
 
 import { CalendarDate } from '@internationalized/date';
-import { Button, DateRangePicker, PickerDialog, type DateRange } from '@windmorph/react';
+import {
+  Button,
+  DateRangePicker,
+  PickerDialog,
+  PickerDialogConfirmButton,
+  type DateRange,
+} from '@windmorph/react';
 import { useState } from 'react';
 
 /**
  * The modal date range picker, full screen as M3 recommends for ranges on phones
  * (`fullScreen="compact"`): its months scroll vertically, and Save applies the range. On
- * larger windows it sits in a dialog with Cancel and OK, which `onInvalidChange` holds while a typed
- * date is refused, as Save is.
+ * larger windows it sits in a dialog with Cancel and OK, which waits while a typed date is
+ * refused, as Save does.
  */
 export function DateRangeModal() {
   const [open, setOpen] = useState(false);
@@ -17,10 +23,6 @@ export function DateRangeModal() {
     end: new CalendarDate(2030, 7, 12),
   });
   const [draft, setDraft] = useState<DateRange | null>(value);
-  const [invalid, setInvalid] = useState(false);
-  const save = () => {
-    if (draft) setValue(draft);
-  };
   return (
     <div className="flex flex-col items-start gap-4">
       <Button
@@ -39,32 +41,18 @@ export function DateRangeModal() {
         aria-label="Trip dates"
         open={open}
         onOpenChange={setOpen}
-        onConfirm={save}
+        onConfirm={() => {
+          if (draft) setValue(draft);
+        }}
         fullScreen="compact"
         dismissButton={
           <Button variant="text" onPress={() => setOpen(false)}>
             Cancel
           </Button>
         }
-        confirmButton={
-          <Button
-            variant="text"
-            onPress={() => {
-              if (invalid) return;
-              save();
-              setOpen(false);
-            }}
-          >
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
-        <DateRangePicker
-          value={draft}
-          onChange={setDraft}
-          onInvalidChange={setInvalid}
-          yearRange={[2025, 2035]}
-        />
+        <DateRangePicker value={draft} onChange={setDraft} yearRange={[2025, 2035]} />
       </PickerDialog>
     </div>
   );

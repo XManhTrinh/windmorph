@@ -40,6 +40,7 @@ export const pickerDialog: ComponentAccessibility = {
   ],
   consumer: [
     'Name the dialog for what it picks (`aria-label="Select date"`), or point `aria-labelledby` at a visible title.',
+    'Use `PickerDialogConfirmButton` for the confirm button: a screen reader can press it while the focus is still in a typed field, and it reads the date first. A `Button` that saves by itself would save the date from before.',
     'Pass a dismiss button as well as the confirm button, so leaving without saving is one obvious action and not only Escape or a press outside.',
     'Use text buttons for the actions, as M3 does, and translate `labels` for the full-screen close and Save buttons.',
   ],

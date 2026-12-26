@@ -8,6 +8,7 @@ import {
   DateRangePicker,
   LocaleProvider,
   PickerDialog,
+  PickerDialogConfirmButton,
   TimePicker,
   TimePickerModeToggle,
   type DateRange as DateRangeValue,
@@ -229,11 +230,6 @@ export const DateDialog: Story = {
     const [open, setOpen] = useState(false);
     const [value, setValue] = useState<CalendarDate>(DATE);
     const [draft, setDraft] = useState<CalendarDate | null>(DATE);
-    const [invalid, setInvalid] = useState(false);
-    const confirm = () => {
-      if (draft) setValue(draft);
-      setOpen(false);
-    };
     return (
       <div className="flex flex-col items-start gap-4">
         <Button onPress={() => setOpen(true)}>Pick a date</Button>
@@ -244,20 +240,16 @@ export const DateDialog: Story = {
           aria-label="Select date"
           open={open}
           onOpenChange={setOpen}
-          onConfirm={confirm}
+          onConfirm={() => draft && setValue(draft)}
           fullScreen="compact"
           dismissButton={
             <Button variant="text" onPress={() => setOpen(false)}>
               Cancel
             </Button>
           }
-          confirmButton={
-            <Button variant="text" onPress={() => !invalid && confirm()}>
-              OK
-            </Button>
-          }
+          confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
         >
-          <DatePicker value={draft} onChange={setDraft} onInvalidChange={setInvalid} />
+          <DatePicker value={draft} onChange={setDraft} />
         </PickerDialog>
       </div>
     );
@@ -272,7 +264,6 @@ export const DateRangeDialog: Story = {
       start: new CalendarDate(2030, 3, 10),
       end: new CalendarDate(2030, 3, 13),
     });
-    const [invalid, setInvalid] = useState(false);
     return (
       <>
         <Button onPress={() => setOpen(true)}>Pick dates</Button>
@@ -287,18 +278,9 @@ export const DateRangeDialog: Story = {
               Cancel
             </Button>
           }
-          confirmButton={
-            <Button variant="text" onPress={() => !invalid && setOpen(false)}>
-              OK
-            </Button>
-          }
+          confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
         >
-          <DateRangePicker
-            value={draft}
-            onChange={setDraft}
-            onInvalidChange={setInvalid}
-            yearRange={[2020, 2040]}
-          />
+          <DateRangePicker value={draft} onChange={setDraft} yearRange={[2020, 2040]} />
         </PickerDialog>
       </>
     );
@@ -326,7 +308,7 @@ export const DateRangeFullScreen: Story = {
           open={open}
           onOpenChange={setOpen}
           onConfirm={() => setValue(draft)}
-          confirmButton={<Button variant="text">OK</Button>}
+          confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
         >
           <DateRangePicker value={draft} onChange={setDraft} yearRange={[2020, 2040]} />
         </PickerDialog>
@@ -444,7 +426,6 @@ export const TimeDialog: Story = {
   render: function TimeDialogStory() {
     const [open, setOpen] = useState(true);
     const [mode, setMode] = useState<TimePickerMode>('dial');
-    const [invalid, setInvalid] = useState(false);
     return (
       <>
         <Button onPress={() => setOpen(true)}>Pick a time</Button>
@@ -460,16 +441,11 @@ export const TimeDialog: Story = {
               Cancel
             </Button>
           }
-          confirmButton={
-            <Button variant="text" onPress={() => !invalid && setOpen(false)}>
-              OK
-            </Button>
-          }
+          confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
         >
           <TimePicker
             defaultValue={new Time(7, 30)}
             hourCycle={12}
-            onInvalidChange={setInvalid}
             mode={mode}
             onModeChange={setMode}
           />
@@ -588,11 +564,7 @@ export const DialogLayoutOverride: StoryObj<{
               Cancel
             </Button>
           }
-          confirmButton={
-            <Button variant="text" onPress={() => setOpen(false)}>
-              OK
-            </Button>
-          }
+          confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
         >
           <DatePicker defaultValue={DATE} />
         </PickerDialog>

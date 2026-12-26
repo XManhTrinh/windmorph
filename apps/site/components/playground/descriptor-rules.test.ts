@@ -86,9 +86,10 @@ describe('control combinations', () => {
     // The OK waits for a typed date or time the picker refuses.
     for (const values of [{ variant: 'date' }, { variant: 'time' }, { modeToggleButton: true }]) {
       const code = snippet('picker-dialog', values);
-      expect(code).toContain('const [invalid, setInvalid] = useState(false);');
-      expect(code).toContain('onPress={() => !invalid && setOpen(false)}>OK<');
-      expect(code).toContain('onInvalidChange={setInvalid}');
+      expect(code).toContain('<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>');
+      expect(code).toMatch(
+        /import \{[^}]*\bPickerDialogConfirmButton\b[^}]*\} from '@windmorph\/react'/,
+      );
     }
   });
 

@@ -4,6 +4,7 @@ import { Time } from '@internationalized/date';
 import {
   Button,
   PickerDialog,
+  PickerDialogConfirmButton,
   TimePicker,
   TimePickerModeToggle,
   type TimePickerMode,
@@ -14,13 +15,12 @@ import { useState } from 'react';
  * The modal time picker: `variant="time"` pads the content and shows a title, and a
  * `TimePickerModeToggle` (the keyboard / clock button) sits at the start of the actions row
  * to switch the picker between its dial and input modes. Like the date dialog it is closed
- * until the trigger opens it, and its OK waits, through `onInvalidChange`, while a typed hour or
- * minute can't be used.
+ * until the trigger opens it, and its OK, a `PickerDialogConfirmButton`, waits while a typed hour
+ * or minute can't be used.
  */
 export function PickerDialogTime() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<TimePickerMode>('dial');
-  const [invalid, setInvalid] = useState(false);
   return (
     <div className="flex flex-col items-start gap-4">
       <Button onPress={() => setOpen(true)}>Pick a time</Button>
@@ -36,15 +36,10 @@ export function PickerDialogTime() {
             Cancel
           </Button>
         }
-        confirmButton={
-          <Button variant="text" onPress={() => !invalid && setOpen(false)}>
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
         <TimePicker
           defaultValue={new Time(7, 30)}
-          onInvalidChange={setInvalid}
           hourCycle={12}
           mode={mode}
           onModeChange={setMode}

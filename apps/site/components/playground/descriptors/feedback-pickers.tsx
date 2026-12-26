@@ -10,6 +10,7 @@ import {
   ListItem,
   LoadingIndicator,
   PickerDialog,
+  PickerDialogConfirmButton,
   PullToRefresh,
   Snackbar,
   TimePicker,
@@ -72,7 +73,6 @@ function PickerDialogPreview({
   update: PlaygroundUpdate;
 }) {
   const [mode, setMode] = useState<'dial' | 'input'>('dial');
-  const [invalid, setInvalid] = useState(false);
   const close = () => update('open', false);
   const time = props.variant === 'time';
   return createElement(
@@ -87,11 +87,7 @@ function PickerDialogPreview({
         title: title === '' ? undefined : title,
         onOpenChange: (open: boolean) => update('open', open),
         onConfirm: close,
-        confirmButton: createElement(
-          ButtonAny,
-          { variant: 'text', onPress: () => !invalid && close() },
-          'OK',
-        ),
+        confirmButton: createElement(PickerDialogConfirmButton, null, 'OK'),
         ...(dismissButton === true && {
           dismissButton: createElement(ButtonAny, { variant: 'text', onPress: close }, 'Cancel'),
         }),
@@ -106,12 +102,10 @@ function PickerDialogPreview({
             hourCycle: 12,
             mode,
             onModeChange: setMode,
-            onInvalidChange: setInvalid,
           })
         : createElement(DatePickerAny, {
             defaultValue: DATE,
             yearRange: [2020, 2040],
-            onInvalidChange: setInvalid,
           }),
     ),
   );
@@ -625,11 +619,9 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       closeIcon: CLOSE,
     },
     // The snippet opens the dialog from a button and keeps `open` in state, as the preview
-    // does; with the mode toggle, the time picker's mode too. OK waits while the picker refuses
-    // what is typed.
+    // does; with the mode toggle, the time picker's mode too.
     codeState: (values) => ({
       open: `useState(${values.open === true})`,
-      invalid: 'useState(false)',
       ...(values.modeToggleButton === true && { mode: "useState<'dial' | 'input'>('dial')" }),
     }),
     codeWrap: (values) => ({
@@ -638,21 +630,26 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       }\n  </Button>`,
       after: '</>',
     }),
-    importMembers: ['Button', 'DatePicker', 'TimePicker', 'TimePickerModeToggle'],
+    importMembers: [
+      'Button',
+      'DatePicker',
+      'PickerDialogConfirmButton',
+      'TimePicker',
+      'TimePickerModeToggle',
+    ],
     codeImports: [CALENDAR_DATE_IMPORT, "import { Time } from '@internationalized/date';"],
     codeSlots: {
       open: 'open',
       onOpenChange: 'setOpen',
       'aria-label': (values) => (values.variant === 'time' ? '"Select time"' : '"Select date"'),
-      confirmButton:
-        '<Button variant="text" onPress={() => !invalid && setOpen(false)}>OK</Button>',
+      confirmButton: '<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>',
       onConfirm: "() => console.log('Saved')",
     },
     codeChildren: (values) =>
       values.variant === 'time'
         ? values.modeToggleButton === true
-          ? '<TimePicker defaultValue={new Time(14, 35)} mode={mode} onModeChange={setMode} onInvalidChange={setInvalid} />'
-          : '<TimePicker defaultValue={new Time(14, 35)} onInvalidChange={setInvalid} />'
-        : '<DatePicker defaultValue={new CalendarDate(2030, 3, 14)} onInvalidChange={setInvalid} />',
+          ? '<TimePicker defaultValue={new Time(14, 35)} mode={mode} onModeChange={setMode} />'
+          : '<TimePicker defaultValue={new Time(14, 35)} />'
+        : '<DatePicker defaultValue={new CalendarDate(2030, 3, 14)} />',
   },
 };

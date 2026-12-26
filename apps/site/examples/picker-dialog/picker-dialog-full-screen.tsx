@@ -1,7 +1,13 @@
 'use client';
 
 import { CalendarDate } from '@internationalized/date';
-import { Button, DateRangePicker, PickerDialog, type DateRange } from '@windmorph/react';
+import {
+  Button,
+  DateRangePicker,
+  PickerDialog,
+  PickerDialogConfirmButton,
+  type DateRange,
+} from '@windmorph/react';
 import { useState } from 'react';
 
 /**
@@ -37,11 +43,7 @@ export function PickerDialogFullScreen() {
         onConfirm={() => {
           if (draft) setValue(draft);
         }}
-        confirmButton={
-          <Button variant="text" onPress={() => setOpen(false)}>
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
         <DateRangePicker value={draft} onChange={setDraft} yearRange={[2025, 2035]} />
       </PickerDialog>

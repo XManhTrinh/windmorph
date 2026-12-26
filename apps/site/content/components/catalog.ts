@@ -1842,11 +1842,19 @@ export const COMPONENT_META: ComponentMeta[] = [
     railGroup: 'pickers',
     summary:
       'The modal form of a date or time picker, with confirm, dismiss and mode-toggle slots.',
-    propsComponents: ['PickerDialog'],
+    propsComponents: ['PickerDialog', 'PickerDialogConfirmButton'],
     playground: 'full',
     related: ['date-picker', 'time-picker', 'dialog'],
     whenNotToUse: 'When the picker can sit inline in the layout, the docked form avoids a modal.',
-    keywords: ['modal date picker', 'full screen', 'time picker dialog', 'save', 'confirm'],
+    keywords: [
+      'modal date picker',
+      'full screen',
+      'time picker dialog',
+      'save',
+      'confirm',
+      'confirm button',
+      'ok',
+    ],
   },
   {
     slug: 'data-table',

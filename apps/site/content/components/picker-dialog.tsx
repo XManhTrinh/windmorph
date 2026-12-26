@@ -76,9 +76,10 @@ export async function PickerDialogBody(): Promise<ComponentDoc> {
             It is controlled with <InlineCode>open</InlineCode> /{' '}
             <InlineCode>onOpenChange</InlineCode> (or uncontrolled with{' '}
             <InlineCode>defaultOpen</InlineCode>). The common pattern is to edit a draft value and
-            apply it in <InlineCode>onConfirm</InlineCode> (and the{' '}
-            <InlineCode>confirmButton</InlineCode>), so cancelling leaves the committed value
-            untouched.
+            apply it in <InlineCode>onConfirm</InlineCode>, so cancelling leaves the committed value
+            untouched. Put a <InlineCode>PickerDialogConfirmButton</InlineCode> in{' '}
+            <InlineCode>confirmButton</InlineCode>: it calls <InlineCode>onConfirm</InlineCode> and
+            closes the dialog, so it needs no <InlineCode>onPress</InlineCode>.
           </p>
           <p className="text-body-large text-on-surface-variant">
             On compact windows M3 recommends a full-screen date picker:{' '}
@@ -86,11 +87,21 @@ export async function PickerDialogBody(): Promise<ComponentDoc> {
             <InlineCode>&quot;always&quot;</InlineCode> fills the window and puts a close (x) button
             and a Save button, which calls <InlineCode>onConfirm</InlineCode>, at the top instead of
             the actions. Without <InlineCode>onConfirm</InlineCode>, the{' '}
-            <InlineCode>confirmButton</InlineCode> takes Save&apos;s place. Save and Enter wait for
-            a typed date the field refuses: the dialog stays open, with the error shown and the
-            field focused, and Save also for a typed hour or minute that isn&apos;t one, such as 25.
-            A <InlineCode>confirmButton</InlineCode> of your own closes and saves as you wrote it:
-            the picker&apos;s <InlineCode>onInvalidChange</InlineCode> tells it when to wait.
+            <InlineCode>confirmButton</InlineCode> takes Save&apos;s place.{' '}
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <InlineCode>PickerDialogConfirmButton</InlineCode>, Save and Enter read what is typed
+            first, and wait for a date or time the picker refuses, or an hour such as 25: the dialog
+            stays open, with the error shown and the field focused. A plain{' '}
+            <InlineCode>Button</InlineCode> that saves by itself doesn&apos;t. A screen reader can
+            press it while the focus is still in the field, before the date is read, and it would
+            save the date from before.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
+            <InlineCode>onConfirm</InlineCode> runs once for each opening, also on a double press.
+            If you keep the dialog open (<InlineCode>open</InlineCode> stays{' '}
+            <InlineCode>true</InlineCode>), it can run again half a second later, and an async one
+            once it&apos;s done.
           </p>
         </section>
       </>

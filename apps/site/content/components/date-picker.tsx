@@ -212,15 +212,17 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             edits it.
           </p>
           <p className="text-body-large text-on-surface-variant">
-            In a <InlineCode>PickerDialog</InlineCode>, Enter in a typed date and the full-screen
-            Save don&apos;t confirm while the field shows a text it refuses, or was cleared while
-            the picker still has a date: the dialog stays open, with the error shown and the field
-            focused. The <InlineCode>onChange</InlineCode> of <InlineCode>DatePicker</InlineCode>{' '}
-            and <InlineCode>DateRangePicker</InlineCode> only gives dates, so a confirm button of
-            your own still saves the last one, unless <InlineCode>onInvalidChange</InlineCode> holds
-            it back. <InlineCode>DateField</InlineCode>&apos;s own full-screen picker saves a
-            cleared date as <InlineCode>null</InlineCode>. A range typed past an unavailable day is
-            refused, as the calendar stops at it.
+            In a <InlineCode>PickerDialog</InlineCode>, Enter in a typed date, the full-screen Save
+            and a <InlineCode>PickerDialogConfirmButton</InlineCode> don&apos;t confirm while the
+            field shows a text it refuses, or was cleared while the picker still has a date: the
+            dialog stays open, with the error shown and the field focused. The{' '}
+            <InlineCode>onChange</InlineCode> of <InlineCode>DatePicker</InlineCode> and{' '}
+            <InlineCode>DateRangePicker</InlineCode> only gives dates, so a confirm button of your
+            own still saves the last one: use <InlineCode>PickerDialogConfirmButton</InlineCode> in
+            a dialog, and <InlineCode>onInvalidChange</InlineCode> for a Save on the page.{' '}
+            <InlineCode>DateField</InlineCode>&apos;s own full-screen picker saves a cleared date as{' '}
+            <InlineCode>null</InlineCode>. A range typed past an unavailable day is refused, as the
+            calendar stops at it.
           </p>
           <p className="text-body-large text-on-surface-variant">
             <InlineCode>DatePicker</InlineCode> and <InlineCode>DateRangePicker</InlineCode> take

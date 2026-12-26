@@ -161,6 +161,11 @@ const STATEMENTS: readonly Statement[] = [
     why: 'typed dates, form resets, Save and the calendar, as the fields have them now',
   },
   {
+    file: 'content/components/picker-dialog.tsx',
+    says: [/before the date is read/, /runs once for each opening/],
+    why: 'an OK that reads what is typed first, and saves once',
+  },
+  {
     file: 'content/components/date-picker.tsx',
     says: [/an emptied field shows the format error/, /the start's reason, or else the end's/],
     why: 'the pickers tell the app what their typed fields refuse, a cleared date too',
@@ -173,7 +178,7 @@ const STATEMENTS: readonly Statement[] = [
   {
     file: 'content/components/time-picker.tsx',
     says: [/onInvalidChange\(invalid, reason\)/],
-    why: 'a typed hour of 25 holds the app’s own OK',
+    why: 'a typed hour of 25 holds the app’s own Save',
   },
   {
     file: 'content/components/accessibility/date-picker.ts',

@@ -1,7 +1,13 @@
 'use client';
 
 import { CalendarDate } from '@internationalized/date';
-import { Button, DatePicker, DateRangePicker, PickerDialog } from '@windmorph/react';
+import {
+  Button,
+  DatePicker,
+  DateRangePicker,
+  PickerDialog,
+  PickerDialogConfirmButton,
+} from '@windmorph/react';
 import { useState } from 'react';
 
 /**
@@ -10,16 +16,14 @@ import { useState } from 'react';
  * birth. The edit / calendar button in its header switches between typing and the calendar.
  * The typed mode is titled "Enter date" ("Enter dates" for a range); `labels.inputTitle`
  * words it for the task. A range types a start and an end date.
- * OK waits, through `onInvalidChange`, while a typed date is refused.
+ * OK, a `PickerDialogConfirmButton`, waits while a typed date is refused.
  */
 export function DateInput() {
   // Which picker shows is kept apart from `open`: it stays while the dialog closes.
   const [picker, setPicker] = useState<'single' | 'range'>('single');
   const [open, setOpen] = useState(false);
-  const [invalid, setInvalid] = useState(false);
   const show = (next: 'single' | 'range') => {
     setPicker(next);
-    setInvalid(false);
     setOpen(true);
   };
   const close = () => setOpen(false);
@@ -41,19 +45,14 @@ export function DateInput() {
             Cancel
           </Button>
         }
-        confirmButton={
-          <Button variant="text" onPress={() => !invalid && close()}>
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
         {picker === 'range' ? (
-          <DateRangePicker defaultMode="input" onInvalidChange={setInvalid} />
+          <DateRangePicker defaultMode="input" />
         ) : (
           <DatePicker
             defaultMode="input"
             defaultValue={new CalendarDate(1990, 6, 21)}
-            onInvalidChange={setInvalid}
             labels={{ inputTitle: 'Enter your date of birth' }}
           />
         )}

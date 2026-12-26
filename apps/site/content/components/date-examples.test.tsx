@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { DateInput } from '../../examples/date-picker/date-input';
@@ -48,6 +48,21 @@ describe('the examples of a date dialog', () => {
     await press('OK');
     await closed();
     if (saved) expect(container).toHaveTextContent(saved);
+  });
+
+  // As a screen reader presses it: the focus stays in the field, its date not read yet.
+  it.each([
+    ['date-picker-modal', DatePickerModal, 'Choose a delivery date', 'Date', '2030-04-20'],
+    ['date-range-modal', DateRangeModal, 'Choose your trip dates', 'End date', '2030-07-20'],
+    ['picker-dialog-date', PickerDialogDate, 'Pick a date', 'Date', '2030-04-20'],
+  ])('%s: OK pressed without focus saves what is typed', async (_, Example, open, field, saved) => {
+    const { container } = render(<Example />);
+    await press(open);
+    await typeDate(field, saved.slice(5).replace('-', '') + '2030');
+    expect(box(field)).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    await closed();
+    expect(container).toHaveTextContent(saved);
   });
 });
 
