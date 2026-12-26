@@ -444,18 +444,21 @@ function armNow({ id, onBack, after }: Request) {
       : null);
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
-  if (current && !readMark()) write('replaceState', stateWith(current));
-  if (current?.open.slice(0, -1).includes(id)) {
-    // Its own entry is still in history, under the one of a surface inside it (opened again as it
-    // left): it's that entry's overlay again, and a second one would be a Back that does nothing.
-  } else if (current?.spent && current.open.at(-1)) {
+  const marked = readMark();
+  if (current && !marked) write('replaceState', stateWith(current));
+  const spentTop = current?.spent && current.open.at(-1);
+  if (marked?.open.includes(id) && !marked.page && spentTop !== id) {
+    // Its own entry is still in history, here or under the one of a surface inside it: it opened
+    // again as it left, or its page came back with the entry (a link, then Back, in a router that
+    // keeps its pages). A second one would be a Back that does nothing (2026-12-26).
+  } else if (current && spentTop) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
     if (!write('replaceState', stateWith(mark))) return;
     see(mark);
-    closing.delete(current.open.at(-1)!);
-    added.delete(current.open.at(-1)!);
+    closing.delete(spentTop);
+    added.delete(spentTop);
   } else {
     const base = current?.base ?? uniqueBase();
     if (!current) write('replaceState', stateWith({ base, open: [] }));
@@ -466,11 +469,13 @@ function armNow({ id, onBack, after }: Request) {
   }
   // Open again (its old entry left under a push of the page's): it's no closed overlay now.
   closing.delete(id);
-  added.set(id, {
-    mark: currentMark()!,
-    key: navigationApi()?.currentEntry?.key,
-    href: location.href,
-  });
+  // Not where the entry the page is on is another's, above its own.
+  if (owner(currentMark()) === id)
+    added.set(id, {
+      mark: currentMark()!,
+      key: navigationApi()?.currentEntry?.key,
+      href: location.href,
+    });
   watchWrites();
   // One armed again after a Back keeps that Back's number, so others waiting on the same Back
   // aren't held behind it.

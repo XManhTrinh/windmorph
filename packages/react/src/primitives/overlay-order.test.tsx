@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Activity, StrictMode, type ReactNode } from 'react';
+import { Activity, StrictMode, useRef, useState, type ReactNode } from 'react';
+import { useModalOverlay } from 'react-aria';
+import { useOverlayTriggerState } from 'react-stately';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Dialog, DialogContent } from '../components/dialog/Dialog';
 import { Menu, MenuItem, MenuTrigger } from '../components/menu/Menu';
 import { Button } from '../components/button/Button';
+import { Overlay } from './Overlay';
 import { resetCloseOnBackForTests } from '../utils/close-on-back';
 
 // An overlay around others whose own effects run again while they're mounted: React runs an inner
@@ -184,5 +187,91 @@ describe('an overlay opened again around others', () => {
       escape();
       expect(closed).toEqual(['menu']);
     });
+
+    it.each([1, 2])(
+      '%i dialogs left by a link and come back to take one Back each',
+      async (count) => {
+        const names = NAMES.slice(0, count);
+        const closed: string[] = [];
+        function Page({ mode }: { mode: 'visible' | 'hidden' }) {
+          const [open, setOpen] = useState([true, false]);
+          const close = (name: string) => {
+            closed.push(name);
+            setOpen((now) => now.map((own, index) => own && NAMES[index] !== name));
+          };
+          return (
+            <Activity mode={mode}>
+              <Nested open={open} names={names} onClose={close} />
+              <button type="button" onClick={() => setOpen([true, true])}>
+                Open both
+              </button>
+            </Activity>
+          );
+        }
+        const { rerender } = render(wrap(<Page mode="visible" />));
+        if (count === 2) fireEvent.click(screen.getByText('Open both'));
+        const entries = marks();
+        expect(entries).toHaveLength(count);
+        // The router adds its entry, then shows the other page.
+        history.pushState({}, '', '/map');
+        rerender(wrap(<Page mode="hidden" />));
+        await settle();
+        await back();
+        rerender(wrap(<Page mode="visible" />));
+        await settle();
+        expect(closed).toEqual([]);
+        expect(marks()).toEqual(entries);
+        for (const [index, name] of [...names].reverse().entries()) {
+          await back();
+          expect(closed).toHaveLength(index + 1);
+          expect(closed.at(-1)).toBe(name);
+        }
+      },
+    );
+  });
+
+  // A surface of an app's own, on React Aria's hooks alone.
+  function Raw({ onClose }: { onClose: () => void }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const state = useOverlayTriggerState({ isOpen: true });
+    const { modalProps } = useModalOverlay({}, { ...state, close: onClose }, ref);
+    return (
+      <div {...modalProps} ref={ref}>
+        <input aria-label="Raw" />
+      </div>
+    );
+  }
+
+  it.each(['later', 'together', 'activity'])('a surface on React Aria alone: %s', async (how) => {
+    const closed: string[] = [];
+    const page = (raw: boolean, mode: 'visible' | 'hidden' = 'visible') => (
+      <Activity mode={mode}>
+        <Dialog open onOpenChange={() => closed.push('dialog')} aria-label="Trip">
+          <DialogContent>
+            <input aria-label="Trip" />
+            {raw && (
+              <Overlay>
+                <Raw onClose={() => closed.push('raw')} />
+              </Overlay>
+            )}
+          </DialogContent>
+        </Dialog>
+      </Activity>
+    );
+    const { rerender } = render(page(how === 'together'));
+    rerender(page(true));
+    if (how === 'activity') {
+      rerender(page(true, 'hidden'));
+      await settle();
+      rerender(page(true));
+      await settle();
+    }
+    expect(hidden('Raw')).toBe(false);
+    // It isn't told of its turn, so after an `<Activity>` it answers a press, not Escape.
+    if (how === 'activity') return;
+    expect(hidden('Trip')).toBe(true);
+    act(() => box('Raw').focus());
+    escape();
+    expect(closed).toEqual(['raw']);
   });
 });
