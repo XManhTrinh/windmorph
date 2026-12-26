@@ -228,7 +228,7 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
 }
 
 export type DatePickerProps = DatePickerCommonProps & {
-  /** The selected date (controlled); `null` for none. */
+  /** The selected date (controlled); `null` for none. Another one turns the calendar to its month. */
   value?: CalendarDate | null;
   /** Initial date when uncontrolled. @default null */
   defaultValue?: CalendarDate | null;
@@ -244,7 +244,7 @@ export interface DateRange {
 export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
   /** Classes for each part, by slot. */
   classNames?: DateRangePickerClassNames;
-  /** The selected range (controlled); `null` for none. */
+  /** The selected range (controlled); `null` for none. Another one turns the calendar to its start. */
   value?: DateRange | null;
   /** Initial range when uncontrolled. @default null */
   defaultValue?: DateRange | null;
@@ -308,11 +308,16 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   const clear = useContext(ClearDateContext);
   const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
   useInvalidChange(refusal, props.onInvalidChange);
-  const [value, setValue] = useControlledState(
+  const [value, setControlledValue] = useControlledState(
     toGregorian(props.value),
     toGregorian(props.defaultValue) ?? null,
     props.onChange as (value: CalendarDate | null) => void,
   );
+  const [appChanges, give] = useAppChanges(value?.toString() ?? '');
+  const setValue = (date: CalendarDate) => {
+    give(date.toString());
+    setControlledValue(date);
+  };
   const min = toGregorian(props.min);
   const max = toGregorian(props.max);
   const state = useCalendarState({
@@ -324,6 +329,13 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
     locale,
     createCalendar: createGregorianCalendar,
   });
+  // Another date from the app: its month, and its day for Enter, as in DateField's docked calendar.
+  // The month the person went to stays through anything else.
+  const [seenChanges, setSeenChanges] = useState(appChanges);
+  if (appChanges !== seenChanges) {
+    setSeenChanges(appChanges);
+    if (value) state.setFocusedDate(value);
+  }
   const formatter = usePageDateFormatter({ dateStyle: 'medium' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
   const headline = value
@@ -413,15 +425,24 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const { isDateUnavailable } = props;
   const anchor = state.anchorDate;
   const [seenChanges, setSeenChanges] = useState(appChanges);
-  if (appChanges !== seenChanges) setSeenChanges(appChanges);
+  const [turns, setTurns] = useState(0);
+  const isAppChange = appChanges !== seenChanges;
   if (
     anchor &&
-    (appChanges !== seenChanges ||
+    (isAppChange ||
       (min && anchor.compare(toCalendarDate(min)) < 0) ||
       (max && anchor.compare(toCalendarDate(max)) > 0) ||
       isDateUnavailable?.(anchor))
   ) {
     state.setAnchorDate(null);
+  } else if (isAppChange) {
+    // The calendar turns to the new range's start, once no open start holds it to the days that
+    // one can reach.
+    setSeenChanges(appChanges);
+    if (value) {
+      state.setFocusedDate(value.start);
+      setTurns(turns + 1);
+    }
   }
   // The years only where they differ: "Mar 20 – Mar 20" would read as one day.
   const spansYears = !anchor && value !== null && value.start.year !== value.end.year;
@@ -508,6 +529,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       labels={labels}
       range
       scroll={scroll}
+      turns={turns}
       state={state}
       headline={headline}
       onInputEnd={() => {
@@ -544,6 +566,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
 function PickerFrame({
   range,
   scroll = false,
+  turns = 0,
   state,
   headline,
   input,
@@ -564,6 +587,8 @@ function PickerFrame({
   classNames?: DateRangePickerClassNames | undefined;
   range: boolean;
   scroll?: boolean;
+  /** How often the calendar has turned to a range the app gave. */
+  turns?: number;
   state: CalendarState | RangeCalendarState;
   headline: string;
   input: ReactNode;
@@ -667,7 +692,7 @@ function PickerFrame({
           {mode === 'input' ? (
             <div className={styles.input({ class: classNames?.body })}>{input}</div>
           ) : range && scroll ? (
-            <RangeMonthList state={state as RangeCalendarState} {...bodyProps} />
+            <RangeMonthList state={state as RangeCalendarState} turns={turns} {...bodyProps} />
           ) : range ? (
             <RangeCalendarBody state={state as RangeCalendarState} {...bodyProps} />
           ) : (
@@ -844,10 +869,11 @@ function CalendarBody({
  */
 function RangeMonthList({
   state,
+  turns,
   styles,
   className,
   classNames,
-}: BodyProps & { state: RangeCalendarState }) {
+}: BodyProps & { state: RangeCalendarState; turns: number }) {
   const confirm = useContext(PickerDialogContext);
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -895,6 +921,20 @@ function RangeMonthList({
       list.removeEventListener('scroll', measure);
     };
   }, []);
+
+  // Turned to a range the app gave: the list goes to its first month, unless that shows whole. The
+  // month is the one there is in the render that turned it, not where the person goes from there.
+  const turnedTo = useRef({ turns, index: focusedIndex });
+  useLayoutEffect(() => {
+    if (turnedTo.current.turns === turns) return;
+    turnedTo.current = { turns, index: focusedIndex };
+    const top = focusedIndex * MONTH_HEIGHT;
+    initialTop.current = top;
+    const list = listRef.current;
+    if (!list) return;
+    const bottom = list.scrollTop + list.clientHeight;
+    if (top < list.scrollTop || top + MONTH_HEIGHT > bottom) list.scrollTop = top;
+  }, [turns, focusedIndex]);
 
   // The months in view and one either side. The focused day's month is always among them, on its
   // own when it's further off: a scroll never takes the focus, or the calendar's Tab stop, away.

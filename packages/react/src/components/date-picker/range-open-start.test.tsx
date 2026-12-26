@@ -102,7 +102,7 @@ describe.each(['scroll', 'paged'] as const)('an open start, monthLayout="%s"', (
     await userEvent.click(button(/March 10, 2030/));
     await userEvent.click(button(/March 13, 2030/));
     fireEvent.click(button('Preset'));
-    await userEvent.click(button(/March 20, 2030/));
+    await userEvent.click(button(/June 20, 2030/));
     fireEvent.click(button('Same'));
     fireEvent.click(button('OK'));
     await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith('2030-03-10/2030-03-13'));
