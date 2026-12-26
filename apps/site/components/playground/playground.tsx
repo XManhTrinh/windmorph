@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { ComponentType } from 'react';
+import { loadable } from '../loadable';
 import type { PlaygroundDescriptor } from './descriptors/shared';
 import { PlaygroundPanel, type PlaygroundProps } from './playground-panel';
 
@@ -23,61 +24,91 @@ function panelOf(
  * `next/dynamic` renders it into the page's HTML and has the browser fetch it with the page's
  * other scripts. With no `loading`, and so no Suspense boundary, nothing takes its place
  * meanwhile: a loaded page keeps its HTML and hydrates once the chunk is there, and a move from
- * another page waits for it.
+ * another page waits for it. `loadable` keeps the page when a chunk never comes.
  */
 const Actions = dynamic(() =>
-  import('./descriptors/actions').then((module) => panelOf(module.ACTIONS_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/actions').then((module) => panelOf(module.ACTIONS_DESCRIPTORS)),
+  ),
 );
 const InputsM3 = dynamic(() =>
-  import('./descriptors/inputs-m3').then((module) => panelOf(module.INPUTS_M3_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/inputs-m3').then((module) => panelOf(module.INPUTS_M3_DESCRIPTORS)),
+  ),
 );
 const InputsPro = dynamic(() =>
-  import('./descriptors/inputs-pro').then((module) => panelOf(module.INPUTS_PRO_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/inputs-pro').then((module) => panelOf(module.INPUTS_PRO_DESCRIPTORS)),
+  ),
 );
 const ContainmentM3 = dynamic(() =>
-  import('./descriptors/containment-m3').then((module) =>
-    panelOf(module.CONTAINMENT_M3_DESCRIPTORS),
+  loadable(() =>
+    import('./descriptors/containment-m3').then((module) =>
+      panelOf(module.CONTAINMENT_M3_DESCRIPTORS),
+    ),
   ),
 );
 const ContainmentPro = dynamic(() =>
-  import('./descriptors/containment-pro').then((module) =>
-    panelOf(module.CONTAINMENT_PRO_DESCRIPTORS),
+  loadable(() =>
+    import('./descriptors/containment-pro').then((module) =>
+      panelOf(module.CONTAINMENT_PRO_DESCRIPTORS),
+    ),
   ),
 );
 const Navigation = dynamic(() =>
-  import('./descriptors/navigation').then((module) => panelOf(module.NAVIGATION_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/navigation').then((module) => panelOf(module.NAVIGATION_DESCRIPTORS)),
+  ),
 );
 const DataNavigation = dynamic(() =>
-  import('./descriptors/data-navigation-pro').then((module) =>
-    panelOf(module.DATA_NAVIGATION_DESCRIPTORS),
+  loadable(() =>
+    import('./descriptors/data-navigation-pro').then((module) =>
+      panelOf(module.DATA_NAVIGATION_DESCRIPTORS),
+    ),
   ),
 );
 const DataTables = dynamic(() =>
-  import('./descriptors/data-tables-pro').then((module) => panelOf(module.DATA_TABLES_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/data-tables-pro').then((module) =>
+      panelOf(module.DATA_TABLES_DESCRIPTORS),
+    ),
+  ),
 );
 const Calendar = dynamic(() =>
-  import('./descriptors/calendar-pro').then((module) => panelOf(module.CALENDAR_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/calendar-pro').then((module) => panelOf(module.CALENDAR_DESCRIPTORS)),
+  ),
 );
 const FeedbackPickers = dynamic(() =>
-  import('./descriptors/feedback-pickers').then((module) =>
-    panelOf(module.FEEDBACK_PICKERS_DESCRIPTORS),
+  loadable(() =>
+    import('./descriptors/feedback-pickers').then((module) =>
+      panelOf(module.FEEDBACK_PICKERS_DESCRIPTORS),
+    ),
   ),
 );
 const ChartsFigures = dynamic(() =>
-  import('./descriptors/charts-figures').then((module) =>
-    panelOf(module.CHARTS_FIGURES_DESCRIPTORS),
+  loadable(() =>
+    import('./descriptors/charts-figures').then((module) =>
+      panelOf(module.CHARTS_FIGURES_DESCRIPTORS),
+    ),
   ),
 );
 const ChartsCartesian = dynamic(() =>
-  import('./descriptors/charts-cartesian').then((module) =>
-    panelOf(module.CHARTS_CARTESIAN_DESCRIPTORS),
+  loadable(() =>
+    import('./descriptors/charts-cartesian').then((module) =>
+      panelOf(module.CHARTS_CARTESIAN_DESCRIPTORS),
+    ),
   ),
 );
 const ChartsParts = dynamic(() =>
-  import('./descriptors/charts-parts').then((module) => panelOf(module.CHARTS_PARTS_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/charts-parts').then((module) => panelOf(module.CHARTS_PARTS_DESCRIPTORS)),
+  ),
 );
 const MediaPro = dynamic(() =>
-  import('./descriptors/media-pro').then((module) => panelOf(module.MEDIA_PRO_DESCRIPTORS)),
+  loadable(() =>
+    import('./descriptors/media-pro').then((module) => panelOf(module.MEDIA_PRO_DESCRIPTORS)),
+  ),
 );
 
 /** Each group's playground, with the page slugs it has. `descriptors.test.ts` compares them. */
@@ -199,5 +230,11 @@ export const PLAYGROUND_GROUPS: readonly {
 /** The live playground of a component page; nothing for a page that has none. */
 export function Playground(props: PlaygroundProps) {
   const group = PLAYGROUND_GROUPS.find(({ slugs }) => slugs.includes(props.slug));
-  return group ? <group.Group {...props} /> : null;
+  if (!group) return null;
+  return (
+    // A message about a playground that didn't load lies over it (`loadable`).
+    <div className="has-data-load-failure:relative">
+      <group.Group {...props} />
+    </div>
+  );
 }

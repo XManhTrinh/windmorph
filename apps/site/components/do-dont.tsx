@@ -25,14 +25,9 @@ function Card({ kind, card }: { kind: keyof typeof KIND; card: DoDontCard }) {
       data-do-dont={kind}
       className="flex min-w-0 flex-col overflow-hidden rounded-corner-large border border-outline-variant"
     >
-      {/* The example illustrates the sentence below, which carries the meaning: it is
-          hidden from assistive tech and can't be focused or pressed. */}
-      <div
-        aria-hidden="true"
-        inert
-        className="flex min-h-44 items-center justify-center overflow-hidden bg-surface-container-low p-4"
-      >
-        <LazyExample file={card.file} name={card.name} />
+      <div className="flex min-h-44 has-data-load-failure:relative items-center justify-center overflow-hidden bg-surface-container-low p-4">
+        {/* It illustrates the sentence below, which carries the meaning. */}
+        <LazyExample file={card.file} name={card.name} decorative />
       </div>
       <div aria-hidden="true" className={`h-1 ${bar}`} />
       <figcaption className="flex flex-col gap-1 p-4">

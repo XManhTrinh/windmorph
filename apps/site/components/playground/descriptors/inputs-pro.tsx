@@ -28,6 +28,7 @@ import {
 } from '../../icons';
 import { SAMPLE_PHOTO, SAMPLE_PORTRAIT } from '../../../examples/image-crop/sample-photo';
 import { SAMPLE_PHOTOS } from '../../../examples/media-upload-grid/sample-photos';
+import { loadable } from '../../loadable';
 import {
   DENSITY_OPTIONS,
   asDensity,
@@ -53,16 +54,22 @@ const ImageCropDialogAny = loose(ImageCropDialog);
  * instead of with every component page.
  */
 const PhoneFieldAny = lazy(async () => ({
-  default: loose((await import('@windmorph/react-pro')).PhoneField),
+  default: await loadable(async () => loose((await import('@windmorph/react-pro')).PhoneField)),
 }));
 const RichMessageFieldAny = lazy(async () => ({
-  default: loose((await import('@windmorph/react-pro/rich-text')).RichMessageField),
+  default: await loadable(async () =>
+    loose((await import('@windmorph/react-pro/rich-text')).RichMessageField),
+  ),
 }));
 const EmojiPickerAny = lazy(async () => ({
-  default: loose((await import('@windmorph/react-pro/emoji-picker')).EmojiPicker),
+  default: await loadable(async () =>
+    loose((await import('@windmorph/react-pro/emoji-picker')).EmojiPicker),
+  ),
 }));
 const MediaUploadGridAny = lazy(async () => ({
-  default: loose((await import('@windmorph/react-pro')).MediaUploadGrid),
+  default: await loadable(async () =>
+    loose((await import('@windmorph/react-pro')).MediaUploadGrid),
+  ),
 }));
 
 /** Remounts a preview when a prop that only counts on mount (`autoFocus`, `defaultOpen`) changes. */
