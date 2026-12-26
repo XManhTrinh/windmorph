@@ -76,6 +76,7 @@ import {
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
 import { useServedDay, useToday, useTurnToToday } from './use-today';
+import { useTurnToTyped } from './use-turn-to-typed';
 import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
 import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 import {
@@ -334,15 +335,18 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   // Another date from the app: its month, and its day for Enter, as in DateField's docked calendar.
   // The month the person went to stays through anything else.
   const [seenChanges, setSeenChanges] = useState(appChanges);
-  // The text input mode gives way to the date there is, typed there or not, as Compose's display
-  // mode does: read in the next render, since leaving the field may have just saved it.
-  const [inputEnds, setInputEnds] = useState(0);
-  const [seenEnds, setSeenEnds] = useState(inputEnds);
-  if (appChanges !== seenChanges || inputEnds !== seenEnds) {
-    setSeenChanges(appChanges);
-    setSeenEnds(inputEnds);
+  const turnToValue = () => {
     if (value) state.setFocusedDate(value);
+  };
+  if (appChanges !== seenChanges) {
+    setSeenChanges(appChanges);
+    turnToValue();
   }
+  const inputMode = useTurnToTyped(
+    value?.toString() ?? '',
+    state.focusedDate.toString(),
+    turnToValue,
+  );
   const formatter = usePageDateFormatter({ dateStyle: 'medium' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
   const headline = value
@@ -358,13 +362,17 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
       headline={headline}
       onInputEnd={() => {
         setRefusal(null);
-        setInputEnds(inputEnds + 1);
+        inputMode.ended();
       }}
       input={
         <DateInput
           label={labels.dateLabel ?? 'Date'}
           value={value}
-          onCommit={(date) => (date ? setValue(date) : clear?.())}
+          onCommit={(date) => {
+            inputMode.typed(date?.toString() ?? null);
+            if (date) setValue(date);
+            else clear?.();
+          }}
           clearable={clear !== null}
           onRefusalChange={setRefusal}
           onEnter={(date) => (date || value) && confirm?.confirmFromPicker?.()}
@@ -439,13 +447,14 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const anchor = state.anchorDate;
   const [seenChanges, setSeenChanges] = useState(appChanges);
   const [turns, setTurns] = useState(0);
-  // As in `SingleDatePicker`.
-  const [inputEnds, setInputEnds] = useState(0);
-  const [seenEnds, setSeenEnds] = useState(inputEnds);
-  if (inputEnds !== seenEnds) {
-    setSeenEnds(inputEnds);
-    if (value) state.setFocusedDate(value.start);
-  }
+  const turnToStart = () => {
+    if (!value) return;
+    state.setFocusedDate(value.start);
+    setTurns(turns + 1);
+  };
+  const inputMode = useTurnToTyped(rangeKey(value), state.focusedDate.toString(), () => {
+    if (!anchor) turnToStart();
+  });
   const isAppChange = appChanges !== seenChanges;
   if (
     anchor &&
@@ -459,10 +468,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     // The calendar turns to the new range's start, once no open start holds it to the days that
     // one can reach.
     setSeenChanges(appChanges);
-    if (value) {
-      state.setFocusedDate(value.start);
-      setTurns(turns + 1);
-    }
+    turnToStart();
   }
   // The years only where they differ: "Mar 20 – Mar 20" would read as one day.
   const spansYears = !anchor && value !== null && value.start.year !== value.end.year;
@@ -526,11 +532,13 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const commitStart = (start: CalendarDate) => {
     const range = (taken.current = withStart(start));
     endInput.current?.moved(range.end);
+    inputMode.typed(rangeKey(range));
     setValue(range);
   };
   const commitEnd = (end: CalendarDate) => {
     const range = (taken.current = withEnd(end));
     startInput.current?.moved(range.start);
+    inputMode.typed(rangeKey(range));
     setValue(range);
   };
   const common = {
@@ -556,7 +564,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       onInputEnd={() => {
         setStartRefusal(null);
         setEndRefusal(null);
-        setInputEnds(inputEnds + 1);
+        inputMode.ended();
       }}
       input={
         <>

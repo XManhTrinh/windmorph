@@ -150,6 +150,64 @@ describe.each(Object.entries(PICKERS))('%s, as the app gives a value', (name, dr
     expect(shown()).toBe('October 2031');
   });
 
+  describe('with a typed date the app answers late', () => {
+    // A field's calendar edits a draft of its own, which answers at once.
+    const isDraft = name.startsWith('a DateField');
+    async function typeLate() {
+      let answer: (accept: boolean) => void;
+      function Page() {
+        const [date, setDate] = useState<CalendarDate | null>(day(3, 10));
+        const [dates, setDates] = useState<DateRange | null>(range(day(3, 10), 3));
+        if (!isRange) {
+          return draw(date, (next) => {
+            answer = (accept) => act(() => setDate((now) => (accept ? next : now!.copy())));
+          });
+        }
+        return (
+          <DateRangePicker
+            monthLayout={isScrolling ? 'scroll' : 'paged'}
+            value={dates}
+            onChange={(next) => {
+              answer = (accept) => act(() => setDates((now) => (accept ? next : { ...now! })));
+            }}
+          />
+        );
+      }
+      render(<Page />);
+      await userEvent.click(button('Switch to text input mode'));
+      const input = screen.getByRole('textbox', { name: isRange ? 'Start date' : 'Date' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '10/09/2031');
+      await userEvent.click(button('Switch to calendar input mode'));
+      expect(shown()).toBe('March 2030');
+      return (accept: boolean) => answer(accept);
+    }
+
+    it.skipIf(isDraft)('turns to it once it is there', async () => {
+      const answer = await typeLate();
+      answer(true);
+      expect(shown()).toBe('October 2031');
+      expect(button(/October 9, 2031/)).toHaveAttribute('tabindex', '0');
+      expect(button('Switch to text input mode')).toHaveFocus();
+    });
+
+    it.skipIf(isDraft)('stays where it is when the app refuses it', async () => {
+      const answer = await typeLate();
+      answer(false);
+      expect(shown()).toBe('March 2030');
+      expect(button(/March 10, 2030/)).toHaveAttribute('tabindex', '0');
+    });
+
+    it.skipIf(isDraft)('leaves a person on the day they went to meanwhile', async () => {
+      const answer = await typeLate();
+      act(() => button(/March 10, 2030/).focus());
+      await userEvent.keyboard('{ArrowRight}');
+      answer(true);
+      expect(shown()).toBe('March 2030');
+      expect(button(/March 11, 2030/)).toHaveFocus();
+    });
+  });
+
   it('keeps the focus in the calendar on the new day, and never takes it', async () => {
     const { give } = await open();
     act(() => (document.activeElement as HTMLElement).blur());
