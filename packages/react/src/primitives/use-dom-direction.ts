@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState, type RefCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefCallback } from 'react';
 import { useLocale } from 'react-aria';
 
 type Direction = 'ltr' | 'rtl';
@@ -33,22 +33,27 @@ function watchDir(page: Document, read: () => void): () => void {
 
 /**
  * The direction an element is laid out in, and the ref to put on it: the locale's until it's
- * attached, then its computed one, read again when a `dir` in the page changes (2026-12-26: an
- * app that switches between a left-to-right and a right-to-left language left the arrow keys the
- * old way round). A `direction` in CSS alone is read as the element attaches.
+ * attached, then its computed one, read again when a `dir` in the page or the locale changes
+ * (2026-12-26: an app that switches between a left-to-right and a right-to-left language left the
+ * arrow keys the old way round). A `direction` that CSS alone changes is read with the locale.
  */
 export function useDomDirection(): [Direction, RefCallback<HTMLElement>] {
-  const { direction: localeDirection } = useLocale();
+  const { locale, direction: localeDirection } = useLocale();
   const [direction, setDirection] = useState<Direction>(localeDirection);
-  const unwatch = useRef<(() => void) | null>(null);
-  // Called with null too, never through a cleanup: components call it from refs of their own.
-  const directionRef = useCallback<RefCallback<HTMLElement>>((element) => {
-    unwatch.current?.();
-    unwatch.current = null;
-    if (!element) return;
-    const read = () => setDirection(getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr');
-    read();
-    unwatch.current = watchDir(element.ownerDocument, read);
+  const elementRef = useRef<HTMLElement | null>(null);
+  const read = useCallback(() => {
+    if (!elementRef.current) return;
+    setDirection(getComputedStyle(elementRef.current).direction === 'rtl' ? 'rtl' : 'ltr');
   }, []);
+  // Only keeps the element: a component's inline ref calls it on every render.
+  const directionRef = useCallback<RefCallback<HTMLElement>>(
+    (element) => {
+      elementRef.current = element;
+      read();
+    },
+    [read],
+  );
+  useLayoutEffect(() => watchDir(elementRef.current?.ownerDocument ?? document, read), [read]);
+  useLayoutEffect(read, [read, locale]);
   return [direction, directionRef];
 }

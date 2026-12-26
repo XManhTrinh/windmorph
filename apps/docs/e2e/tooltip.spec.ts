@@ -317,6 +317,29 @@ test.describe('Tooltip behaviour', () => {
     await expect(trigger).toHaveCount(0);
   });
 
+  test('in a modal dialog, Escape from elsewhere closes the tooltip, then the dialog', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-tooltip--rich-in-dialog');
+    await page.getByRole('button', { name: 'Tab settings' }).click();
+    const trigger = page.getByRole('button', { name: 'Help' });
+    const tooltip = page.getByRole('dialog', { name: 'Grouped tabs' });
+    const reset = page.getByRole('button', { name: 'Reset' });
+    await trigger.click();
+    await expect(tooltip).toBeVisible();
+    // From nowhere, as an app that opens it itself: from the trigger it would close.
+    await reset.evaluate((el) => {
+      (document.activeElement as HTMLElement).blur();
+      (el as HTMLElement).focus();
+    });
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toHaveCount(0);
+    await expect(reset).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveCount(0);
+  });
+
   test('Shift+Tab from what follows an open persistent rich tooltip enters it from its end', async ({
     page,
   }) => {

@@ -29,6 +29,7 @@ import { useLabels } from '../labels/use-labels';
 import { Overlay } from '../../primitives/Overlay';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { hasOpenPopup } from '../../utils/open-popup';
 import { isInputMethodKey } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
@@ -110,17 +111,6 @@ export type BottomSheetDetent = 'collapsed' | 'expanded';
 
 /** The interactive strip at the top of a sheet without a drag handle (m3.material.io). */
 const DRAG_ZONE = 48;
-
-/**
- * Whether the element is a control whose popup is open (WAI-ARIA: an expanded combobox, or a
- * button with `aria-haspopup`), as it reads while its own key handler is closing the popup:
- * React commits the change after the event. A disclosure (`aria-expanded` alone) has none.
- */
-function hasOpenPopup(element: Element) {
-  if (element.getAttribute('aria-expanded') !== 'true') return false;
-  const popup = element.getAttribute('aria-haspopup');
-  return element.getAttribute('role') === 'combobox' || (popup !== null && popup !== 'false');
-}
 
 type Naming =
   | {

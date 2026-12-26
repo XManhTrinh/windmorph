@@ -1205,6 +1205,8 @@ export function MenuList({
           if (event.currentTarget.contains(event.target)) setActive?.(level);
         },
         onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => {
+          // With Alt or Command they are the browser's (its home page), and move nothing here.
+          if (event.altKey || event.metaKey) return;
           if (FOCUS_MOVING_KEYS.has(event.key)) event.preventDefault();
         },
       })}

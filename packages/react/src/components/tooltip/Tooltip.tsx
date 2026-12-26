@@ -32,6 +32,8 @@ import {
   type TriggerContextValue,
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { hasOpenPopup } from '../../utils/open-popup';
+import { isInputMethodKey } from '../../utils/input-method';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useSteadyRef } from '../../utils/use-steady-ref';
@@ -522,7 +524,13 @@ function useTabOrderAfterTrigger(
       const onTrigger = active === trigger;
       if (event.key === 'Escape') {
         const own = onTrigger || popover.contains(active);
-        if (!own && !trigger.closest('[data-overlay-scope]')?.contains(active)) return;
+        // Elsewhere in the dialog it can be an input method's, or close a popup of the control.
+        const theirs =
+          !active ||
+          !trigger.closest('[data-overlay-scope]')?.contains(active) ||
+          isInputMethodKey({ nativeEvent: event }) ||
+          hasOpenPopup(active);
+        if (!own && theirs) return;
         // Before any enclosing overlay (a dialog) sees it: the tooltip is on top.
         event.preventDefault();
         event.stopPropagation();

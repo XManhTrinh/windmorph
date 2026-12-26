@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -261,7 +261,7 @@ describe('SearchBar', () => {
     });
   });
 
-  it('opens once a composition ends, not on its first letter', () => {
+  it('opens once a composition ends, not on its first letter', async () => {
     render(<Controlled />);
     const input = screen.getByRole('combobox');
     act(() => input.focus());
@@ -274,11 +274,17 @@ describe('SearchBar', () => {
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveFocus();
     fireEvent.compositionEnd(input);
-    expect(input).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('searchbox')).toHaveValue('にほ');
+    // The next one begins at once (Korean, a syllable at a time): not yet.
+    fireEvent.compositionStart(input);
+    type('にほん');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.compositionEnd(input);
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getByRole('searchbox')).toHaveValue('にほん');
   });
 
-  it('stays closed when a composition is cancelled', () => {
+  it('stays closed when a composition is cancelled, or ends as focus leaves', async () => {
     render(<Controlled />);
     const input = screen.getByRole('combobox');
     act(() => input.focus());
@@ -286,6 +292,11 @@ describe('SearchBar', () => {
     fireEvent.input(input, { target: { value: 'に' }, isComposing: true });
     fireEvent.input(input, { target: { value: '' }, isComposing: true });
     fireEvent.compositionEnd(input);
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: 'に' }, isComposing: true });
+    fireEvent.compositionEnd(input);
+    act(() => input.blur());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(input).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -293,7 +304,7 @@ describe('SearchBar', () => {
     render(<Controlled />);
     const bar = screen.getByRole('combobox');
     act(() => bar.focus());
-    expect(fireEvent.keyDown(bar, { key: 'ArrowDown', altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(bar, { key: 'ArrowDown', metaKey: true })).toBe(true);
     expect(bar).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(bar);
     const box = screen.getByRole('searchbox');

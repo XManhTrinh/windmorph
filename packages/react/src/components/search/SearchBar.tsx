@@ -226,9 +226,6 @@ interface BarRect {
 const FOCUSED_GROWTH = 12;
 /** The search bar's maximum width (M3). */
 const MAX_WIDTH = 720;
-/** ↓ on its own: not an input method's, nor the browser's, which moves the caret on a Mac. */
-const isPlainArrowDown = (event: KeyboardEvent) =>
-  event.key === 'ArrowDown' && !hasModifier(event) && !isInputMethodKey(event);
 /** The focused search bar's height (M3: "Search bar container Height 56dp"). */
 const FIELD_HEIGHT = 56;
 
@@ -457,7 +454,9 @@ export function SearchBar(props: SearchBarProps) {
             // as its field takes focus); the query is submitted from the open view.
             onKeyDown: (event) => {
               if (isInputMethodKey(event)) return;
-              if (event.key === 'Enter' || isPlainArrowDown(event)) {
+              // Alt + ↓ opens a combobox too (WAI-ARIA APG).
+              const arrow = event.key === 'ArrowDown' && !event.ctrlKey && !event.metaKey;
+              if (event.key === 'Enter' || arrow) {
                 event.preventDefault();
                 state.open();
               }
@@ -505,7 +504,9 @@ export function SearchBar(props: SearchBarProps) {
                         contentRef.current?.focus();
                         return;
                       }
-                      if (isPlainArrowDown(event) && contentRef.current) {
+                      // Not the browser's either: with Command it moves the caret on a Mac.
+                      if (event.key !== 'ArrowDown' || hasModifier(event)) return;
+                      if (!isInputMethodKey(event) && contentRef.current) {
                         const first = firstTabbable(contentRef.current);
                         if (first) {
                           event.preventDefault();
@@ -538,12 +539,21 @@ export function SearchBar(props: SearchBarProps) {
 function useOpenOnceComposed(open: () => void) {
   /** How much text the bar held as the composition began. */
   const from = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return {
     onCompositionStart: (event: CompositionEvent<HTMLInputElement>) => {
+      clearTimeout(timer.current);
       from.current = event.currentTarget.value.length;
     },
     onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => {
-      if (event.currentTarget.value.length > from.current) open();
+      const input = event.currentTarget;
+      if (input.value.length <= from.current) return;
+      // Korean composes one syllable at a time, and the next begins in the same task. Leaving the
+      // bar ends a composition too, and opens nothing.
+      timer.current = setTimeout(() => {
+        if (input.ownerDocument.activeElement === input) open();
+      });
     },
   };
 }

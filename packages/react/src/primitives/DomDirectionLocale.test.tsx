@@ -53,17 +53,40 @@ describe('DomDirectionLocale', () => {
     document.documentElement.removeAttribute('dir');
   });
 
+  it('follows a change of locale whose direction comes from CSS alone', () => {
+    const page = (locale: string, direction: 'ltr' | 'rtl') => (
+      <I18nProvider locale={locale}>
+        <div style={{ direction }}>
+          <DomDirectionLocale>
+            {(ref) => (
+              <div ref={ref}>
+                <Direction />
+              </div>
+            )}
+          </DomDirectionLocale>
+        </div>
+      </I18nProvider>
+    );
+    const { rerender } = render(page('en-US', 'ltr'));
+    rerender(page('ar-EG', 'rtl'));
+    expect(screen.getByTestId('direction')).toHaveTextContent('rtl');
+  });
+
   it('watches the page once for them all, until the last one leaves', () => {
     const observe = vi.spyOn(MutationObserver.prototype, 'observe');
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
     const watching = () =>
       observe.mock.calls.filter(([, options]) => options?.attributeFilter?.includes('dir')).length;
     const item = (key: number) => (
-      <DomDirectionLocale key={key}>{(ref) => <div ref={ref} />}</DomDirectionLocale>
+      // An inline ref, called again on every render.
+      <DomDirectionLocale key={key}>
+        {(ref) => <div ref={(element) => ref(element)} />}
+      </DomDirectionLocale>
     );
     const { rerender } = render(<>{[1, 2, 3].map(item)}</>);
     expect(watching()).toBe(1);
     disconnect.mockClear();
+    rerender(<>{[1].map(item)}</>);
     rerender(<>{[1].map(item)}</>);
     expect(disconnect).not.toHaveBeenCalled();
     rerender(<></>);

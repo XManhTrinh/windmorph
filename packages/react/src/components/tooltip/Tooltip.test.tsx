@@ -538,6 +538,8 @@ describe('RichTooltip', () => {
     it('closes on Escape from elsewhere in the dialog, leaving focus there', async () => {
       await inDialog(['First'], []);
       focus('First');
+      // An input method's cancels its word.
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape', isComposing: true });
       expect(tooltip()).not.toHaveAttribute('data-exiting');
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });

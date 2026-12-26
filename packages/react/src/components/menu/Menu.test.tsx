@@ -1840,6 +1840,12 @@ describe('Menu in an element (portalContainer)', () => {
     // Their default would scroll a pane around the player, and the menu with it.
     for (const key of ['End', 'Home', 'PageDown', 'PageUp']) {
       expect(fireEvent.keyDown(document.activeElement!, { key }), key).toBe(false);
+      // With Alt or Command they are the browser's, and move nothing.
+      for (const modifier of [{ altKey: true }, { metaKey: true }]) {
+        const focused = document.activeElement!;
+        expect(fireEvent.keyDown(focused, { key, ...modifier }), key).toBe(true);
+        expect(focused).toHaveFocus();
+      }
     }
     await userEvent.keyboard('{End}');
     expect(screen.getByRole('menuitem', { name: 'Playback speed' })).toHaveFocus();
