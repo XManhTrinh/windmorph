@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type AriaAttributes,
@@ -30,6 +29,7 @@ import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useFormReset } from '../../utils/use-form-reset';
 import { useInvalidChange } from '../../utils/use-invalid-change';
 import { useReadAgain } from '../../utils/use-read-again';
+import { useReadOnLeave } from '../../utils/use-read-on-leave';
 import { useLoaded } from '../../utils/use-loaded';
 import { withHint } from '../../utils/with-hint';
 import {
@@ -332,8 +332,10 @@ function TimeFieldInner({
   const [refusal, setRefusal] = useState<TimeInvalidReason | null>(null);
   // A field nobody can edit has nothing to put right, as `DateInput`.
   const isEditable = !disabled && !readOnly;
-  const shownError = isEditable ? error : null;
-  useInvalidChange(isEditable ? refusal : null, onInvalidChange);
+  const [isUnread, setUnread] = useState(false);
+  const isRead = isEditable && !isUnread;
+  const shownError = isRead ? error : null;
+  useInvalidChange(isRead ? refusal : null, onInvalidChange);
   // A new value or clock from outside replaces what is typed.
   const key = `${value?.toString() ?? ''}|${hourCycle}|${locale}`;
   const [shown, setShown] = useState(key);
@@ -461,10 +463,12 @@ function TimeFieldInner({
   );
   // A dialog's own Save asks the field first, as `DateInput`: a text it refuses would save no time.
   const dialog = useContext(PickerDialogContext);
-  const commitRef = useRef(commit);
-  useLayoutEffect(() => {
-    commitRef.current = commit;
-  });
+  const { commitRef, onLeave } = useReadOnLeave(
+    domInputRef,
+    commit,
+    { isEditable, isUnread, setUnread },
+    resetting,
+  );
   useEffect(
     () =>
       dialog?.addCheck(() => {
@@ -472,7 +476,7 @@ function TimeFieldInner({
         domInputRef.current?.focus();
         return false;
       }),
-    [dialog, domInputRef],
+    [dialog, domInputRef, commitRef],
   );
 
   const {
@@ -503,8 +507,7 @@ function TimeFieldInner({
           setText(next);
           if (error) setError(null);
         }}
-        // The latest, as `DateInput`: React Aria blurs a field disabled while it has the focus.
-        onBlur={() => commitRef.current()}
+        onBlur={onLeave}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || isInputMethodKey(event)) {
             event.continuePropagation();

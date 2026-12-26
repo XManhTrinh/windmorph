@@ -20,6 +20,7 @@ import { isInputMethodKey } from '../../utils/input-method';
 import { useFormReset } from '../../utils/use-form-reset';
 import { useInvalidChange } from '../../utils/use-invalid-change';
 import { useReadAgain } from '../../utils/use-read-again';
+import { useReadOnLeave } from '../../utils/use-read-on-leave';
 import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
@@ -204,8 +205,11 @@ export function DateInput({
   // A field nobody can edit has nothing to put right: it keeps what it refused, and says so again
   // once it can be edited.
   const isEditable = !disabled && !readOnly;
-  const shownRefusal = isEditable ? refusal : null;
-  const shownError = isEditable ? error : null;
+  // Nor does a text it hasn't read yet, typed just before that.
+  const [isUnread, setUnread] = useState(false);
+  const isRead = isEditable && !isUnread;
+  const shownRefusal = isRead ? refusal : null;
+  const shownError = isRead ? error : null;
   useInvalidChange(shownRefusal, onInvalidChange);
   useLayoutEffect(() => onRefusalChange?.(shownRefusal), [shownRefusal, onRefusalChange]);
   // A new value from outside (the calendar, a reset) replaces what is typed. So does a new
@@ -355,12 +359,12 @@ export function DateInput({
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);
-  // The latest: a field disabled while it has the focus gets its blur from React Aria, by the
-  // handler of the render it was focused in, whose text is the one there was then.
-  const commitRef = useRef(commit);
-  useLayoutEffect(() => {
-    commitRef.current = commit;
-  });
+  const { commitRef, onLeave } = useReadOnLeave(
+    inputBox,
+    commit,
+    { isEditable, isUnread, setUnread },
+    resetting,
+  );
   useEffect(
     () =>
       dialog?.addCheck(() => {
@@ -370,7 +374,7 @@ export function DateInput({
         inputBox.current?.focus();
         return false;
       }),
-    [dialog, inputBox],
+    [dialog, inputBox, commitRef],
   );
   // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
   // whether an IME is composing, which is left alone until it's done.
@@ -497,7 +501,7 @@ export function DateInput({
         onFocus={() => setFocused(true)}
         onBlur={() => {
           setFocused(false);
-          commitRef.current();
+          onLeave();
         }}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || isInputMethodKey(event)) {
