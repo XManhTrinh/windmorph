@@ -648,6 +648,10 @@ export {
   type PickerDialogProps,
   type PickerDialogLabels,
 } from './components/date-picker/PickerDialog';
+export {
+  PickerDialogConfirmButton,
+  type PickerDialogConfirmButtonProps,
+} from './components/date-picker/PickerDialogConfirmButton';
 export { pickerDialogStyles } from './components/date-picker/picker-dialog-styles';
 export {
   TimePicker,

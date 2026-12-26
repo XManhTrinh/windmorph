@@ -6,7 +6,7 @@ import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
 import { DatePicker } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
-import { PickerDialogOk } from './PickerDialogOk';
+import { PickerDialogConfirmButton } from './PickerDialogConfirmButton';
 import { ClearDateContext } from './picker-dialog-context';
 import type { DateOrder } from './date-format';
 
@@ -73,7 +73,7 @@ export function CompactDateDialog({
           {labels.cancel ?? 'Cancel'}
         </Button>
       }
-      confirmButton={<PickerDialogOk>{labels.ok ?? 'OK'}</PickerDialogOk>}
+      confirmButton={<PickerDialogConfirmButton>{labels.ok ?? 'OK'}</PickerDialogConfirmButton>}
     >
       <ClearDateContext value={clear}>
         <DatePicker

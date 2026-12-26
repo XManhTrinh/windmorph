@@ -340,7 +340,7 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
           onCommit={(date) => (date ? setValue(date) : clear?.())}
           clearable={clear !== null}
           onRefusalChange={setRefusal}
-          onEnter={(date) => (date || value) && confirm?.requestConfirm()}
+          onEnter={(date) => (date || value) && confirm?.confirmFromPicker?.()}
           min={min}
           max={max}
           isDateUnavailable={props.isDateUnavailable}
@@ -484,7 +484,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             handleRef={endInput}
             onCommit={(end) => end && commitEnd(end)}
             onRefusalChange={setEndRefusal}
-            onEnter={() => value && confirm?.requestConfirm()}
+            onEnter={() => value && confirm?.confirmFromPicker?.()}
           />
         </>
       }
@@ -694,7 +694,7 @@ function CalendarBody({
   const yearsPresence = usePresence(years, ['clip-path', 'opacity']);
   const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state, years);
   const onKeyDownCapture = usePickerKeys(state, {
-    onConfirm: confirm?.requestConfirm,
+    onConfirm: confirm?.confirmFromPicker,
     onMonthMenu: () => menuRef.current?.focus(),
     onYearMenu: () => {
       setFocusYears(true);
@@ -808,7 +808,7 @@ function RangeMonthList({
   const longWeekdays = usePageDateFormatter({ weekday: 'long' });
   const subhead = usePageDateFormatter({ month: 'long', year: 'numeric' });
   const onKeyDownCapture = usePickerKeys(state, {
-    onConfirm: confirm?.requestConfirm,
+    onConfirm: confirm?.confirmFromPicker,
     onMonthMenu: () => undefined,
     onYearMenu: () => undefined,
   });

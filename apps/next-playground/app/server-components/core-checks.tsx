@@ -720,6 +720,10 @@ export const coreChecks = {
       </Core.PickerDialog>
     ),
   },
+  PickerDialogConfirmButton: {
+    kind: 'component',
+    render: () => <Core.PickerDialogConfirmButton>OK</Core.PickerDialogConfirmButton>,
+  },
   pickerDialogStyles: { kind: 'value', run: () => Core.pickerDialogStyles() },
   TimePicker: { kind: 'component', render: () => <Core.TimePicker aria-label="Time" /> },
   TimePickerModeToggle: { kind: 'client', reason: 'its onModeChange prop is a function' },

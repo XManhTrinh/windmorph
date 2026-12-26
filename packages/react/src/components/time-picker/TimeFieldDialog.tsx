@@ -4,7 +4,7 @@ import { Time } from '@internationalized/date';
 import { useState } from 'react';
 import { Button } from '../button/Button';
 import { PickerDialog } from '../date-picker/PickerDialog';
-import { PickerDialogOk } from '../date-picker/PickerDialogOk';
+import { PickerDialogConfirmButton } from '../date-picker/PickerDialogConfirmButton';
 import type { TimeFieldLabels } from './TimeField';
 import { TimePicker, TimePickerModeToggle, type TimePickerMode } from './TimePicker';
 
@@ -64,7 +64,7 @@ export function TimeFieldDialog({
           {labels.cancel}
         </Button>
       }
-      confirmButton={<PickerDialogOk>{labels.ok}</PickerDialogOk>}
+      confirmButton={<PickerDialogConfirmButton>{labels.ok}</PickerDialogConfirmButton>}
     >
       <TimePicker
         value={draft}
