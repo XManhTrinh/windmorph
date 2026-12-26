@@ -57,6 +57,12 @@ export const pickerDialogStyles = tv({
           'rounded-[var(--_md-comp-time-picker-container-shape)]',
           'bg-[var(--_md-comp-time-picker-container-color)] p-[24px] shadow-elevation-3',
         ],
+        // The time selectors lie against the scroller's edges, which cut their focus ring: it
+        // reaches out by the ring's room, the picker staying where it was (2026-12-26).
+        content: [
+          '-m-[calc(var(--md-sys-focus-indicator-thickness)+var(--md-sys-focus-indicator-offset))]',
+          'p-[calc(var(--md-sys-focus-indicator-thickness)+var(--md-sys-focus-indicator-offset))]',
+        ],
         actions: 'pt-[24px]',
       },
     },
