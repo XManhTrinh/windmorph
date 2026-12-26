@@ -18,7 +18,11 @@ export function useToday(): CalendarDate | null {
 
 const SERVED_ON = 'data-served-on';
 
-/** The day the server's HTML of the calendar with this id was drawn on, from that HTML. */
+/**
+ * The day the server's HTML of the calendar with this id was drawn on, from that HTML. Two React
+ * roots on a page share `useId`'s ids unless each has its `identifierPrefix`, which React asks for
+ * there: without one, this may read the other root's calendar.
+ */
 function readServedDay(id: string): CalendarDate | null {
   if (typeof document === 'undefined') return null;
   const key = `${id} `;

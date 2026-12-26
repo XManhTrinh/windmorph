@@ -95,6 +95,9 @@ export function useMonthSwipe(
   if (shown.month.compare(start) !== 0) {
     const direction = start.compare(shown.month) > 0 ? 'next' : 'previous';
     setShown({ month: start, direction: turns === shown.turns ? direction : undefined, turns });
+  } else if (turns !== shown.turns) {
+    // Turned within the month shown: the next month still slides in.
+    setShown({ ...shown, turns });
   }
   const origin = useRef<{ x: number; y: number; id: number } | null>(null);
   const swipeProps: HTMLAttributes<HTMLElement> = {

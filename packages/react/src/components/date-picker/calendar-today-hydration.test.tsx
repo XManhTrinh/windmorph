@@ -85,6 +85,20 @@ describe.each(PICKERS)('%s, served on another day', (name, picker) => {
     expect(all('[data-served-on]')).toEqual([]);
   });
 
+  it.skipIf(isScrolling).each([
+    ['the served month', noon(12, 20)],
+    ['another month', noon(1, 20, 2027)],
+  ])('slides each month in from the first press on, opened in %s', async (_, opened) => {
+    serve(picker, noon(12, 26));
+    await open(picker, opened);
+    const directions = [];
+    for (let press = 0; press < 3; press += 1) {
+      fireEvent.click(all('button[aria-label="Next month"]')[0]!);
+      directions.push(all('[data-direction]')[0]?.dataset.direction);
+    }
+    expect(directions).toEqual(['next', 'next', 'next']);
+  });
+
   it('leaves a person on the day they went to before the script ran', async () => {
     serve(picker, noon(12, 26));
     const [stop] = all('[data-slot="day"][tabindex="0"]');
