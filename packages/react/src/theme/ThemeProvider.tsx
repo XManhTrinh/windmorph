@@ -36,6 +36,7 @@ import {
   type ThemeStorage,
 } from './state';
 import { readStoredTheme, writeStoredTheme } from './storage';
+import { useIsHydrated } from './use-is-hydrated';
 
 export interface ThemeProviderProps {
   children?: ReactNode;
@@ -103,8 +104,6 @@ export interface ThemeProviderProps {
    */
   applyToDocument?: boolean;
 }
-
-const subscribeToNothing = () => () => {};
 
 /** Re-reads localStorage when another tab changes the theme. Cookies have no change event. */
 function subscribeToStorage(storage: ThemeStorage, key: string, onChange: () => void) {
@@ -238,11 +237,7 @@ export function ThemeProvider({
     () => readStoredTheme(storage, storageKey),
     () => null,
   );
-  const isHydrated = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useIsHydrated();
   const stored = useMemo(() => parseThemeState(storedRaw, themeNames), [storedRaw, themeNames]);
 
   const [theme, setThemeState] = useThemeValue(

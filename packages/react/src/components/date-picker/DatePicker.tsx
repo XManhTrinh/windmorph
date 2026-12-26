@@ -7,7 +7,6 @@ import {
   minDate,
   startOfWeek,
   toCalendarDate,
-  today,
   type DateValue,
 } from '@internationalized/date';
 import {
@@ -76,6 +75,7 @@ import {
 } from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
+import { useServedDay, useToday, useTurnToToday } from './use-today';
 import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
 import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 import {
@@ -320,8 +320,10 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   };
   const min = toGregorian(props.min);
   const max = toGregorian(props.max);
+  const served = useServedDay(value !== null);
   const state = useCalendarState({
     value,
+    defaultFocusedValue: served.day,
     onChange: (date) => setValue(date as CalendarDate),
     minValue: min,
     maxValue: max,
@@ -346,6 +348,7 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
       {...props}
       labels={labels}
       range={false}
+      served={served}
       state={state}
       headline={headline}
       onInputEnd={() => {
@@ -413,8 +416,10 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   // The same object each render: React Stately asks `isDateUnavailable` about every day of it
   // again when it changes, on each day the pointer passes while a range is being picked.
   const visibleDuration = useMemo(() => ({ months }), [months]);
+  const served = useServedDay(value !== null);
   const state = useRangeCalendarState({
     value,
+    defaultFocusedValue: served.day,
     onChange: (range) => setValue(range as DateRange),
     minValue: scroll ? listStart : min,
     maxValue: scroll ? listEnd : max,
@@ -534,6 +539,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       range
       scroll={scroll}
       turns={turns}
+      served={served}
       state={state}
       headline={headline}
       onInputEnd={() => {
@@ -572,6 +578,7 @@ function PickerFrame({
   range,
   scroll = false,
   turns = 0,
+  served,
   state,
   headline,
   input,
@@ -594,6 +601,7 @@ function PickerFrame({
   scroll?: boolean;
   /** How often the calendar has turned to a range the app gave. */
   turns?: number;
+  served: ReturnType<typeof useServedDay>;
   state: CalendarState | RangeCalendarState;
   headline: string;
   input: ReactNode;
@@ -611,10 +619,12 @@ function PickerFrame({
   // The picker's height follows the view on the default spatial spring (Compose's
   // `SizeTransform` in its display mode animation), as the views swap.
   const { attach: attachSize, capture: captureSize } = useSizeTransform<HTMLDivElement>(mode);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const rootRef = useMemo(
-    () => mergeRefs<HTMLDivElement>(ref, attachSize, directionRef),
+    () => mergeRefs<HTMLDivElement>(ref, attachSize, directionRef, pickerRef),
     [ref, attachSize, directionRef],
   );
+  const todayTurns = useTurnToToday(served.day, state, pickerRef);
   // The outgoing view fades out as it slides away (Compose: up 48px as the input comes in,
   // down by its whole height as the calendar comes back), clipped with the new one.
   const {
@@ -634,6 +644,7 @@ function PickerFrame({
       : (labels.title ?? (range ? 'Select dates' : 'Select date'));
   const bodyProps = {
     styles,
+    todayTurns,
     years,
     setYears,
     yearRange,
@@ -644,6 +655,7 @@ function PickerFrame({
   return (
     <div
       {...data}
+      {...served.servedOn}
       id={id}
       ref={rootRef}
       style={style}
@@ -697,7 +709,11 @@ function PickerFrame({
           {mode === 'input' ? (
             <div className={styles.input({ class: classNames?.body })}>{input}</div>
           ) : range && scroll ? (
-            <RangeMonthList state={state as RangeCalendarState} turns={turns} {...bodyProps} />
+            <RangeMonthList
+              state={state as RangeCalendarState}
+              turns={turns + todayTurns}
+              {...bodyProps}
+            />
           ) : range ? (
             <RangeCalendarBody state={state as RangeCalendarState} {...bodyProps} />
           ) : (
@@ -712,6 +728,8 @@ function PickerFrame({
 
 interface BodyProps {
   styles: ReturnType<typeof datePickerStyles>;
+  /** How often a served calendar has turned to the person's today. */
+  todayTurns: number;
   years: boolean;
   setYears: (open: boolean) => void;
   yearRange: [number, number];
@@ -754,6 +772,7 @@ function CalendarBody({
   prevButtonProps,
   nextButtonProps,
   styles,
+  todayTurns,
   years,
   setYears,
   yearRange,
@@ -776,7 +795,7 @@ function CalendarBody({
   // Compose shrinks the year list and fades it out (`shrinkVertically` + `fadeOut`); the
   // first of the two transitions to end removes it.
   const yearsPresence = usePresence(years, ['clip-path', 'opacity']);
-  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state, years);
+  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state, years, todayTurns);
   const onKeyDownCapture = usePickerKeys(state, {
     onConfirm: confirm?.confirmFromPicker,
     onMonthMenu: () => menuRef.current?.focus(),
@@ -948,7 +967,7 @@ function RangeMonthList({
   const drawn = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   if (focusedIndex < from) drawn.unshift(focusedIndex);
   if (focusedIndex > to) drawn.push(focusedIndex);
-  const weekStart = startOfWeek(today(getLocalTimeZone()), locale);
+  const weekStart = startOfWeek(first, locale);
 
   return (
     <div
@@ -1023,7 +1042,7 @@ function YearList({
   exitProps: { onTransitionEnd: (event: TransitionEvent<HTMLElement>) => void };
   onPick: () => void;
 }) {
-  const current = today(getLocalTimeZone()).year;
+  const current = useToday()?.year;
   const focusedYear = state.focusedDate.year;
   // The locale's digits, as the month and year above the list.
   const digits = usePageNumberFormatter({ useGrouping: false });

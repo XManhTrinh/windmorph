@@ -1,7 +1,5 @@
 import { useReducedMotion } from 'motion/react';
-import { useSyncExternalStore } from 'react';
-
-const subscribeNothing = () => () => undefined;
+import { useIsHydrated } from '../theme/use-is-hydrated';
 
 /**
  * Whether the person asked for reduced motion, for what a component draws with it. `false` on the
@@ -12,10 +10,5 @@ const subscribeNothing = () => () => undefined;
  */
 export function useHydratedReducedMotion(): boolean {
   const reducedMotion = useReducedMotion() === true;
-  const isHydrated = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
-  return isHydrated && reducedMotion;
+  return useIsHydrated() && reducedMotion;
 }

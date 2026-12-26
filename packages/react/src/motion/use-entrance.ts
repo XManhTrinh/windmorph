@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { useReducedMotion } from 'motion/react';
+import { useIsHydrated } from '../theme/use-is-hydrated';
 
 export interface EntranceOptions {
   /**
@@ -32,8 +33,6 @@ export interface EntranceResult {
    */
   inView: boolean;
 }
-
-const subscribeNothing = () => () => undefined;
 
 /** Told `true` on `beforeprint` and `false` on `afterprint`. */
 type PrintListener = (printing: boolean) => void;
@@ -125,11 +124,7 @@ export function useEntrance(
   { amount = 0.25 }: EntranceOptions = {},
 ): EntranceResult {
   // False on the server and while hydrating, true for a render the browser started.
-  const inBrowser = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
+  const inBrowser = useIsHydrated();
   const [mountedInBrowser] = useState(inBrowser);
   // Mounted during a print (`printing`): its final state at once, so its first render prints it.
   const [entered, setEntered] = useState(() => !mountedInBrowser || isPrinting());
