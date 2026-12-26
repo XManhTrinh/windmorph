@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { StrictMode, useState, type ReactNode } from 'react';
+import { Activity, StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
+import { keptPlacesForTests, resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
 import { isOverlayStep } from './overlay-mark';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 
@@ -216,6 +216,69 @@ describe('useCloseOnBack', () => {
     expect(closed).toEqual(['inner', 'outer']);
   });
 
+  it.each([['tab-2'], [5], [['a', 'b']]])(
+    "the app's own state stays whole when it is no plain object: %j",
+    async (state) => {
+      history.replaceState(state, '');
+      const heard = vi.fn((event: Event) => (event as PopStateEvent).state as unknown);
+      window.addEventListener('popstate', heard);
+      const { getByText, getByTestId } = render(<Controlled />);
+      act(() => getByText('open').click());
+      expect(mark()).toMatchObject({ open: [expect.any(String)] });
+      await back();
+      expect(getByTestId('state').textContent).toBe('closed');
+      expect(history.state).toEqual(state);
+      expect(heard).toHaveLastReturnedWith(state);
+      window.removeEventListener('popstate', heard);
+      // Closed by its button after a replace of the app's: its state goes to the page's own entry.
+      act(() => getByText('open').click());
+      act(() => {
+        history.replaceState(state, '', '?moved');
+        getByText('close').click();
+      });
+      // Without the Navigation API the entry stays, spent; the next dialog takes it over.
+      act(() => getByText('open').click());
+      await back();
+      expect(getByTestId('state').textContent).toBe('closed');
+      expect(history.state).toEqual(state);
+    },
+  );
+
+  it("a fragment link inside a dialog keeps the app's own state, no plain object", async () => {
+    history.replaceState('tab-2', '');
+    const { getByText, getByTestId } = render(<Controlled />);
+    act(() => getByText('open').click());
+    const popped = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    location.hash = 'details';
+    await act(async () => {
+      await popped;
+    });
+    expect(getByTestId('state').textContent).toBe('open');
+    expect(mark()).toMatchObject({ open: [expect.any(String)] });
+    expect(Object.values(history.state as object)).toContain('tab-2');
+    await back();
+    expect(getByTestId('state').textContent).toBe('open');
+    await back();
+    expect(getByTestId('state').textContent).toBe('closed');
+    expect(history.state).toBe('tab-2');
+  });
+
+  it('forgets a surface that leaves the page, not one hidden with its page', () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Surface open onClose={() => {}} />
+      </Activity>
+    );
+    const { rerender, unmount } = render(page('visible'));
+    expect(keptPlacesForTests()).toBe(1);
+    rerender(page('hidden'));
+    expect(keptPlacesForTests()).toBe(1);
+    unmount();
+    expect(keptPlacesForTests()).toBe(0);
+  });
+
   it('a Back leaving a spent entry goes one step further', async () => {
     const { getByText } = render(<Controlled />);
     act(() => getByText('open').click());
@@ -356,7 +419,7 @@ describe('useCloseOnBack', () => {
       const listeners = new Map<string, Set<(event: Event) => void>>();
       const fire = (type: string, init: object) => {
         const event = Object.assign(new Event(type, { cancelable: true }), init);
-        for (const listener of listeners.get(type) ?? []) listener(event);
+        for (const listener of [...(listeners.get(type) ?? [])]) listener(event);
         return event;
       };
       const tell = (navigationType: string) => fire('currententrychange', { navigationType });
@@ -424,8 +487,16 @@ describe('useCloseOnBack', () => {
         },
         entries: () => keys.map((key, at) => ({ index: at, key, sameDocument: true })),
         traverseTo,
-        addEventListener: (type: string, listener: (event: Event) => void) =>
-          listeners.set(type, (listeners.get(type) ?? new Set()).add(listener)),
+        addEventListener: (
+          type: string,
+          listener: (event: Event) => void,
+          options?: { once?: boolean },
+        ) => {
+          const own = (listeners.get(type) ?? new Set()).add(listener);
+          listeners.set(type, own);
+          // Taken off by the next event of its type, after it has heard it.
+          if (options?.once) own.add(() => own.delete(listener));
+        },
         removeEventListener: (type: string, listener: (event: Event) => void) =>
           listeners.get(type)?.delete(listener),
       });
@@ -434,7 +505,12 @@ describe('useCloseOnBack', () => {
         fire('navigate', { navigationType: 'replace', destination: { url, sameDocument: false } });
       const listen = (type: string, listener: (event: Event) => void) =>
         listeners.set(type, (listeners.get(type) ?? new Set()).add(listener));
-      return { traverseTo, index: () => index, steps, travel, leave, listen };
+      // The browser drops the oldest entries of a long history.
+      const drop = (count: number) => {
+        keys = keys.slice(count);
+        index -= count;
+      };
+      return { traverseTo, index: () => index, steps, travel, leave, listen, drop };
     }
 
     afterEach(() => {
@@ -596,6 +672,56 @@ describe('useCloseOnBack', () => {
       act(() => getByText('inner').click());
       await back();
       expect(getByTestId('state').textContent).toBe('outer ');
+    });
+
+    it('a jump over two dialogs closes both, the one opened last first', async () => {
+      const { travel } = fakeNavigation();
+      const closed: string[] = [];
+      const page = (first: boolean, second: boolean) => (
+        <>
+          <Surface open enabled={first} onClose={() => closed.push('first')} />
+          <Surface open enabled={second} onClose={() => closed.push('second')} />
+        </>
+      );
+      const { rerender } = render(page(true, false));
+      rerender(page(true, true));
+      // Both off as the page moves on, then taking up their entries again, the upper one first.
+      history.pushState({}, '', '?map');
+      rerender(page(false, false));
+      await travel(-1);
+      await settled();
+      rerender(page(false, true));
+      rerender(page(true, true));
+      await act(() => travel(-2));
+      expect(closed).toEqual(['second', 'first']);
+    });
+
+    it('a dialog whose entry the browser dropped from a long history stays open on a step', async () => {
+      const { travel, drop } = fakeNavigation();
+      const { getByText, getByTestId } = render(<Controlled />);
+      act(() => getByText('open').click());
+      history.pushState({ page: 2 }, '', '?2');
+      history.pushState({ page: 3 }, '', '?3');
+      // The page's own entry and the dialog's, as the 51st is added.
+      drop(2);
+      await act(() => travel(-1));
+      expect(getByTestId('state').textContent).toBe('open');
+    });
+
+    it("a Back from the page's own entry over an open dialog never takes a step more", async () => {
+      const { travel, index } = fakeNavigation();
+      const { getByText } = render(<OuterClosable />);
+      history.pushState({ page: 'q' }, '', '?q');
+      history.pushState({ page: 'r' }, '', '?r');
+      act(() => getByText('inner').click());
+      await act(() => travel(-1));
+      // On the page's second push, marked with the dialog below; that one closes from code.
+      act(() => getByText('close outer').click());
+      await act(() => travel(-1));
+      await settled();
+      expect(history.back).not.toHaveBeenCalled();
+      expect(index()).toBe(2);
+      expect(location.search).toBe('?q');
     });
 
     it("a dialog on the page's push, the one below closed by its button, closes alone on Back", async () => {
@@ -771,6 +897,55 @@ describe('useCloseOnBack', () => {
           expect(index()).toBe(1);
         },
       );
+
+      it('answered by the app itself, it leaves the dialog an entry for Back, and the next is left to the app', async () => {
+        const { traverseTo, index, leave, travel } = fakeNavigation();
+        // The app's `intercept()`: the page stays, on the entry it replaced.
+        const load = stubLoad((url) => {
+          if (!leave(url).defaultPrevented) history.replaceState(null, '', url);
+        });
+        const { getByTestId } = open();
+        expect(leave('?step=2').defaultPrevented).toBe(true);
+        await settled();
+        expect(load).toHaveBeenCalledExactlyOnceWith('?step=2');
+        expect(getByTestId('state').textContent).toBe('open');
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        expect(index()).toBe(1);
+        expect(leave('?step=3').defaultPrevented).toBe(false);
+        await settled();
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        await act(() => travel(-1));
+        expect(getByTestId('state').textContent).toBe('closed');
+        expect(index()).toBe(0);
+        expect(location.search).toBe('?step=2');
+      });
+
+      it("over a push of the page's from inside another, it takes that page's own entry", async () => {
+        const { index, leave, traverseTo } = fakeNavigation();
+        stubLoad(() => {});
+        const { getByText } = render(<OverPair />);
+        history.pushState({ page: 'q' }, '', '?q');
+        history.pushState({ page: 'p' }, '', '?p');
+        act(() => getByText('inner').click());
+        expect(index()).toBe(4);
+        expect(leave('/list').defaultPrevented).toBe(true);
+        await settled();
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        expect(index()).toBe(3);
+      });
+
+      it("from a fragment's entry inside the dialog, it takes the page's own entry", async () => {
+        const { index, leave } = fakeNavigation();
+        stubLoad(() => {});
+        open();
+        // A link to a fragment: an entry with no state, then its `popstate`.
+        history.pushState(null, '', '#details');
+        window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+        expect(index()).toBe(2);
+        expect(leave('/list').defaultPrevented).toBe(true);
+        await settled();
+        expect(index()).toBe(0);
+      });
 
       it('is left alone when the page has refused it already', async () => {
         const { traverseTo, index, leave, listen } = fakeNavigation();
@@ -1774,7 +1949,8 @@ describe('useCloseOnBack', () => {
       await popped;
     });
     expect(onClose).not.toHaveBeenCalled();
-    expect(mark()).toEqual(opened);
+    // One more step down to the page's own entry.
+    expect(mark()).toEqual({ ...(opened as object), under: -1 });
     // Back returns to the dialog's entry (the fragment goes); the next Back closes the dialog.
     await back();
     expect(onClose).not.toHaveBeenCalled();

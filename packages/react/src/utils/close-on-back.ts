@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useInsertionEffect, useRef, useState } from 'react';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 import { useCloseWatcher } from './close-watcher';
 import {
+  isPageEntry,
   lastSeenMark,
   noteOwnStep,
   noteSeenMark,
@@ -154,7 +155,11 @@ interface NavigationLike {
   currentEntry?: NavigationEntryLike | null;
   entries?: () => NavigationEntryLike[];
   traverseTo?: (key: string) => { committed: Promise<unknown>; finished?: Promise<unknown> };
-  addEventListener?: (type: string, listener: (event: Event) => void) => void;
+  addEventListener?: (
+    type: string,
+    listener: (event: Event) => void,
+    options?: { once?: boolean },
+  ) => void;
   removeEventListener?: (type: string, listener: (event: Event) => void) => void;
 }
 
@@ -174,8 +179,27 @@ function currentMark(): Mark | null {
   return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null) ?? kept;
 }
 
-function stateWith(mark: Mark | null, from: unknown = history.state): Record<string, unknown> {
-  const state = { ...((from as Record<string, unknown> | null) ?? {}) };
+// Where the app's own state is kept on an overlay's entry when it is no plain object (a string, a
+// number, an array), which can't hold the mark itself.
+const APP_STATE_KEY = `${STATE_KEY}State`;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Object.prototype.toString.call(value) === '[object Object]';
+}
+
+// The app's own state in an entry's: what `stateWith` put aside, or the state as it is.
+function appState(state: unknown): unknown {
+  return isPlainObject(state) && APP_STATE_KEY in state ? state[APP_STATE_KEY] : state;
+}
+
+// An entry's state with the mark, or without one. State that is no plain object stays as it is on
+// the page's own entries, which do without a mark then, and is kept beside the mark on an
+// overlay's (2026-12-26). Without the Navigation API, a Back to such an entry of the page's closes
+// the overlays open over it, since nothing there names them.
+function stateWith(mark: Mark | null, from: unknown = history.state): unknown {
+  const own = appState(from) ?? {};
+  if (!isPlainObject(own)) return owner(mark) ? { [STATE_KEY]: mark, [APP_STATE_KEY]: own } : own;
+  const state = { ...own };
   if (mark) state[STATE_KEY] = mark;
   else delete state[STATE_KEY];
   return state;
@@ -211,7 +235,7 @@ function uniqueBase(): string {
 
 // The overlay whose entry this is: the one on top of its mark, unless it is the page's own.
 function owner(mark: Mark | null | undefined): string | undefined {
-  return mark?.page ? undefined : mark?.open.at(-1);
+  return isPageEntry(mark) ? undefined : mark?.open.at(-1);
 }
 
 // Notes the entry the page is on, before a Back the page isn't told about (the browser's button),
@@ -263,7 +287,7 @@ function onPopState() {
   // A link to a fragment (or `location.hash` set) inside an open surface adds an entry with no
   // state of ours, one the page goes to rather than one it returns to: it holds the same
   // surfaces, so it takes the mark (and the router's state, which a router may need on a later
-  // step) and nothing closes.
+  // step) and nothing closes. Inside a surface, it is one more step down to the page's own entry.
   const index = navigationApi()?.currentEntry?.index;
   // Where the Navigation API tells the direction, a step back is never the fragment's own.
   const back = index !== undefined && fromIndex !== undefined && index < fromIndex;
@@ -275,8 +299,12 @@ function onPopState() {
     location.href !== fromHref &&
     withoutHash(location.href) === withoutHash(fromHref)
   ) {
-    write('replaceState', stateWith(from, { ...(lastSeenState as object), ...history.state }));
-    see(from);
+    const here: Mark = isPageEntry(from) ? from : { ...from, under: (from.under ?? 0) - 1 };
+    const last = appState(lastSeenState);
+    const own: unknown = history.state;
+    const both = isPlainObject(last) && isPlainObject(own);
+    write('replaceState', stateWith(here, both ? { ...last, ...own } : (own ?? last)));
+    see(here);
     return;
   }
   see(mark);
@@ -303,7 +331,7 @@ function onPopState() {
   // way, or before a reload) goes on one more step, so no Back is a press that does nothing.
   // Only backwards through one page's own entries, never across pages.
   // Nor from the page's own entry, whose Back is one to another page.
-  const wasLive = from?.page || live(from);
+  const wasLive = isPageEntry(from) || live(from);
   // The entry landed on is the same page's, nearer its start: one with a shorter mark of the
   // same page, or, where a router replaced its state (the Pages Router does on Back), the entry
   // one step below where the Navigation API tells (the one the overlay was opened on, whose
@@ -436,7 +464,7 @@ function stopWatchingActivation() {
 // another, still open, whose entry lies above, or on another page of the app's.
 function ownPlace(id: string): number {
   const mark = readMark();
-  if (!mark || mark.page) return -1;
+  if (!mark || isPageEntry(mark)) return -1;
   const at = mark.open.lastIndexOf(id);
   const last = places.get(id);
   if (!last) return -1;
@@ -490,12 +518,14 @@ function armNow({ id, onBack, after }: Request) {
           open: Array.from({ length: top.at + 1 }, (_, at) => {
             return armed.find((entry) => entry.at === at)?.id ?? '';
           }),
-          page: true,
+          under: top.at + 1,
         }
       : null);
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   let at = ownPlace(id);
+  // The page's own entries under it are the same for a surface added above.
+  const under = current?.under === undefined ? null : { under: current.under };
   if (current && !readMark()) write('replaceState', stateWith(current));
   const spentTop = current?.spent && current.open.at(-1);
   if (at >= 0 && spentTop !== id) {
@@ -504,7 +534,7 @@ function armNow({ id, onBack, after }: Request) {
   } else if (current && spentTop) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
-    const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
+    const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id], ...under };
     if (!write('replaceState', stateWith(mark))) return;
     see(mark);
     at = mark.open.length - 1;
@@ -514,7 +544,7 @@ function armNow({ id, onBack, after }: Request) {
   } else {
     const base = current?.base ?? uniqueBase();
     if (!current) write('replaceState', stateWith({ base, open: [] }));
-    const mark: Mark = { base, open: [...(current?.open ?? []), id] };
+    const mark: Mark = { base, open: [...(current?.open ?? []), id], ...under };
     if (!write('pushState', stateWith(mark))) return;
     see(mark);
     at = mark.open.length - 1;
@@ -605,7 +635,7 @@ function settle() {
     if (armed.length === 0) stopListening();
     return;
   }
-  const to: Mark = { base: record.mark.base, open: record.mark.open.slice(0, -1) };
+  const to: Mark = { ...record.mark, open: record.mark.open.slice(0, -1) };
   const left = { state: history.state, href: location.href };
   // The step leaves an overlay's entry, whatever its state says now: scroll restoration passes
   // over it.
@@ -665,6 +695,10 @@ interface NavigateEventLike extends Event {
 // Set while the page leaves by a document load that replaced an overlay's entry: the step down
 // to the page's own entry is the module's, heard by no one, and the load is made where it lands.
 let leaving: { to: string; url: string } | null = null;
+// Set once the app has answered such a load itself (`intercept()` in its own `navigate` listener).
+// Nothing tells that before the load is held back, and holding it back rejects the promises of the
+// app's `navigation.navigate()`, so from then on its replaces are left to it (2026-12-26).
+let intercepts = false;
 
 function loadLeft() {
   const left = leaving;
@@ -682,9 +716,19 @@ function loadLeft() {
   const onUnload = (event: BeforeUnloadEvent) => {
     if (event.defaultPrevented || event.returnValue) setTimeout(() => stay(left.to));
   };
+  // Or the app makes it a navigation of its own: the page is the same, on its own entry.
+  let kept = false;
+  const onWrite = () => {
+    if (writing) return;
+    kept = true;
+    stay(left.to);
+  };
   const navigation = navigationApi();
   navigation?.addEventListener?.('navigate', onNavigate);
-  window.addEventListener('beforeunload', onUnload, { once: true });
+  // Left in place: an app may put the change off (`precommitHandler`).
+  const once = { once: true };
+  navigation?.addEventListener?.('currententrychange', onWrite, once);
+  window.addEventListener('beforeunload', onUnload, once);
   // Still `leaving` as the load is asked for: where the browser refused the step, the page is on
   // the overlay's entry yet, and the module would hold its own load back and step again.
   try {
@@ -693,9 +737,11 @@ function loadLeft() {
     leaving = null;
   }
   navigation?.removeEventListener?.('navigate', onNavigate);
-  if (!asked?.defaultPrevented) return;
+  if (!kept && !asked?.defaultPrevented) return;
   window.removeEventListener('beforeunload', onUnload);
-  stay(left.to);
+  navigation?.removeEventListener?.('currententrychange', onWrite);
+  if (asked?.defaultPrevented) stay(left.to);
+  else intercepts = true;
 }
 
 // The load was refused and the page stays, on its own entry (`to`), the surfaces above it still
@@ -727,6 +773,7 @@ function leaveFromOverlayEntry(event: NavigateEventLike): boolean {
   const here = navigation?.currentEntry;
   const url = event.destination?.url;
   if (
+    intercepts ||
     leaving ||
     writing ||
     popping ||
@@ -744,8 +791,8 @@ function leaveFromOverlayEntry(event: NavigateEventLike): boolean {
   )
     return false;
   const mark = currentMark();
-  const depth = mark && !mark.page ? mark.open.length : 0;
-  if (depth === 0) return false;
+  const depth = mark ? mark.open.length - (mark.under ?? 0) : 0;
+  if (depth <= 0) return false;
   const entries = navigation.entries();
   const below = entries.slice(here.index - depth, here.index);
   if (below.length !== depth || !below.every((entry) => entry.sameDocument)) return false;
@@ -946,6 +993,8 @@ export function useCloseOnBack({
   const [backs, setBacks] = useState(0);
   // The Back that took the entry, until the surface arms again or closes.
   const takenAt = useRef<number | undefined>(undefined);
+  // An insertion effect ends only as the surface leaves the page, not as `<Activity>` hides it.
+  useInsertionEffect(() => () => void places.delete(id), [id]);
   // Two that open together add their entries in the order they lie, so Back closes the top one.
   const active = useOverlayTurn() && open && enabled;
 
@@ -975,6 +1024,9 @@ export function useCloseOnBack({
   useCloseWatcher({ open: active && !modal, onClose: requestClose });
 }
 
+/** For tests: how many overlays the module keeps a place for. */
+export const keptPlacesForTests = () => places.size;
+
 /** For tests: forgets every overlay the module knows of. */
 export function resetCloseOnBackForTests() {
   armed = [];
@@ -988,6 +1040,7 @@ export function resetCloseOnBackForTests() {
   }
   watchingWrites = false;
   leaving = null;
+  intercepts = false;
   endPop();
   counter = 0;
   marksAhead = false;
