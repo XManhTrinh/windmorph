@@ -601,6 +601,10 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       'modeToggleButton',
       'closeIcon',
     ],
+    notRendered: {
+      PickerDialogConfirmButton:
+        'The OK, composed in the preview; it takes the props of `Button`, which has its own playground.',
+    },
     initialState: { dismissButton: true },
     adjust: adjustPickerModeToggle,
     controlDescriptions: {

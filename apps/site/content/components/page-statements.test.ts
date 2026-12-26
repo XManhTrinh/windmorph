@@ -193,7 +193,7 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/picker-dialog.tsx',
-    says: [/wait for a typed date the field refuses/],
+    says: [/wait for a date or time the picker refuses/],
     why: 'the dialog never saves a date its field does not show',
   },
   {
