@@ -163,8 +163,9 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
   /**
    * The input mode's text was refused, or is valid again: `true` with the reason (`format`,
    * `outOfRange` or `unavailable`) when leaving a field or Enter commits text it refuses, and
-   * `false` with `null` when a commit, a new value, the form's reset or the switch to the calendar
-   * leaves it valid. A refused picker that leaves the page (its dialog closed, a new `key`) or is
+   * `false` with `null` when a commit, a new value, the form's reset, the switch to the calendar
+   * or new limits (`min`, `max`, `isDateUnavailable`) leave it valid: a date these let after all is
+   * given to `onChange` then. A refused picker that leaves the page (its dialog closed, a new `key`) or is
    * hidden by an `Activity` calls `false` as well. `onChange` only gives dates, so this is what
    * holds back a Save of your own while the picker shows a text its value isn't. A field emptied while the picker keeps its date is refused too, as `format`. A
    * range is refused while either of its fields is, with the start's reason, or else the end's.
@@ -415,24 +416,30 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       if (day.compare(end) >= 0) return false;
     }
   };
+  // The range there is now: both ends can be taken in one go, the second after the first.
+  const taken = useRef<DateRange | null>(null);
+  useLayoutEffect(() => {
+    taken.current = null;
+  });
   const withStart = (start: CalendarDate): DateRange => {
-    const range = { start, end: value && value.end.compare(start) >= 0 ? value.end : start };
+    const now = taken.current ?? value;
+    const range = { start, end: now && now.end.compare(start) >= 0 ? now.end : start };
     return isBroken(range) ? { start, end: start } : range;
   };
-  const withEnd = (end: CalendarDate): DateRange => ({
-    start: value && value.start.compare(end) <= 0 ? value.start : end,
-    end,
-  });
+  const withEnd = (end: CalendarDate): DateRange => {
+    const now = taken.current ?? value;
+    return { start: now && now.start.compare(end) <= 0 ? now.start : end, end };
+  };
   // Typing one end can move the other, which may hold a text it refuses.
   const startInput = useRef<DateInputHandle>(null);
   const endInput = useRef<DateInputHandle>(null);
   const commitStart = (start: CalendarDate) => {
-    const range = withStart(start);
+    const range = (taken.current = withStart(start));
     endInput.current?.moved(range.end);
     setValue(range);
   };
   const commitEnd = (end: CalendarDate) => {
-    const range = withEnd(end);
+    const range = (taken.current = withEnd(end));
     startInput.current?.moved(range.start);
     setValue(range);
   };

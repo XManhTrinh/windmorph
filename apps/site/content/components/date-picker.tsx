@@ -193,7 +193,9 @@ export async function DatePickerBody(): Promise<ComponentDoc> {
             again, for an optional date too. A <InlineCode>{'{hint}'}</InlineCode> in{' '}
             <InlineCode>labels.invalidDate</InlineCode> (or{' '}
             <InlineCode>labels.invalidTime</InlineCode> of a <InlineCode>TimeField</InlineCode>) is
-            replaced by the format, in your own words too.
+            replaced by the format, in your own words too. A typed date the limits refused is read
+            again as they change, in the pickers too: once they let it, it&apos;s taken, through{' '}
+            <InlineCode>onChange</InlineCode>.
           </p>
           <p className="text-body-large text-on-surface-variant">
             Resetting the form a <InlineCode>DateField</InlineCode> is in takes it back to its{' '}

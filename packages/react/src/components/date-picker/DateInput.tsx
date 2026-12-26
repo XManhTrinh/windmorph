@@ -18,6 +18,7 @@ import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
 import { useFormReset } from '../../utils/use-form-reset';
 import { useInvalidChange } from '../../utils/use-invalid-change';
+import { useReadAgain } from '../../utils/use-read-again';
 import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
@@ -238,6 +239,9 @@ export function DateInput({
     return null;
   };
 
+  const read = (typed: string) =>
+    parseDate(withoutSuffix(typed, format.suffix), format.order, undefined, yearRange);
+
   /**
    * Reads the text (the field's, or `typed` before it's in the state); returns the date (or
    * `null` when empty), or `undefined` when unusable.
@@ -258,7 +262,7 @@ export function DateInput({
       if (value) onCommit(null);
       return null;
     }
-    const date = parseDate(withoutSuffix(typed, format.suffix), format.order, undefined, yearRange);
+    const date = read(typed);
     const refused = date ? problem(date) : { reason: 'format' as const, message: formatError };
     if (!date || refused) {
       setError(refused?.message ?? null);
@@ -296,9 +300,11 @@ export function DateInput({
   const inputBox = useObjectRef(fieldInputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then.
+  const resetRef = useRef(false);
   const { resetting, edited } = useFormReset(
     inputBox,
     () => {
+      resetRef.current = true;
       onReset?.();
       setShown('');
     },
@@ -315,6 +321,23 @@ export function DateInput({
       moved: (date) => setRefusedKey(`${date.toString()}|${locale}|${dateOrder ?? ''}`),
     }),
     [edited, locale, dateOrder],
+  );
+  useReadAgain(
+    // The error goes as the person types on.
+    error !== null && !readOnly && (refusal === 'outOfRange' || refusal === 'unavailable'),
+    () => {
+      const date = read(text);
+      if (!date) return;
+      const refused = problem(date);
+      if (!refused) {
+        commit();
+      } else if (refused.reason !== refusal) {
+        setError(refused.message);
+        setRefusal(refused.reason);
+      }
+    },
+    resetting,
+    resetRef,
   );
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.

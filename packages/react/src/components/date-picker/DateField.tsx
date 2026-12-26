@@ -161,8 +161,9 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   /**
    * The typed text was refused, or is valid again: `true` with the reason (`format`,
    * `outOfRange` or `unavailable`) when leaving the field or Enter commits text it refuses, and
-   * `false` with `null` when a commit, a date picked in the calendar, a new value or the form's
-   * reset leaves it valid. A refused field that leaves the page (a new `key` too) or is hidden by
+   * `false` with `null` when a commit, a date picked in the calendar, a new value, the form's
+   * reset or new limits (`min`, `max`, `isDateUnavailable`) leave it valid: a date these let after
+   * all is given to `onChange` then. A refused field that leaves the page (a new `key` too) or is hidden by
    * an `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
    * `onChange(null)` can't tell a refused date from a cleared field, and isn't called when the
    * field held no date; this is, so an optional date can still hold a form back.

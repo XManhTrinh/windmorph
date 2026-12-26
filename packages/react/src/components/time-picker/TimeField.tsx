@@ -3,6 +3,7 @@
 import type { Time } from '@internationalized/date';
 import {
   useId,
+  useRef,
   useState,
   type AriaAttributes,
   type CSSProperties,
@@ -24,6 +25,7 @@ import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useFormReset } from '../../utils/use-form-reset';
 import { useInvalidChange } from '../../utils/use-invalid-change';
+import { useReadAgain } from '../../utils/use-read-again';
 import { useLoaded } from '../../utils/use-loaded';
 import { withHint } from '../../utils/with-hint';
 import {
@@ -113,8 +115,8 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
   /**
    * The text was refused, or is valid again: `true` with the reason (`format` or `outOfRange`)
    * when leaving the field or Enter commits text it refuses, or the picker gives a time out of
-   * range, and `false` with `null` when a commit, a picked time, a new value or the form's reset
-   * leaves it valid. A refused field that leaves the page (a new `key` too) or is hidden by an
+   * range, and `false` with `null` when a commit, a picked time, a new value, the form's reset or
+   * a new `min` or `max` leaves it valid: a time these let after all is given to `onChange` then. A refused field that leaves the page (a new `key` too) or is hidden by an
    * `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
    * `onChange(null)` can't tell a refused time from a cleared field, and isn't called when the
    * field held no time; this is, so an optional time can still hold a form back.
@@ -360,9 +362,11 @@ function TimeFieldInner({
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then. A controlled value is the app's, and stays.
+  const resetRef = useRef(false);
   const { resetting, edited } = useFormReset(
     domInputRef,
     () => {
+      resetRef.current = true;
       const isDefault = value?.toString() === defaultValue?.toString();
       if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
       setShown('');
@@ -429,6 +433,17 @@ function TimeFieldInner({
     }
     accept(time);
   };
+
+  useReadAgain(
+    // The error goes as the person types on.
+    error !== null && !readOnly && refusal === 'outOfRange',
+    () => {
+      const time = parseTimeText(text, locale);
+      if (time && !outOfRange(time)) accept(time);
+    },
+    resetting,
+    resetRef,
+  );
 
   const {
     root: rootClassName,
