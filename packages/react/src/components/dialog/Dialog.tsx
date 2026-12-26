@@ -52,6 +52,7 @@ import { DIALOG_ROOT_STYLE, dialogStyles } from './dialog-styles';
 import { padsInline } from './pads-inline';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useTurnState } from '../../utils/overlay-nest';
 
 /** Material Symbols "close" (Apache-2.0). */
 function CloseIcon() {
@@ -507,7 +508,7 @@ function DialogModal({
   const [headerAction, setHeaderAction] = useState(false);
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(effectiveClosedBy, isExiting),
-    state,
+    useTurnState(state),
     panelRef,
   );
   const { dialogProps, titleProps, contentProps } = useDialog({ ...rest, role }, panelRef);

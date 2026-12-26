@@ -3,6 +3,7 @@
 import {
   useCallback,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -19,7 +20,13 @@ import {
 } from '../theme/context';
 import { themeAttributes, themeAttributesOver, type ThemeState } from '../theme/state';
 import type { Density } from '../tokens/density';
-import { OverlayNestContext, useOverlayParentReady, type OverlayNest } from '../utils/overlay-nest';
+import { focusInitially } from '../utils/initial-focus';
+import {
+  OverlayNestContext,
+  useLate,
+  useOverlayTurn,
+  type OverlayNest,
+} from '../utils/overlay-nest';
 import { watchDir } from '../utils/watch-dir';
 import { ContainerButtonContext } from './ButtonContext';
 import { ChipSetDisabledContext } from './ChipSetContext';
@@ -169,10 +176,15 @@ function LeaveOpener({ children }: { children: ReactNode }) {
  * keeping the theme, density, direction and `ThemeScope` classes and variables of where it was
  * rendered. Its content leaves the opener's contexts behind; as it closes, focus inside it goes
  * back to where it was without resting on the page. `topLayer` keeps it visible beside a modal.
- * One that opens together with the overlay around it opens after it, on top.
+ * One that opens together with the overlay around it opens after it, on top, and stays on top
+ * when that one opens again or an `<Activity>` shows both again.
  */
 export function Overlay(props: OverlayProps) {
-  return useOverlayParentReady() ? <OverlayPortal {...props} /> : null;
+  const turn = useOverlayTurn();
+  // Once open it stays, whatever its turn: its content keeps its typed text.
+  const [opened, setOpened] = useState(turn);
+  if (turn && !opened) setOpened(true);
+  return opened ? <OverlayPortal {...props} turn={turn} /> : null;
 }
 
 function OverlayPortal({
@@ -182,7 +194,8 @@ function OverlayPortal({
   exiting,
   topLayer,
   density,
-}: OverlayProps) {
+  turn,
+}: OverlayProps & { turn: boolean }) {
   const scope = useThemeScope();
   const themed = density === undefined ? scope : { ...scope, density };
   // What `<html>` carries, when the `ThemeProvider` writes it there.
@@ -250,9 +263,16 @@ function OverlayPortal({
     },
     [nested, nestInParent],
   );
+  // Its modal effects are off for the commit in which they'd run again (shown again by an
+  // `<Activity>`, opened again as it leaves), then on, and those of the overlays inside it a
+  // commit later (`useOverlayTurn`).
+  const [shown, setShown] = useState(true);
+  const isExiting = exiting === true;
+  const wasExiting = useLate(isExiting);
+  const on = turn && shown && (isExiting || !wasExiting);
   const ownNest = useMemo<OverlayNest>(
-    () => ({ nest, isAttached: () => scopeRef.current !== null }),
-    [nest],
+    () => ({ nest, isAttached: () => scopeRef.current !== null, on }),
+    [nest, on],
   );
   useLayoutEffect(() => {
     const wrapper = scopeRef.current;
@@ -271,6 +291,34 @@ function OverlayPortal({
   useLayoutEffect(() => {
     managesFocus.current = !disableFocusManagement;
   });
+
+  // The control that had focus inside as they went off, which takes it back once they're on: the
+  // overlay around it took focus as its own ran.
+  const focusedInside = useRef<HTMLElement | null>(null);
+  const noteFocus = useCallback(() => {
+    if (!managesFocus.current) return;
+    const active = scopeRef.current?.ownerDocument.activeElement;
+    if (active instanceof HTMLElement && scopeRef.current?.contains(active))
+      focusedInside.current = active;
+  }, []);
+  useLayoutEffect(() => {
+    if (!on) noteFocus();
+  }, [on, noteFocus]);
+  useLayoutEffect(() => {
+    const show = (now: boolean) => setShown(now);
+    show(true);
+    return () => {
+      noteFocus();
+      show(false);
+    };
+  }, [noteFocus]);
+  useEffect(() => {
+    const back = focusedInside.current;
+    if (!on || !back) return;
+    focusedInside.current = null;
+    if (back.ownerDocument.activeElement !== back) focusInitially(back);
+  }, [on]);
+
   // React Aria's focus scope gives focus back a frame after the overlay has left the document,
   // so for that frame focus was on <body>, which a screen reader can announce as the page
   // (2026-11-15). Focus still inside as the overlay unmounts goes back as soon as the commit
@@ -368,7 +416,8 @@ function OverlayPortal({
           {...wrapperTheme}
           className={outerLayer?.className || undefined}
           data-overlay-scope={scopeId}
-          data-react-aria-top-layer={topLayer || undefined}
+          // Off, it's left out of what the overlay around it hides as that one's effects run.
+          data-react-aria-top-layer={topLayer || !on || undefined}
           style={{
             ...outerLayer?.variables,
             display: 'contents',

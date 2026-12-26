@@ -11,7 +11,7 @@ import {
   STATE_KEY,
   type Mark,
 } from './overlay-mark';
-import { useOverlayParentReady } from './overlay-nest';
+import { useOverlayTurn } from './overlay-nest';
 
 /*
  * Back closes the overlay on top (docs/plans/close-on-back.md).
@@ -445,7 +445,10 @@ function armNow({ id, onBack, after }: Request) {
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   if (current && !readMark()) write('replaceState', stateWith(current));
-  if (current?.spent && current.open.at(-1)) {
+  if (current?.open.slice(0, -1).includes(id)) {
+    // Its own entry is still in history, under the one of a surface inside it (opened again as it
+    // left): it's that entry's overlay again, and a second one would be a Back that does nothing.
+  } else if (current?.spent && current.open.at(-1)) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id] };
@@ -882,7 +885,7 @@ export function useCloseOnBack({
   // The Back that took the entry, until the surface arms again or closes.
   const takenAt = useRef<number | undefined>(undefined);
   // Two that open together add their entries in the order they lie, so Back closes the top one.
-  const active = useOverlayParentReady() && open && enabled;
+  const active = useOverlayTurn() && open && enabled;
 
   useEffect(() => {
     if (!active || !modal) {

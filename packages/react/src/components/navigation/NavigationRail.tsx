@@ -28,6 +28,7 @@ import { useRailItemMorph } from './use-rail-item-morph';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useTurnState } from '../../utils/overlay-nest';
 
 /** Registered in utilities.css (96px); every rail inset is derived from it. */
 const COLLAPSED_WIDTH_VAR = '--m3-rail-collapsed-width';
@@ -484,7 +485,11 @@ function ModalSheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const lastIndicatorRef = useRef<HTMLElement>(null);
-  const { modalProps, underlayProps } = useModalOverlay({ isDismissable: !isExiting }, state, ref);
+  const { modalProps, underlayProps } = useModalOverlay(
+    { isDismissable: !isExiting },
+    useTurnState(state),
+    ref,
+  );
   const { dialogProps } = useDialog(naming, ref);
   // The sheet is portalled out of the rail, so it can't inherit a collapsed width set on the
   // rail itself. Copy it before the width is measured and the sheet first paints.

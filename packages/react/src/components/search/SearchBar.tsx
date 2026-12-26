@@ -36,6 +36,7 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { useTurnState } from '../../utils/overlay-nest';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
 import { ButtonContext, standardIconButtons } from '../button/ButtonContext';
 import { SearchFieldFrame } from './search-field-frame';
@@ -624,7 +625,7 @@ function SearchView({
   );
   const { modalProps, underlayProps } = useModalOverlay(
     { isDismissable: !isExiting },
-    state,
+    useTurnState(state),
     panelRef,
   );
   const { dialogProps } = useDialog(

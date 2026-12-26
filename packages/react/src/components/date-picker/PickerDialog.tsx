@@ -30,6 +30,7 @@ import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useTurnState } from '../../utils/overlay-nest';
 
 /** How long a second press counts as part of a double press, in ms. */
 const DOUBLE_PRESS = 500;
@@ -235,7 +236,7 @@ function PickerDialogModal({
   const panelRef = useSteadyRef(attachRef);
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
-    state,
+    useTurnState(state),
     panelRef,
   );
   const { root, rest: naming } = splitRootProps(labelling);

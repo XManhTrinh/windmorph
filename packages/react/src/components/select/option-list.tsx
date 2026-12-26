@@ -40,6 +40,7 @@ import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useTurnState } from '../../utils/overlay-nest';
 import { LazyLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { menuStyles, persistentScrollbar } from '../menu/menu-styles';
 import { useRevealEntering } from '../menu/use-reveal-entering';
@@ -484,7 +485,7 @@ function PopoverBody({
       offset: 4,
       isNonModal,
     },
-    state,
+    useTurnState(state),
   );
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);
