@@ -290,6 +290,25 @@ test.describe('Tooltip behaviour', () => {
     await expect(dialog).toHaveCount(0);
   });
 
+  test('in a modal dialog, Tab goes from the tooltip of its last control to its first', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-tooltip--rich-in-dialog');
+    await page.getByRole('button', { name: 'Tab settings' }).click();
+    const trigger = page.getByRole('button', { name: 'Help' });
+    const tooltip = page.getByRole('dialog', { name: 'Grouped tabs' });
+    const reset = page.getByRole('button', { name: 'Reset' });
+    await trigger.click();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(tooltip.getByRole('button', { name: 'Got it' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(reset).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).toBeFocused();
+  });
+
   test('Shift+Tab from what follows an open persistent rich tooltip enters it from its end', async ({
     page,
   }) => {

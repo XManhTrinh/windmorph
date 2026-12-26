@@ -479,11 +479,29 @@ function PersistentRichPopup({
 }
 
 /**
+ * The overlay the trigger sits in, when it's modal: Tab goes round its controls, not on to the
+ * page. Modal is told by the rest of the document holding nothing Tab reaches, since React Aria
+ * turns it off (`inert`, or `aria-hidden` where that isn't supported); what floats above every
+ * layer (this tooltip, a snackbar) stays on and doesn't count.
+ */
+function modalAround(trigger: HTMLElement): HTMLElement | null {
+  const overlay = trigger.closest<HTMLElement>('[data-overlay-scope]');
+  if (!overlay) return null;
+  const outside = tabbables(
+    document.body,
+    (el) =>
+      overlay.contains(el) ||
+      el.closest('[data-react-aria-top-layer], [aria-hidden="true"]') !== null,
+  );
+  return outside.length === 0 ? overlay : null;
+}
+
+/**
  * Puts a persistent rich tooltip next in the Tab order after its trigger, though it's
  * portalled to the end of the document (the spec: focus goes parent element → link → button,
  * and people "move linearly through the rest of the page"). Tab from the trigger enters it,
- * Tab from its last control goes on to whatever follows the trigger, and Shift+Tab reverses
- * both. Escape on the trigger or inside closes it, putting focus back on the trigger.
+ * Tab from its last control goes on to whatever follows the trigger (in a modal dialog or sheet,
+ * round to its first control), and Shift+Tab reverses both. Escape on the trigger or inside closes it, putting focus back on the trigger.
  */
 function useTabOrderAfterTrigger(
   popoverRef: RefObject<HTMLElement | null>,
@@ -510,11 +528,19 @@ function useTabOrderAfterTrigger(
       if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
       const inside = tabbables(popover);
       if (inside.length === 0) return;
-      // The first tabbable after the trigger in the page, leaving the tooltip out.
-      const following = () =>
-        tabbables(document.body, (el) => popover.contains(el) || trigger.contains(el)).find(
+      // The first tabbable after the trigger in the page, leaving the tooltip out. In a modal
+      // overlay it's looked for there, going round: to the trigger itself when it's alone.
+      const following = () => {
+        const modal = modalAround(trigger);
+        const others = tabbables(
+          modal ?? document.body,
+          (el) => popover.contains(el) || trigger.contains(el),
+        );
+        const after = others.find(
           (el) => trigger.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
         );
+        return after ?? (modal ? (others[0] ?? trigger) : undefined);
+      };
       let target: HTMLElement | undefined;
       if (!event.shiftKey) {
         if (onTrigger) target = inside[0];
@@ -523,7 +549,12 @@ function useTabOrderAfterTrigger(
       else if (active instanceof HTMLElement && active === following()) target = inside.at(-1);
       if (!target) return;
       event.preventDefault();
+      // A dialog's focus scope hears Tab after this and would move focus once more.
+      event.stopPropagation();
+      const leaves = !event.shiftKey && !onTrigger && target !== trigger;
       target.focus();
+      // As on a page, where React Aria closes it as focus leaves; not inside another focus scope.
+      if (leaves) state.close();
     };
     // Capture: before the trigger's and the popover's own key handling.
     document.addEventListener('keydown', onKeyDown, true);

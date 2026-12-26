@@ -162,6 +162,32 @@ export const RichKeyboard: Story = {
   ),
 };
 
+/**
+ * The same order in a modal dialog whose last control opens one: Tab goes from the tooltip round
+ * to the dialog's first control, never to the page behind.
+ */
+export const RichInDialog: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button variant="tonal">Tab settings</Button>
+      <Dialog>
+        <DialogTitle>Tab settings</DialogTitle>
+        <DialogContent>Choose how your tabs are kept.</DialogContent>
+        <DialogActions>
+          <Button variant="text">Reset</Button>
+          <Button variant="text">Save</Button>
+          <RichTooltipTrigger persistent>
+            <Button variant="text">Help</Button>
+            <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+              Tabs from the same site stay together, so related pages are easy to find.
+            </RichTooltip>
+          </RichTooltipTrigger>
+        </DialogActions>
+      </Dialog>
+    </DialogTrigger>
+  ),
+};
+
 /** A transient rich tooltip (the default): hover, focus or long-press; below and to the end. */
 export const RichTransient: Story = {
   args: { placement: 'bottom-start' },

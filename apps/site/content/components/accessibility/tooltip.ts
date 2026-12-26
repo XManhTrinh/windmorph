@@ -20,7 +20,7 @@ export const tooltip: ComponentAccessibility = {
     {
       keys: ['Tab'],
       action:
-        'From the trigger, moves into the open tooltip, to its first link or button. From its last control, moves on to whatever follows the trigger on the page, which closes it.',
+        'From the trigger, moves into the open tooltip, to its first link or button. From its last control, moves on to whatever follows the trigger on the page, which closes it. In a modal dialog or sheet it goes round to the first control when the trigger is the last.',
       where: 'Persistent rich tooltip',
     },
     {

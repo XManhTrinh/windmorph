@@ -16,6 +16,7 @@ import {
 import { IconButton } from '../icon-button/IconButton';
 import { BottomSheet } from '../sheet/BottomSheet';
 import { SheetTrigger } from '../sheet/SheetTrigger';
+import { SideSheet } from '../sheet/SideSheet';
 import {
   RichTooltip,
   RichTooltipTrigger,
@@ -448,6 +449,92 @@ describe('RichTooltip', () => {
     await userEvent.tab();
     expect(focused()).toBe('After');
     await gone('dialog');
+  });
+
+  // Tab from the tooltip left the dialog for the page's body when nothing followed the trigger,
+  // and went one control too far when something did (2026-12-26). Key events alone: the test
+  // library's own Tab goes round the page, which hides the first.
+  describe('in a modal dialog', () => {
+    const inDialog = async (before: string[], after: string[]) => {
+      render(
+        <>
+          <button type="button">Behind</button>
+          <Dialog defaultOpen aria-label="Settings">
+            {before.map((name) => (
+              <Button key={name}>{name}</Button>
+            ))}
+            <RichTooltipTrigger persistent defaultOpen>
+              <Button variant="text">What’s this?</Button>
+              <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+                Tabs from the same site stay together.
+              </RichTooltip>
+            </RichTooltipTrigger>
+            {after.map((name) => (
+              <Button key={name}>{name}</Button>
+            ))}
+          </Dialog>
+          <button type="button">Behind too</button>
+        </>,
+      );
+      await screen.findByRole('dialog', { name: 'Grouped tabs' });
+    };
+    const focus = (name: string) => act(() => screen.getByRole('button', { name }).focus());
+    const tooltip = () => screen.queryByRole('dialog', { name: 'Grouped tabs' });
+    /** Presses Tab where focus is: whether the page took it over, and where focus went. */
+    const tab = (shiftKey = false) => {
+      const taken = !fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey });
+      return [taken, document.activeElement?.textContent];
+    };
+
+    it.each([
+      ['its last control', ['First', 'Second'], [], 'First'],
+      ['its only control', [], [], 'What’s this?'],
+      ['between others', ['First'], ['Next', 'Last'], 'Next'],
+    ])('goes on inside it, both ways, with its trigger %s', async (_, before, after, next) => {
+      await inDialog(before, after);
+      // Backwards first: leaving the tooltip forwards closes it.
+      focus(next);
+      expect(tab(true)).toEqual([true, 'Got it']);
+      expect(tab(true)).toEqual([true, 'What’s this?']);
+      expect(tab()).toEqual([true, 'Got it']);
+      expect(tab()).toEqual([true, next]);
+      // Leaving closes it, as on a page; the trigger it goes back to when alone doesn't.
+      if (next === 'What’s this?') expect(tooltip()).not.toHaveAttribute('data-exiting');
+      else await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+    });
+  });
+
+  it('leaves Tab to the browser at the end of a page, and of a sheet that is not modal', async () => {
+    const rich = (
+      <RichTooltipTrigger persistent defaultOpen>
+        <Button variant="text">What’s this?</Button>
+        <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+          Tabs from the same site stay together.
+        </RichTooltip>
+      </RichTooltipTrigger>
+    );
+    const { rerender } = render(
+      <>
+        <button type="button">Before</button>
+        {rich}
+      </>,
+    );
+    await screen.findByRole('dialog', { name: 'Grouped tabs' });
+    act(() => screen.getByRole('button', { name: 'Got it' }).focus());
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(true);
+    expect(screen.getByRole('button', { name: 'Got it' })).toHaveFocus();
+    rerender(
+      <>
+        <button type="button">Before</button>
+        <SideSheet variant="standard" defaultOpen aria-label="Details">
+          {rich}
+        </SideSheet>
+      </>,
+    );
+    await screen.findByRole('dialog', { name: 'Grouped tabs' });
+    act(() => screen.getByRole('button', { name: 'Got it' }).focus());
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(true);
+    expect(screen.getByRole('button', { name: 'Got it' })).toHaveFocus();
   });
 
   it('closes on Escape from its trigger or from inside, with focus on the trigger', async () => {
