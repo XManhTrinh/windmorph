@@ -194,6 +194,15 @@ describe('Slider', () => {
     });
   });
 
+  it('gives the value indicator digits of one width', () => {
+    render(<Slider aria-label="Volume" valueLabel defaultValue={11} data-testid="slider" />);
+    act(() => screen.getByRole('slider').focus());
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    expect(screen.getByTestId('slider').querySelector('[data-slot="value-indicator"]')).toHaveClass(
+      'tabular-nums',
+    );
+  });
+
   it('puts inset icons inside the track', () => {
     render(
       <Slider

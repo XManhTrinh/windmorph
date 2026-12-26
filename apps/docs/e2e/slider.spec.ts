@@ -478,3 +478,11 @@ test.describe('Slider with a step that does not divide the range', () => {
     }
   }
 });
+
+test('the value indicator keeps its width as the digits change', async ({ page }) => {
+  await openStory(page, 'components-slider--playground', {}, { valueLabel: true });
+  await page.getByRole('slider').focus();
+  await page.keyboard.press('ArrowRight');
+  const label = page.locator('[data-slot="value-indicator"]');
+  await expect(label).toHaveCSS('font-variant-numeric', 'tabular-nums');
+});
