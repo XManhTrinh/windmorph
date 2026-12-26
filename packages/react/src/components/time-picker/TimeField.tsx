@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type AriaAttributes,
@@ -325,7 +326,10 @@ function TimeFieldInner({
   // The error under the field goes as soon as the person types again; this stays, since the text
   // is still not a time the app can use.
   const [refusal, setRefusal] = useState<TimeInvalidReason | null>(null);
-  useInvalidChange(refusal, onInvalidChange);
+  // A field nobody can edit has nothing to put right, as `DateInput`.
+  const isEditable = !disabled && !readOnly;
+  const shownError = isEditable ? error : null;
+  useInvalidChange(isEditable ? refusal : null, onInvalidChange);
   // A new value or clock from outside replaces what is typed.
   const key = `${value?.toString() ?? ''}|${hourCycle}|${locale}`;
   const [shown, setShown] = useState(key);
@@ -420,7 +424,7 @@ function TimeFieldInner({
 
   /** Reads the text; `false` when the field refuses it. */
   const commit = (): boolean => {
-    if (readOnly) return true;
+    if (!isEditable) return true;
     if (text.trim() === '') {
       setError(null);
       setRefusal(null);
@@ -443,7 +447,7 @@ function TimeFieldInner({
 
   useReadAgain(
     // The error goes as the person types on.
-    error !== null && !readOnly && refusal === 'outOfRange',
+    shownError !== null && refusal === 'outOfRange',
     () => {
       const time = parseTimeText(text, locale);
       if (time && !outOfRange(time)) accept(time);
@@ -453,15 +457,19 @@ function TimeFieldInner({
   );
   // A dialog's own Save asks the field first, as `DateInput`: a text it refuses would save no time.
   const dialog = useContext(PickerDialogContext);
-  const canConfirm = useRef<() => boolean>(() => true);
-  useEffect(() => {
-    canConfirm.current = () => {
-      if (commit()) return true;
-      domInputRef.current?.focus();
-      return false;
-    };
+  const commitRef = useRef(commit);
+  useLayoutEffect(() => {
+    commitRef.current = commit;
   });
-  useEffect(() => dialog?.addCheck(() => canConfirm.current()), [dialog]);
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        if (domInputRef.current?.matches(':disabled') || commitRef.current()) return true;
+        domInputRef.current?.focus();
+        return false;
+      }),
+    [dialog, domInputRef],
+  );
 
   const {
     root: rootClassName,
@@ -491,7 +499,8 @@ function TimeFieldInner({
           setText(next);
           if (error) setError(null);
         }}
-        onBlur={commit}
+        // The latest, as `DateInput`: React Aria blurs a field disabled while it has the focus.
+        onBlur={() => commitRef.current()}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || isInputMethodKey(event)) {
             event.continuePropagation();
@@ -501,8 +510,8 @@ function TimeFieldInner({
         }}
         placeholder={hint}
         supportingText={supportingText}
-        invalid={invalid || error !== null}
-        errorMessage={error ?? errorMessage}
+        invalid={invalid || shownError !== null}
+        errorMessage={shownError ?? errorMessage}
         // A 24-hour time needs only digits and a separator; "pm" needs letters.
         inputMode={hourCycle === 24 ? 'decimal' : 'text'}
         autoComplete="off"

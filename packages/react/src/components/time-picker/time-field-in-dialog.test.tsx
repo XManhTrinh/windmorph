@@ -1,11 +1,14 @@
 import { Time } from '@internationalized/date';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../button/Button';
+import { DateField } from '../date-picker/DateField';
+import { DateRangePicker } from '../date-picker/DatePicker';
 import { PickerDialog } from '../date-picker/PickerDialog';
 import { TimeField } from './TimeField';
+import { TimePicker } from './TimePicker';
 
 const button = (name: string) => screen.getByRole('button', { name });
 const box = (name: string) => screen.getByRole('textbox', { name });
@@ -65,5 +68,70 @@ describe('a TimeField in a dialog', () => {
     const saved = open(new Time(9, 30), true);
     await userEvent.click(button('Save'));
     await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith('09:30:00'));
+  });
+
+  // Typed wrongly, then taken out of the person's hands ("All day"): there's nothing to correct.
+  it.each<[string, (off: boolean) => ReactElement]>([
+    ['disabled', (off) => <TimeField label="At" disabled={off} />],
+    ['read-only', (off) => <TimeField label="At" readOnly={off} />],
+    [
+      'in a disabled fieldset',
+      (off) => (
+        <fieldset disabled={off}>
+          <TimeField label="At" />
+        </fieldset>
+      ),
+    ],
+    ['a disabled date', (off) => <DateField label="At" disabled={off} />],
+    ['a read-only date', (off) => <DateField label="At" readOnly={off} />],
+    [
+      'a date in a disabled fieldset',
+      (off) => (
+        <fieldset disabled={off}>
+          <DateField label="At" />
+        </fieldset>
+      ),
+    ],
+    [
+      'a range’s end in a disabled fieldset',
+      (off) => (
+        <fieldset disabled={off}>
+          <DateRangePicker defaultMode="input" labels={{ endDateLabel: 'At' }} />
+        </fieldset>
+      ),
+    ],
+    [
+      'an hour in a disabled fieldset',
+      (off) => (
+        <fieldset disabled={off}>
+          <TimePicker mode="input" hourCycle={24} labels={{ hour: 'At' }} />
+        </fieldset>
+      ),
+    ],
+  ])('holds Save for a refused text until it is %s', async (_, field) => {
+    const saved = vi.fn();
+    const page = (off: boolean) => (
+      <PickerDialog
+        aria-label="Reminder"
+        open
+        fullScreen="always"
+        onConfirm={saved}
+        confirmButton={<Button variant="text">OK</Button>}
+      >
+        {field(off)}
+      </PickerDialog>
+    );
+    const { rerender } = render(page(false));
+    await userEvent.clear(box('At'));
+    await userEvent.type(box('At'), '25');
+    fireEvent.click(button('Save'));
+    await wait(30);
+    expect(saved).not.toHaveBeenCalled();
+    const refused = (box('At') as HTMLInputElement).value;
+    rerender(page(true));
+    fireEvent.click(button('Save'));
+    await wait(30);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(box('At')).toHaveValue(refused);
   });
 });

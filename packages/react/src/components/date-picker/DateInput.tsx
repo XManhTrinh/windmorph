@@ -201,8 +201,13 @@ export function DateInput({
   // valid. The error under the field goes as soon as the person types again; this stays, since
   // the text is still not a date the app can use.
   const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
-  useInvalidChange(refusal, onInvalidChange);
-  useLayoutEffect(() => onRefusalChange?.(refusal), [refusal, onRefusalChange]);
+  // A field nobody can edit has nothing to put right: it keeps what it refused, and says so again
+  // once it can be edited.
+  const isEditable = !disabled && !readOnly;
+  const shownRefusal = isEditable ? refusal : null;
+  const shownError = isEditable ? error : null;
+  useInvalidChange(shownRefusal, onInvalidChange);
+  useLayoutEffect(() => onRefusalChange?.(shownRefusal), [shownRefusal, onRefusalChange]);
   // A new value from outside (the calendar, a reset) replaces what is typed. So does a new
   // order, or a new locale (the browser's replacing the server's after hydration, or the app's changing),
   // since the text is read in the locale's order: left as it was, 03/05 would turn from
@@ -252,7 +257,7 @@ export function DateInput({
    * `null` when empty), or `undefined` when unusable.
    */
   const commit = (typed: string = text): CalendarDate | null | undefined => {
-    if (readOnly) return value;
+    if (!isEditable) return value;
     // Unchanged text needs no reading: it's the date the field was given, which may lie outside
     // the limits (an earlier booking), and only what is typed is refused.
     if (value && typed === show(value)) {
@@ -332,7 +337,7 @@ export function DateInput({
   );
   useReadAgain(
     // The error goes as the person types on.
-    error !== null && !readOnly && (refusal === 'outOfRange' || refusal === 'unavailable'),
+    shownError !== null && (refusal === 'outOfRange' || refusal === 'unavailable'),
     () => {
       const date = read(text);
       if (!date) return;
@@ -350,15 +355,23 @@ export function DateInput({
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);
-  const canConfirm = useRef<() => boolean>(() => true);
-  useEffect(() => {
-    canConfirm.current = () => {
-      if (commit() !== undefined) return true;
-      inputBox.current?.focus();
-      return false;
-    };
+  // The latest: a field disabled while it has the focus gets its blur from React Aria, by the
+  // handler of the render it was focused in, whose text is the one there was then.
+  const commitRef = useRef(commit);
+  useLayoutEffect(() => {
+    commitRef.current = commit;
   });
-  useEffect(() => dialog?.addCheck(() => canConfirm.current()), [dialog]);
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        // Disabled by a `<fieldset>` too, which only the page knows.
+        if (inputBox.current?.matches(':disabled')) return true;
+        if (commitRef.current() !== undefined) return true;
+        inputBox.current?.focus();
+        return false;
+      }),
+    [dialog, inputBox],
+  );
   // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
   // whether an IME is composing, which is left alone until it's done.
   const inputType = useRef<string | undefined>(undefined);
@@ -484,7 +497,7 @@ export function DateInput({
         onFocus={() => setFocused(true)}
         onBlur={() => {
           setFocused(false);
-          commit();
+          commitRef.current();
         }}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || isInputMethodKey(event)) {
@@ -496,8 +509,8 @@ export function DateInput({
         }}
         placeholder={hint}
         supportingText={supportingText ?? hint}
-        invalid={invalid || error !== null}
-        errorMessage={error ?? errorMessage}
+        invalid={invalid || shownError !== null}
+        errorMessage={shownError ?? errorMessage}
         inputMode="decimal"
         autoComplete={autoComplete}
         autoFocus={autoFocus}

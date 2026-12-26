@@ -342,8 +342,11 @@ it.each(Object.keys(FIELDS))('%s gives its text as the limits are rendered', asy
   expect(heard).toEqual([undefined, given]);
 });
 
-describe('a refused text in a field made read-only', () => {
-  it('stays as it is in a DateField, whatever its limits', async () => {
+describe.each([
+  ['read-only', { readOnly: true }],
+  ['disabled', { disabled: true }],
+] as const)('a refused text in a field made %s', (_, off) => {
+  it('is no refusal in a DateField until it can be edited', async () => {
     const onChange = vi.fn();
     const onInvalidChange = vi.fn();
     const field = (props: Partial<DateFieldProps>) => (
@@ -351,18 +354,29 @@ describe('a refused text in a field made read-only', () => {
     );
     const { rerender } = render(field({ min: day(6, 1) }));
     await type('Date', '03102030');
-    rerender(field({ readOnly: true, isDateUnavailable: () => true }));
-    rerender(field({ readOnly: true }));
-    expect(box('Date')).toHaveValue('03/10/2030');
-    expect(box('Date')).toHaveAccessibleDescription(/Date out of range/);
     expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'outOfRange');
+    rerender(field({ ...off, isDateUnavailable: () => true }));
+    rerender(field({ ...off }));
+    expect(box('Date')).toHaveValue('03/10/2030');
+    expect(box('Date')).not.toBeInvalid();
+    expect(screen.queryByText('Date out of range')).toBe(null);
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    // Nor as the focus passes through it.
+    await userEvent.click(box('Date'));
+    await userEvent.tab();
     expect(onChange).not.toHaveBeenCalled();
+    rerender(field({ min: day(6, 1) }));
+    expect(box('Date')).toBeInvalid();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
     // Editable again, it's read again.
+    rerender(field({ ...off }));
     rerender(field({}));
     expect(onChange).toHaveBeenCalledExactlyOnceWith(day(3, 10));
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
   });
 
-  it('stays as it is in a TimeField, whatever its limits', async () => {
+  it('is no refusal in a TimeField until it can be edited', async () => {
     const onChange = vi.fn();
     const onInvalidChange = vi.fn();
     const field = (props: Partial<TimeFieldProps>) => (
@@ -370,14 +384,21 @@ describe('a refused text in a field made read-only', () => {
     );
     const { rerender } = render(field({ min: new Time(9) }));
     await type('Time', '8:00');
-    rerender(field({ readOnly: true }));
-    expect(box('Time')).toBeInvalid();
-    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'outOfRange');
-    // Nor as the focus passes through it.
+    rerender(field({ ...off }));
+    expect(box('Time')).toHaveValue('8:00 AM');
+    expect(box('Time')).not.toBeInvalid();
+    expect(screen.queryByText('Time out of range')).toBe(null);
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
     await userEvent.click(box('Time'));
     await userEvent.tab();
     expect(onChange).not.toHaveBeenCalled();
+    rerender(field({ min: new Time(9) }));
+    expect(box('Time')).toBeInvalid();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    rerender(field({ ...off }));
     rerender(field({}));
     expect(onChange).toHaveBeenCalledExactlyOnceWith(new Time(8));
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
   });
 });

@@ -41,6 +41,7 @@ A picker without a Clear button keeps its date when its field is emptied, and sh
 
 - **A range's other end** (2026-12-26): typing one end keeps the text the other refuses, and the range refused, though the other's date may move under it.
 - **New limits** (2026-12-26): when `min`, `max` or `isDateUnavailable` changes, a text they refused is read again. If they now let it, `onChange` is called with it, then `false`: the person typed it and sees it with no error, so the app has to hold what the field shows. A text still refused changes nothing.
+- **A field nobody can edit** (2026-12-26): made `disabled` or `readOnly` with a refused text, a field calls `false` and shows no error, and `true` again once it can be edited, still refused. It held its dialog, and the app's Save, for good.
 - **A dialog's own OK** (approved and built 2026-12-26): `onInvalidChange` can't hold an OK of the app's that is pressed without taking the focus from the field, as a screen reader presses it: the text isn't read yet, and the date from before was saved. The library's own OK is now exported as `PickerDialogConfirmButton`, for `PickerDialog`'s `confirmButton`. It asks the typed fields first, as Enter and the full-screen Save do, then calls `onConfirm` and closes; it works without `onConfirm` too. `onInvalidChange` is for a Save outside a `PickerDialog`.
 
 ## Building it

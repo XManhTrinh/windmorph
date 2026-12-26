@@ -281,7 +281,10 @@ export function TimePicker({
     () =>
       dialog?.addCheck(() => {
         if (refusedRef.current === null) return true;
-        (refusedRef.current === 'hour' ? hourRef : minuteRef).current?.focus();
+        const box = (refusedRef.current === 'hour' ? hourRef : minuteRef).current;
+        // In a disabled `<fieldset>`: nobody can put it right.
+        if (box?.matches(':disabled')) return true;
+        box?.focus();
         return false;
       }),
     [dialog],
