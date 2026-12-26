@@ -71,9 +71,14 @@ for (const id of allStoryIds.filter((story) => !SKIPPED.test(story))) {
           for (let up = element.parentElement; up && up !== document.body; up = up.parentElement)
             around.push(up);
           if (beside) around.push(...beside.querySelectorAll('*'));
-          // Outlines drawn already aren't its ring, unless it had focus from the start.
+          // Outlines drawn already aren't its ring, unless it had focus from the start or they're
+          // round it (a search pill keeps its ring while focus moves among what it holds).
           const focused = document.activeElement === element;
-          const before = new Set(focused ? [] : around.filter((part) => drawn(part)));
+          const before = new Set(
+            around.filter(
+              (part) => !focused && drawn(part) && (part === element || !part.contains(element)),
+            ),
+          );
           // Keyboard modality, so React Aria and `:focus-visible` show the ring. (A dialog's focus
           // scope moves focus on it too.)
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
