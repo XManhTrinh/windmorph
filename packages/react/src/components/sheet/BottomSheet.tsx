@@ -30,7 +30,7 @@ import { Overlay } from '../../primitives/Overlay';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { hasOpenPopup } from '../../utils/open-popup';
-import { isInputMethodKey } from '../../utils/input-method';
+import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
@@ -330,7 +330,11 @@ function ModalBottomSheet({
           isExiting={isExiting}
           classNames={classNames}
           ref={attachRef}
-          panelProps={mergeProps(triggerOverlayProps ?? {}, modalProps, dialogProps)}
+          panelProps={mergeProps(
+            triggerOverlayProps ?? {},
+            withoutInputMethodKeys(modalProps),
+            dialogProps,
+          )}
         />
       </div>
     </>

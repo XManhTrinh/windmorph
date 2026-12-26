@@ -25,7 +25,7 @@ import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
 import { hasModifier } from '../../utils/has-modifier';
 import { firstTabbable } from '../../utils/focus';
-import { isInputMethodKey } from '../../utils/input-method';
+import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import {
@@ -628,7 +628,7 @@ function SearchView({
     panelRef,
   );
   const exiting = isExiting || undefined;
-  const panelProps = mergeProps(modalProps, dialogProps, { tabIndex: -1 });
+  const panelProps = mergeProps(withoutInputMethodKeys(modalProps), dialogProps, { tabIndex: -1 });
 
   if (view === 'full-screen') {
     const vars = {

@@ -33,7 +33,7 @@ import {
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { hasOpenPopup } from '../../utils/open-popup';
-import { isInputMethodKey } from '../../utils/input-method';
+import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useSteadyRef } from '../../utils/use-steady-ref';
@@ -471,7 +471,7 @@ function PersistentRichPopup({
       {...props}
       popupRef={attachRef}
       titleId={titleId}
-      positionProps={popoverProps}
+      positionProps={withoutInputMethodKeys(popoverProps)}
       domProps={mergeProps(dialogProps, context.overlayProps, exitProps)}
       placement={revealSide(placement, requested)}
       arrowProps={arrowProps}
@@ -523,12 +523,12 @@ function useTabOrderAfterTrigger(
       const active = document.activeElement;
       const onTrigger = active === trigger;
       if (event.key === 'Escape') {
+        if (isInputMethodKey({ nativeEvent: event })) return;
         const own = onTrigger || popover.contains(active);
-        // Elsewhere in the dialog it can be an input method's, or close a popup of the control.
+        // Elsewhere in the dialog it can close a popup of the control.
         const theirs =
           !active ||
           !trigger.closest('[data-overlay-scope]')?.contains(active) ||
-          isInputMethodKey({ nativeEvent: event }) ||
           hasOpenPopup(active);
         if (!own && theirs) return;
         // Before any enclosing overlay (a dialog) sees it: the tooltip is on top.

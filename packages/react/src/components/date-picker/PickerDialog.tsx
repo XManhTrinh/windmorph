@@ -29,6 +29,7 @@ import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 
 /** How long a second press counts as part of a double press, in ms. */
 const DOUBLE_PRESS = 500;
@@ -330,7 +331,7 @@ function PickerDialogModal({
             className={shell.motion({ class: styles.motion() })}
           >
             <div
-              {...mergeProps(root, modalProps, dialogProps)}
+              {...mergeProps(root, withoutInputMethodKeys(modalProps), dialogProps)}
               ref={attachRef}
               data-exiting={exiting}
               // The picker's component tokens (date-picker-tokens.ts, time-picker-tokens.ts)

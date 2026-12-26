@@ -97,6 +97,7 @@ export {
 } from './menu-trigger';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 
 const CheckIcon = () => (
   <svg viewBox="0 -960 960 960" fill="currentColor">
@@ -973,7 +974,7 @@ export function MenuPopoverFrame({
     <>
       <div {...underlayProps} className="fixed inset-0" />
       <div
-        {...popoverProps}
+        {...withoutInputMethodKeys(popoverProps)}
         ref={setPopover}
         // React Aria's placement wins over a consumer style's and, through the attribute
         // (styles/utilities.css), over consumer inset classes.
@@ -1724,7 +1725,7 @@ function SubmenuPopoverContent({
     // what's left of that popover's width and wrap every label. Like the root menu's, the
     // submenu's `className` and `style` go on this outermost element.
     <div
-      {...positionProps}
+      {...withoutInputMethodKeys(positionProps)}
       ref={popoverRef}
       style={{ ...style, ...positionProps.style, ...(tree.boundary && ABSOLUTE) }}
       data-overlay-placement=""

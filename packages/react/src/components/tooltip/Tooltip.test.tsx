@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { Overlay } from '../../primitives/Overlay';
+import { Autocomplete } from '../autocomplete/Autocomplete';
 import { Button } from '../button/Button';
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
   DialogTrigger,
 } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
+import { AutocompleteItem } from '../select/option-list';
 import { BottomSheet } from '../sheet/BottomSheet';
 import { SheetTrigger } from '../sheet/SheetTrigger';
 import { SideSheet } from '../sheet/SideSheet';
@@ -544,6 +546,32 @@ describe('RichTooltip', () => {
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
       expect(screen.getByRole('button', { name: 'First' })).toHaveFocus();
+      expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+
+    it('leaves Escape to a combobox whose list is open, then closes on the next', async () => {
+      render(
+        <Dialog defaultOpen aria-label="Settings">
+          <Autocomplete label="City">
+            <AutocompleteItem key="ldn">London</AutocompleteItem>
+          </Autocomplete>
+          <RichTooltipTrigger persistent defaultOpen>
+            <Button variant="text">What’s this?</Button>
+            <RichTooltip title="Grouped tabs">Tabs from the same site stay together.</RichTooltip>
+          </RichTooltipTrigger>
+        </Dialog>,
+      );
+      await screen.findByRole('dialog', { name: 'Grouped tabs' });
+      const input = screen.getByRole('combobox', { name: /City/ });
+      act(() => input.focus());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(tooltip()).not.toBeNull();
+      expect(tooltip()).not.toHaveAttribute('data-exiting');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
       expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
     });
   });

@@ -12,7 +12,7 @@ import { mergeProps, useObjectRef, useSearchField } from 'react-aria';
 import { useControlledState } from 'react-stately/useControlledState';
 import { useLabels } from '../labels/use-labels';
 import { densityAttribute, type Density } from '../../tokens/density';
-import { isInputMethodKey } from '../../utils/input-method';
+import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { cn } from '../../utils/cn';
 import { pickWidgetAria, splitRootProps, type WrapperRootDOMProps } from '../../utils/root-props';
 import { ButtonContext, standardIconButtons } from '../button/ButtonContext';
@@ -285,7 +285,7 @@ export function SearchField(props: SearchFieldProps) {
             {...mergeProps(
               { enterKeyHint: 'search', autoComplete: 'off', spellCheck: false },
               consumerInputProps,
-              inputProps,
+              withoutInputMethodKeys(inputProps),
               pickWidgetAria(own),
               { onKeyDown: submitOnEnter },
             )}

@@ -51,6 +51,7 @@ import { IconButton } from '../icon-button/IconButton';
 import { DIALOG_ROOT_STYLE, dialogStyles } from './dialog-styles';
 import { padsInline } from './pads-inline';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 
 /** Material Symbols "close" (Apache-2.0). */
 function CloseIcon() {
@@ -562,7 +563,12 @@ function DialogModal({
             className={styles.motion()}
           >
             <div
-              {...mergeProps(rest, triggerOverlayProps ?? {}, modalProps, dialogProps)}
+              {...mergeProps(
+                rest,
+                triggerOverlayProps ?? {},
+                withoutInputMethodKeys(modalProps),
+                dialogProps,
+              )}
               aria-describedby={describedBy}
               ref={attachRef}
               data-exiting={exiting}

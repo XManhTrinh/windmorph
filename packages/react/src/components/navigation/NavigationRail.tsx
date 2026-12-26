@@ -27,6 +27,7 @@ import { onItemArrowKeys } from './use-item-arrow-keys';
 import { useRailItemMorph } from './use-rail-item-morph';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 
 /** Registered in utilities.css (96px); every rail inset is derived from it. */
 const COLLAPSED_WIDTH_VAR = '--m3-rail-collapsed-width';
@@ -519,7 +520,7 @@ function ModalSheet({
         className={styles.scrim({ class: classNames?.scrim })}
       />
       <div
-        {...mergeProps(modalProps, dialogProps, exitProps)}
+        {...mergeProps(withoutInputMethodKeys(modalProps), dialogProps, exitProps)}
         ref={ref}
         data-tokens="md-comp-nav-rail"
         data-modal=""

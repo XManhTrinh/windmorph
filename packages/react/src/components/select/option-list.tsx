@@ -39,6 +39,7 @@ import { cn } from '../../utils/cn';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 import { LazyLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { menuStyles, persistentScrollbar } from '../menu/menu-styles';
 import { useRevealEntering } from '../menu/use-reveal-entering';
@@ -517,7 +518,7 @@ function PopoverBody({
     <>
       {isNonModal ? null : <div {...underlayProps} className="fixed inset-0" />}
       <div
-        {...popoverProps}
+        {...withoutInputMethodKeys(popoverProps)}
         ref={popoverRef}
         style={{ ...popoverProps.style, minWidth: Math.max(width ?? 0, minWidth) }}
         className={cn(menu.popover(), 'flex max-w-[min(560px,calc(100vw-32px))] flex-col')}

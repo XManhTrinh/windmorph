@@ -470,6 +470,8 @@ function Countries(props: Partial<SelectProps<Country, 'single' | 'multiple'>>) 
 }
 
 const countryField = () => screen.getByRole('button', { name: /Country/ });
+const countryFieldExpanded = () =>
+  screen.getByRole('button', { name: /Country/, hidden: true }).getAttribute('aria-expanded');
 const searchBox = () => screen.getByRole('searchbox', { name: 'Search' });
 
 describe('Select searchable', () => {
@@ -484,8 +486,12 @@ describe('Select searchable', () => {
       expect(active).toBeTruthy();
       expect(fireEvent.keyDown(searchBox(), { key: 'ArrowDown', ...composing })).toBe(true);
       expect(fireEvent.keyDown(searchBox(), { key: 'Enter', ...composing })).toBe(true);
+      // Escape cancels the word: the text and the list stay.
+      expect(fireEvent.keyDown(searchBox(), { key: 'Escape', ...composing })).toBe(true);
       expect(onChange).not.toHaveBeenCalled();
       expect(searchBox()).toHaveValue('cote');
+      expect(screen.getByRole('dialog', { name: 'Country' }).closest('[data-exiting]')).toBeNull();
+      expect(countryFieldExpanded()).toBe('true');
     },
   );
 

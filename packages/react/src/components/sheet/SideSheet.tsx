@@ -40,6 +40,7 @@ import { SHEET_EXIT_PROPERTIES, sideSheetStyles } from './sheet-styles';
 import { SheetTriggerContext } from './SheetTrigger';
 import { useSideSwipe } from './use-side-swipe';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 
 export interface SideSheetClassNames {
   /**
@@ -465,7 +466,7 @@ function ModalSideSheet({
               {...mergeProps(
                 rest,
                 triggerOverlayProps ?? {},
-                modalProps,
+                withoutInputMethodKeys(modalProps),
                 dialogProps,
                 panelHandlers,
               )}
