@@ -1,7 +1,7 @@
 import { CalendarDate, Time } from '@internationalized/date';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, StrictMode, useState, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DateField } from '../components/date-picker/DateField';
@@ -137,4 +137,110 @@ it.each(Object.keys(FIELDS))('%s renders on the server with no warning', (name) 
   renderToString(<Field value={initial} onChange={vi.fn()} onInvalidChange={onInvalidChange} />);
   expect(error).not.toHaveBeenCalled();
   expect(onInvalidChange).not.toHaveBeenCalled();
+});
+
+/** Types a text the field refuses, and leaves it. */
+async function refuse(name: string) {
+  const input = screen.getByRole('textbox', { name: FIELDS[name]!.label });
+  await userEvent.clear(input);
+  await userEvent.type(input, name === 'TimeField' ? 'soon{Enter}' : '13452030{Enter}');
+  return input;
+}
+
+describe.each(Object.keys(FIELDS))('a refused %s that goes', (name) => {
+  const { initial, Field } = FIELDS[name]!;
+
+  /** A page that takes the field away, gives it a new `key` or hides it. */
+  function Page({ told, wrap }: { told: (invalid: boolean) => void; wrap?: 'Activity' }) {
+    const [value, setValue] = useState(initial);
+    const [shown, setShown] = useState(true);
+    const [round, setRound] = useState(0);
+    const field = <Field key={round} value={value} onChange={setValue} onInvalidChange={told} />;
+    return (
+      <>
+        {wrap ? <Activity mode={shown ? 'visible' : 'hidden'}>{field}</Activity> : shown && field}
+        <button type="button" onClick={() => setShown(!shown)}>
+          Toggle
+        </button>
+        <button type="button" onClick={() => setRound(round + 1)}>
+          New key
+        </button>
+      </>
+    );
+  }
+  const press = (button: string) => userEvent.click(screen.getByRole('button', { name: button }));
+  const open = (page: ReactNode, strict: boolean) =>
+    render(strict ? <StrictMode>{page}</StrictMode> : page);
+
+  it.each([
+    ['Toggle', false],
+    ['Toggle', true],
+    ['New key', false],
+    ['New key', true],
+  ])('is valid for the app again: %s, strict %s', async (button, strict) => {
+    const told = vi.fn();
+    open(<Page told={told} />, strict);
+    await refuse(name);
+    expect(told.mock.calls).toEqual([[true, 'format']]);
+    await press(button);
+    expect(told.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+    ]);
+  });
+
+  it.each([false, true])('is refused again as it shows again, strict %s', async (strict) => {
+    const told = vi.fn();
+    open(<Page told={told} wrap="Activity" />, strict);
+    const input = await refuse(name);
+    await press('Toggle');
+    expect(told.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+    ]);
+    await press('Toggle');
+    expect(input).toBeInvalid();
+    expect(told).toHaveBeenLastCalledWith(true, 'format');
+    // In development, Strict Mode hides and shows once more what comes back.
+    expect(told).toHaveBeenCalledTimes(strict ? 5 : 3);
+  });
+
+  it('says nothing of a field that wasn’t refused', async () => {
+    const told = vi.fn();
+    open(<Page told={told} wrap="Activity" />, true);
+    await press('Toggle');
+    await press('Toggle');
+    await press('New key');
+    expect(told).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('warns nothing as the app goes with it, strict %s', async (strict) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    function Form() {
+      const [invalid, setInvalid] = useState(false);
+      const [value, setValue] = useState(initial);
+      return (
+        <div data-invalid={invalid}>
+          <Field value={value} onChange={setValue} onInvalidChange={setInvalid} />
+        </div>
+      );
+    }
+    function App() {
+      const [shown, setShown] = useState(true);
+      return (
+        <>
+          {shown && <Form />}
+          <button type="button" onClick={() => setShown(false)}>
+            Leave
+          </button>
+        </>
+      );
+    }
+    const { unmount } = open(<App />, strict);
+    await refuse(name);
+    await press('Leave');
+    unmount();
+    expect(error).not.toHaveBeenCalled();
+  });
 });

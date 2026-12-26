@@ -76,7 +76,8 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               called when the field held no time.{' '}
               <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells the app that the text
               is refused (<InlineCode>format</InlineCode> or <InlineCode>outOfRange</InlineCode>) or
-              valid again, so an optional time can hold a form back too.
+              valid again, so an optional time can hold a form back too. A refused field that leaves
+              the page is valid for the app as well.
             </li>
             <li>
               Resetting the form it&apos;s in takes it back to its{' '}

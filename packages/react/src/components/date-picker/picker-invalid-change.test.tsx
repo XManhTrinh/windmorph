@@ -159,14 +159,17 @@ describe('DatePicker onInvalidChange', () => {
     ]);
   });
 
-  it('calls nothing as the picker leaves the page', async () => {
+  it('tells the app it is valid as the picker leaves the page', async () => {
     const onInvalidChange = vi.fn();
     const { unmount } = render(
       <DatePicker defaultMode="input" onInvalidChange={onInvalidChange} />,
     );
     await type('Date', '13452030');
     unmount();
-    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+    ]);
   });
 
   it('is told of a cleared date a dialog’s Save holds, too', async () => {

@@ -159,9 +159,9 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
    * The input mode's text was refused, or is valid again: `true` with the reason (`format`,
    * `outOfRange` or `unavailable`) when leaving a field or Enter commits text it refuses, and
    * `false` with `null` when a commit, a new value, the form's reset or the switch to the calendar
-   * leaves it valid. (A new `key` starts the picker valid, without a call.) `onChange` only
-   * gives dates, so this is what holds back a Save of your own while the picker shows a text its
-   * value isn't. A field emptied while the picker keeps its date is refused too, as `format`. A
+   * leaves it valid. A refused picker that leaves the page (its dialog closed, a new `key`) or is
+   * hidden by an `Activity` calls `false` as well. `onChange` only gives dates, so this is what
+   * holds back a Save of your own while the picker shows a text its value isn't. A field emptied while the picker keeps its date is refused too, as `format`. A
    * range is refused while either of its fields is, with the start's reason, or else the end's.
    */
   onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;

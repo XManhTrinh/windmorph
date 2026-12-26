@@ -36,7 +36,7 @@ A picker without a Clear button keeps its date when its field is emptied, and sh
 
 - **`TimeField`:** `reason` is `'format' | 'outOfRange'`, exported as `TimeInvalidReason`. The pickers use `DateInvalidReason`.
 - **When it's called:** as `DateField` does. `true` when Enter or leaving the field commits text it refuses, again when the reason changes, and `false` with `null` when a commit, a picked value, a new value from the app or the form's reset leaves it valid. Typing alone calls nothing, though the error goes.
-- **Switching to the calendar** drops the refused text, so the picker calls `false`. A picker that leaves the page calls nothing.
+- **Switching to the calendar** drops the refused text, so the picker calls `false`. A picker that leaves the page calls nothing. *Changed 2026-12-26: a refused field that goes (unmounted, a new `key`, hidden by an `Activity`) calls `false`, and `true` again if it shows again still refused. An app's OK held by `onInvalidChange` stayed held for good once a refused picker was cancelled with its dialog, since the next one starts valid and has nothing to say.*
 - **What stays:** `onChange`, the messages, the look, and a `PickerDialog`'s own check.
 
 ## Building it
