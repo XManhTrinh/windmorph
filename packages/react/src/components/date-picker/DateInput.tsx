@@ -208,14 +208,17 @@ export function DateInput({
   // March into May on the next blur.
   const key = `${value?.toString() ?? ''}|${locale}|${dateOrder ?? ''}`;
   const [shown, setShown] = useState(key);
-  // The key the value takes when the app answers `onRefuse` with `null`, or as a range's other end
-  // moves it: that change isn't the app's, so a refused text and its error stay for the person to
-  // correct.
+  // The key the value takes when the app answers `onRefuse` with `null`: that change isn't the
+  // app's, so a refused text and its error stay for the person to correct.
   const [refusedKey, setRefusedKey] = useState<string | null>(null);
+  // As much for the key a range's other end moves it to. An app may give that range later (in a
+  // transition), so it's kept until the value changes or a date is typed here.
+  const [movedKey, setMovedKey] = useState<string | null>(null);
   if (key !== shown) {
     setShown(key);
     setRefusedKey(null);
-    if (key !== refusedKey || refusal === null) {
+    setMovedKey(null);
+    if ((key !== refusedKey && key !== movedKey) || refusal === null) {
       setText(show(value));
       setError(null);
       setRefusal(null);
@@ -279,6 +282,7 @@ export function DateInput({
     }
     setError(null);
     setRefusal(null);
+    setMovedKey(null);
     setText(format.format(date));
     if (date.toString() !== value?.toString()) onCommit(date);
     return date;
@@ -308,6 +312,7 @@ export function DateInput({
       resetRef.current = true;
       onReset?.();
       setShown('');
+      setMovedKey(null);
     },
     value,
     defaultValue,
@@ -318,8 +323,9 @@ export function DateInput({
       picked: () => {
         edited();
         setShown('');
+        setMovedKey(null);
       },
-      moved: (date) => setRefusedKey(`${date.toString()}|${locale}|${dateOrder ?? ''}`),
+      moved: (date) => setMovedKey(`${date.toString()}|${locale}|${dateOrder ?? ''}`),
     }),
     [edited, locale, dateOrder],
   );

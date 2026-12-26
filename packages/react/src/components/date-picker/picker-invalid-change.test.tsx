@@ -1,5 +1,5 @@
 import { CalendarDate } from '@internationalized/date';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -321,6 +321,70 @@ describe('DateRangePicker onInvalidChange', () => {
         expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
       },
     );
+
+    // The answer comes in a render of its own, after others that still have the range before.
+    it.each([
+      ['start', 'Start date', '02302030', 'End date', '03052030', '03/05/2030'],
+      ['end', 'End date', '04312030', 'Start date', '03202030', '03/20/2030'],
+    ])(
+      'keeps a refused %s when the app answers later',
+      async (_, refused, text, other, date, shown) => {
+        const onInvalidChange = vi.fn();
+        const app = { answer: () => {} };
+        function Page() {
+          const [value, setValue] = useState<DateRange | null>(range);
+          const [, rerender] = useState(0);
+          return (
+            <form>
+              <DateRangePicker
+                defaultMode="input"
+                monthLayout={monthLayout}
+                value={value}
+                onChange={(next) => {
+                  app.answer = () => setValue(next);
+                }}
+                onInvalidChange={onInvalidChange}
+              />
+              <button type="button" onClick={() => rerender((count) => count + 1)}>
+                Render
+              </button>
+              <button type="reset">Reset</button>
+            </form>
+          );
+        }
+        render(<Page />);
+        await type(refused, text);
+        await type(other, date);
+        await press('Render');
+        act(() => app.answer());
+        expect(box(other)).toHaveValue(shown);
+        const kept = box(refused) as HTMLInputElement;
+        expect(kept.value.replace(/\D/g, '')).toBe(text);
+        expect(kept).toBeInvalid();
+        expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+        // Kept for the person only: a reset still writes the date there is.
+        await press('Reset');
+        await waitFor(() => expect(kept).not.toBeInvalid());
+        expect(kept).toHaveValue(shown);
+      },
+    );
+
+    // The first end typed was declined: the next is put with the range there is, not with that.
+    it('takes each end with the range the app has', async () => {
+      const onChange = vi.fn();
+      render(
+        <DateRangePicker
+          defaultMode="input"
+          monthLayout={monthLayout}
+          value={range}
+          onChange={(next) => onChange(shown(next))}
+        />,
+      );
+      await type('Start date', '03112030');
+      expect(onChange).toHaveBeenLastCalledWith('2030-03-11/2030-03-13');
+      await type('End date', '03202030');
+      expect(onChange).toHaveBeenLastCalledWith('2030-03-10/2030-03-20');
+    });
 
     it('moves an end that isn’t refused along with a later start', async () => {
       open(range);
