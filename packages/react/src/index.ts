@@ -664,6 +664,7 @@ export {
   type TimeFieldClassNames,
   type TimeFieldLabels,
   type TimeFieldProps,
+  type TimeInvalidReason,
 } from './components/time-picker/TimeField';
 /** The value of a `TimeField` or `TimePicker`, so an app needs no date library of its own. */
 export { Time, parseTime } from '@internationalized/date';

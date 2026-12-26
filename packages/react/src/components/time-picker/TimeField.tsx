@@ -23,6 +23,7 @@ import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useFormReset } from '../../utils/use-form-reset';
+import { useInvalidChange } from '../../utils/use-invalid-change';
 import { useLoaded } from '../../utils/use-loaded';
 import { withHint } from '../../utils/with-hint';
 import {
@@ -62,6 +63,12 @@ export interface TimeFieldLabels extends TimePickerLabels, PickerDialogLabels {
   /** The picker's confirming action. @default "OK" */
   ok: string;
 }
+
+/**
+ * Why a {@link TimeField} refuses its text: `format` (not a time) or `outOfRange` (before `min` or
+ * after `max`).
+ */
+export type TimeInvalidReason = 'format' | 'outOfRange';
 
 /** Classes for each part of a {@link TimeField}. */
 export interface TimeFieldClassNames extends Omit<
@@ -103,6 +110,15 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
    * refused text from the app, give the field a new `key`.
    */
   onChange?: (value: Time | null) => void;
+  /**
+   * The text was refused, or is valid again: `true` with the reason (`format` or `outOfRange`)
+   * when leaving the field or Enter commits text it refuses, or the picker gives a time out of
+   * range, and `false` with `null` when a commit, a picked time, a new value or the form's reset
+   * leaves it valid. (A new `key` starts the field valid, without a call.) `onChange(null)` can't
+   * tell a refused time from a cleared field, and isn't called when the field held no time; this
+   * is, so an optional time can still hold a form back.
+   */
+  onInvalidChange?: (invalid: boolean, reason: TimeInvalidReason | null) => void;
   /** Earliest time allowed. */
   min?: Time;
   /** Latest time allowed. */
@@ -243,6 +259,7 @@ function TimeFieldInner({
   value: valueProp,
   defaultValue,
   onChange,
+  onInvalidChange,
   min,
   max,
   hourCycle: hourCycleProp,
@@ -297,6 +314,11 @@ function TimeFieldInner({
   const show = (time: Time | null) => (time ? formatTime(time, locale, hourCycle) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
+  // Why the last commit refused the text, until a commit, the picker or a reset leaves it valid.
+  // The error under the field goes as soon as the person types again; this stays, since the text
+  // is still not a time the app can use.
+  const [refusal, setRefusal] = useState<TimeInvalidReason | null>(null);
+  useInvalidChange(refusal, onInvalidChange);
   // A new value or clock from outside replaces what is typed.
   const key = `${value?.toString() ?? ''}|${hourCycle}|${locale}`;
   const [shown, setShown] = useState(key);
@@ -309,6 +331,7 @@ function TimeFieldInner({
     if (key !== refusedKey) {
       setText(show(value));
       setError(null);
+      setRefusal(null);
     }
   } else if (refusedKey !== null) {
     // The app answers in the same update as the refusal, so the render after it shows the
@@ -318,8 +341,9 @@ function TimeFieldInner({
   }
   // The field shows an error for the text, so it holds no time: the app is told, as when the
   // text is cleared, and a form never sends the earlier one.
-  const refuse = (message: string) => {
-    setError(message);
+  const refuse = (reason: TimeInvalidReason) => {
+    setError(reason === 'format' ? labels.invalidTime : labels.timeOutOfRange);
+    setRefusal(reason);
     if (value) {
       setRefusedKey(`|${hourCycle}|${locale}`);
       setValue(null);
@@ -370,10 +394,11 @@ function TimeFieldInner({
   const accept = (time: Time) => {
     if (outOfRange(time)) {
       setText(show(time));
-      refuse(labels.timeOutOfRange);
+      refuse('outOfRange');
       return;
     }
     setError(null);
+    setRefusal(null);
     setText(show(time));
     if (time.toString() !== value?.toString()) setValue(time);
   };
@@ -386,17 +411,19 @@ function TimeFieldInner({
   const commit = () => {
     if (text.trim() === '') {
       setError(null);
+      setRefusal(null);
       if (value) setValue(null);
       return;
     }
     // Unchanged text needs no reading: it is already this value's format.
     if (value && text === show(value)) {
       setError(null);
+      setRefusal(null);
       return;
     }
     const time = parseTimeText(text, locale);
     if (!time) {
-      refuse(labels.invalidTime);
+      refuse('format');
       return;
     }
     accept(time);

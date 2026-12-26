@@ -1,7 +1,7 @@
 import { Time } from '@internationalized/date';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { I18nProvider } from 'react-aria';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -209,6 +209,144 @@ describe('TimeField', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(field()).toHaveValue('10:30');
     expect(onChange).toHaveBeenCalledExactlyOnceWith(new Time(10, 30));
+  });
+
+  // `onChange(null)` says "cleared" or "refused" and is only called when a time was held:
+  // `onInvalidChange` says what the field shows, also for a field that held no time.
+  it('tells the app the field’s validity as it changes, with no time held', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <StrictMode>
+        <Sample
+          min={new Time(9)}
+          max={new Time(17)}
+          onChange={onChange}
+          onInvalidChange={onInvalidChange}
+        />
+      </StrictMode>,
+    );
+    await userEvent.type(field(), 'soon');
+    // Neither the first render nor typing is a commit.
+    expect(onInvalidChange).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    expect(onChange).not.toHaveBeenCalled();
+    // The same reason again is no news, and the error going while typing leaves the text refused.
+    await userEvent.clear(field());
+    await userEvent.type(field(), 'later{Enter}');
+    expect(onInvalidChange).toHaveBeenCalledTimes(1);
+    await userEvent.clear(field());
+    await userEvent.type(field(), '18{Enter}');
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'outOfRange');
+    await userEvent.clear(field());
+    await userEvent.type(field(), '10');
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledTimes(3);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    // Emptied, it is valid and holds nothing.
+    await userEvent.clear(field());
+    await userEvent.tab();
+    expect(onInvalidChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('tells the app a refused text was cleared, or its time typed again', async () => {
+    const onInvalidChange = vi.fn();
+    // Controlled by an app that keeps its time.
+    render(<Sample value={new Time(9)} onInvalidChange={onInvalidChange} />);
+    const type = async (text: string) => {
+      await userEvent.clear(field());
+      await userEvent.type(field(), `${text}{Enter}`);
+    };
+    await type('soon');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+    await type('09:00');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    await type('soon');
+    await userEvent.clear(field());
+    await userEvent.keyboard('{Enter}');
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+      [true, 'format'],
+      [false, null],
+    ]);
+  });
+
+  it('tells the app a new time from outside leaves it valid again', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    function Controlled() {
+      const [time, setTime] = useState<Time | null>(new Time(9));
+      return (
+        <>
+          <Sample
+            value={time}
+            onChange={(next) => {
+              onChange(next);
+              setTime(next);
+            }}
+            onInvalidChange={onInvalidChange}
+          />
+          <button type="button" onClick={() => setTime(new Time(15, 45))}>
+            Later
+          </button>
+        </>
+      );
+    }
+    render(<Controlled />);
+    await userEvent.clear(field());
+    await userEvent.type(field(), 'soon');
+    await userEvent.tab();
+    // The time it held is gone, and the refusal stays.
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
+  it.each([
+    ['a default time', new Time(9)],
+    ['no time', null],
+  ])('tells the app its form’s reset leaves it valid again, with %s', async (_name, time) => {
+    const onInvalidChange = vi.fn();
+    render(
+      <form>
+        <Sample defaultValue={time} onInvalidChange={onInvalidChange} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    await userEvent.clear(field());
+    await userEvent.type(field(), 'soon');
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+    ]);
+  });
+
+  // The dialog's dial knows no `min` or `max`: its time goes through the field's own check.
+  it('tells the app of a refused time the picker’s OK gives', async () => {
+    const onInvalidChange = vi.fn();
+    render(
+      <Sample
+        defaultValue={new Time(9, 30)}
+        min={new Time(9)}
+        max={new Time(17)}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    await userEvent.click(clock());
+    const dialog = await screen.findByRole('dialog', { name: 'Select time' });
+    const hour = dialog.querySelector('input')!;
+    await userEvent.clear(hour);
+    await userEvent.type(hour, '20');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'outOfRange');
   });
 
   // An app's own words (a translation) keep the `{hint}` the types document, and get the format.
@@ -456,6 +594,17 @@ describe('TimeField, docked', () => {
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(screen.queryByRole('listbox')).toBe(null));
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the app a time picked after a refused text is valid', async () => {
+    const onInvalidChange = vi.fn();
+    render(<Sample presentation="docked" onInvalidChange={onInvalidChange} />);
+    await userEvent.type(field(), 'soon');
+    await userEvent.click(clock());
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'format');
+    await userEvent.click(within(await list()).getByRole('option', { name: '11:00' }));
+    expect(onInvalidChange).toHaveBeenCalledTimes(2);
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
   });
 
   it('changes nothing on Escape', async () => {
