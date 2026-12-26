@@ -98,6 +98,37 @@ describe('confirming a typed date', () => {
     await expectHeld(field, saved);
   });
 
+  // A `DateField` gives its date up as it's cleared, so nothing is left to hold the dialog for.
+  it('confirms a cleared `DateField` of the app’s own', async () => {
+    const saved = vi.fn();
+    const onInvalidChange = vi.fn();
+    function FieldDialog() {
+      const [date, setDate] = useState<CalendarDate | null>(march);
+      return (
+        <PickerDialog
+          aria-label="Select date"
+          defaultOpen
+          fullScreen="always"
+          onConfirm={() => saved(date)}
+          confirmButton={<Button variant="text">OK</Button>}
+        >
+          <DateField
+            label="Date"
+            value={date}
+            onChange={setDate}
+            onInvalidChange={onInvalidChange}
+          />
+        </PickerDialog>
+      );
+    }
+    render(<FieldDialog />);
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Date' }));
+    // The field keeps its focus, so its text is read by the dialog's check.
+    fireEvent.click(save());
+    await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith(null));
+    expect(onInvalidChange).not.toHaveBeenCalled();
+  });
+
   it('confirms an empty field that held no date', async () => {
     const saved = vi.fn();
     render(<SingleDialog saved={saved} initial={null} />);

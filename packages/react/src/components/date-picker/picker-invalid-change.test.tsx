@@ -145,6 +145,20 @@ describe('DatePicker onInvalidChange', () => {
     expect(onInvalidChange).toHaveBeenCalledTimes(2);
   });
 
+  it('reads a text not committed yet as the switch is pressed, then drops it', async () => {
+    const onInvalidChange = vi.fn();
+    render(
+      <DatePicker defaultMode="input" defaultValue={march} onInvalidChange={onInvalidChange} />,
+    );
+    await userEvent.clear(box('Date'));
+    await userEvent.type(box('Date'), '13452030');
+    await press('Switch to calendar input mode');
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+    ]);
+  });
+
   it('calls nothing as the picker leaves the page', async () => {
     const onInvalidChange = vi.fn();
     const { unmount } = render(
