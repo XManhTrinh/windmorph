@@ -1258,6 +1258,28 @@ test.describe('Month swipes', () => {
       await expect(page.getByTestId('value')).toHaveText('Value none');
     });
 
+    // The tap's press, which reads the text, and its click come in one task: the app has to hear of
+    // a refused text, and render it, between the two.
+    test('a tap on the page’s own Save never saves a date the field doesn’t show', async ({
+      page,
+    }) => {
+      await openStory(page, 'components-pickers--date-input-save');
+      const input = page.getByRole('textbox', { name: 'Date' });
+      const save = page.getByRole('button', { name: 'Save' });
+      const saved = page.getByTestId('value');
+      for (const text of ['13452030', '']) {
+        await input.fill('');
+        await input.pressSequentially(text);
+        await save.tap();
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        await settle(page);
+        await expect(saved).toHaveText('Saved nothing');
+      }
+      await input.pressSequentially('03202030');
+      await save.tap();
+      await expect(saved).toHaveText('Saved 2030-03-20');
+    });
+
     test('Page Down still pages from the keyboard', async ({ page }) => {
       const dialog = await openFullScreen(page);
       await dialog.getByRole('button', { name: /March 14, 2030/ }).focus();

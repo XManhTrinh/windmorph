@@ -74,6 +74,40 @@ export const DateInput: Story = {
   },
 };
 
+/**
+ * A typed date beside a Save of the page's own, a plain `<button>`: `onInvalidChange` holds it back
+ * while the field shows a text the picker's date isn't.
+ */
+export const DateInputSave: Story = {
+  render: function DateInputSaveStory() {
+    const [value, setValue] = useState(DATE);
+    const [invalid, setInvalid] = useState(false);
+    const [saved, setSaved] = useState('nothing');
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <div className="w-fit rounded-corner-extra-large bg-surface-container-high">
+          <DatePicker
+            value={value}
+            onChange={setValue}
+            onInvalidChange={setInvalid}
+            defaultMode="input"
+          />
+        </div>
+        <button
+          type="button"
+          className="h-[48px] px-4 text-label-large text-primary"
+          onClick={() => !invalid && setSaved(value.toString())}
+        >
+          Save
+        </button>
+        <p className="text-body-medium" data-testid="value">
+          Saved {saved}
+        </p>
+      </div>
+    );
+  },
+};
+
 /** The docked date picker: a date field with a calendar just below it. */
 export const Docked: Story = {
   render: function DockedStory() {
