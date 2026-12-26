@@ -1,11 +1,11 @@
 'use client';
 
 import {
-  createContext,
   useCallback,
   useContext,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -19,6 +19,8 @@ import {
 } from '../theme/context';
 import { themeAttributes, themeAttributesOver, type ThemeState } from '../theme/state';
 import type { Density } from '../tokens/density';
+import { OverlayNestContext, useOverlayParentReady, type OverlayNest } from '../utils/overlay-nest';
+import { watchDir } from '../utils/watch-dir';
 import { ContainerButtonContext } from './ButtonContext';
 import { ChipSetDisabledContext } from './ChipSetContext';
 import { DialogTriggerContext, SheetTriggerContext } from './OverlayTriggerContext';
@@ -129,14 +131,6 @@ function themeAttributesInside(
 // cancelling it.
 const RESTORE_FOCUS_EVENT = 'react-aria-focus-scope-restore';
 
-/** Adds an overlay's wrapper to the overlay it was opened from, until the returned cleanup. */
-type NestOverlay = (wrapper: HTMLElement) => () => void;
-
-// Provided inside each overlay's content, so an overlay opened from it (a menu in a dialog)
-// tells it where its own content is: they're separate portals, and both leave together when the
-// menu's action closes the dialog (2026-11-16).
-const NestOverlayContext = createContext<NestOverlay | null>(null);
-
 // An overlay isn't part of what it was opened from. A chip in a dialog opened from a chip of a
 // set kept the set's selection and its `disabled`; a button in one opened from a button group
 // kept the group's size, variant, `disabled` and connected corners; a tooltip in one opened
@@ -175,8 +169,13 @@ function LeaveOpener({ children }: { children: ReactNode }) {
  * keeping the theme, density, direction and `ThemeScope` classes and variables of where it was
  * rendered. Its content leaves the opener's contexts behind; as it closes, focus inside it goes
  * back to where it was without resting on the page. `topLayer` keeps it visible beside a modal.
+ * One that opens together with the overlay around it opens after it, on top.
  */
-export function Overlay({
+export function Overlay(props: OverlayProps) {
+  return useOverlayParentReady() ? <OverlayPortal {...props} /> : null;
+}
+
+function OverlayPortal({
   children,
   portalContainer,
   disableFocusManagement,
@@ -236,9 +235,11 @@ export function Overlay({
 
   // The wrappers of the overlays opened from this one that are open now, and every overlay's
   // wrapper is also added to the one above it, so a menu in a dialog in a sheet counts in all.
-  const nestInParent = useContext(NestOverlayContext);
+  // They're separate portals, and leave together when a menu's action closes the dialog it is in
+  // (2026-11-16).
+  const nestInParent = useContext(OverlayNestContext)?.nest;
   const [nested] = useState(() => new Set<HTMLElement>());
-  const nest = useCallback<NestOverlay>(
+  const nest = useCallback<OverlayNest['nest']>(
     (wrapper) => {
       nested.add(wrapper);
       const leaveParent = nestInParent?.(wrapper);
@@ -248,6 +249,10 @@ export function Overlay({
       };
     },
     [nested, nestInParent],
+  );
+  const ownNest = useMemo<OverlayNest>(
+    () => ({ nest, isAttached: () => scopeRef.current !== null }),
+    [nest],
   );
   useLayoutEffect(() => {
     const wrapper = scopeRef.current;
@@ -321,12 +326,19 @@ export function Overlay({
   // `dir` is inherited through the DOM, which a portal leaves; copy the direction in
   // effect where the overlay is declared onto the portalled wrapper. Only a change is
   // written: setting the attribute, even to the same value, restyles the whole overlay.
-  useLayoutEffect(() => {
+  // Copied again when a `dir` in the page changes, which renders nothing here (2026-12-26: a
+  // dialog open while its app switches language kept the old direction).
+  const copyDirection = useCallback(() => {
     const scope = scopeRef.current;
     if (!markerRef.current || !scope) return;
     const dir = getComputedStyle(markerRef.current).direction;
     if (scope.dir !== dir) scope.dir = dir;
-  });
+  }, []);
+  useLayoutEffect(copyDirection);
+  useLayoutEffect(
+    () => watchDir(markerRef.current?.ownerDocument ?? document, copyDirection),
+    [copyDirection],
+  );
   // On mount, copy it before the content's own layout effects run: they may read layout
   // (React Aria's scroll lock does), which resolves the content's first style, and so its
   // `@starting-style` transitions, in the wrong direction. The marker's ref is attached
@@ -376,9 +388,9 @@ export function Overlay({
               </div>
             ),
             <InheritedThemeContext value={themed}>
-              <NestOverlayContext value={nest}>
+              <OverlayNestContext value={ownNest}>
                 <LeaveOpener>{children}</LeaveOpener>
-              </NestOverlayContext>
+              </OverlayNestContext>
             </InheritedThemeContext>,
           )}
         </div>

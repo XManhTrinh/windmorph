@@ -11,6 +11,7 @@ import {
   STATE_KEY,
   type Mark,
 } from './overlay-mark';
+import { useOverlayParentReady } from './overlay-nest';
 
 /*
  * Back closes the overlay on top (docs/plans/close-on-back.md).
@@ -880,7 +881,8 @@ export function useCloseOnBack({
   const [backs, setBacks] = useState(0);
   // The Back that took the entry, until the surface arms again or closes.
   const takenAt = useRef<number | undefined>(undefined);
-  const active = open && enabled;
+  // Two that open together add their entries in the order they lie, so Back closes the top one.
+  const active = useOverlayParentReady() && open && enabled;
 
   useEffect(() => {
     if (!active || !modal) {

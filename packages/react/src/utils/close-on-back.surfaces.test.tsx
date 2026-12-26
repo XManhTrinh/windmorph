@@ -122,6 +122,21 @@ describe('Back closes each modal surface', () => {
     });
   }
 
+  it('closes the inner one first of two dialogs open from the start', async () => {
+    const closed: string[] = [];
+    render(
+      <Dialog open onOpenChange={() => closed.push('outer')} aria-label="Trip">
+        <DialogContent>
+          <Dialog open onOpenChange={() => closed.push('inner')} aria-label="New name">
+            <DialogContent>Text</DialogContent>
+          </Dialog>
+        </DialogContent>
+      </Dialog>,
+    );
+    await back();
+    expect(closed).toEqual(['inner']);
+  });
+
   it('with closedBy="none" and closeOnBack, Back holds a dialog its trigger opened', async () => {
     const onOpenChange = vi.fn();
     const { getByRole, queryByRole } = render(
