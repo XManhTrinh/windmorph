@@ -50,7 +50,12 @@ import {
   useOpenOnTabStop,
   usePickerKeys,
 } from './calendar-parts';
-import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
+import {
+  DateInput,
+  type DateInputHandle,
+  type DateInputLabels,
+  type DateInvalidReason,
+} from './DateInput';
 import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
@@ -357,9 +362,9 @@ function DateFieldInner({
   const min = toGregorian(givenMin);
   const max = toGregorian(givenMax);
   const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
-  const editedRef = useRef<() => void>(null);
+  const inputHandle = useRef<DateInputHandle>(null);
   const pick = (date: CalendarDate | null) => {
-    editedRef.current?.();
+    inputHandle.current?.picked();
     setValue(date);
   };
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
@@ -411,7 +416,7 @@ function DateFieldInner({
           const isDefault = value?.toString() === defaultValue?.toString();
           if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
         }}
-        editedRef={editedRef}
+        handleRef={inputHandle}
         onInvalidChange={onInvalidChange}
         min={min}
         max={max}

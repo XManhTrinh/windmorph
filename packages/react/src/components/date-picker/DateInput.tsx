@@ -51,6 +51,16 @@ export interface DateInputLabels {
  */
 export type DateInvalidReason = 'format' | 'outOfRange' | 'unavailable';
 
+/** What a {@link DateInput}'s own component tells it, of what isn't typed in it. */
+export interface DateInputHandle {
+  /**
+   * A date is picked, not typed, or none: an edit too, which ends a reset. The text is written
+   * from the value there is then, also when that is the same as before (an app that kept its date
+   * as the field refused a text).
+   */
+  picked: () => void;
+}
+
 export interface DateInputProps {
   label: ReactNode;
   value: CalendarDate | null;
@@ -68,8 +78,7 @@ export interface DateInputProps {
    * a value of the field's own goes back to its default.
    */
   onReset?: () => void;
-  /** Holds what a field calls for a date picked, not typed: an edit too, which ends a reset. */
-  editedRef?: Ref<() => void> | undefined;
+  handleRef?: Ref<DateInputHandle> | undefined;
   /** The default `onReset` goes back to. */
   defaultValue?: CalendarDate | null | undefined;
   /**
@@ -136,7 +145,7 @@ export function DateInput({
   onEnter,
   onRefuse,
   onReset,
-  editedRef,
+  handleRef,
   defaultValue,
   onInvalidChange,
   onRefusalChange,
@@ -290,7 +299,16 @@ export function DateInput({
     value,
     defaultValue,
   );
-  useImperativeHandle(editedRef, () => edited, [edited]);
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      picked: () => {
+        edited();
+        setShown('');
+      },
+    }),
+    [edited],
+  );
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);

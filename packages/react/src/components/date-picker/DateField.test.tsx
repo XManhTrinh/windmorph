@@ -2,7 +2,7 @@ import { CalendarDate } from '@internationalized/date';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useRef, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
 import { COMPACT_WINDOW } from './use-media-query';
@@ -400,6 +400,64 @@ describe('DateField (docked date picker)', () => {
     await userEvent.tab();
     expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  // The app never took the refusal's `null`, so the date it's given back is no change to the field.
+  it.each([
+    ['its calendar', false, 'OK'],
+    ['its full-screen picker', true, 'Save'],
+  ])('writes the kept date again when %s confirms it', async (_, compact, confirm) => {
+    if (compact) setMediaQueries({ [COMPACT_WINDOW]: true });
+    onTestFinished(() => act(() => setMediaQueries({})));
+    const onInvalidChange = vi.fn();
+    function Booking() {
+      const [date, setDate] = useState(march);
+      return (
+        <DateField
+          label="Date"
+          value={date}
+          onChange={(next) => next && setDate(next)}
+          onInvalidChange={onInvalidChange}
+        />
+      );
+    }
+    render(<Booking />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '13452030{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    await userEvent.click(await screen.findByRole('button', { name: confirm }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null));
+    expect(input).toHaveValue('03/10/2030');
+    expect(input).not.toBeInvalid();
+    expect(onInvalidChange.mock.calls).toEqual([
+      [true, 'format'],
+      [false, null],
+    ]);
+  });
+
+  it('is empty and valid once its calendar confirms no date', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(<DateField label="Date" onChange={onChange} onInvalidChange={onInvalidChange} />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '13452030{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(input).toHaveValue('');
+    expect(input).not.toBeInvalid();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a refused text when its calendar is cancelled', async () => {
+    render(<DateField label="Date" />);
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.type(input, '13452030{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(input).toHaveValue('13/45/2030');
+    expect(input).toBeInvalid();
   });
 
   // `onChange(null)` says "cleared" or "refused" and is only called when a date was held:
