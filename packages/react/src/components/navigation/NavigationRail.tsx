@@ -16,6 +16,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { firstTabbable } from '../../utils/focus';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import type { NavItemLayout } from './nav-item-styles';
@@ -32,9 +33,6 @@ const COLLAPSED_WIDTH_VAR = '--m3-rail-collapsed-width';
 const DEFAULT_COLLAPSED_WIDTH = 96;
 const EXPANDED_MIN = 220;
 const EXPANDED_MAX = 360;
-/** Elements that take focus with Tab, for the modal rail's initial focus. */
-const FOCUSABLE =
-  'a[href]:not([aria-disabled="true"]), button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /**
  * The item chrome beside an expanded label: an item inset each side, (collapsed − 56) / 2,
@@ -500,8 +498,8 @@ function ModalSheet({
   // M3: initial focus lands on the first interactive item, whether it's the menu button,
   // the FAB or the first destination (useDialog would otherwise focus the sheet itself).
   useLayoutEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>(FOCUSABLE);
-    first?.focus();
+    if (!ref.current) return;
+    firstTabbable(ref.current, (el) => el.getAttribute('aria-disabled') === 'true')?.focus();
   }, []);
   const width = useExpandedWidth(ref, true, children);
   const widening = useWidening(ref, true);

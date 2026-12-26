@@ -26,6 +26,8 @@ import { usePageNumberFormatter } from '../../primitives/use-page-number-formatt
 import { usePageLocale } from '../../primitives/use-page-locale';
 import { useRootRef } from '../../primitives/use-root-ref';
 import { densityAttribute, type Density } from '../../tokens/density';
+import { isInputMethodKey } from '../../utils/input-method';
+import { hasModifier } from '../../utils/composite-keys';
 import { cn } from '../../utils/cn';
 import { toLatinDigits } from '../../utils/latin-digits';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
@@ -500,6 +502,7 @@ function PeriodGroup({
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (hasModifier(event)) return;
     const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     const step =
@@ -667,6 +670,7 @@ function NumberField({
       }}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        if (hasModifier(event) || isInputMethodKey(event)) return;
         event.preventDefault();
         const step = event.key === 'ArrowUp' ? 1 : -1;
         const next = value + step > max ? min : value + step < min ? max : value + step;
@@ -962,7 +966,7 @@ function Dial({
       return;
     }
     const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
-    if (step === undefined) return;
+    if (step === undefined || hasModifier(event)) return;
     event.preventDefault();
     // Clockwise through the values; a 24-hour face runs on from 11 to 12 on the inner ring.
     const next = (index + step + numbers.length) % numbers.length;

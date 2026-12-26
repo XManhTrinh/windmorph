@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { mergeProps, useLocale } from 'react-aria';
 import type { CalendarState, RangeCalendarState } from 'react-stately';
+import { hasModifier } from '../../utils/composite-keys';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
@@ -153,11 +154,12 @@ export function ShortcutIconButton({
 
 /**
  * Moves focus between a roving group's enabled options with the arrow keys (left and
- * right mirrored in right-to-left layouts), skipping disabled ones.
+ * right mirrored in right-to-left layouts), skipping disabled ones. With Alt, Control or
+ * Command the arrows are the browser's.
  */
 export function moveFocus(event: KeyboardEvent<HTMLElement>, steps: Record<string, number>) {
   const step = steps[event.key];
-  if (step === undefined) return;
+  if (step === undefined || hasModifier(event)) return;
   event.preventDefault();
   const options = [...(event.currentTarget.parentElement?.children ?? [])] as HTMLElement[];
   const index = options.indexOf(event.currentTarget);

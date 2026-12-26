@@ -1644,6 +1644,8 @@ describe('Menu submenus in place (submenuPresentation="replace")', () => {
         { name: 'Back' },
       );
       back.focus();
+      // The browser's own Back.
+      expect(fireEvent.keyDown(back, { key: 'ArrowLeft', altKey: true })).toBe(true);
       await userEvent.keyboard(key);
       await waitFor(() => expect(subtitles).not.toBeInTheDocument());
       expectOpen('Settings');

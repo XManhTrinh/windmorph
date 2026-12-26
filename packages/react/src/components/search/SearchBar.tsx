@@ -10,6 +10,7 @@ import {
   useState,
   type ChangeEvent,
   type ComponentProps,
+  type CompositionEvent,
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
@@ -22,6 +23,8 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { hasModifier } from '../../utils/composite-keys';
+import { firstTabbable } from '../../utils/focus';
 import { isInputMethodKey } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
@@ -223,11 +226,11 @@ interface BarRect {
 const FOCUSED_GROWTH = 12;
 /** The search bar's maximum width (M3). */
 const MAX_WIDTH = 720;
+/** ↓ on its own: not an input method's, nor the browser's, which moves the caret on a Mac. */
+const isPlainArrowDown = (event: KeyboardEvent) =>
+  event.key === 'ArrowDown' && !hasModifier(event) && !isInputMethodKey(event);
 /** The focused search bar's height (M3: "Search bar container Height 56dp"). */
 const FIELD_HEIGHT = 56;
-
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
  * M3 Expressive search bar: a 56px pill that expands into a search view, either a dropdown
@@ -415,8 +418,7 @@ export function SearchBar(props: SearchBarProps) {
       textAlign: align,
     }).input({ class: classNames?.input });
 
-  /** How much text the bar held as an input method began to compose. */
-  const composedFromRef = useRef(0);
+  const composition = useOpenOnceComposed(state.open);
   const submitOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter' && !isInputMethodKey(event)) {
       event.preventDefault();
@@ -449,20 +451,13 @@ export function SearchBar(props: SearchBarProps) {
               const composing = (event.nativeEvent as InputEvent).isComposing;
               if (next.length > query.length && !composing) state.open();
             },
-            // Opening moves focus to the view's own input, which ended an input method's
-            // composition at its first letter: the bar opens once the text is composed.
-            onCompositionStart: (event) => {
-              composedFromRef.current = event.currentTarget.value.length;
-            },
-            onCompositionEnd: (event) => {
-              if (event.currentTarget.value.length > composedFromRef.current) state.open();
-            },
+            ...composition,
             onClick: state.open,
             // Enter and ↓ open the search view, as a click does (Compose expands the bar
             // as its field takes focus); the query is submitted from the open view.
             onKeyDown: (event) => {
               if (isInputMethodKey(event)) return;
-              if (event.key === 'Enter' || event.key === 'ArrowDown') {
+              if (event.key === 'Enter' || isPlainArrowDown(event)) {
                 event.preventDefault();
                 state.open();
               }
@@ -510,8 +505,8 @@ export function SearchBar(props: SearchBarProps) {
                         contentRef.current?.focus();
                         return;
                       }
-                      if (event.key === 'ArrowDown' && !isInputMethodKey(event)) {
-                        const first = contentRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+                      if (isPlainArrowDown(event) && contentRef.current) {
+                        const first = firstTabbable(contentRef.current);
                         if (first) {
                           event.preventDefault();
                           first.focus();
@@ -534,6 +529,23 @@ export function SearchBar(props: SearchBarProps) {
       )}
     </div>
   );
+}
+
+/**
+ * Opens the bar once an input method has composed text in it. Opening moves focus to the view's
+ * own input, which ended the composition at its first letter.
+ */
+function useOpenOnceComposed(open: () => void) {
+  /** How much text the bar held as the composition began. */
+  const from = useRef(0);
+  return {
+    onCompositionStart: (event: CompositionEvent<HTMLInputElement>) => {
+      from.current = event.currentTarget.value.length;
+    },
+    onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => {
+      if (event.currentTarget.value.length > from.current) open();
+    },
+  };
 }
 
 function ExpandedInput({

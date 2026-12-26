@@ -20,6 +20,7 @@ import { mergeProps, useButton, useLocale } from 'react-aria';
 import { DirectionLocale } from '../../primitives/DomDirectionLocale';
 import { DRAWS_NO_CHILDREN, Overlay } from '../../primitives/Overlay';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
+import { hasModifier } from '../../utils/composite-keys';
 import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useLabels } from '../labels/use-labels';
@@ -471,7 +472,7 @@ function MenuBackButton({
   const { interactionProps, dataAttributes } = useM3Interaction({ isPressed }, ref);
   const backArrow = useLocale().direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'Escape' && event.key !== backArrow) return;
+    if (event.key !== 'Escape' && (event.key !== backArrow || hasModifier(event))) return;
     event.preventDefault();
     event.stopPropagation();
     onPress();

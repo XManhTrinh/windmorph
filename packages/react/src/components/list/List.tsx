@@ -67,6 +67,7 @@ import {
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { preventHiddenInputScroll } from '../../primitives/hidden-input-focus';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { isTabbable } from '../../utils/focus';
 import { hasLinkRender, isLinkProps, linkRel, ownLabel } from '../../utils/link-props';
 import { TouchTarget } from '../../primitives/TouchTarget';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
@@ -1000,7 +1001,7 @@ function onLinkArrowKeys(event: KeyboardEvent<HTMLUListElement>) {
   if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
   const links = [
     ...event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[href][data-list-link]'),
-  ];
+  ].filter((link) => isTabbable(link));
   const index = links.indexOf(event.target as HTMLAnchorElement);
   if (index === -1) return;
   const last = links.length - 1;

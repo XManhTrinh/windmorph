@@ -811,6 +811,11 @@ describe('List (link items)', () => {
     expect(profile).toHaveFocus();
     await userEvent.keyboard('{End}');
     expect(privacy).toHaveFocus();
+    // A link that doesn't show (`display: none`; jsdom has no layout) is skipped.
+    account.checkVisibility = () => false;
+    await userEvent.keyboard('{ArrowUp}');
+    expect(profile).toHaveFocus();
+    account.checkVisibility = () => true;
     // A control in an item keeps its keys, and Tab still visits every link.
     screen.getByRole('button', { name: 'Help' }).focus();
     await userEvent.keyboard('{ArrowDown}');

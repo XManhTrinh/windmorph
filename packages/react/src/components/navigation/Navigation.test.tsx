@@ -538,6 +538,23 @@ describe('NavigationRail', () => {
     );
   });
 
+  it('focuses the first element that shows as the modal sheet opens', async () => {
+    // jsdom has no layout: the header's button is `display: none`, as from a responsive class.
+    Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
+      configurable: true,
+      value(this: HTMLElement) {
+        return this.textContent !== 'Collapse';
+      },
+    });
+    try {
+      render(<Rail modal defaultExpanded />);
+      const sheet = screen.getByRole('dialog', { name: 'Main' });
+      await waitFor(() => expect(within(sheet).getByRole('link', { name: 'Inbox' })).toHaveFocus());
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility');
+    }
+  });
+
   it('places badges on the icon collapsed and after the label expanded', async () => {
     function Badged({ expanded }: { expanded?: boolean }) {
       return (
@@ -937,6 +954,23 @@ describe('NavigationBar', () => {
     act(() => rtlHome.focus());
     await userEvent.keyboard('{ArrowLeft}');
     expect(screen.getByRole('link', { name: 'Search' })).toHaveFocus();
+  });
+
+  it('skips a hidden item with the arrow keys, Home and End', async () => {
+    render(<Bar />);
+    const [home, search, library, you] = ['Home', 'Search', 'Library', 'You'].map((name) =>
+      screen.getByRole('link', { name }),
+    ) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    // jsdom has no layout: `display: none`, as from a responsive class.
+    search.checkVisibility = () => false;
+    act(() => home.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(library).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(home).toHaveFocus();
+    you.checkVisibility = () => false;
+    await userEvent.keyboard('{End}');
+    expect(library).toHaveFocus();
   });
 
   it('hides on scroll down and returns on scroll up', () => {

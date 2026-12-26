@@ -29,6 +29,8 @@ import { IconFaces } from '../../primitives/IconFaces';
 import type { IconTransition } from '../../primitives/icon-faces-styles';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { isTabbable } from '../../utils/focus';
+import { hasModifier } from '../../utils/composite-keys';
 import { cn } from '../../utils/cn';
 import { useCloseWatcher } from '../../utils/close-watcher';
 import { Menu, MenuItem, MenuTrigger, type MenuItemProps } from '../menu/Menu';
@@ -286,7 +288,9 @@ export function FabMenu({
   }, [isOpen]);
 
   const focusItem = (from: Element, step: 1 | -1) => {
-    const all = [...(listRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])];
+    const all = [...(listRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])].filter(
+      (item) => isTabbable(item),
+    );
     const index = all.indexOf(from as HTMLElement);
     const next = index === -1 ? all[0] : all[index + step];
     (next ?? buttonRef.current)?.focus();
@@ -299,6 +303,8 @@ export function FabMenu({
       event.preventDefault();
       buttonRef.current?.focus();
       setOpen(false);
+    } else if (hasModifier(event)) {
+      return;
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
       focusItem(event.target as Element, 1);

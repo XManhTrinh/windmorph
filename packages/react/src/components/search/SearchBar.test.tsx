@@ -289,6 +289,23 @@ describe('SearchBar', () => {
     expect(input).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('goes with ↓ to the first suggestion that shows, and leaves it to the browser with a modifier', async () => {
+    render(<Controlled />);
+    const bar = screen.getByRole('combobox');
+    act(() => bar.focus());
+    expect(fireEvent.keyDown(bar, { key: 'ArrowDown', altKey: true })).toBe(true);
+    expect(bar).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(bar);
+    const box = screen.getByRole('searchbox');
+    // The caret goes to the end of the text on a Mac.
+    expect(fireEvent.keyDown(box, { key: 'ArrowDown', metaKey: true })).toBe(true);
+    expect(box).toHaveFocus();
+    // jsdom has no layout: `display: none`, as from a responsive class.
+    screen.getByRole('button', { name: 'Suggestion one' }).checkVisibility = () => false;
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Suggestion two' })).toHaveFocus();
+  });
+
   it('announces the results politely while the view is open', async () => {
     const { rerender } = render(<Controlled resultsAnnouncement="2 suggestions" />);
     await userEvent.click(screen.getByRole('combobox'));

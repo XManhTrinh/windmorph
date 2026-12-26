@@ -176,6 +176,11 @@ describe('TimePicker', () => {
     expect(screen.getByRole('button', { name: '30 minutes of 60' })).toBeInTheDocument();
     fireEvent.keyDown(minute, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(new Time(11, 31));
+    // The browser's own keys, and an input method's.
+    for (const keys of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { keyCode: 229 }]) {
+      expect(fireEvent.keyDown(minute, { key: 'ArrowUp', ...keys })).toBe(true);
+    }
+    expect(onChange).toHaveBeenLastCalledWith(new Time(11, 31));
   });
 
   it('names every dial number with the text it shows', async () => {
@@ -280,6 +285,13 @@ describe('TimePicker', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(am).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith(new Time(9, 30));
+    // With a modifier the arrows are the browser's, here and on the dial.
+    const dial = screen.getByRole('button', { name: '30 minutes of 60' });
+    for (const modifier of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+      expect(fireEvent.keyDown(am, { key: 'ArrowRight', ...modifier })).toBe(true);
+      expect(fireEvent.keyDown(dial, { key: 'ArrowRight', ...modifier })).toBe(true);
+    }
+    expect(am).toHaveFocus();
     // Tab leaves the group for the dial.
     await userEvent.tab();
     expect(screen.getByRole('button', { name: '30 minutes of 60' })).toHaveFocus();

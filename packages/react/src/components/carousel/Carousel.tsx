@@ -26,6 +26,8 @@ import {
   type M3InteractionDataAttributes,
 } from '../../primitives/use-m3-interaction';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { hasModifier } from '../../utils/composite-keys';
+import { tabbables } from '../../utils/focus';
 import { isLinkProps, linkRel } from '../../utils/link-props';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { cn } from '../../utils/cn';
@@ -228,20 +230,9 @@ function defaultPadding(variant: CarouselVariant): CarouselContentPadding {
   return { start: 16, end: 16, cross: 8 };
 }
 
-const TABBABLE =
-  'a[href],area[href],button,input,select,textarea,iframe,summary,[contenteditable],[tabindex]';
-
 // The next (or previous) element in the tab order outside `container`.
 function tabbableOutside(container: HTMLElement, forward: boolean): HTMLElement | undefined {
-  const candidates = Array.from(
-    container.ownerDocument.querySelectorAll<HTMLElement>(TABBABLE),
-  ).filter(
-    (element) =>
-      !container.contains(element) &&
-      element.tabIndex >= 0 &&
-      !element.matches(':disabled') &&
-      !element.closest('[inert],[hidden]'),
-  );
+  const candidates = tabbables(container.ownerDocument.body, (el) => container.contains(el));
   const isAfter = (element: HTMLElement) =>
     Boolean(container.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
   return forward ? candidates.find(isAfter) : candidates.filter((e) => !isAfter(e)).pop();
@@ -652,7 +643,8 @@ export function Carousel({
     if (!isModifierAlone(event.nativeEvent)) pointerFocus.current = false;
     const target = event.target as HTMLElement;
     const index = focusRefs.current.indexOf(target);
-    if (index < 0) return;
+    // With Alt, Control or Command the arrows are the browser's: Back and Forward, say.
+    if (index < 0 || hasModifier(event)) return;
     const rtl = getComputedStyle(target).direction === 'rtl';
     const [prev, next, leaveBack, leaveForward] = vertical
       ? ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']

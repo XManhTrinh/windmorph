@@ -348,6 +348,10 @@ describe('DatePicker', () => {
     const years = screen.getByRole('radiogroup', { name: 'Year' });
     expect(within(years).getAllByRole('radio')).toHaveLength(21);
     expect(within(years).getByRole('radio', { name: '2030' })).toBeChecked();
+    // With a modifier the arrows are the browser's.
+    const chosen = within(years).getByRole('radio', { name: '2030' });
+    expect(fireEvent.keyDown(chosen, { key: 'ArrowRight', altKey: true })).toBe(true);
+    expect(within(years).getByRole('radio', { name: '2031' })).not.toHaveFocus();
     const early = within(years).getByRole('radio', { name: '2021' });
     expect(early).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(early);
