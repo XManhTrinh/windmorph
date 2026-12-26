@@ -31,7 +31,8 @@
   "files": [
     "dist",
     "!dist/bundle-size.json",
-    "NOTICE"
+    "NOTICE",
+    "LICENSE-APACHE-2.0.txt"
   ],
   "exports": {
     ".": {

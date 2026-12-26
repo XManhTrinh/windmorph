@@ -152,4 +152,4 @@ notes, and a page per component with live examples and generated props tables.
 ## Licence
 
 MIT. Bundles `@material/material-color-utilities` and code ported from the Android Open Source
-Project (Apache-2.0); see `NOTICE`.
+Project (Apache-2.0); see `NOTICE` and `LICENSE-APACHE-2.0.txt`.
