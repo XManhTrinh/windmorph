@@ -32,7 +32,7 @@ export const tooltip: ComponentAccessibility = {
     {
       keys: ['Escape'],
       action:
-        'Closes the tooltip, from its trigger or from inside it, and puts focus back on the trigger.',
+        'Closes the tooltip, from its trigger or from inside it, and puts focus back on the trigger. A field inside takes the key first, to clear its text or close its list.',
       where: 'Persistent rich tooltip',
     },
   ],

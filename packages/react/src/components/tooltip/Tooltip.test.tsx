@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
+import { SearchField } from '../search/SearchField';
 import { AutocompleteItem } from '../select/option-list';
 import { BottomSheet } from '../sheet/BottomSheet';
 import { SheetTrigger } from '../sheet/SheetTrigger';
@@ -625,6 +626,40 @@ describe('RichTooltip', () => {
     await userEvent.keyboard('{Escape}');
     await gone('dialog');
     expect(trigger).toHaveFocus();
+  });
+
+  // The document's listener closed it before the field heard the key (2026-12-26).
+  it('leaves Escape inside to the field that has a use for it, then closes, not the dialog', async () => {
+    const onChange = vi.fn();
+    render(
+      <Dialog defaultOpen aria-label="Settings">
+        <RichTooltipTrigger persistent defaultOpen>
+          <Button variant="text">Filter</Button>
+          <RichTooltip title="Filters">
+            <SearchField aria-label="Search" defaultValue="Lon" onChange={onChange} />
+            <Autocomplete label="City">
+              <AutocompleteItem key="ldn">London</AutocompleteItem>
+            </Autocomplete>
+          </RichTooltip>
+        </RichTooltipTrigger>
+      </Dialog>,
+    );
+    const tooltip = await screen.findByRole('dialog', { name: 'Filters' });
+    act(() => screen.getByRole('searchbox', { name: 'Search' }).focus());
+    await userEvent.keyboard('{Escape}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(tooltip).not.toHaveAttribute('data-exiting');
+    const city = screen.getByRole('combobox', { name: /City/ });
+    act(() => city.focus());
+    await userEvent.keyboard('{ArrowDown}');
+    expect(city).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(city).toHaveAttribute('aria-expanded', 'false');
+    expect(tooltip).not.toHaveAttribute('data-exiting');
+    await userEvent.keyboard('{Escape}');
+    await gone('dialog');
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus();
+    expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
   });
 
   it('closes on a press outside', async () => {

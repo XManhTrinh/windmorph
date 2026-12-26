@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type HTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -33,7 +34,7 @@ import {
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
 import { hasOpenPopup } from '../../utils/open-popup';
-import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
+import { isInputMethodKey } from '../../utils/input-method';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useSteadyRef } from '../../utils/use-steady-ref';
@@ -441,7 +442,8 @@ function PersistentRichPopup({
       offset: offsetFor(context.offset, props.caret ?? false),
       containerPadding: CONTAINER_PADDING,
       isNonModal: true,
-      isKeyboardDismissDisabled: false,
+      // Escape inside is handled below, and elsewhere in `useTabOrderAfterTrigger`.
+      isKeyboardDismissDisabled: true,
       shouldCloseOnInteractOutside: isOutside,
     },
     state,
@@ -456,6 +458,18 @@ function PersistentRichPopup({
     },
   });
   useTabOrderAfterTrigger(popoverRef, triggerRef, state, isExiting);
+  // Escape inside is the focused control's first (a field clears its text, a list closes), and
+  // closes the tooltip, not the dialog around its trigger, when nothing took it.
+  const closeOnEscape = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const target = event.target as Element;
+    if (event.key !== 'Escape' || event.defaultPrevented || isInputMethodKey(event)) return;
+    // React hands it the keys of an overlay opened from inside it too.
+    if (!event.currentTarget.contains(target) || hasOpenPopup(target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    state.close();
+    triggerRef.current?.focus();
+  };
   // A non-modal dialog (no `aria-modal`), named by its subhead. Not React Aria's `useDialog`,
   // which moves focus into it: focus stays on the trigger. `tabIndex={-1}` (not in the Tab
   // order) lets a press on its text take focus, so Escape still closes it then.
@@ -471,7 +485,7 @@ function PersistentRichPopup({
       {...props}
       popupRef={attachRef}
       titleId={titleId}
-      positionProps={withoutInputMethodKeys(popoverProps)}
+      positionProps={{ ...popoverProps, onKeyDown: closeOnEscape }}
       domProps={mergeProps(dialogProps, context.overlayProps, exitProps)}
       placement={revealSide(placement, requested)}
       arrowProps={arrowProps}
@@ -503,8 +517,8 @@ function modalAround(trigger: HTMLElement): HTMLElement | null {
  * portalled to the end of the document (the spec: focus goes parent element → link → button,
  * and people "move linearly through the rest of the page"). Tab from the trigger enters it,
  * Tab from its last control goes on to whatever follows the trigger (in a modal dialog or sheet,
- * round to its first control), and Shift+Tab reverses both. Escape on the trigger or inside
- * closes it, putting focus back on the trigger. Focus leaving the trigger for anything but the
+ * round to its first control), and Shift+Tab reverses both. Escape on the trigger closes it, and
+ * inside it too when the focused control has no use for the key (`PersistentRichPopup`). Focus leaving the trigger for anything but the
  * tooltip closes it too: left open, it was the overlay on top, and Escape closed neither it nor
  * the dialog it was in (2026-12-26). Escape elsewhere in that dialog closes it first.
  */
@@ -524,18 +538,18 @@ function useTabOrderAfterTrigger(
       const onTrigger = active === trigger;
       if (event.key === 'Escape') {
         if (isInputMethodKey({ nativeEvent: event })) return;
-        const own = onTrigger || popover.contains(active);
-        // Elsewhere in the dialog it can close a popup of the control.
+        // Inside, the control hears it first (`PersistentRichPopup`). Elsewhere in the dialog it
+        // can close a popup of the control.
         const theirs =
           !active ||
+          popover.contains(active) ||
           !trigger.closest('[data-overlay-scope]')?.contains(active) ||
           hasOpenPopup(active);
-        if (!own && theirs) return;
+        if (!onTrigger && theirs) return;
         // Before any enclosing overlay (a dialog) sees it: the tooltip is on top.
         event.preventDefault();
         event.stopPropagation();
         state.close();
-        if (own) trigger.focus();
         return;
       }
       if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
