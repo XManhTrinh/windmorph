@@ -372,9 +372,9 @@ function LinkBase({
       {...ownTabIndex(domRest, disabled)}
       {...heldAttributes(split, domRest)}
       {...element}
-      // A pending link stays a link (role and tab stop); only a disabled one, soft or not, drops `href`, and
-      // keeps the role an `a` loses without one, so it can still be named. The address is the
-      // router's (a `RouterProvider`'s `useHref`), not the raw `href` (2026-11-16).
+      // A pending link stays a link (role and tab stop); only a disabled one, soft or not, drops
+      // `href`, and keeps the role an `a` loses without one, so it can still be named. The address
+      // is the router's (a `RouterProvider`'s `useHref`), not the raw `href` (2026-11-16).
       href={goesNowhere ? undefined : routedHref(linkProps)}
       {...(goesNowhere && dom.role === undefined && { role: 'link' })}
       link={link}
