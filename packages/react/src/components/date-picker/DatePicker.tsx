@@ -12,6 +12,7 @@ import {
 } from '@internationalized/date';
 import {
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -406,6 +407,23 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     : value
       ? `${format(value.start)} – ${format(value.end)}`
       : (labels.noSelection ?? 'Start date – End date');
+  // A press outside the calendar, or the focus leaving it, ends an open range on the focused day
+  // (React Aria's `useRangeCalendar`). A screen reader's press on the dialog's Save is a click alone
+  // that does neither, so the range is ended here, before it's saved.
+  const endRange = useRef(() => {});
+  useLayoutEffect(() => {
+    endRange.current = () => {
+      if (state.anchorDate) state.commitSelection();
+    };
+  });
+  useEffect(
+    () =>
+      confirm?.addCheck(() => {
+        endRange.current();
+        return true;
+      }),
+    [confirm],
+  );
   // A range holds no unavailable day, as in the calendar, which ends it before the first one.
   const { isDateUnavailable } = props;
   const isBroken = ({ start, end }: DateRange) => {
@@ -543,6 +561,11 @@ function PickerFrame({
     attachSlot: attachExitSlot,
     capture: captureExit,
   } = useViewExit(mode);
+  // Switched by a click alone, with a range still open: it ends as it would have by a mouse, for
+  // the fields to show it. After each render, for the state there is then.
+  useLayoutEffect(() => {
+    if (mode === 'input' && 'anchorDate' in state && state.anchorDate) state.commitSelection();
+  });
   const styles = datePickerStyles({ range });
   const title =
     mode === 'input'

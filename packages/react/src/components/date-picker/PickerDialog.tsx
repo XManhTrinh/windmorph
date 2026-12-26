@@ -91,13 +91,17 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
    * A {@link PickerDialogConfirmButton} asks and saves the same way; a `Button` of your own
    * isn't held.
    *
+   * The full-screen Save is never disabled, so this can be called with nothing picked yet: check
+   * the draft before you save it.
+   *
    * Runs once for each opening, however often it's asked for. In a dialog you keep open (`open`
    * stays `true`) it can run again half a second later, and an async one once it's done.
    */
   onConfirm?: (() => void) | (() => Promise<void>);
   /**
    * The confirm button (last, at the end): a {@link PickerDialogConfirmButton}, which calls
-   * `onConfirm` once the picker has nothing to correct.
+   * `onConfirm` once the picker has nothing to correct. In the full-screen form, `onConfirm`'s
+   * Save takes its place, and a `disabled` set on this button doesn't reach that one.
    */
   confirmButton: ReactNode;
   /** The dismiss button, before the confirm button. */
@@ -107,7 +111,8 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
   /**
    * Fill the window, with a close (x) icon button and a Save button at the top instead of
    * the actions (M3: a full-screen modal date picker is recommended on compact windows).
-   * `compact` does so below 600px wide. @default "never"
+   * `compact` does so below 600px wide. Save can't be disabled: `onConfirm` can come with nothing
+   * picked. @default "never"
    */
   fullScreen?: 'never' | 'always' | 'compact';
   /** Icon of the full-screen close button. */
@@ -245,7 +250,12 @@ function PickerDialogModal({
   const { isOpen } = state;
   const latest = useRef({ onConfirm, close: state.close, isOpen });
   useLayoutEffect(() => {
-    latest.current = { onConfirm, close: state.close, isOpen };
+    const current = { onConfirm, close: state.close, isOpen };
+    latest.current = current;
+    // Gone, or hidden by an `Activity`: a confirm asked for just before saves nothing.
+    return () => {
+      current.isOpen = false;
+    };
   });
   const [confirmation] = useState(() => {
     const checks = new Set<() => boolean>();

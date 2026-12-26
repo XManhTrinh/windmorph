@@ -1,10 +1,10 @@
 import { CalendarDate, Time } from '@internationalized/date';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../button/Button';
-import { DatePicker } from './DatePicker';
+import { DatePicker, DateRangePicker, type DateRange } from './DatePicker';
 import { PickerDialog, type PickerDialogProps } from './PickerDialog';
 import { PickerDialogConfirmButton } from './PickerDialogConfirmButton';
 import { TimePicker } from '../time-picker/TimePicker';
@@ -105,6 +105,21 @@ describe('onConfirm runs once', () => {
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
+  // The first confirm is over by the second press, which only the time between them tells apart.
+  it('on a slow double press in a dialog kept open, and again on a later one', async () => {
+    const onConfirm = vi.fn();
+    open(onConfirm, () => true);
+    fireEvent.click(button('Save'));
+    await wait(100);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    fireEvent.click(button('Save'));
+    await wait(500);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    fireEvent.click(button('Save'));
+    await wait(30);
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+
   it('until an async one is done, in a dialog kept open', async () => {
     let finish = () => {};
     const onConfirm = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
@@ -140,6 +155,64 @@ describe('onConfirm runs once', () => {
       process.removeAllListeners('unhandledRejection');
       for (const listener of listeners) process.on('unhandledRejection', listener);
     }
+  });
+
+  // OK, then Cancel, in one task: the app takes the whole dialog away.
+  it.each([false, true])('not for a dialog gone before it could (strict: %s)', async (strict) => {
+    const onConfirm = vi.fn();
+    function Page() {
+      const [isShown, setShown] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setShown(false)}>
+            Leave
+          </button>
+          {isShown && (
+            <PickerDialog
+              aria-label="Date"
+              open
+              fullScreen="always"
+              onConfirm={onConfirm}
+              confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
+            >
+              <DatePicker defaultValue={march} />
+            </PickerDialog>
+          )}
+        </>
+      );
+    }
+    render(strict ? <StrictMode children={<Page />} /> : <Page />);
+    fireEvent.click(button('Save'));
+    fireEvent.click(screen.getByText('Leave'));
+    await wait(30);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('for one an Activity hid and shows again, not while it is hidden', async () => {
+    const onConfirm = vi.fn();
+    const page = (mode: 'visible' | 'hidden') => (
+      <StrictMode>
+        <Activity mode={mode}>
+          <PickerDialog
+            aria-label="Date"
+            open
+            fullScreen="always"
+            onConfirm={onConfirm}
+            confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
+          >
+            <DatePicker defaultValue={march} />
+          </PickerDialog>
+        </Activity>
+      </StrictMode>
+    );
+    const { rerender } = render(page('visible'));
+    fireEvent.click(button('Save'));
+    rerender(page('hidden'));
+    await wait(30);
+    expect(onConfirm).not.toHaveBeenCalled();
+    rerender(page('visible'));
+    fireEvent.click(button('Save'));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
   });
 
   it('not for a dialog closed before it could', async () => {
@@ -236,5 +309,73 @@ describe('PickerDialogConfirmButton', () => {
     await userEvent.type(box('Date'), '{Enter}');
     await wait(1000);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('a range with its start picked and its end open', () => {
+  const range = { start: march, end: new CalendarDate(2030, 3, 13) };
+  const day = (name: RegExp) => screen.getByRole('button', { name });
+
+  function open(monthLayout: 'scroll' | 'paged', fullScreen: 'never' | 'always') {
+    const saved = vi.fn();
+    const onChange = vi.fn();
+    function Page() {
+      const [draft, setDraft] = useState<DateRange | null>(range);
+      return (
+        <PickerDialog
+          aria-label="Dates"
+          defaultOpen
+          fullScreen={fullScreen}
+          onConfirm={() => saved(`${draft?.start}/${draft?.end}`)}
+          confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
+        >
+          <DateRangePicker
+            monthLayout={monthLayout}
+            value={draft}
+            onChange={(next) => {
+              onChange();
+              setDraft(next);
+            }}
+          />
+        </PickerDialog>
+      );
+    }
+    render(<Page />);
+    return { saved, onChange };
+  }
+
+  // A mouse or a tap ends the range as it leaves the calendar; a screen reader's press is a click
+  // alone, which leaves the focus where it was.
+  describe.each(['scroll', 'paged'] as const)('monthLayout="%s"', (monthLayout) => {
+    it.each([
+      ['OK', 'a click alone', 'never'],
+      ['OK', 'a mouse', 'never'],
+      ['Save', 'a click alone', 'always'],
+      ['Save', 'a mouse', 'always'],
+    ] as const)('%s pressed with %s saves that day', async (name, how, fullScreen) => {
+      const { saved, onChange } = open(monthLayout, fullScreen);
+      await userEvent.click(day(/March 20, 2030/));
+      expect(screen.getByText('Mar 20 – End date')).toBeInTheDocument();
+      if (how === 'a mouse') await userEvent.click(button(name));
+      else fireEvent.click(button(name));
+      await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith('2030-03-20/2030-03-20'));
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    // As the mode button pressed with a mouse does: the fields show the range the headline has.
+    it.each(['a click alone', 'a mouse'])('is that day in the input mode, by %s', async (how) => {
+      const { saved, onChange } = open(monthLayout, 'never');
+      await userEvent.click(day(/March 20, 2030/));
+      const toggle = button('Switch to text input mode');
+      if (how === 'a mouse') await userEvent.click(toggle);
+      else fireEvent.click(toggle);
+      expect(box('Start date')).toHaveValue('03/20/2030');
+      expect(box('End date')).toHaveValue('03/20/2030');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      await userEvent.clear(box('End date'));
+      await userEvent.type(box('End date'), '03222030');
+      fireEvent.click(button('OK'));
+      await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith('2030-03-20/2030-03-22'));
+    });
   });
 });
