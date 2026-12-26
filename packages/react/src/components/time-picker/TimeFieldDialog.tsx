@@ -2,6 +2,7 @@
 
 import { Time } from '@internationalized/date';
 import { useState } from 'react';
+import { useDraft } from '../../utils/use-draft';
 import { Button } from '../button/Button';
 import { PickerDialog } from '../date-picker/PickerDialog';
 import { PickerDialogConfirmButton } from '../date-picker/PickerDialogConfirmButton';
@@ -21,6 +22,9 @@ export interface TimeFieldDialogProps {
   className: string | undefined;
 }
 
+/** Where a field with no time starts. */
+const NOON = new Time(12);
+
 /**
  * A {@link TimeField}'s picker: the time picker in its typed form first, in a dialog, editing a
  * draft that OK keeps and Cancel drops. `TimeField` loads this module with `import()` as it is
@@ -36,15 +40,13 @@ export function TimeFieldDialog({
   labels,
   className,
 }: TimeFieldDialogProps) {
-  const [draft, setDraft] = useState(value ?? new Time(12));
+  const [fieldDraft, setDraft] = useDraft(value, open);
+  const draft = fieldDraft ?? NOON;
   const [mode, setMode] = useState<TimePickerMode>('input');
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) {
-      setDraft(value ?? new Time(12));
-      setMode('input');
-    }
+    if (open) setMode('input');
   }
   return (
     <PickerDialog

@@ -184,8 +184,6 @@ type TimeUnit = 'hour' | 'minute';
 interface TypedNumber {
   field: TimeUnit;
   text: string;
-  /** The time there was as it was typed. */
-  over: Time;
   /** The time last given to the app from this field, which it may answer with later. */
   given: Time | undefined;
 }
@@ -241,8 +239,8 @@ export function TimePicker({
   // What is typed in a field, over the time's own number. One that can't be used stays as the focus
   // leaves the picker, for the person to correct: pressing the app's OK is what left it, and the
   // time there was isn't theirs. It gives way once they do anything else in the picker, that time
-  // in sight, and to a new time from the app, which is neither the one there was as it was typed nor
-  // the app's answer to a number typed on the way ("2", then "25").
+  // in sight, and to a new time from the app: any change after the one its typing made, but for the
+  // app's late answer to it, or to a number typed on the way ("2", then "25").
   const [typed, setTyped] = useState<TypedNumber | null>(null);
   const setTime = (next: Time) => {
     setTyped(null);
@@ -266,10 +264,12 @@ export function TimePicker({
     setShownFace(face);
     setTyped(null);
   }
-  const refused = typed && !isUsable(typed.text, ranges[typed.field]) ? typed.field : null;
-  if (refused && ![typed!.over, typed!.given].some((known) => known?.compare(time) === 0)) {
-    setTyped(null);
+  const [seen, setSeen] = useState({ typed, time });
+  if (typed !== seen.typed || time.compare(seen.time) !== 0) {
+    setSeen({ typed, time });
+    if (typed && typed === seen.typed && typed.given?.compare(time) !== 0) setTyped(null);
   }
+  const refused = typed && !isUsable(typed.text, ranges[typed.field]) ? typed.field : null;
   useInvalidChange(refused === null ? null : 'format', onInvalidChange);
   const hourRef = useRef<HTMLInputElement>(null);
   const minuteRef = useRef<HTMLInputElement>(null);
@@ -313,7 +313,7 @@ export function TimePicker({
     onCommit: (n: number) => setTime(timeWith(field, n)),
     onType: (text: string) => {
       const given = isUsable(text, ranges[field]) ? timeWith(field, numberOf(text)) : typed?.given;
-      setTyped({ field, text, over: time, given });
+      setTyped({ field, text, given });
     },
     onFocus: () => {
       setTyped((current) => (current?.field === field ? current : null));

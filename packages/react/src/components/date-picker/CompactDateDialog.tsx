@@ -1,7 +1,8 @@
 'use client';
 
 import type { CalendarDate, DateValue } from '@internationalized/date';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+import { useDraft } from '../../utils/use-draft';
 import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
 import { DatePicker } from './DatePicker';
@@ -51,14 +52,8 @@ export function CompactDateDialog({
   labels,
   classNames,
 }: CompactDateDialogProps) {
-  const [draft, setDraft] = useState(value);
-  // Each opening starts from the field's date (state adjusted while rendering, no effect).
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setDraft(value);
-  }
-  const clear = useCallback(() => setDraft(null), []);
+  const [draft, setDraft] = useDraft(value, open);
+  const clear = useCallback(() => setDraft(null), [setDraft]);
   return (
     <PickerDialog
       aria-label={labels.calendar ?? 'Choose a date'}

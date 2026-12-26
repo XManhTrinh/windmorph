@@ -37,6 +37,7 @@ import { OptionPopover } from '../select/option-list';
 import type { TextFieldClassNames } from '../text-field/TextField';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
+import { useDraft } from '../../utils/use-draft';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useLoaded } from '../../utils/use-loaded';
@@ -529,7 +530,7 @@ function DockedCalendar({
   classNames: Pick<DateFieldClassNames, 'menuButton' | 'weekday' | 'day' | 'item'>;
 }) {
   const { locale } = useLocale();
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useDraft(value);
   const state = useCalendarState({
     value: draft,
     onChange: (date) => setDraft(date as CalendarDate),
