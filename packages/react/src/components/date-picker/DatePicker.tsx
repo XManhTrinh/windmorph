@@ -362,6 +362,9 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
 const toGregorianRange = <T extends DateRange | null | undefined>(range: T): T =>
   range && ({ start: toGregorian(range.start), end: toGregorian(range.end) } as T);
 
+/** A range by its dates: an app may give the same ones in a new object with each render. */
+const rangeKey = (range: DateRange | null) => (range ? `${range.start}/${range.end}` : '');
+
 /** Whole months from `from` to `to`. */
 const monthsBetween = (from: CalendarDate, to: CalendarDate) =>
   (to.year - from.year) * 12 + (to.month - from.month);
@@ -372,11 +375,17 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   const [startRefusal, setStartRefusal] = useState<DateInvalidReason | null>(null);
   const [endRefusal, setEndRefusal] = useState<DateInvalidReason | null>(null);
   useInvalidChange(startRefusal ?? endRefusal, props.onInvalidChange);
-  const [value, setValue] = useControlledState(
+  const [value, setControlledValue] = useControlledState(
     useMemo(() => toGregorianRange(props.value), [props.value]),
     toGregorianRange(props.defaultValue) ?? null,
     props.onChange as (value: DateRange | null) => void,
   );
+  // The range last given to the app, which it may answer with later (in a transition).
+  const [given, setGiven] = useState<string | null>(null);
+  const setValue = (range: DateRange) => {
+    setGiven(rangeKey(range));
+    setControlledValue(range);
+  };
   const min = toGregorian(props.min);
   const max = toGregorian(props.max);
   // The scrolling list shows every month of the year range (within min / max) at once.
@@ -398,12 +407,38 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     locale,
     createCalendar: createGregorianCalendar,
   });
-  const formatter = usePageDateFormatter({ month: 'short', day: 'numeric' });
+  // A start with its end still open gives way to another range from the app (its own Clear or
+  // preset), which it would be saved over, and to limits that no longer let it. The app's answer to
+  // a range picked here is neither.
+  const { isDateUnavailable } = props;
+  const anchor = state.anchorDate;
+  const key = rangeKey(value);
+  const [shownKey, setShownKey] = useState(key);
+  const isGivenByApp = key !== shownKey && key !== given;
+  if (key !== shownKey) {
+    setShownKey(key);
+    setGiven(null);
+  }
+  if (
+    anchor &&
+    (isGivenByApp ||
+      (min && anchor.compare(toCalendarDate(min)) < 0) ||
+      (max && anchor.compare(toCalendarDate(max)) > 0) ||
+      isDateUnavailable?.(anchor))
+  ) {
+    state.setAnchorDate(null);
+  }
+  // The years only where they differ: "Mar 20 – Mar 20" would read as one day.
+  const spansYears = !anchor && value !== null && value.start.year !== value.end.year;
+  const formatter = usePageDateFormatter({
+    month: 'short',
+    day: 'numeric',
+    ...(spansYears && { year: 'numeric' }),
+  });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
   const format = (date: CalendarDate) => formatter.format(date.toDate(getLocalTimeZone()));
   // While a new range is being picked, its first day is the start and the end is still open
   // (Compose's headline: "Mar 20 – End date"), not the range it replaces.
-  const anchor = state.anchorDate;
   const headline = anchor
     ? `${format(anchor)} – ${labels.endDateLabel ?? 'End date'}`
     : value
@@ -427,7 +462,6 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     [confirm],
   );
   // A range holds no unavailable day, as in the calendar, which ends it before the first one.
-  const { isDateUnavailable } = props;
   const isBroken = ({ start, end }: DateRange) => {
     if (!isDateUnavailable) return false;
     // The end is looked for before the next day: after 9999-12-31, the calendar's last, there is none.
