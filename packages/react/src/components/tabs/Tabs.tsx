@@ -17,8 +17,6 @@ import {
 import {
   mergeProps,
   useFocusRing,
-  useLocale,
-  useObjectRef,
   useTab,
   useTabList,
   useTabPanel,
@@ -27,7 +25,8 @@ import {
 import { Item, useTabListState, type Key, type Node, type TabListState } from 'react-stately';
 import { useM3Spring } from '../../motion/use-m3-spring';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
-import { DirectionLocale } from '../../primitives/DomDirectionLocale';
+import { DirectionLocale, useDomDirection } from '../../primitives/DomDirectionLocale';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { FOCUSABLE_DISABLED_OPTIONS } from '../../utils/focusable-disabled';
 import { assertCollectionChildren } from '../../utils/assert-collection-children';
@@ -183,14 +182,10 @@ export function Tabs(props: TabsProps) {
   const { className, style, classNames, ref, ...rest } = props;
   // The root's DOM attributes; the naming and the rest go to the tab list.
   const { root: data, rest: ariaProps } = splitRootProps(rest, { wrapper: true });
-  const rootRef = useObjectRef(ref);
   // React Aria takes arrow-key direction from its locale, not the DOM `dir`; follow the
   // direction the tabs are actually laid out in.
-  const { direction: localeDirection } = useLocale();
-  const [direction, setDirection] = useState(localeDirection);
-  useLayoutEffect(() => {
-    if (rootRef.current) setDirection(getComputedStyle(rootRef.current).direction as 'ltr' | 'rtl');
-  }, [rootRef]);
+  const [direction, directionRef] = useDomDirection();
+  const rootRef = useRootRef(ref, directionRef);
 
   return (
     <div
@@ -287,8 +282,9 @@ function TabsInner({
     state.selectedKey,
     variant ?? 'primary',
     state.collection,
+    rtl,
   );
-  useScrollToSelection(scrollerRef, listRef, state.selectedKey, scrollable);
+  useScrollToSelection(scrollerRef, listRef, state.selectedKey, scrollable, rtl);
   // The tabs' colours fade only once the selection has changed. Set in the render that
   // changes it, not with the indicator's placement: that comes from a layout effect whose
   // measuring commits the new colours first, so the first selection recoloured at once.
@@ -384,6 +380,8 @@ function useIndicator(
   selectedKey: React.Key | null,
   variant: TabsVariant,
   tabs: unknown,
+  /** Measured again when the row turns round, which changes no size. */
+  rtl: boolean,
 ) {
   const [indicator, setIndicator] = useState<IndicatorPlacement | null>(null);
   const placedKey = useRef<React.Key | null>(null);
@@ -437,7 +435,7 @@ function useIndicator(
     );
     selected?.querySelectorAll('[data-tab-part]').forEach((part) => observer.observe(part));
     return () => observer.disconnect();
-  }, [listRef, selectedKey, variant, tabs]);
+  }, [listRef, selectedKey, variant, tabs, rtl]);
   return indicator;
 }
 
@@ -450,6 +448,7 @@ function useScrollToSelection(
   listRef: React.RefObject<HTMLDivElement | null>,
   selectedKey: React.Key | null,
   scrollable: boolean,
+  rtl: boolean,
 ) {
   const spring = useM3Spring('spatial', 'default');
   const reducedMotion = useReducedMotion() ?? false;
@@ -460,13 +459,17 @@ function useScrollToSelection(
       (el) => el.dataset.key === String(selectedKey),
     );
     if (!scrollable || !scroller || !tab) return;
-    const rtl = getComputedStyle(scroller).direction === 'rtl';
+    // Read here: `rtl` is the locale's in the first run, before the row is attached.
+    const fromRight = getComputedStyle(scroller).direction === 'rtl';
     const max = scroller.scrollWidth - scroller.clientWidth;
     const tabRect = tab.getBoundingClientRect();
     const scrollerRect = scroller.getBoundingClientRect();
     const delta = tabRect.left + tabRect.width / 2 - (scrollerRect.left + scrollerRect.width / 2);
     // RTL scroll positions run from 0 down to −max.
-    const target = Math.min(Math.max(scroller.scrollLeft + delta, rtl ? -max : 0), rtl ? 0 : max);
+    const target = Math.min(
+      Math.max(scroller.scrollLeft + delta, fromRight ? -max : 0),
+      fromRight ? 0 : max,
+    );
     if (first.current || reducedMotion) {
       first.current = false;
       scroller.scrollLeft = target;
@@ -481,7 +484,7 @@ function useScrollToSelection(
     return () => controls.stop();
     // The spring only matters for the next selection change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedKey, scrollable]);
+  }, [selectedKey, scrollable, rtl]);
 }
 
 interface TabButtonProps {

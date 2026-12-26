@@ -22,6 +22,30 @@ test.describe('Tabs visual regression', () => {
     }
   }
 
+  test('follows the page as it turns from right to left while open', async ({ page }) => {
+    await openStory(page, 'components-tabs--playground');
+    const list = page.getByRole('tablist').first();
+    const selected = list.locator('[aria-selected="true"]');
+    const centre = async (locator: Locator) => {
+      const { x, width } = await box(locator);
+      return x + width / 2;
+    };
+    const before = await centre(selected);
+    // As an app does on a change of language, on the element that holds its direction.
+    await page.evaluate(() => {
+      for (const element of [document.documentElement, ...document.querySelectorAll('[dir]')]) {
+        element.setAttribute('dir', 'rtl');
+      }
+    });
+    await expect.poll(() => centre(selected)).toBeGreaterThan(before);
+    await expect
+      .poll(async () => Math.abs((await centre(indicator(page, list))) - (await centre(selected))))
+      .toBeLessThanOrEqual(1);
+    await selected.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(list.getByRole('tab').nth(1)).toBeFocused();
+  });
+
   test('variants · rtl', async ({ page }) => {
     await openStory(page, 'components-tabs--variants', { dir: 'rtl' });
     await expect(page.getByTestId('variants')).toHaveScreenshot('variants-rtl.png');

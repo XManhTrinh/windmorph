@@ -3,12 +3,10 @@
 import { Time } from '@internationalized/date';
 import { animate, useReducedMotion, type AnimationPlaybackControls } from 'motion/react';
 import {
-  useCallback,
   useContext,
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -16,23 +14,17 @@ import {
   type PointerEvent,
   type ReactElement,
   type Ref,
-  type RefCallback,
   type RefObject,
 } from 'react';
-import {
-  mergeProps,
-  mergeRefs,
-  useFocusRing,
-  useFocusVisible,
-  useHover,
-  useLocale,
-} from 'react-aria';
+import { mergeProps, useFocusRing, useFocusVisible, useHover } from 'react-aria';
 import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { useM3Spring } from '../../motion/use-m3-spring';
+import { useDomDirection } from '../../primitives/DomDirectionLocale';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { usePageLocale } from '../../primitives/use-page-locale';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import { toLatinDigits } from '../../utils/latin-digits';
@@ -329,11 +321,8 @@ export function TimePicker({
   const minuteLabel = labels.minute ?? 'Minute';
   // The page's direction where the picker sits (its `dir`, not only the locale's), which the
   // AM / PM options follow inside the time's left-to-right row (2026-10-17).
-  const [domDirection, setDomDirection] = useState<'ltr' | 'rtl' | undefined>(undefined);
-  const directionRef = useCallback<RefCallback<HTMLDivElement>>((element) => {
-    if (element) setDomDirection(getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr');
-  }, []);
-  const rootRef = useMemo(() => mergeRefs<HTMLDivElement>(ref, directionRef), [ref, directionRef]);
+  const [direction, directionRef] = useDomDirection();
+  const rootRef = useRootRef(ref, directionRef);
 
   return (
     <div
@@ -386,7 +375,7 @@ export function TimePicker({
             pm={labels.pm ?? 'PM'}
             isPm={isPm}
             onChange={setPeriod}
-            direction={domDirection}
+            direction={direction}
             styles={styles}
             classNames={classNames}
           />
@@ -495,7 +484,7 @@ function PeriodGroup({
   pm,
   isPm,
   onChange,
-  direction: domDirection,
+  direction,
   styles,
   classNames,
 }: {
@@ -504,13 +493,11 @@ function PeriodGroup({
   pm: string;
   isPm: boolean;
   onChange: (pm: boolean) => void;
-  /** The picker's laid-out direction, once known; the locale's until then (server render). */
-  direction: 'ltr' | 'rtl' | undefined;
+  /** The picker's laid-out direction (the locale's in the server's render). */
+  direction: 'ltr' | 'rtl';
   styles: ReturnType<typeof timePickerStyles>;
   classNames: TimePickerClassNames | undefined;
 }) {
-  const { direction: localeDirection } = useLocale();
-  const direction = domDirection ?? localeDirection;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
