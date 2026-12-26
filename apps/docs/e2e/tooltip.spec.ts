@@ -307,6 +307,14 @@ test.describe('Tooltip behaviour', () => {
     await expect(tooltip).toHaveCount(0);
     await page.keyboard.press('Shift+Tab');
     await expect(trigger).toBeFocused();
+    // Back from its trigger, it closes too: Escape is the dialog's again.
+    await page.keyboard.press('Enter');
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).not.toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveCount(0);
   });
 
   test('Shift+Tab from what follows an open persistent rich tooltip enters it from its end', async ({
@@ -317,8 +325,12 @@ test.describe('Tooltip behaviour', () => {
     const dialog = page.getByRole('dialog', { name: 'Grouped tabs' });
     await trigger.click();
     await expect(dialog).toBeVisible();
-    // Focus After without a press (a press would be an interaction outside, closing it).
-    await page.getByRole('button', { name: 'After' }).evaluate((el) => (el as HTMLElement).focus());
+    // Focus After without a press (a press would be an interaction outside, closing it), and not
+    // from the trigger, which would close it too.
+    await page.getByRole('button', { name: 'After' }).evaluate((el) => {
+      (document.activeElement as HTMLElement).blur();
+      (el as HTMLElement).focus();
+    });
     await page.keyboard.press('Shift+Tab');
     await expect(dialog.getByRole('button', { name: 'Got it' })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
@@ -327,6 +339,7 @@ test.describe('Tooltip behaviour', () => {
     await expect(trigger).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Before' })).toBeFocused();
+    await expect(dialog).toHaveCount(0);
   });
 
   /**

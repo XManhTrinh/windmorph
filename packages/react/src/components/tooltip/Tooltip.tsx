@@ -501,7 +501,10 @@ function modalAround(trigger: HTMLElement): HTMLElement | null {
  * portalled to the end of the document (the spec: focus goes parent element → link → button,
  * and people "move linearly through the rest of the page"). Tab from the trigger enters it,
  * Tab from its last control goes on to whatever follows the trigger (in a modal dialog or sheet,
- * round to its first control), and Shift+Tab reverses both. Escape on the trigger or inside closes it, putting focus back on the trigger.
+ * round to its first control), and Shift+Tab reverses both. Escape on the trigger or inside
+ * closes it, putting focus back on the trigger. Focus leaving the trigger for anything but the
+ * tooltip closes it too: left open, it was the overlay on top, and Escape closed neither it nor
+ * the dialog it was in (2026-12-26). Escape elsewhere in that dialog closes it first.
  */
 function useTabOrderAfterTrigger(
   popoverRef: RefObject<HTMLElement | null>,
@@ -517,12 +520,14 @@ function useTabOrderAfterTrigger(
       if (event.defaultPrevented || !popover || !trigger) return;
       const active = document.activeElement;
       const onTrigger = active === trigger;
-      if (event.key === 'Escape' && (onTrigger || popover.contains(active))) {
+      if (event.key === 'Escape') {
+        const own = onTrigger || popover.contains(active);
+        if (!own && !trigger.closest('[data-overlay-scope]')?.contains(active)) return;
         // Before any enclosing overlay (a dialog) sees it: the tooltip is on top.
         event.preventDefault();
         event.stopPropagation();
         state.close();
-        trigger.focus();
+        if (own) trigger.focus();
         return;
       }
       if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -556,9 +561,20 @@ function useTabOrderAfterTrigger(
       // As on a page, where React Aria closes it as focus leaves; not inside another focus scope.
       if (leaves) state.close();
     };
+    // Nowhere (`null`) is another window, or a control that went: it stays.
+    const onFocusOut = (event: globalThis.FocusEvent) => {
+      const trigger = triggerRef.current;
+      const to = event.relatedTarget;
+      if (!(to instanceof Node) || !trigger?.contains(event.target as Node)) return;
+      if (!trigger.contains(to) && !popoverRef.current?.contains(to)) state.close();
+    };
     // Capture: before the trigger's and the popover's own key handling.
     document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('focusout', onFocusOut);
+    };
   }, [popoverRef, triggerRef, state, isExiting]);
 }
 

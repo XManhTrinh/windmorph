@@ -437,17 +437,33 @@ describe('RichTooltip', () => {
     expect(focused()).toBe('Help');
     await userEvent.tab({ shift: true });
     expect(focused()).toBe('What’s this?');
-    await userEvent.tab({ shift: true });
-    expect(focused()).toBe('Before');
     // And forwards: trigger, link, button, then on to the page, which closes it (focus moved
     // to another element).
-    await userEvent.tab();
     await userEvent.tab();
     expect(focused()).toBe('Help');
     await userEvent.tab();
     expect(focused()).toBe('Got it');
     await userEvent.tab();
     expect(focused()).toBe('After');
+    await gone('dialog');
+  });
+
+  it('closes as Shift+Tab from its trigger goes to what comes before', async () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <RichTooltipTrigger persistent defaultOpen>
+          <Button variant="text">What’s this?</Button>
+          <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+            Tabs from the same site stay together.
+          </RichTooltip>
+        </RichTooltipTrigger>
+      </>,
+    );
+    await screen.findByRole('dialog');
+    act(() => screen.getByRole('button', { name: 'What’s this?' }).focus());
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
     await gone('dialog');
   });
 
@@ -501,6 +517,32 @@ describe('RichTooltip', () => {
       // Leaving closes it, as on a page; the trigger it goes back to when alone doesn't.
       if (next === 'What’s this?') expect(tooltip()).not.toHaveAttribute('data-exiting');
       else await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+    });
+
+    it('closes as focus leaves its trigger for another control, so Escape is the dialog’s again', async () => {
+      await inDialog(['First'], ['Next']);
+      focus('What’s this?');
+      // To the tooltip and back, or to another window, isn't leaving.
+      focus('Got it');
+      focus('What’s this?');
+      fireEvent.focusOut(document.activeElement!, { relatedTarget: null });
+      expect(tooltip()).not.toHaveAttribute('data-exiting');
+      focus('First');
+      await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), {
+        timeout: 1500,
+      });
+    });
+
+    it('closes on Escape from elsewhere in the dialog, leaving focus there', async () => {
+      await inDialog(['First'], []);
+      focus('First');
+      expect(tooltip()).not.toHaveAttribute('data-exiting');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+      expect(screen.getByRole('button', { name: 'First' })).toHaveFocus();
+      expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
     });
   });
 
