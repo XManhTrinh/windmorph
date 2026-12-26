@@ -14,8 +14,8 @@ import { useState } from 'react';
 export function DatePickerBasic() {
   const [value, setValue] = useState<CalendarDate | null>(new CalendarDate(2030, 3, 14));
   return (
-    <div className="flex flex-col gap-4">
-      <div className="w-fit rounded-corner-extra-large bg-surface-container-high">
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="w-[360px] max-w-full rounded-corner-extra-large bg-surface-container-high">
         <DatePicker value={value} onChange={setValue} yearRange={[2020, 2040]} />
       </div>
       <p className="text-body-medium text-on-surface-variant">Selected: {value?.toString()}</p>

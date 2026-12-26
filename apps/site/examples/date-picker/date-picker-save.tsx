@@ -14,8 +14,8 @@ export function DatePickerSave() {
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState(date);
   return (
-    <div className="flex flex-col items-start gap-4">
-      <div className="w-fit rounded-corner-extra-large bg-surface-container-high">
+    <div className="flex min-w-0 flex-col items-start gap-4">
+      <div className="w-[360px] max-w-full rounded-corner-extra-large bg-surface-container-high">
         <DatePicker
           defaultMode="input"
           value={date}
