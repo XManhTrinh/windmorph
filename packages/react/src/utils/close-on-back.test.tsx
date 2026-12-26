@@ -158,6 +158,35 @@ describe('useCloseOnBack', () => {
     expect(closed).toEqual(['first', 'second']);
   });
 
+  it('without the Navigation API, one opened again over another, that refuses a Back, never takes up its older entry', async () => {
+    const closed: string[] = [];
+    const page = (first: boolean, second: boolean) => (
+      <>
+        <Surface open={first} onClose={() => closed.push('first')} />
+        <Surface open={second} onClose={() => closed.push('second')} />
+      </>
+    );
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, {
+        userActivation: { value: { hasBeenActive: true, isActive: true } },
+      }),
+    );
+    const { rerender } = render(page(true, false));
+    fireEvent.keyDown(window, { key: 'a' });
+    rerender(page(true, true));
+    rerender(page(false, true));
+    rerender(page(true, true));
+    const entries = length();
+    // The first asks before closing, and stays open: its entry comes back at the next press.
+    await back();
+    expect(closed).toEqual(['first']);
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(length()).toBe(entries);
+    await back();
+    expect(closed).toEqual(['first', 'first']);
+  });
+
   it('a surface closed under another, then a link: one Back closes the one opened last alone', async () => {
     const closed: string[] = [];
     const names = ['a', 'b', 'c', 'd'];
@@ -694,6 +723,27 @@ describe('useCloseOnBack', () => {
       rerender(page(true, true));
       await act(() => travel(-2));
       expect(closed).toEqual(['second', 'first']);
+    });
+
+    it('a jump back to a page kept with two dialogs, onto the lower one, closes neither', async () => {
+      const { travel, index } = fakeNavigation();
+      const closed: string[] = [];
+      const page = (shown: boolean, both = shown) => (
+        <>
+          <Surface open enabled={shown} onClose={() => closed.push('first')} />
+          <Surface open enabled={both} onClose={() => closed.push('second')} />
+        </>
+      );
+      const { rerender } = render(page(true, false));
+      rerender(page(true));
+      history.pushState({}, '', '?map');
+      rerender(page(false));
+      await act(() => travel(-2));
+      rerender(page(true));
+      await settled();
+      expect(closed).toEqual([]);
+      expect(history.back).not.toHaveBeenCalled();
+      expect(index()).toBe(2);
     });
 
     it('a dialog whose entry the browser dropped from a long history stays open on a step', async () => {

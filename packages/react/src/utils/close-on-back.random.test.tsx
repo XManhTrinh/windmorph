@@ -4,11 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCloseOnBackForTests, useCloseOnBack } from './close-on-back';
 import { STATE_KEY } from './overlay-mark';
 
-// Random walks through opening, closing, links, Back, Forward and presses, from fixed seeds: three
-// audits each found a sequence no written test had (2026-12-26). They hold that one Back closes at
-// most one overlay, the one opened last; that none does nothing while an overlay that has its entry
-// is open, nor leaves the page then; that a Forward, or a Back to another page, closes none; and
-// that no entry is added without a press. A failure names its seed and steps, the shortest first.
+// Random walks from fixed seeds, since three audits each found a sequence no written test had
+// (2026-12-26): overlays opened by a press or by the app, closed, one of them refusing to; links;
+// steps of one and two entries; presses; in some, a history that drops its oldest entries. Checked:
+// - a Back of one closes at most one overlay, and none on the way to another page; a Forward none;
+// - with every open overlay sure to have its entry, a Back closes the one opened last, and a Back
+//   of two closes from the last one down;
+// - a Back does nothing, or leaves the page, only with no such overlay open (or its page dropped);
+// - no entry is added with no press since the last step through history.
+// Where the model can't tell whether an overlay has its entry, only the first and last hold. A
+// failure names its seed and steps, the shortest first.
 
 /** The sequences for each kind of browser, and the steps in each. */
 const SEQUENCES = 400;
@@ -32,15 +37,22 @@ interface Entry {
 }
 
 /** A tab's history whose steps land when the test says, with or without the Navigation API. */
-function fakeHistory(withNavigation: boolean) {
+function fakeHistory(withNavigation: boolean, most: number) {
   let next = 0;
   const entry = (state: unknown, href: string): Entry => ({ key: `e${(next += 1)}`, state, href });
   let entries = [entry({ route: 'p' }, 'https://app.test/p')];
   let index = 0;
   const steps: number[] = [];
+  const listeners = new Set<(event: Event) => void>();
+  const tell = (navigationType: string) => {
+    const event = Object.assign(new Event('currententrychange'), { navigationType });
+    for (const listener of listeners) listener(event);
+  };
   const tab = {
     /** Whether the person pressed since the last step through history. */
-    pressed: false,
+    pressed: true,
+    /** Whether the browser dropped the oldest entry, past the most it keeps. */
+    dropped: false,
     addedWithoutPress: false,
     left: false,
     index: () => index,
@@ -49,6 +61,8 @@ function fakeHistory(withNavigation: boolean) {
     route: () => (entries[index]!.state as { route: string }).route,
     /** Takes the step, and those the module asks for as it lands. */
     travel(delta: number) {
+      // The browser ignores a jump past either end; its Back button leaves the page.
+      if (Math.abs(delta) > 1 && !entries[index + delta]) return;
       steps.push(delta);
       while (steps.length > 0 && !tab.left) {
         index += steps.shift()!;
@@ -58,6 +72,7 @@ function fakeHistory(withNavigation: boolean) {
           return;
         }
         tab.pressed = false;
+        tell('traverse');
         act(() => {
           window.dispatchEvent(new PopStateEvent('popstate', { state: entries[index]!.state }));
         });
@@ -75,9 +90,16 @@ function fakeHistory(withNavigation: boolean) {
       if (STATE_KEY in state && !tab.pressed) tab.addedWithoutPress = true;
       entries = [...entries.slice(0, index + 1), entry(state, href ?? entries[index]!.href)];
       index += 1;
+      if (entries.length > most) {
+        entries.shift();
+        index -= 1;
+        tab.dropped = true;
+      }
+      tell('push');
     },
     replaceState(state: unknown, _: string, href?: string) {
       entries[index] = { ...entries[index]!, state, href: href ?? entries[index]!.href };
+      tell('replace');
     },
     back: () => steps.push(-1),
     forward: () => steps.push(1),
@@ -97,6 +119,11 @@ function fakeHistory(withNavigation: boolean) {
           get canGoForward() {
             return index < entries.length - 1;
           },
+          addEventListener: (type: string, listener: (event: Event) => void) => {
+            if (type === 'currententrychange') listeners.add(listener);
+          },
+          removeEventListener: (_: string, listener: (event: Event) => void) =>
+            listeners.delete(listener),
           entries: () => entries.map(({ key }, at) => ({ index: at, key, sameDocument: true })),
         }
       : undefined,
@@ -111,12 +138,25 @@ const pageOf = (name: string) => (name.startsWith('layout') ? undefined : name[0
 
 function walk(seed: number, withNavigation: boolean) {
   const random = seeded(seed);
-  const tab = fakeHistory(withNavigation);
+  const tab = fakeHistory(withNavigation, random(4) === 0 ? 5 : 50);
+  // One that asks first, and stays open; none in half the walks.
+  const refuses = random(2) === 0 ? OVERLAYS[random(OVERLAYS.length)] : undefined;
   const log: string[] = [];
-  // Open overlays, in the order their entries were added; `armed` once each must have one.
+  // Open overlays, in the order their entries were added; `armed` once each must have one, and
+  // `order` when; `after` the Back one refused; `unsure` where it may have taken up an old entry.
+  let clock = 0;
+  const opened = new Set<string>();
   // Without the Navigation API a second link says nothing of where its entry lies: one a walk.
   let linked = false;
-  let model: { name: string; armed: boolean; leftAt?: string }[] = [];
+  interface Open {
+    name: string;
+    armed: boolean;
+    order: number;
+    after?: number;
+    unsure?: boolean;
+    leftAt?: string;
+  }
+  let model: Open[] = [];
   const closed: string[] = [];
   let setOpen: (name: string, open: boolean) => void = () => {};
   let setRoute: (route: string) => void = () => {};
@@ -125,7 +165,7 @@ function walk(seed: number, withNavigation: boolean) {
       open,
       onClose: () => {
         closed.push(name);
-        setOpen(name, false);
+        if (name !== refuses) setOpen(name, false);
       },
     });
     return null;
@@ -158,46 +198,74 @@ function walk(seed: number, withNavigation: boolean) {
   const check = (holds: boolean, rule: string) => {
     if (!holds) throw new Error(`seed ${seed}: ${rule}\n${log.join(', ')}`);
   };
-  // What waited for a press gets its entry now, in the order React shows them.
+  // What waited for a press gets its entry, once there is one; one that refused a Back, once
+  // nothing opened since is above it.
+  const arm = () => {
+    if (!tab.pressed) return;
+    for (const own of shown().filter(({ armed }) => !armed)) {
+      const { after } = own;
+      if (after !== undefined && shown().some((on) => on.armed && on.order > after)) continue;
+      own.unsure ||= after !== undefined && shown().some(({ unsure }) => unsure);
+      model = [...model.filter((other) => other !== own), own];
+      own.armed = true;
+      own.order = after ?? (clock += 1);
+      own.after = undefined;
+    }
+  };
   const press = () => {
     tab.pressed = true;
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     });
-    const waiting = shown().filter(({ armed }) => !armed);
-    model = [
-      ...model.filter((own) => !waiting.includes(own)),
-      ...waiting.map((own) => ({ ...own, armed: true })),
-    ];
+    arm();
   };
-  const travel = (delta: -1 | 1) => {
+  const travel = (delta: number) => {
     const from = tab.route();
     const fromKey = tab.key();
     const before = shown();
-    const sure = before.every(({ armed }) => armed);
+    const sure = before.every(({ armed, unsure }) => armed && !unsure);
     const hiddenBefore = model.filter((own) => !before.includes(own));
     closed.length = 0;
     tab.travel(delta);
     const gone = [...closed];
-    check(!tab.addedWithoutPress, 'an entry was added without a press');
-    if (delta === 1) check(gone.length === 0, `Forward closed ${gone.join(' and ')}`);
-    check(gone.length <= 1, `one Back closed ${gone.join(' and ')}`);
+    if (delta > 0) check(gone.length === 0, `Forward closed ${gone.join(' and ')}`);
+    if (delta === -1) check(gone.length <= 1, `one Back closed ${gone.join(' and ')}`);
     if (tab.left) {
-      check(!before.some(({ armed }) => armed), 'Back left the page with an overlay open');
+      const held = before.some(({ armed, unsure }) => armed && !unsure);
+      check(!held || tab.dropped, 'Back left the page with an overlay open');
       return;
     }
     const moved = tab.route() !== from;
     if (delta === -1 && sure && before.length > 0) {
       check(gone.length === 1 || moved || linked, 'a Back did nothing');
-      if (gone.length > 0) check(gone[0] === before.at(-1)!.name, `Back closed ${gone[0]} first`);
     }
-    if (moved) check(gone.length === 0, `a Back to another page closed ${gone.join()}`);
-    model = model.filter(({ name }) => !gone.includes(name));
+    if (sure) {
+      const last = before.map(({ name }) => name).reverse();
+      check(gone.join() === last.slice(0, gone.length).join(), `Back closed ${gone.join()}`);
+    }
+    if (moved && delta === -1)
+      check(gone.length === 0, `a Back to another page closed ${gone.join()}`);
+    clock += 1;
+    model = model.filter(({ name }) => !gone.includes(name) || name === refuses);
+    // It waits behind those that waited already.
+    const kept = model.find(({ name }) => gone.includes(name));
+    if (kept) {
+      model = [...model.filter((own) => own !== kept), kept];
+      kept.armed = false;
+      kept.after = clock;
+    }
     if (!moved) return;
     for (const own of before) if (!visible(own.name)) own.leftAt = fromKey;
     // A page come back to on the entry it was left from has its overlays' entries still.
     for (const own of hiddenBefore)
-      if (visible(own.name)) own.armed = own.armed && own.leftAt === tab.key();
+      if (visible(own.name)) {
+        own.armed = own.armed && own.leftAt === tab.key();
+        // It arms after any that refused a Back; a jump may land among the entries it has.
+        own.order = clock += 1;
+        own.unsure ||= tab.dropped || own.after !== undefined || delta !== -1;
+        // Its entry gone, it waits behind those that waited already.
+        if (!own.armed) model = [...model.filter((other) => other !== own), own];
+      }
   };
 
   for (let step = 0; step < STEPS && !tab.left; step += 1) {
@@ -206,10 +274,13 @@ function walk(seed: number, withNavigation: boolean) {
       const names = OVERLAYS.filter(visible);
       const name = names[random(names.length)]!;
       if (model.some((own) => own.name === name)) continue;
-      log.push(`open ${name}`);
-      press();
+      const byApp = random(3) === 0;
+      log.push(`${byApp ? 'the app opens' : 'open'} ${name}`);
+      if (!byApp) press();
       act(() => setOpen(name, true));
-      model.push({ name, armed: true });
+      model.push({ name, armed: false, order: 0, unsure: !tab.pressed && opened.has(name) });
+      opened.add(name);
+      arm();
     } else if (kind < 5) {
       const own = shown()[random(Math.max(1, shown().length))];
       if (!own) continue;
@@ -217,6 +288,7 @@ function walk(seed: number, withNavigation: boolean) {
       if (random(2) === 0) press();
       act(() => setOpen(own.name, false));
       model = model.filter((other) => other.name !== own.name);
+      arm();
     } else if (kind < 6) {
       if (!withNavigation && linked) continue;
       const to = tab.route() === 'p' ? 'q' : 'p';
@@ -229,21 +301,35 @@ function walk(seed: number, withNavigation: boolean) {
       const again = OVERLAYS.filter((name) => pageOf(name) === to).flatMap((name) =>
         model.filter((own) => own.name === name),
       );
+      // Before them, one that waited for those of the page left.
+      model = model.filter((own) => !again.includes(own));
+      arm();
       model = [
-        ...model.filter((own) => !again.includes(own)),
-        ...again.map((own) => ({ ...own, armed: true })),
+        ...model,
+        ...again.map((own) => ({
+          ...own,
+          armed: true,
+          order: (clock += 1),
+          // One that refused a Back waits for those opened since.
+          unsure: own.unsure || own.after !== undefined,
+          after: undefined,
+        })),
       ];
       linked = !withNavigation;
     } else if (kind < 9) {
-      log.push('Back');
-      travel(-1);
+      // Without the Navigation API a jump from another page isn't told from a Back.
+      const far = random(5) === 0 && !linked;
+      log.push(far ? 'Back two' : 'Back');
+      travel(far ? -2 : -1);
     } else if (withNavigation && tab.index() < tab.length() - 1) {
-      log.push('Forward');
-      travel(1);
+      const far = random(3) === 0;
+      log.push(far ? 'Forward two' : 'Forward');
+      travel(far ? 2 : 1);
     } else {
       log.push('press');
       press();
     }
+    check(!tab.addedWithoutPress, 'an entry was added without a press');
   }
   window.removeEventListener('popstate', router);
 }

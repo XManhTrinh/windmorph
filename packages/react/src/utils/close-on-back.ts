@@ -61,9 +61,12 @@ interface Armed {
 
 // In the order their entries lie.
 let armed: Armed[] = [];
-// The key and address of the entry each surface had last, for one whose page is hidden and shown
-// again, and whether it has closed since, rather than been hidden with its page.
-const places = new Map<string, { key: string | undefined; href: string; closed: boolean }>();
+// The key and address of the entry each surface had last, and its place in the mark, for one whose
+// page is hidden and shown again, and whether it has closed since, rather than been hidden with it.
+const places = new Map<
+  string,
+  { key: string | undefined; href: string; at: number; closed: boolean }
+>();
 // Surfaces waiting to add their entry: until the page has had a user activation, or, arming
 // again after a Back, until every surface opened since that Back has closed (a question asked
 // inside the dialog, whose entry must stay on top).
@@ -81,6 +84,9 @@ let lastSeenHref = '';
 let lastSeenState: unknown = null;
 // The Navigation API's index of the entry last seen, where the browser has one.
 let lastSeenIndex: number | undefined;
+// The index of the entry the page is on, a push of the page's own since then counted, so a jump of
+// several entries is told from a Back.
+let pageIndex: number | undefined;
 let nextBase = 0;
 // Overlays closed another way than Back whose entry is still in history, waiting for their step
 // off it (`settle`): the one on top of the entry the page is on goes first.
@@ -142,6 +148,7 @@ function see(mark: Mark | null) {
   lastSeenHref = location.href;
   lastSeenState = history.state;
   lastSeenIndex = navigationApi()?.currentEntry?.index;
+  pageIndex = lastSeenIndex;
 }
 
 interface NavigationEntryLike {
@@ -284,11 +291,13 @@ function onPopState() {
   const from = lastSeenMark();
   const fromHref = lastSeenHref;
   const fromIndex = lastSeenIndex;
+  const fromEntry = pageIndex;
   // A link to a fragment (or `location.hash` set) inside an open surface adds an entry with no
   // state of ours, one the page goes to rather than one it returns to: it holds the same
   // surfaces, so it takes the mark (and the router's state, which a router may need on a later
   // step) and nothing closes. Inside a surface, it is one more step down to the page's own entry.
-  const index = navigationApi()?.currentEntry?.index;
+  const navigation = navigationApi();
+  const index = navigation?.currentEntry?.index;
   // Where the Navigation API tells the direction, a step back is never the fragment's own.
   const back = index !== undefined && fromIndex !== undefined && index < fromIndex;
   if (
@@ -339,8 +348,12 @@ function onPopState() {
   // jump of several entries, nor a Forward: the index last seen may be older than the entry left
   // (a router's push since), never newer, so either is a step from further than it says.
   const stepsBack = index !== undefined && fromIndex !== undefined ? fromIndex - index : undefined;
+  // With a mark there, by the entry the page was on: one step, or none told where a push of the
+  // page's went unseen.
+  const steps = index !== undefined && fromEntry !== undefined ? fromEntry - index : 1;
+  const oneBack = steps === 0 || steps === 1;
   const samePageBefore = mark
-    ? mark.base === from?.base && mark.open.length < from.open.length
+    ? mark.base === from?.base && mark.open.length < from.open.length && oneBack
     : stepsBack === 1 || (location.href === fromHref && (stepsBack ?? 0) === 0);
   if (gone.length === 0 && from !== null && from.open.length > 0 && !wasLive && samePageBefore) {
     marksAhead = true;
@@ -350,7 +363,6 @@ function onPopState() {
   // Forward onto an entry of surfaces that are closed (Back closed them, or a navigation from
   // inside one left it): go on forward where the Navigation API says there is somewhere to go;
   // elsewhere the page stays there, and the next Back steps over it.
-  const navigation = navigationApi();
   if (gone.length === 0 && mark && mark.open.length > 0 && !live(mark)) {
     // The page's own entries: the same base, or, from an entry a router stripped of its mark
     // (the Pages Router does on Back) in a page loaded anew, the same address.
@@ -472,7 +484,7 @@ function ownPlace(id: string): number {
     return -1;
   // Under another's entry, only if its last entry is there still: one ahead, or gone, isn't.
   const here = navigationApi()?.currentEntry?.index;
-  const under = here === undefined || (placeOf(last.key) ?? Infinity) < here;
+  const under = here === undefined ? at === last.at : (placeOf(last.key) ?? Infinity) < here;
   return under || at === mark.open.length - 1 ? at : -1;
 }
 
@@ -559,7 +571,7 @@ function armNow({ id, onBack, after }: Request) {
     href = location.href;
     added.set(id, { mark: currentMark()!, key, href });
   }
-  places.set(id, { key, href, closed: false });
+  places.set(id, { key, href, at, closed: false });
   watchWrites();
   // One armed again after a Back keeps that Back's number, so others waiting on the same Back
   // aren't held behind it.
@@ -821,6 +833,7 @@ function noteWrite(event: Event) {
   }
   if (popping && type === 'traverse') popping.taken = true;
   if (writing || (type !== 'push' && type !== 'replace')) return;
+  if (type === 'push') pageIndex = navigationApi()?.currentEntry?.index;
   if (popping) {
     if (popping.taken) return;
     popping.writes.push({
@@ -1048,6 +1061,7 @@ export function resetCloseOnBackForTests() {
   lastSeenHref = '';
   lastSeenState = null;
   lastSeenIndex = undefined;
+  pageIndex = undefined;
   needsFreshActivation = false;
   removeListeners();
   stopWatchingActivation();
