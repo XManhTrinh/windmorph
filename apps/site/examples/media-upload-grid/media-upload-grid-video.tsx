@@ -61,7 +61,9 @@ export function MediaUploadGridVideo() {
     },
   ]);
   const [note, setNote] = useState('Press a tile to open it.');
-  const [open, setOpen] = useState<{ index: number; origin?: Element } | null>(null);
+  const [open, setOpen] = useState(false);
+  // Kept apart from `open`, so the viewer still shows this item while it closes.
+  const [shown, setShown] = useState<{ index: number; origin?: Element }>({ index: 0 });
   // Only what has finished uploading can be watched.
   const ready = items.filter((item) => item.status === 'done');
 
@@ -76,7 +78,10 @@ export function MediaUploadGridVideo() {
         onAction={(key, tile) => {
           const index = ready.findIndex((item) => item.key === key);
           if (index === -1) setNote('That video is still processing.');
-          else setOpen({ index, origin: tile });
+          else {
+            setShown({ index, origin: tile });
+            setOpen(true);
+          }
         }}
         onRemove={(key) => setItems((current) => current.filter((item) => item.key !== key))}
       />
@@ -86,12 +91,12 @@ export function MediaUploadGridVideo() {
       <MediaViewer
         aria-label="Your post"
         items={ready.map(toViewerItem)}
-        open={open !== null}
-        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
-        index={open?.index ?? 0}
+        open={open}
+        onOpenChange={setOpen}
+        index={shown.index}
         // Another item has no tile here to close into, so the viewer closes as a dialog does.
-        onIndexChange={(index) => setOpen((current) => current && { index })}
-        origin={open?.origin}
+        onIndexChange={(index) => setShown({ index })}
+        origin={shown.origin}
       />
     </div>
   );

@@ -15,26 +15,29 @@ const PHOTOS = [...SAMPLE_PHOTOS, ...SAMPLE_PHOTOS].map((photo, index) => ({
  * (`onAction` passes it, for the viewer's `origin`), with an action in its top bar.
  */
 export function MediaGridViewer() {
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  // Kept apart from `open`, so the viewer still shows this photo while it closes.
+  const [index, setIndex] = useState(0);
   const [origin, setOrigin] = useState<Element | undefined>();
   return (
     <div className="w-full max-w-sm">
       <MediaGrid
         items={PHOTOS}
         max={6}
-        onAction={(index, tile) => {
+        onAction={(pressed, tile) => {
           setOrigin(tile);
-          setOpen(index);
+          setIndex(pressed);
+          setOpen(true);
         }}
         aria-label="Photos"
       />
       <MediaViewer
         aria-label="Photos"
         items={PHOTOS}
-        open={open !== null}
-        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
-        index={open ?? 0}
-        onIndexChange={setOpen}
+        open={open}
+        onOpenChange={setOpen}
+        index={index}
+        onIndexChange={setIndex}
         origin={origin}
         actions={
           <Button variant="text" href="#demo-post">

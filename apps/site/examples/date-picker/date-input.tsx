@@ -13,21 +13,28 @@ import { useState } from 'react';
  * OK waits, through `onInvalidChange`, while a typed date is refused.
  */
 export function DateInput() {
-  const [open, setOpen] = useState<'single' | 'range' | null>(null);
+  // Which picker shows is kept apart from `open`: it stays while the dialog closes.
+  const [picker, setPicker] = useState<'single' | 'range'>('single');
+  const [open, setOpen] = useState(false);
   const [invalid, setInvalid] = useState(false);
-  const close = () => setOpen(null);
+  const show = (next: 'single' | 'range') => {
+    setPicker(next);
+    setInvalid(false);
+    setOpen(true);
+  };
+  const close = () => setOpen(false);
   return (
     <div className="flex flex-wrap gap-3">
-      <Button variant="tonal" onPress={() => setOpen('single')}>
+      <Button variant="tonal" onPress={() => show('single')}>
         Enter your date of birth
       </Button>
-      <Button variant="tonal" onPress={() => setOpen('range')}>
+      <Button variant="tonal" onPress={() => show('range')}>
         Enter a date range
       </Button>
       <PickerDialog
-        aria-label={open === 'range' ? 'Date range' : 'Date of birth'}
-        open={open !== null}
-        onOpenChange={(next) => !next && close()}
+        aria-label={picker === 'range' ? 'Date range' : 'Date of birth'}
+        open={open}
+        onOpenChange={setOpen}
         onConfirm={close}
         dismissButton={
           <Button variant="text" onPress={close}>
@@ -40,7 +47,7 @@ export function DateInput() {
           </Button>
         }
       >
-        {open === 'range' ? (
+        {picker === 'range' ? (
           <DateRangePicker defaultMode="input" onInvalidChange={setInvalid} />
         ) : (
           <DatePicker
