@@ -111,6 +111,64 @@ describe('DomDirectionLocale', () => {
     vi.restoreAllMocks();
   });
 
+  // Chromium computes no direction outside the document (jsdom does): a root rendered in a detached
+  // element, put in the page afterwards.
+  it.each([
+    ['a stable ref', false],
+    ['an inline ref', true],
+  ])('keeps the locale’s direction until the element is in the page, with %s', (_, inline) => {
+    const { getComputedStyle: real } = window;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+      element.isConnected ? real(element, pseudo) : ({ direction: '' } as CSSStyleDeclaration),
+    );
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private targets: Element[] = [];
+        constructor(private callback: () => void) {}
+        observe(target: Element) {
+          this.targets.push(target);
+          observed.set(target, this.callback);
+        }
+        disconnect() {
+          this.targets.forEach((target) => observed.delete(target));
+        }
+      },
+    );
+    try {
+      const container = document.createElement('div');
+      const { unmount } = render(
+        <I18nProvider locale="ar-EG">
+          <DomDirectionLocale>
+            {(ref) => (
+              <div ref={inline ? (element) => ref(element) : ref} data-testid="laid-out">
+                <Direction />
+              </div>
+            )}
+          </DomDirectionLocale>
+        </I18nProvider>,
+        { container },
+      );
+      const direction = container.querySelector('[data-testid="direction"]')!;
+      const element = container.querySelector('[data-testid="laid-out"]')!;
+      expect(direction).toHaveTextContent('rtl');
+      // An observer first tells of the element as it is.
+      act(() => observed.get(element)!());
+      expect(direction).toHaveTextContent('rtl');
+      // Into a left-to-right page.
+      document.body.append(container);
+      act(() => observed.get(element)!());
+      expect(direction).toHaveTextContent('ltr');
+      expect(observed.size).toBe(0);
+      unmount();
+      container.remove();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
   it('watches the page once for them all, until the last one leaves', () => {
     const observe = vi.spyOn(MutationObserver.prototype, 'observe');
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');

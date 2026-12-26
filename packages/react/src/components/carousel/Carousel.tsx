@@ -26,6 +26,8 @@ import {
   type M3InteractionDataAttributes,
 } from '../../primitives/use-m3-interaction';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { useDomDirection } from '../../primitives/use-dom-direction';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { hasModifier } from '../../utils/has-modifier';
 import { tabbables } from '../../utils/focus';
 import { isLinkProps, linkRel } from '../../utils/link-props';
@@ -305,7 +307,10 @@ export function Carousel({
   // Under reduced motion items keep the large size, unmasked (the spec's reduced motion).
   const masked = keylined && !reduceMotion;
   const rootRef = useObjectRef(ref);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  // A page that turns round neither scrolls nor resizes the carousel: this renders it, which
+  // places the items again (`update` reads the direction itself).
+  const [, directionRef] = useDomDirection();
+  const scrollerRef = useRootRef<HTMLDivElement>(undefined, directionRef);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   // Each item's one tab stop: its link for a link item, else its slot (2026-11-16).
   const focusRefs = useRef<(HTMLElement | null)[]>([]);
@@ -468,7 +473,7 @@ export function Carousel({
     const observer = new ResizeObserver(measure);
     observer.observe(scroller);
     return () => observer.disconnect();
-  }, [vertical]);
+  }, [vertical, scrollerRef]);
 
   // Unmasked (under reduced motion every item keeps the large size), the focal item is the
   // one nearest the start.

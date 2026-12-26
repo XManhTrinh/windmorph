@@ -57,6 +57,42 @@ test.describe('Search visual regression', () => {
   }
 });
 
+// The bar moves to the other side, and the view stayed where it had opened (2026-12-26).
+test.describe('An open search view in a page that turns round', () => {
+  for (const [story, width] of [
+    ['docked-expanded', 1000],
+    ['full-screen-expanded', 412],
+  ] as const) {
+    test(`${story} lies as if opened that way`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      const parts = async () => {
+        await settle(page);
+        return {
+          view: await rect(page.getByRole('dialog')),
+          input: await rect(page.getByRole('searchbox')),
+          leading: await rect(page.getByRole('dialog').locator('[data-slot="leading"]')),
+          start: await page
+            .getByRole('dialog')
+            .evaluate((el) => getComputedStyle(el).getPropertyValue('--m3-search-start')),
+        };
+      };
+      const open = async (dir: 'ltr' | 'rtl') => {
+        await openStory(page, `components-search--${story}`, { dir });
+        await expect(page.getByRole('dialog')).toBeVisible();
+        return parts();
+      };
+      const opened = { rtl: await open('rtl'), ltr: await open('ltr') };
+      expect(opened.rtl).not.toEqual(opened.ltr);
+      for (const dir of ['rtl', 'ltr'] as const) {
+        await page.getByTestId('search').evaluate((root, to) => {
+          root.closest<HTMLElement>('[dir]')!.dir = to;
+        }, dir);
+        await expect.poll(parts).toEqual(opened[dir]);
+      }
+    });
+  }
+});
+
 test.describe('Search geometry and behaviour', () => {
   test('the field is 56px with Compose icon and text positions', async ({ page }) => {
     await openStory(page, 'components-search--collapsed');

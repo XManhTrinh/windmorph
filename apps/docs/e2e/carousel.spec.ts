@@ -47,6 +47,43 @@ test.describe('Carousel visual regression', () => {
   });
 });
 
+/** Turns the page round as an app's own script does: nothing renders for it. */
+const turn = (page: Page, dir: 'ltr' | 'rtl') =>
+  page.getByTestId('carousel').evaluate((root, to) => {
+    root.closest<HTMLElement>('[dir]')!.dir = to;
+  }, dir);
+
+// The items kept the other direction's translations until a scroll, a hero's second one wholly
+// out of sight (2026-12-26).
+test.describe('Carousel in a page that turns round while it is open', () => {
+  const STORIES = {
+    'multi-browse': 8,
+    hero: 6,
+    uncontained: 8,
+    'multi-aspect': 6,
+    'full-screen': 4,
+    vertical: 6,
+  };
+  for (const [story, items] of Object.entries(STORIES)) {
+    test(`${story} lies as if opened that way`, async ({ page }) => {
+      const opened = async (dir: 'ltr' | 'rtl') => {
+        await openStory(page, `components-carousel--${story}`, { dir });
+        const count = Math.min(items, await page.locator('[data-testid^="slide-"]').count());
+        return { count, places: await visible(page, count) };
+      };
+      const rtl = await opened('rtl');
+      const ltr = await opened('ltr');
+      expect(rtl.count).toBeGreaterThan(1);
+      await turn(page, 'rtl');
+      await frame(page);
+      expect(await visible(page, rtl.count)).toEqual(rtl.places);
+      await turn(page, 'ltr');
+      await frame(page);
+      expect(await visible(page, ltr.count)).toEqual(ltr.places);
+    });
+  }
+});
+
 test.describe('Carousel container, full-screen and uncontained', () => {
   for (const mode of ['light', 'dark'] as const) {
     test(`items are filled with the surface colour · ${mode}`, async ({ page }) => {

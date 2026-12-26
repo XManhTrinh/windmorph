@@ -22,7 +22,9 @@ import { mergeProps, mergeRefs, useDialog, useModalOverlay, useObjectRef } from 
 import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
+import { useDomDirection } from '../../primitives/use-dom-direction';
 import { usePresence } from '../../primitives/use-presence';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { hasModifier } from '../../utils/has-modifier';
 import { firstTabbable } from '../../utils/focus';
 import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
@@ -279,7 +281,8 @@ export function SearchBar(props: SearchBarProps) {
     onOpenChange: onExpandedChange,
   });
   const appBar = useContext(SearchAppBarContext);
-  const rootRef = useObjectRef(ref);
+  const [direction, directionRef] = useDomDirection();
+  const rootRef = useRootRef(ref, directionRef);
   const [rect, setRect] = useState<BarRect | null>(null);
   // The views grow from the bar as `--m3-search-progress` runs; under reduced motion they
   // only fade (the scrim, or the full-screen view).
@@ -325,7 +328,8 @@ export function SearchBar(props: SearchBarProps) {
     target.focus({ preventScroll: true });
   }, [isExiting]);
 
-  // The expanded view starts from the bar's bounds; measure them when it opens.
+  // The expanded view starts from the bar's bounds; measure them when it opens, and when the page
+  // turns round under it, which moves the bar.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!state.isOpen || !root) return;
@@ -339,7 +343,7 @@ export function SearchBar(props: SearchBarProps) {
       height: box.height,
       rtl: getComputedStyle(root).direction === 'rtl',
     });
-  }, [state.isOpen, rootRef]);
+  }, [state.isOpen, direction, rootRef]);
 
   const iconState: SearchBarIconState = { expanded: state.isOpen, collapse: state.close, view };
   const leading = typeof leadingIcon === 'function' ? leadingIcon(iconState) : leadingIcon;

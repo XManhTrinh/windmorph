@@ -2,34 +2,9 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefCallback } from 'react';
 import { useLocale } from 'react-aria';
+import { watchDir } from '../utils/watch-dir';
 
 type Direction = 'ltr' | 'rtl';
-
-/** Each document's one observer, and what to read again when a `dir` in it changes. */
-const watched = new WeakMap<Document, { observer: MutationObserver; reads: Set<() => void> }>();
-
-/**
- * Calls `read` when any `dir` in the page changes: the page's own, or one on a region around the
- * element. One observer for every component on the page, which costs nothing until then.
- */
-function watchDir(page: Document, read: () => void): () => void {
-  let watch = watched.get(page);
-  if (!watch) {
-    const reads = new Set<() => void>();
-    const observer = new MutationObserver(() => reads.forEach((each) => each()));
-    observer.observe(page, { attributes: true, attributeFilter: ['dir'], subtree: true });
-    watch = { observer, reads };
-    watched.set(page, watch);
-  }
-  const { observer, reads } = watch;
-  reads.add(read);
-  return () => {
-    reads.delete(read);
-    if (reads.size > 0) return;
-    observer.disconnect();
-    watched.delete(page);
-  };
-}
 
 /**
  * The direction an element is laid out in, and the ref to put on it: the locale's until it's
@@ -39,25 +14,49 @@ function watchDir(page: Document, read: () => void): () => void {
  */
 export function useDomDirection(): [Direction, RefCallback<HTMLElement>] {
   const { locale, direction: localeDirection } = useLocale();
-  const [direction, setDirection] = useState<Direction>(localeDirection);
+  // `null`: the element has none yet, so the locale's stands.
+  const [direction, setDirection] = useState<Direction | null>(localeDirection);
   const elementRef = useRef<HTMLElement | null>(null);
   const lastRef = useRef<HTMLElement | null>(null);
-  const read = useCallback(() => {
-    if (!elementRef.current) return;
-    setDirection(getComputedStyle(elementRef.current).direction === 'rtl' ? 'rtl' : 'ltr');
+  const connecting = useRef<{ element: HTMLElement; observer: ResizeObserver } | null>(null);
+  const stopConnecting = useCallback(() => {
+    connecting.current?.observer.disconnect();
+    connecting.current = null;
   }, []);
+  const read = useCallback(
+    function readNow() {
+      const element = elementRef.current;
+      if (!element) return;
+      const computed = getComputedStyle(element).direction;
+      if (computed) {
+        stopConnecting();
+        lastRef.current = element;
+        setDirection(computed === 'rtl' ? 'rtl' : 'ltr');
+        return;
+      }
+      // Chromium computes none outside the document. Going into it gives the element a size.
+      setDirection(null);
+      if (connecting.current?.element === element || typeof ResizeObserver === 'undefined') return;
+      stopConnecting();
+      const observer = new ResizeObserver(readNow);
+      observer.observe(element);
+      connecting.current = { element, observer };
+    },
+    [stopConnecting],
+  );
   // A component's inline ref calls it on every render, with null and then the same element: only
-  // another element is read.
+  // another element is read, or one that had no direction yet.
   const directionRef = useCallback<RefCallback<HTMLElement>>(
     (element) => {
       elementRef.current = element;
-      if (!element || element === lastRef.current) return;
-      lastRef.current = element;
-      read();
+      if (element && element !== lastRef.current) read();
     },
     [read],
   );
   useLayoutEffect(() => watchDir(elementRef.current?.ownerDocument ?? document, read), [read]);
-  useLayoutEffect(read, [read, locale]);
-  return [direction, directionRef];
+  useLayoutEffect(() => {
+    read();
+    return stopConnecting;
+  }, [read, stopConnecting, locale]);
+  return [direction ?? localeDirection, directionRef];
 }
