@@ -2,6 +2,8 @@
 
 import type { Time } from '@internationalized/date';
 import {
+  useContext,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -35,6 +37,7 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { ScheduleIcon } from '../date-picker/picker-icons';
+import { PickerDialogContext } from '../date-picker/picker-dialog-context';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
 import type { PickerDialogLabels } from '../date-picker/PickerDialog';
 import { IconButton } from '../icon-button/IconButton';
@@ -396,16 +399,17 @@ function TimeFieldInner({
   const outOfRange = (time: Time) =>
     (min !== undefined && time.compare(min) < 0) || (max !== undefined && time.compare(max) > 0);
 
-  const accept = (time: Time) => {
+  const accept = (time: Time): boolean => {
     if (outOfRange(time)) {
       setText(show(time));
       refuse('outOfRange');
-      return;
+      return false;
     }
     setError(null);
     setRefusal(null);
     setText(show(time));
     if (time.toString() !== value?.toString()) setValue(time);
+    return true;
   };
 
   const pick = (time: Time) => {
@@ -413,25 +417,27 @@ function TimeFieldInner({
     accept(time);
   };
 
-  const commit = () => {
+  /** Reads the text; `false` when the field refuses it. */
+  const commit = (): boolean => {
+    if (readOnly) return true;
     if (text.trim() === '') {
       setError(null);
       setRefusal(null);
       if (value) setValue(null);
-      return;
+      return true;
     }
     // Unchanged text needs no reading: it is already this value's format.
     if (value && text === show(value)) {
       setError(null);
       setRefusal(null);
-      return;
+      return true;
     }
     const time = parseTimeText(text, locale);
     if (!time) {
       refuse('format');
-      return;
+      return false;
     }
-    accept(time);
+    return accept(time);
   };
 
   useReadAgain(
@@ -444,6 +450,17 @@ function TimeFieldInner({
     resetting,
     resetRef,
   );
+  // A dialog's own Save asks the field first, as `DateInput`: a text it refuses would save no time.
+  const dialog = useContext(PickerDialogContext);
+  const canConfirm = useRef<() => boolean>(() => true);
+  useEffect(() => {
+    canConfirm.current = () => {
+      if (commit()) return true;
+      domInputRef.current?.focus();
+      return false;
+    };
+  });
+  useEffect(() => dialog?.addCheck(() => canConfirm.current()), [dialog]);
 
   const {
     root: rootClassName,

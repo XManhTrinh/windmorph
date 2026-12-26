@@ -1,12 +1,12 @@
 import { CalendarDate, Time } from '@internationalized/date';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { DateField } from '../components/date-picker/DateField';
+import { DateField, type DateFieldProps } from '../components/date-picker/DateField';
 import { DatePicker, DateRangePicker, type DateRange } from '../components/date-picker/DatePicker';
-import { TimeField } from '../components/time-picker/TimeField';
+import { TimeField, type TimeFieldProps } from '../components/time-picker/TimeField';
 
 /*
  * A text the limits refused, once they change: "closes at" typed before "opens at" is put right.
@@ -321,5 +321,63 @@ describe('DateRangePicker refused by its limits', () => {
     expect(box('End date')).toHaveValue('03/12/2030');
     expect(box('End date')).toHaveAccessibleDescription(/Date not available/);
     expect(onInvalidChange).toHaveBeenLastCalledWith(true, 'unavailable');
+  });
+});
+
+// The app's Save may come in the same task as what changed the limits: it finds the value given.
+it.each(Object.keys(FIELDS))('%s gives its text as the limits are rendered', async (name) => {
+  const { label, text, given, Field } = FIELDS[name]!;
+  const onChange = vi.fn();
+  const heard: unknown[] = [];
+  function Page({ limit }: { limit: LimitedProps['limit'] }) {
+    // After the field's own layout effects, before any passive effect.
+    useLayoutEffect(() => {
+      heard.push(onChange.mock.lastCall?.[0]);
+    }, [limit]);
+    return <Field limit={limit} onChange={(value) => onChange(String(value))} />;
+  }
+  const { rerender } = render(<Page limit="high" />);
+  await type(label, text);
+  rerender(<Page limit="low" />);
+  expect(heard).toEqual([undefined, given]);
+});
+
+describe('a refused text in a field made read-only', () => {
+  it('stays as it is in a DateField, whatever its limits', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    const field = (props: Partial<DateFieldProps>) => (
+      <DateField label="Date" onChange={onChange} onInvalidChange={onInvalidChange} {...props} />
+    );
+    const { rerender } = render(field({ min: day(6, 1) }));
+    await type('Date', '03102030');
+    rerender(field({ readOnly: true, isDateUnavailable: () => true }));
+    rerender(field({ readOnly: true }));
+    expect(box('Date')).toHaveValue('03/10/2030');
+    expect(box('Date')).toHaveAccessibleDescription(/Date out of range/);
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'outOfRange');
+    expect(onChange).not.toHaveBeenCalled();
+    // Editable again, it's read again.
+    rerender(field({}));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(day(3, 10));
+  });
+
+  it('stays as it is in a TimeField, whatever its limits', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    const field = (props: Partial<TimeFieldProps>) => (
+      <TimeField label="Time" onChange={onChange} onInvalidChange={onInvalidChange} {...props} />
+    );
+    const { rerender } = render(field({ min: new Time(9) }));
+    await type('Time', '8:00');
+    rerender(field({ readOnly: true }));
+    expect(box('Time')).toBeInvalid();
+    expect(onInvalidChange).toHaveBeenCalledExactlyOnceWith(true, 'outOfRange');
+    // Nor as the focus passes through it.
+    await userEvent.click(box('Time'));
+    await userEvent.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(field({}));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Time(8));
   });
 });
