@@ -12,6 +12,7 @@ import { listTokenSet } from './list/list-tokens';
 import { menuPageStyles } from './menu/menu-page-styles';
 import { menuStyles } from './menu/menu-styles';
 import { menuTokenSet } from './menu/menu-tokens';
+import { navItemStyles } from './navigation/nav-item-styles';
 import { searchBarStyles } from './search/search-styles';
 import { searchBarTokenSet } from './search/search-tokens';
 import { textFieldStyles } from './text-field/text-field-styles';
@@ -331,6 +332,12 @@ describe('the focus ring on an app’s own surface', () => {
       'var(--_wm-focus-ring-color,var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary)))';
     expect(css.split(`outline:var(--md-sys-focus-indicator-thickness)solid${color}`)).toHaveLength(
       3,
+    );
+  });
+
+  it('takes it on a navigation item’s pill too, which draws its own outline', () => {
+    expect(navItemStyles().pill().split(' ')).toContain(
+      'outline-[color:var(--md-sys-focus-indicator-color,var(--md-sys-color-secondary))]',
     );
   });
 });

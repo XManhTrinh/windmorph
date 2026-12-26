@@ -349,8 +349,9 @@ export default async function CustomisationPage() {
             <InlineCode>--md-sys-focus-indicator-color</InlineCode> to a colour with 3:1 contrast on
             it, such as its text colour (
             <InlineCode>[--md-sys-focus-indicator-color:var(--md-sys-color-on-primary)]</InlineCode>
-            ). Everything inside takes it, but for the parts with a fill of their own, such as a
-            filled field or a selected item, whose ring keeps the colour that shows there.
+            ). Everything inside inherits it, so on what has a surface of its own there, such as a
+            card, tabs or a toolbar, set it back (
+            <InlineCode>[--md-sys-focus-indicator-color:initial]</InlineCode>).
           </li>
         </ul>
         <CodeBlock code={LAYOUT_SNIPPET} html={layoutHtml} lang="tsx" title="layout.tsx" />
