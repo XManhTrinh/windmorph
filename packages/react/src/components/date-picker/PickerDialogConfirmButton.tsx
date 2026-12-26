@@ -4,7 +4,10 @@ import { useContext } from 'react';
 import { Button, type ButtonActionProps } from '../button/Button';
 import { PickerDialogContext } from './picker-dialog-context';
 
-export interface PickerDialogConfirmButtonProps extends Omit<ButtonActionProps, 'onPress'> {
+export interface PickerDialogConfirmButtonProps extends Omit<
+  ButtonActionProps,
+  'onPress' | 'href' | 'render' | 'as' | 'toggle'
+> {
   /** The M3 style. Dialog actions are text buttons. @default "text" */
   variant?: ButtonActionProps['variant'];
 }
