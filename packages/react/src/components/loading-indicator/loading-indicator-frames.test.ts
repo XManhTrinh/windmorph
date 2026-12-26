@@ -60,11 +60,12 @@ describe('indeterminateFrame', () => {
     expect(indeterminateFrame(n * MORPH_INTERVAL_MS + MORPH_DURATION_MS, n).index).toBe(1);
   });
 
-  it('only rotates under reduced motion', () => {
+  it('only rotates under reduced motion, from the same first frame', () => {
+    expect(reducedMotionFrame(0)).toEqual(indeterminateFrame(0, n));
     expect(reducedMotionFrame(GLOBAL_ROTATION_MS / 4)).toEqual({
       index: 0,
       progress: 0,
-      rotation: 90,
+      rotation: 180,
     });
   });
 });

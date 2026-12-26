@@ -98,13 +98,15 @@ export function indeterminateFrame(elapsedMs: number, morphCount: number): Frame
 
 /**
  * Reduced motion: the first shape turns at the global rate, without morphing or the
- * springy quarter turns.
+ * springy quarter turns. It starts where the full loop does: a server draws the first frame
+ * without knowing the person's choice, and the browser's first drawing must be the same one.
  */
 export function reducedMotionFrame(elapsedMs: number): Frame {
   return {
     index: 0,
     progress: 0,
-    rotation: ((elapsedMs % GLOBAL_ROTATION_MS) / GLOBAL_ROTATION_MS) * 360,
+    rotation:
+      (QUARTER_ROTATION + ((elapsedMs % GLOBAL_ROTATION_MS) / GLOBAL_ROTATION_MS) * 360) % 360,
   };
 }
 

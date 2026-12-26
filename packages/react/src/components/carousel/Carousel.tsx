@@ -1,6 +1,5 @@
 'use client';
 
-import { useReducedMotion } from 'motion/react';
 import {
   useCallback,
   Children,
@@ -28,6 +27,7 @@ import {
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
 import { useDomDirection } from '../../primitives/use-dom-direction';
 import { useRootRef } from '../../primitives/use-root-ref';
+import { useHydratedReducedMotion } from '../../motion/use-hydrated-reduced-motion';
 import { hasModifier } from '../../utils/has-modifier';
 import { tabbables } from '../../utils/focus';
 import { isLinkProps, linkRel } from '../../utils/link-props';
@@ -301,7 +301,7 @@ export function Carousel({
   const items = Children.toArray(children).filter(isValidElement);
   const count = items.length;
   const vertical = orientation === 'vertical';
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useHydratedReducedMotion();
   const padding = { ...defaultPadding(variant), ...contentPadding };
   const keylined = KEYLINE_VARIANTS.includes(variant);
   // Under reduced motion items keep the large size, unmasked (the spec's reduced motion).
