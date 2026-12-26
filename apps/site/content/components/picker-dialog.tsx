@@ -87,12 +87,17 @@ export async function PickerDialogBody(): Promise<ComponentDoc> {
             <InlineCode>&quot;always&quot;</InlineCode> fills the window and puts a close (x) button
             and a Save button, which calls <InlineCode>onConfirm</InlineCode>, at the top instead of
             the actions. Without <InlineCode>onConfirm</InlineCode>, the{' '}
-            <InlineCode>confirmButton</InlineCode> takes Save&apos;s place.{' '}
+            <InlineCode>confirmButton</InlineCode> takes Save&apos;s place. Save is never disabled,
+            even if your <InlineCode>confirmButton</InlineCode> is, so{' '}
+            <InlineCode>onConfirm</InlineCode> can be called with nothing picked yet: check the
+            draft before you save it.
           </p>
           <p className="text-body-large text-on-surface-variant">
             <InlineCode>PickerDialogConfirmButton</InlineCode>, Save and Enter read what is typed
             first, and wait for a date or time the picker refuses, or an hour such as 25: the dialog
-            stays open, with the error shown and the field focused. A plain{' '}
+            stays open, with the error shown and the field focused. A field that is disabled or
+            read-only holds nothing back. A range with only its start picked ends on the focused
+            day, as it does when the person presses outside the calendar. A plain{' '}
             <InlineCode>Button</InlineCode> that saves by itself doesn&apos;t. A screen reader can
             press it while the focus is still in the field, before the date is read, and it would
             save the date from before.

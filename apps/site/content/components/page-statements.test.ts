@@ -162,7 +162,7 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/picker-dialog.tsx',
-    says: [/before the date is read/, /runs once for each opening/],
+    says: [/before the date is read/, /runs once for each opening/, /Save is never disabled/],
     why: 'an OK that reads what is typed first, and saves once',
   },
   {
