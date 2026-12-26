@@ -1,6 +1,6 @@
 # `onInvalidChange` on DatePicker, DateRangePicker and TimeField
 
-Status: **proposed 2026-12-25, waiting for approval.** Nothing is built.
+Status: **approved 2026-12-26 with 1A and 2A.** Being built.
 
 ## The gap
 
