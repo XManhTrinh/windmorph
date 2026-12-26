@@ -312,8 +312,13 @@ const STATEMENTS: readonly Statement[] = [
   {
     file: 'app/(docs)/charts/page.tsx',
     // Only the version the charts arrived in is typed: the rest come from the installed package.
-    not: [/describes \d/, /needs @windmorph\/react \d/, /motion \d/],
-    says: [/spec: '2021'/],
+    not: [
+      /describes \d/,
+      /needs @windmorph\/react \d/,
+      /motion \d/,
+      /minimumVersion\(PRO_PACKAGE\.motionRange\)/,
+    ],
+    says: [/spec: '2021'/, /\{PRO_PACKAGE\.motionRange\}/],
     why: "the versions are the installed package's, and the palette follows a theme's spec",
   },
   {
