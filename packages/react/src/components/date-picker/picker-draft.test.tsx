@@ -80,6 +80,28 @@ describe('a field’s own picker, open as the app gives another value', () => {
     expect(box('Date')).toHaveValue('03/12/2030');
   });
 
+  it('takes a typed date the field reads late into the docked calendar, over one picked', async () => {
+    const onChange = vi.fn();
+    const field = (max: CalendarDate) => (
+      <DateField label="Date" defaultValue={day(3, 10)} max={max} onChange={onChange} />
+    );
+    const { rerender } = render(field(day(12, 31)));
+    await userEvent.clear(box('Date'));
+    await userEvent.type(box('Date'), '10/09/2031{Enter}');
+    await userEvent.click(button('Open calendar'));
+    const calendar = await screen.findByRole('dialog');
+    // The page is out of reach meanwhile, the text box too: only the app can let the date in.
+    expect(screen.queryByRole('textbox', { name: 'Date' })).toBe(null);
+    const [free] = within(calendar).getAllByRole('button', { name: / 15, / });
+    await userEvent.click(free!);
+    rerender(field(day(12, 31, 2032)));
+    const typed = within(calendar).getByRole('button', { name: /October 9, 2031/ });
+    expect(typed).toHaveAttribute('data-selected', 'true');
+    expect(typed).toHaveAttribute('tabindex', '0');
+    fireEvent.click(within(calendar).getByRole('button', { name: 'OK' }));
+    expect(String(onChange.mock.lastCall![0])).toBe('2031-10-09');
+  });
+
   it('takes it into the full-screen calendar', async () => {
     setMediaQueries({ [COMPACT_WINDOW]: true });
     const onChange = vi.fn();

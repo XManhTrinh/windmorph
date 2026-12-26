@@ -1,10 +1,15 @@
 import { CalendarDate } from '@internationalized/date';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { Profiler, type ReactElement } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setMediaQueries } from '../../../test/setup';
+import { TimeField } from '../time-picker/TimeField';
+import { TimePicker } from '../time-picker/TimePicker';
+import { DateField } from './DateField';
 import { DatePicker, DateRangePicker } from './DatePicker';
+import { COMPACT_WINDOW } from './use-media-query';
 
 /*
  * A calendar's HTML is drawn on one day (a page built days ago, a server in another time zone) and
@@ -145,6 +150,27 @@ it('keeps to the limits: today is after the last day', async () => {
   expect(errors).toEqual([]);
   expect(months()).toEqual(['December 2026']);
   expect(tabStops()[0]).toMatch(/^Monday, December 28, 2026/);
+});
+
+it.each([
+  ['a DateField’s docked calendar', false, <DateField key="0" label="Date" defaultOpen />, 'grid'],
+  ['a DateField’s full-screen one', true, <DateField key="1" label="Date" defaultOpen />, 'grid'],
+  ['a TimeField’s list', false, <TimeField key="2" label="Time" defaultOpen />, 'listbox'],
+  ['a TimePicker', false, <TimePicker key="3" />, 'grid'],
+])('the served HTML holds nothing of the day: %s', async (_, isCompact, field, role) => {
+  setMediaQueries({ [COMPACT_WINDOW]: isCompact });
+  serve(field, noon(12, 26));
+  expect(container.querySelector(`[role="${role}"]`)).toBe(null);
+  await open(field, new Date(2027, 0, 20, 17, 30));
+  expect(errors).toEqual([]);
+  if (role === 'grid' && _ !== 'a TimePicker') {
+    await waitFor(() =>
+      expect(document.querySelector('[data-today]')).toHaveAttribute(
+        'aria-label',
+        'Today, Wednesday, January 20, 2027',
+      ),
+    );
+  }
 });
 
 it('opens on today after the text input mode too', async () => {

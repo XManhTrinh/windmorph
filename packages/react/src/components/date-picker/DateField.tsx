@@ -374,8 +374,8 @@ function DateFieldInner({
     give(date?.toString() ?? '');
     setControlledValue(date);
   };
-  // The text box stays in reach beside the docked calendar: a date typed there takes the place of
-  // one picked before it.
+  // A typed text can be read while a calendar is open (the app lets a refused date in, say, or the
+  // field be edited again): its date takes the place of one picked before it.
   const [typedChanges, setTypedChanges] = useState(0);
   const typed = (date: CalendarDate | null) => {
     setTypedChanges((count) => count + 1);
