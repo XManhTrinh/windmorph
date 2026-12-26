@@ -70,6 +70,39 @@ if (hasDom && !('scrollIntoView' in Element.prototype)) {
 }
 
 /**
+ * jsdom knows one pointer, its mouse, so capturing the pointer of an event a test made up throws
+ * as for one that has gone. Such a capture does nothing instead, as before jsdom 31 had these
+ * methods; every other error stays.
+ */
+if (hasDom) {
+  for (const name of ['setPointerCapture', 'releasePointerCapture'] as const) {
+    if (!(name in Element.prototype)) continue;
+    const original = Element.prototype[name];
+    Element.prototype[name] = function (this: Element, pointerId: number) {
+      try {
+        original.call(this, pointerId);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+      }
+    };
+  }
+}
+
+/**
+ * jsdom (31) runs its animation frames from one timer of its own, and asks for a frame itself
+ * when the page changes while something in it has focus. A frame asked for under fake timers was
+ * lost with them: jsdom went on waiting for it, and no `requestAnimationFrame` ran again in that
+ * file. The frame runs before the fake timers go.
+ */
+if (hasDom) {
+  const useRealTimers = vi.useRealTimers;
+  vi.useRealTimers = () => {
+    if (vi.isFakeTimers()) vi.advanceTimersByTime(Math.ceil(1000 / 60));
+    return useRealTimers();
+  };
+}
+
+/**
  * jsdom has no idle periods. `requestIdleCallback` is stubbed so a callback runs only when a
  * test calls `runIdleCallbacks`: parts that preload when the browser is idle then load at a
  * moment the test picks, never partway through one that runs slowly.

@@ -496,7 +496,7 @@ describe('Tabs', () => {
     });
     const { container } = render(<Trip variant="secondary" defaultValue="hotels" />);
     const indicator = container.querySelector<HTMLElement>('[data-ready]');
-    expect(indicator?.style.translate).toBe('100px 0');
+    expect(indicator?.style.translate).toBe('100px');
     expect(indicator?.style.width).toBe('100px');
     vi.restoreAllMocks();
   });
@@ -532,7 +532,7 @@ describe('Tabs', () => {
     const indicator = () => container.querySelector<HTMLElement>('[data-ready]');
     expect(indicator()?.style.width).toBe('300px');
     rerender(<Row keys={['all', 'flights', 'hotels']} />);
-    expect(indicator()?.style.translate).toBe('0px 0');
+    expect(indicator()?.style.translate).toBe('0px');
     expect(indicator()?.style.width).toBe('100px');
     vi.restoreAllMocks();
   });
@@ -563,11 +563,11 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Flights' })).toHaveClass(
       'group-data-recolour/tabs:[--m3-transition-property:color]',
     );
-    expect(indicator.style.translate).toBe('0px 0');
+    expect(indicator.style.translate).toBe('0px');
     expect(list).not.toHaveAttribute('data-animate');
     expect(list).not.toHaveAttribute('data-recolour');
     await userEvent.click(screen.getByRole('tab', { name: 'Hotels' }));
-    expect(indicator.style.translate).toBe('100px 0');
+    expect(indicator.style.translate).toBe('100px');
     expect(list).toHaveAttribute('data-animate', 'true');
     vi.restoreAllMocks();
   });

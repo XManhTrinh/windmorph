@@ -490,7 +490,7 @@ describe('DatePicker', () => {
     expect(copy.querySelector('[role="grid"]')).not.toBeNull();
     expect(copy.querySelector('[id]')).toBeNull();
     expect(copy.style.opacity).toBe('0');
-    expect(copy.style.translate).toBe('0 -48px');
+    expect(copy.style.translate).toBe('0px -48px');
     // Only the new view is reachable.
     expect(screen.queryByRole('grid')).toBeNull();
     await waitFor(() => expect(slot).toBeEmptyDOMElement());

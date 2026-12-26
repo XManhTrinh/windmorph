@@ -1929,7 +1929,7 @@ describe('Menu classNames', () => {
     // The menu, then the reveal wrapper, then the popover.
     const popover = menu.parentElement!.parentElement!;
     expect(popover).toHaveClass('fixed', 'right-4', 'bottom-4');
-    expect(popover).toHaveStyle({ outline: '1px solid' });
+    expect(popover).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '1px' });
     // React Aria places it (inline position wins over a consumer class); the menu inside
     // keeps its own width.
     expect(popover.style.position).not.toBe('');

@@ -54,7 +54,8 @@ describe('NavigationRail', () => {
   it('is a collapsed navigation landmark with stacked items', async () => {
     const { container } = render(<Rail />);
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(nav).toHaveStyle({ '--m3-rail-width': 'var(--m3-rail-collapsed-width)' });
+    // As written: computed, a `var()` without the stylesheet's value is empty.
+    expect(nav.style.getPropertyValue('--m3-rail-width')).toBe('var(--m3-rail-collapsed-width)');
     expect(nav).toHaveAttribute('data-tokens', 'md-comp-nav-rail');
     expect(nav).toHaveClass(
       'bg-[var(--_md-comp-nav-rail-collapsed-container-color)]',

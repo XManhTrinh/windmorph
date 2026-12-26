@@ -250,12 +250,17 @@ describe('ExtendedFab', () => {
   it('collapses to the icon while keeping the label as its accessible name', () => {
     // The label's box animates a measured width in px, so the spring's overshoot shows
     // (2026-10-17; a 0fr ↔ 1fr track stopped at the label's width).
-    const computed = window.getComputedStyle;
-    const width = vi
-      .spyOn(window, 'getComputedStyle')
-      .mockImplementation((element) =>
-        Object.assign(computed(element), { width: '89.5px' } as Partial<CSSStyleDeclaration>),
-      );
+    const computed = window.getComputedStyle.bind(window);
+    const width = vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) =>
+        new Proxy(computed(element), {
+          get(target, key) {
+            if (key === 'width') return '89.5px';
+            const value: unknown = Reflect.get(target, key, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        }),
+    );
     onTestFinished(() => width.mockRestore());
     const { rerender } = render(<ExtendedFab icon={<Icon />}>Compose</ExtendedFab>);
     const collapse = screen.getByText('Compose').parentElement!.parentElement!;

@@ -92,7 +92,7 @@ describe('Carousel', () => {
     // first item's mask is 178px and moves in by 16px; the small item stays 40px.
     const first = mask(0).style;
     expect(first.clipPath).toMatch(/^inset\(0 4px 0 4px round/);
-    expect(first.translate).toBe('12px 0');
+    expect(first.translate).toBe('12px');
     // The scroller pads only across the carousel: the keylines handle the main-axis padding.
     const scroller = groups[0]!.parentElement!;
     expect(scroller.style.paddingBlock).toBe('8px');

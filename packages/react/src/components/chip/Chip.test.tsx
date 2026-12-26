@@ -939,7 +939,14 @@ describe('Chip token sets', () => {
       },
     });
     const style = document.createElement('style');
-    style.textContent = `${componentTokensCss(assistChipTokenSet)}\n${componentTokensCss(appSet)}`;
+    // A computed custom property has its `var()`s replaced, so the system tokens need values.
+    const system =
+      ':root { --md-sys-shape-corner-small: 8px; --md-sys-color-secondary-container: teal; }';
+    style.textContent = [
+      system,
+      componentTokensCss(assistChipTokenSet),
+      componentTokensCss(appSet),
+    ].join('\n');
     document.head.append(style);
     try {
       render(
@@ -951,18 +958,12 @@ describe('Chip token sets', () => {
         </AssistChip>,
       );
       const computed = getComputedStyle(screen.getByRole('button', { name: 'Like' }));
-      const value = (name: string) => computed.getPropertyValue(name).replace(/\s+/gu, '');
+      const value = (name: string) => computed.getPropertyValue(name).trim();
       // The core's set still resolves on the root, so the chip keeps its own styles.
-      expect(value('--_md-comp-assist-chip-container-shape')).toBe(
-        'var(--md-comp-assist-chip-container-shape,var(--md-sys-shape-corner-small))',
-      );
+      expect(value('--_md-comp-assist-chip-container-shape')).toBe('8px');
       // And the app's set resolves beside it, with the app's override.
-      expect(value('--_wm-reaction-summary-chip-container')).toBe(
-        'var(--wm-reaction-summary-chip-container,var(--md-sys-color-secondary-container))',
-      );
-      expect(value('--_wm-reaction-summary-chip-corner')).toBe(
-        'var(--wm-reaction-summary-chip-corner,var(--md-sys-shape-corner-small))',
-      );
+      expect(value('--_wm-reaction-summary-chip-container')).toBe('teal');
+      expect(value('--_wm-reaction-summary-chip-corner')).toBe('4px');
       expect(value('--wm-reaction-summary-chip-corner')).toBe('4px');
     } finally {
       style.remove();

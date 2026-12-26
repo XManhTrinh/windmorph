@@ -133,7 +133,7 @@ describe('useReorder', () => {
     moveTo(20 + ROW * 2 + 1);
     expect(screen.getByTestId('target')).toHaveTextContent('2');
     // The rows it passed moved up by its height.
-    expect(screen.getAllByRole('listitem')[1]!.style.translate).toBe(`0 ${-ROW}px`);
+    expect(screen.getAllByRole('listitem')[1]!.style.translate).toBe(`0px ${-ROW}px`);
     release();
     expect(onReorder).toHaveBeenCalledTimes(1);
     expect(onReorder).toHaveBeenCalledWith(['b', 'c', 'a', 'd'], { key: 'a', from: 0, to: 2 });
@@ -166,7 +166,7 @@ describe('useReorder', () => {
     press('b', ROW + 20);
     moveTo(ROW + 20 + 1000);
     expect(screen.getByTestId('target')).toHaveTextContent('3');
-    expect(screen.getAllByRole('listitem')[1]!.style.translate).toBe(`0 ${ROW * 2}px`);
+    expect(screen.getAllByRole('listitem')[1]!.style.translate).toBe(`0px ${ROW * 2}px`);
   });
 
   it('puts the row back on Escape, a cancelled pointer and the window losing focus', () => {
@@ -337,7 +337,11 @@ describe('useReorder', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'bottom a' }));
     const row = screen.getAllByRole('listitem')[3]!;
-    expect(row.style.transition).toBe('box-shadow 300ms ease 0s, translate 200ms linear');
+    // Longhand by longhand: the shorthand leaves out what is at its initial value.
+    expect(row.style.transitionProperty).toBe('box-shadow, translate');
+    expect(row.style.transitionDuration).toBe('0.3s, 200ms');
+    expect(row.style.transitionTimingFunction).toBe('ease, linear');
+    expect(row.style.transitionDelay).toBe('0s, 0s');
     fireEvent.transitionEnd(row, { propertyName: 'translate' });
     expect(row.style.transition).not.toContain('translate');
   });

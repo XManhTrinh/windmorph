@@ -140,7 +140,8 @@ describe('Button pending', () => {
     const label = screen.getByRole('button').querySelector('.label')!;
     // A box after the label (a grid item, `sr-only`) reads "Save , Loading" in browsers.
     expect(label.textContent).toBe('Save, Loading');
-    expect(label.lastElementChild).toHaveStyle({
+    const { fontSize, lineHeight, letterSpacing } = (label.lastElementChild as HTMLElement).style;
+    expect({ fontSize, lineHeight, letterSpacing }).toEqual({
       fontSize: '0px',
       lineHeight: '0',
       letterSpacing: '0px',
