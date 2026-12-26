@@ -450,6 +450,28 @@ describe('DateField (docked date picker)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('is empty and valid once its calendar confirms no date, the refusal having cleared one', async () => {
+    const onChange = vi.fn();
+    const onInvalidChange = vi.fn();
+    render(
+      <DateField
+        label="Date"
+        defaultValue={march}
+        onChange={onChange}
+        onInvalidChange={onInvalidChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '13452030{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    await userEvent.click(screen.getByRole('button', { name: 'Open calendar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(input).toHaveValue('');
+    expect(input).not.toBeInvalid();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+  });
+
   it('keeps a refused text when its calendar is cancelled', async () => {
     render(<DateField label="Date" />);
     const input = screen.getByRole('textbox', { name: 'Date' });

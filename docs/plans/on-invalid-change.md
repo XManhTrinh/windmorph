@@ -39,6 +39,9 @@ A picker without a Clear button keeps its date when its field is emptied, and sh
 - **Switching to the calendar** drops the refused text, so the picker calls `false`. A picker that leaves the page calls nothing. *Changed 2026-12-26: a refused field that goes (unmounted, a new `key`, hidden by an `Activity`) calls `false`, and `true` again if it shows again still refused. An app's OK held by `onInvalidChange` stayed held for good once a refused picker was cancelled with its dialog, since the next one starts valid and has nothing to say.*
 - **What stays:** `onChange`, the messages, the look, and a `PickerDialog`'s own check.
 
+- **A range's other end** (2026-12-26): typing one end keeps the text the other refuses, and the range refused, though the other's date may move under it.
+- **New limits** (2026-12-26): when `min`, `max` or `isDateUnavailable` changes, a text they refused is read again. If they now let it, `onChange` is called with it, then `false`: the person typed it and sees it with no error, so the app has to hold what the field shows. A text still refused changes nothing.
+
 ## Building it
 
 `DateInput` already has the prop, so the pickers pass it on; the range picker joins its two fields' answers, and the frame reports `false` as input mode ends. `TimeField` keeps the reason beside its message, as `DateInput` does.

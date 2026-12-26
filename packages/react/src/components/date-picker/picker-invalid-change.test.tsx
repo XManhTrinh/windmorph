@@ -1,5 +1,5 @@
 import { CalendarDate } from '@internationalized/date';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -279,6 +279,48 @@ describe('DateRangePicker onInvalidChange', () => {
       expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
       expect(onChange).toHaveBeenLastCalledWith(`${told.split('/')[0]!}/2030-04-30`);
     });
+
+    // The kept text is only kept for the person: a reset or the app's own range replaces it.
+    it.each([
+      ['start', 'Start date', '02302030', 'End date', '03202030', 'reset'],
+      ['end', 'End date', '04312030', 'Start date', '03012030', 'reset'],
+      ['start', 'Start date', '02302030', 'End date', '03202030', 'new range'],
+      ['end', 'End date', '04312030', 'Start date', '03012030', 'new range'],
+    ])(
+      'replaces a kept %s: %s "%s", then %s "%s", then a %s',
+      async (_, refused, text, other, date, how) => {
+        const onInvalidChange = vi.fn();
+        const next = { start: new CalendarDate(2030, 5, 1), end: new CalendarDate(2030, 5, 9) };
+        function Page() {
+          const [value, setValue] = useState<DateRange | null>(range);
+          return (
+            <form>
+              <DateRangePicker
+                defaultMode="input"
+                monthLayout={monthLayout}
+                value={value}
+                onChange={setValue}
+                onInvalidChange={onInvalidChange}
+              />
+              <button type="reset">reset</button>
+              <button type="button" onClick={() => setValue(next)}>
+                new range
+              </button>
+            </form>
+          );
+        }
+        render(<Page />);
+        await type(refused, text);
+        await type(other, date);
+        expect(box(refused)).toBeInvalid();
+        await userEvent.click(screen.getByRole('button', { name: how }));
+        await waitFor(() => expect(box(refused)).not.toBeInvalid());
+        const kept = refused === 'Start date' ? '03/10/2030' : '03/13/2030';
+        const given = refused === 'Start date' ? '05/01/2030' : '05/09/2030';
+        expect(box(refused)).toHaveValue(how === 'reset' ? kept : given);
+        expect(onInvalidChange).toHaveBeenLastCalledWith(false, null);
+      },
+    );
 
     it('moves an end that isn’t refused along with a later start', async () => {
       open(range);

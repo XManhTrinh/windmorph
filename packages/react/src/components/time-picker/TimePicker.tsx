@@ -183,6 +183,10 @@ const defaultDialValue = (value: string, total: number, unit: 'hours' | 'minutes
  * no room for the dial. Put it in a {@link PickerDialog} for the modal form, with a
  * {@link TimePickerModeToggle}.
  *
+ * A typed number that isn't an hour or a minute (25) gives way to the time there was as the person
+ * leaves it. The dialog's own full-screen Save waits for a time instead; a `confirmButton` of your
+ * own saves the time there was.
+ *
  * @example
  * <TimePicker value={time} onChange={setTime} />
  */

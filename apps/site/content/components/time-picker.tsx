@@ -97,6 +97,12 @@ export async function TimePickerBody(): Promise<ComponentDoc> {
             (&quot;02&quot;), as Compose&apos;s does. Tapping an hour on the dial turns the hand to
             it and shows it for a moment before the minutes.
           </p>
+          <p className="text-body-large text-on-surface-variant">
+            A typed number that isn&apos;t an hour or a minute, such as 25, gives way to the time
+            there was when the person leaves it. In a <InlineCode>PickerDialog</InlineCode>, the
+            full-screen Save waits for a time instead; a <InlineCode>confirmButton</InlineCode> of
+            your own saves the time there was.
+          </p>
         </section>
       </>
     ),

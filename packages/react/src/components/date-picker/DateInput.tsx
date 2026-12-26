@@ -84,6 +84,7 @@ export interface DateInputProps {
    * a value of the field's own goes back to its default.
    */
   onReset?: () => void;
+  /** What the field's own component tells it: a date picked beside it, or moved by a range's end. */
   handleRef?: Ref<DateInputHandle> | undefined;
   /** The default `onReset` goes back to. */
   defaultValue?: CalendarDate | null | undefined;
