@@ -1249,7 +1249,7 @@ pnpm-workspace.yaml
 turbo.json
 packages/react         # @windmorph/react (MIT)
 packages/test-utils    # @windmorph/test-utils: axe checks, Tailwind class checks and the Vitest setup, shared with Windmorph Pro
-apps/docs              # Storybook 10 (theme/mode/contrast/motion/direction toolbars) + Playwright visual tests
+apps/docs              # Storybook 11 (theme/mode/contrast/motion/direction toolbars) + Playwright visual tests
 apps/next-playground   # Next.js App Router + Pages Router test app, Playwright e2e (pnpm test:e2e)
 apps/site              # Consumer docs site: Next.js App Router, static export (output: 'export'), guide pages + generated per-component props tables + live examples, built only with @windmorph/react and Windmorph Pro
 ```
