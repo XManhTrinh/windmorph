@@ -204,8 +204,8 @@ const subscribeToNothing = () => () => {};
 /**
  * The box in the window of each menu, list of options, docked picker or other popup of the library
  * that is open, in the order they opened, kept up to date as they move: for something that floats
- * over the page and should keep clear of them. Tooltips and snackbars aren't among them, nor is a
- * popup in another document (an iframe's). Until a box moves by half a pixel the list is the same
+ * over the page and should keep clear of them. Plain tooltips and snackbars aren't among them (a
+ * rich tooltip that stays is), nor is a popup in another document (an iframe's). Until a box moves by half a pixel the list is the same
  * one, so nothing renders again.
  *
  * @param enabled Whether to watch at all; `false` gives an empty list. @default true
