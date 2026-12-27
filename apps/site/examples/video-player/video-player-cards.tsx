@@ -50,7 +50,7 @@ export function VideoPlayerCards() {
                 className="flex w-2/5 flex-col items-start gap-2 rounded-corner-medium bg-surface-container p-3 text-on-surface"
               >
                 <p className="text-title-small">{title}</p>
-                <Button size="xs" onPress={() => setChosen(title)}>
+                <Button size="xs" aria-label={`Watch ${title}`} onPress={() => setChosen(title)}>
                   Watch
                 </Button>
               </div>

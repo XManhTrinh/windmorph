@@ -320,8 +320,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             <li>
               Full screen takes the whole frame, controls and captions included; a phone without
               element full screen uses the video&apos;s own player. Picture-in-picture shows where
-              the browser has it, from a 30rem player. A button the browser can&apos;t do keeps its
-              place, invisible, so nothing under the pointer moves.
+              the browser has it, from a 30rem player, unless your{' '}
+              <InlineCode>videoProps</InlineCode> have{' '}
+              <InlineCode>disablePictureInPicture</InlineCode>. A button the browser can&apos;t do
+              keeps its place, invisible, so nothing under the pointer moves.
             </li>
             <li>
               In full screen on a phone or a tablet, two fingers moving apart fill the screen with
@@ -560,7 +562,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               and gone while the <InlineCode>ended</InlineCode> slot shows. Showing it doesn&apos;t
               show the controls or move focus; when it goes holding focus, focus moves to Play. The
               class <InlineCode>wm-on-media-container</InlineCode> gives a pill the controls&apos;
-              own container and content colour.
+              own container and content colour. In a player so low that the captions reach it, it
+              makes room for them while the controls show.
             </li>
             <li>
               <InlineCode>bottomStart</InlineCode> is for a tag or a row of actions, and{' '}
@@ -708,9 +711,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>sourceKey</InlineCode> says which video plays. A new key is another video:
               it starts at its own <InlineCode>resumeFrom</InlineCode>, on its own poster, and plays
-              on unless the person had paused. The sound, the speed, the captions&apos; language,
-              full screen and the focus stay. A new <InlineCode>source</InlineCode> under the same
-              key is the same video, and keeps its place. Use it for the next episode too.
+              on unless the person had paused, its picture turned as{' '}
+              <InlineCode>defaultRotation</InlineCode> says. The sound, the speed, the
+              captions&apos; language, full screen and the focus stay. A new{' '}
+              <InlineCode>source</InlineCode> under the same key is the same video, and keeps its
+              place. Use it for the next episode too.
             </li>
             <li>
               Keep the film&apos;s place as the break starts, and give it back as{' '}
@@ -1067,9 +1072,12 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
           reduced transparency, or without <InlineCode>backdrop-filter</InlineCode>, the fill is the
           fallback colour without the blur. The player&apos;s own{' '}
           <InlineCode>--wm-video-player-*</InlineCode> tokens set its sizes, insets and timing; its
-          scrubber takes the <InlineCode>--wm-media-time-slider-*</InlineCode> tokens.{' '}
-          <InlineCode>className</InlineCode> goes on the frame (its size and corners); style each
-          part with <InlineCode>classNames</InlineCode>: <CodeList names={SLOTS} />.
+          scrubber&apos;s sizes and track colours are{' '}
+          <InlineCode>--wm-video-player-scrubber-*</InlineCode>, and its played colour, handle
+          colour, time pill and marks the slider&apos;s own{' '}
+          <InlineCode>--wm-media-time-slider-*</InlineCode>. <InlineCode>className</InlineCode> goes
+          on the frame (its size and corners); style each part with{' '}
+          <InlineCode>classNames</InlineCode>: <CodeList names={SLOTS} />.
         </p>
         <TokenTable set={videoPlayerTokenSet} caption="VideoPlayer tokens" />
         <TokenTable set={videoPlayerPanelTokenSet} caption="VideoPlayer panel tokens" />

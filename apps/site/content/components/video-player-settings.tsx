@@ -165,9 +165,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               (&ldquo;1080p HD&rdquo;); one that isn&apos;t text is read as its{' '}
               <InlineCode>badgeLabel</InlineCode>. The <InlineCode>description</InlineCode>{' '}
               describes the row rather than joining its name. Its <InlineCode>id</InlineCode> names
-              its page for <InlineCode>page</InlineCode> and <InlineCode>onPageChange</InlineCode>.
-              A row hidden by CSS is skipped by the keys, and a page opens on its first row that
-              shows.
+              its page (its label does without one, so give two rows of one label an id each) for{' '}
+              <InlineCode>page</InlineCode> and <InlineCode>onPageChange</InlineCode>. A row hidden
+              by CSS is skipped by the keys, and a page opens on its first row that shows.
             </li>
             <li>
               Going back: the header, Escape, or the arrow key pointing back returns to the first
@@ -190,10 +190,11 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               acts. Tab past its last control closes it too.
             </li>
             <li>
-              It keeps its corner and its width (320px, never wider than its element less its
-              insets) from page to page; only its height changes, from its anchored edge, and a page
-              taller than the room scrolls inside. In full screen and theater it sits at the same
-              corner of the larger player.
+              It keeps its corner and its width (at least 20rem, which is 320px at the default size
+              of text, and never wider than its element less its insets) from page to page; only its
+              height changes, from its anchored edge, and a page taller than the room scrolls
+              inside. In full screen and theater it sits at the same corner of the larger player. In
+              a player under 12rem tall it lies over the controls.
             </li>
             <li>
               Keys pressed inside are its own: none reach the player, so K, M, F and the digits
