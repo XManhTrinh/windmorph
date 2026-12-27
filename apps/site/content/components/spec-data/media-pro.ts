@@ -196,6 +196,16 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['video-player/video-player-mini-pages'],
       },
       {
+        name: "A control for the browser's own picker of televisions, and a stream's address for one (`cast` in `layout`, `castSource`)",
+        kind: 'configuration',
+        examples: ['video-player/video-player-television'],
+      },
+      {
+        name: 'A casting kit of your own (`castState`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-casting-kit'],
+      },
+      {
         name: 'A stream an engine drives (`source={{ attach }}`)',
         kind: 'use case',
         examples: ['video-player/video-player-engine'],

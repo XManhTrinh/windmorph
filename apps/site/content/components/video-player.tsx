@@ -93,6 +93,16 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
       name: 'VideoPlayerMiniPages',
     },
     {
+      title: 'A stream, with an address for a television',
+      file: 'video-player/video-player-television',
+      name: 'VideoPlayerTelevision',
+    },
+    {
+      title: 'A casting kit of your own',
+      file: 'video-player/video-player-casting-kit',
+      name: 'VideoPlayerCastingKit',
+    },
+    {
       title: 'A stream an engine drives',
       file: 'video-player/video-player-engine',
       name: 'VideoPlayerEngine',
@@ -551,6 +561,97 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               the core&apos;s <InlineCode>useOpenSurface</InlineCode> (
               <InlineCode>@windmorph/react/primitives</InlineCode>), so the small player keeps clear
               of it.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="television" className={HEADING}>
+            Playing on a television
+          </h2>
+          <p className={TEXT}>
+            Whether a video can play on a television depends on the browser, the device and the
+            video, so treat it as an extra and never as the only way to a larger picture. Browsers
+            have their own picker of devices: AirPlay in Safari, Remote Playback in browsers built
+            on Chromium. Others have none, and the control isn&apos;t there. Try it with the
+            browsers and devices your readers have.
+          </p>
+          <ul className={LIST}>
+            <li>
+              Name <InlineCode>cast</InlineCode> in <InlineCode>layout</InlineCode> for the control.
+              It shows only while the browser finds a device that can play the video, or won&apos;t
+              say; a press opens the browser&apos;s picker, and a press while it plays there opens
+              it again, to stop or for another device. Where the bar has no room, it is one of the
+              first controls to fold into Settings.
+            </li>
+            <li>
+              Meanwhile the poster shows here with &ldquo;Playing on a television&rdquo;, and the
+              controls and keys drive the television. The television shows the video alone: your
+              corners, overlay and panel stay on this screen. <InlineCode>remote</InlineCode> in{' '}
+              <InlineCode>useVideoPlayer()</InlineCode> says <InlineCode>disconnected</InlineCode>,{' '}
+              <InlineCode>connecting</InlineCode> or <InlineCode>connected</InlineCode>. As the
+              television lets go, the video goes on from there, here.
+            </li>
+            <li>
+              A file goes to the device as it is, if its address can be reached from there: the
+              device fetches it by itself, without the page&apos;s cookies or headers.
+            </li>
+            <li>
+              A stream an engine drives can&apos;t be handed over by itself. Give{' '}
+              <InlineCode>castSource</InlineCode>, an address of the same video that the device can
+              fetch by itself: a full, public address or one signed in its own words, with no need
+              of the page&apos;s cookies or headers, that lasts for the whole video, in a format the
+              device plays. Without one, a stream has no such control.
+            </li>
+            <li>
+              In Safari, <InlineCode>castSource</InlineCode> stands in a second{' '}
+              <InlineCode>&lt;source&gt;</InlineCode> beside the engine&apos;s. The engine has to
+              leave room for it: have your streaming library add its stream as a{' '}
+              <InlineCode>&lt;source&gt;</InlineCode> element in the{' '}
+              <InlineCode>&lt;video&gt;</InlineCode>, not set the element&apos;s{' '}
+              <InlineCode>src</InlineCode>. With an <InlineCode>src</InlineCode> set there is no
+              control in Safari. Also leave remote playback allowed on the element (
+              <InlineCode>disableRemotePlayback</InlineCode> off), which a library may turn off for
+              its kind of stream: look in its documentation for the setting that does each of these.
+            </li>
+            <li>
+              The engine is detached while the television plays and attached again on the way back,
+              so <InlineCode>attach</InlineCode> and what it returns must work more than once.
+            </li>
+            <li>
+              With a new <InlineCode>sourceKey</InlineCode>, give the next video&apos;s{' '}
+              <InlineCode>castSource</InlineCode> too.
+            </li>
+          </ul>
+          <h3 className="text-title-large text-on-surface">A casting kit of your own</h3>
+          <ul className={LIST}>
+            <li>
+              An app that has a casting kit gives <InlineCode>castState</InlineCode>: what the kit
+              says (<InlineCode>state</InlineCode>, <InlineCode>device</InlineCode>,{' '}
+              <InlineCode>playing</InlineCode>, <InlineCode>time</InlineCode>,{' '}
+              <InlineCode>duration</InlineCode>, <InlineCode>volume</InlineCode>,{' '}
+              <InlineCode>muted</InlineCode>) and its functions (<InlineCode>play</InlineCode>,{' '}
+              <InlineCode>pause</InlineCode>, <InlineCode>seek</InlineCode>,{' '}
+              <InlineCode>setVolume</InlineCode>, <InlineCode>setMuted</InlineCode>). While{' '}
+              <InlineCode>state</InlineCode> is <InlineCode>connected</InlineCode>, the video here
+              is paused, and every control, key and action of <InlineCode>playerRef</InlineCode>{' '}
+              goes to those functions. The button is yours, in <InlineCode>controls</InlineCode>.
+            </li>
+            <li>
+              Give each change back at once, as with any controlled value: the television&apos;s own
+              word can take a second. With a new <InlineCode>sourceKey</InlineCode>, give 0 for{' '}
+              <InlineCode>time</InlineCode> and <InlineCode>duration</InlineCode> until the kit
+              tells of that video.
+            </li>
+            <li>
+              <InlineCode>setRate</InlineCode> and <InlineCode>setCaptionsLang</InlineCode> are
+              optional. Without them the player offers no speed and no captions while the television
+              plays.
+            </li>
+            <li>
+              For a button of your own over the browser&apos;s picker, use{' '}
+              <InlineCode>useVideoPlayerCast()</InlineCode> inside the player:{' '}
+              <InlineCode>available</InlineCode>, <InlineCode>remote</InlineCode>, and{' '}
+              <InlineCode>open()</InlineCode>, which works only in a press or key handler.
             </li>
           </ul>
         </section>
