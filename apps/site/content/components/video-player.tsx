@@ -78,6 +78,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
       name: 'VideoPlayerSkipTotal',
     },
     {
+      title: 'A film with a break of two advertisements',
+      file: 'video-player/video-player-advertisement',
+      name: 'VideoPlayerAdvertisement',
+    },
+    {
       title: 'A stream an engine drives',
       file: 'video-player/video-player-engine',
       name: 'VideoPlayerEngine',
@@ -365,6 +370,92 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>labels.back</InlineCode> and <InlineCode>labels.forward</InlineCode> get
               the seconds as written and as a number, for a language&apos;s plural:{' '}
               <InlineCode>{'(seconds, count) => …'}</InlineCode>.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="advertisements" className={HEADING}>
+            An advertisement in the same player
+          </h2>
+          <p className={TEXT}>
+            The player has no advertising of its own: your app holds what is on the screen (the
+            film, one advertisement of the list, the card after it) and gives the one player other
+            props for each. The &ldquo;A film with a break of two advertisements&rdquo; example is
+            the whole scene, with its state.
+          </p>
+          <ul className={LIST}>
+            <li>
+              <InlineCode>sourceKey</InlineCode> says which video plays. A new key is another video:
+              it starts at its own <InlineCode>resumeFrom</InlineCode>, on its own poster, and plays
+              on unless the person had paused. The sound, the speed, the captions&apos; language,
+              full screen and the focus stay. A new <InlineCode>source</InlineCode> under the same
+              key is the same video, and keeps its place. Use it for the next episode too.
+            </li>
+            <li>
+              Keep the film&apos;s place as the break starts, and give it back as{' '}
+              <InlineCode>resumeFrom</InlineCode> with{' '}
+              <InlineCode>resumeNote=&#123;false&#125;</InlineCode>, so the film goes on without
+              &ldquo;Resumed from&rdquo;. The example reads the element&apos;s own{' '}
+              <InlineCode>currentTime</InlineCode> (<InlineCode>videoRef</InlineCode>), which is
+              right just after a seek too. The last value <InlineCode>onTimeUpdate</InlineCode> gave
+              works as well, since it tells nothing of the change of video.
+            </li>
+            <li>
+              <InlineCode>ranges</InlineCode> starts the break:{' '}
+              <InlineCode>onRangeChange(id, true)</InlineCode> is called as the film comes into the
+              stretch, by playing or by a seek. Leave the range out once its break has played, since
+              coming back into it would start the break again.
+            </li>
+            <li>
+              The advertisement takes <InlineCode>seekable=&#123;false&#125;</InlineCode>,{' '}
+              <InlineCode>progressLine</InlineCode> (a thin line while the controls are hidden) and,
+              at the foot, a tag in <InlineCode>bottomStart</InlineCode> and a{' '}
+              <InlineCode>VideoPlayerSkip</InlineCode> in <InlineCode>bottomEnd</InlineCode>, both{' '}
+              <InlineCode>raised</InlineCode>. <InlineCode>after=&#123;5&#125;</InlineCode> keeps
+              Skip waiting until five seconds have played; a wait, a pause or a seek doesn&apos;t
+              count.
+            </li>
+            <li>
+              It also sets what the person may have changed for the film:{' '}
+              <InlineCode>playbackRate=&#123;1&#125;</InlineCode>,{' '}
+              <InlineCode>playbackRates=&#123;[1]&#125;</InlineCode>,{' '}
+              <InlineCode>holdPlaybackRate=&#123;false&#125;</InlineCode>,{' '}
+              <InlineCode>loop=&#123;false&#125;</InlineCode>, no <InlineCode>settings</InlineCode>,{' '}
+              <InlineCode>onAutoplayNextChange</InlineCode> or <InlineCode>rotatable</InlineCode>,
+              and a <InlineCode>layout</InlineCode> without <InlineCode>pip</InlineCode>. Hold the
+              film&apos;s speed and loop in your state throughout (
+              <InlineCode>playbackRate</InlineCode> with{' '}
+              <InlineCode>onPlaybackRateChange</InlineCode>, <InlineCode>loop</InlineCode> with{' '}
+              <InlineCode>onLoopChange</InlineCode>), so the person&apos;s own come back with it.
+            </li>
+            <li>
+              Leave out, or change, what belongs to the film: <InlineCode>onNext</InlineCode>,{' '}
+              <InlineCode>onPrevious</InlineCode>, <InlineCode>captions</InlineCode>,{' '}
+              <InlineCode>chapters</InlineCode>, <InlineCode>mediaInfo</InlineCode>,{' '}
+              <InlineCode>castSource</InlineCode>, and the scrubber&apos;s picture, curve and marks.
+            </li>
+            <li>
+              The card after it is an <InlineCode>overlay</InlineCode> with{' '}
+              <InlineCode>blocking: true</InlineCode>: it takes every press, hides the controls and
+              turns the keys off, and focus that is in the player moves into it, to what has{' '}
+              <InlineCode>data-autofocus</InlineCode>. The corners stay over it, for a{' '}
+              <InlineCode>VideoPlayerCountdown</InlineCode> and a button that goes on. It pauses
+              nothing: call <InlineCode>pause()</InlineCode> of <InlineCode>playerRef</InlineCode>{' '}
+              yourself, which doesn&apos;t keep the next video from starting.
+            </li>
+            <li>
+              <InlineCode>onEnded</InlineCode> shows the card, and <InlineCode>onError</InlineCode>{' '}
+              goes on to the next, so a file that can&apos;t be loaded never stops the film.
+            </li>
+            <li>
+              <InlineCode>--wm-media-time-slider-played-color</InlineCode> on the player gives the
+              scrubber and the thin line a colour of their own while an advertisement plays.
+            </li>
+            <li>
+              In picture-in-picture and a phone&apos;s own full screen the browser draws only the
+              video, with its own controls: no tag, no Skip and no card, and the person can seek
+              there. <InlineCode>outside</InlineCode> in <InlineCode>useVideoPlayer()</InlineCode>{' '}
+              says so.
             </li>
           </ul>
         </section>

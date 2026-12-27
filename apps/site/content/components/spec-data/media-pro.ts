@@ -181,6 +181,11 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['video-player/video-player-teaser'],
       },
       {
+        name: 'A film with a break of advertisements: another video in the same player, Skip, a card and its timer (`sourceKey`, `ranges`, `seekable`, `overlay`, `VideoPlayerSkip`, `VideoPlayerCountdown`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-advertisement'],
+      },
+      {
         name: 'A stream an engine drives (`source={{ attach }}`)',
         kind: 'use case',
         examples: ['video-player/video-player-engine'],
