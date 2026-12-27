@@ -570,7 +570,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
                 &#123; content: &lt;VideoPlayerSkip /&gt;, pressable: true, raised: true &#125;
               </InlineCode>
               . Both stand above the bar and move down into the corner as the controls go. Where the
-              two don&apos;t fit side by side, one stands over the other.
+              two don&apos;t fit side by side, one stands over the other. In a player too low for it
+              and <InlineCode>topEnd</InlineCode>, a logo gives way while the controls show, and{' '}
+              <InlineCode>topEnd</InlineCode> gives way to something to press there.
             </li>
             <li>
               In <InlineCode>topStart</InlineCode> and <InlineCode>bottomStart</InlineCode> only
