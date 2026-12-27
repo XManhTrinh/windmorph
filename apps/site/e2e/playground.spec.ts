@@ -74,7 +74,7 @@ test.describe('Component Playground', () => {
   test('the marker fades without moving the code', async ({ page }) => {
     const code = playground(page).getByRole('region', { name: 'tsx code' });
     const before = (await code.boundingBox())!;
-    await flip(panel(page).getByRole('switch', { name: 'disabled' }));
+    await flip(panel(page).getByRole('switch', { name: 'disabled', exact: true }));
     const line = code.locator('[data-changed]');
     await expect(line).toHaveText('  disabled');
     await expect
@@ -467,7 +467,7 @@ test.describe('Playground accessibility', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoReady(page, '/components/button');
-    await flip(panel(page).getByRole('switch', { name: 'disabled' }));
+    await flip(panel(page).getByRole('switch', { name: 'disabled', exact: true }));
     const line = playground(page).locator('[data-changed]');
     await expect(line).toHaveText('  disabled');
     await page.waitForTimeout(2500);
