@@ -780,6 +780,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               beside the frame of a player you build go on working.
             </li>
             <li>
+              A card taller than the player scrolls. Centre what is in it with{' '}
+              <InlineCode>place-content-center-safe</InlineCode>, so its top stays in reach.
+            </li>
+            <li>
               <InlineCode>onEnded</InlineCode> shows the card, and <InlineCode>onError</InlineCode>{' '}
               goes on to the next, so a file that can&apos;t be loaded never stops the film.
             </li>

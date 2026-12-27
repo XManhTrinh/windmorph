@@ -158,7 +158,7 @@ export function VideoPlayerAdvertisement() {
           blocking: true,
           area: 'frame',
           className:
-            'grid place-content-center justify-items-center gap-3 bg-surface-container p-4',
+            'grid place-content-center-safe justify-items-center gap-3 bg-surface-container p-4',
           content: (
             <>
               <p className="text-center text-title-large text-on-surface">{title}</p>
