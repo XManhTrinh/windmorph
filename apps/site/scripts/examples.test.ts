@@ -37,7 +37,7 @@ describe('the examples', () => {
     const controls = matches(/<VideoPlayerControl\b(?:[^<]|<\w+ \/>)*?\/>/g);
     expect(controls.length).toBeGreaterThan(0);
     expect(
-      controls.filter((tag) => !/\b(?:on(?:Press|SelectedChange)=|panel\b)/.test(tag)),
+      controls.filter((tag) => !/\s(?:on(?:Press|SelectedChange)=|panel[=\s/])/.test(tag)),
     ).toEqual([]);
   });
 });
