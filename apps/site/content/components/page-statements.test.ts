@@ -360,7 +360,7 @@ const STATEMENTS: readonly Statement[] = [
       /Shift \+ P/,
       /where `layout` puts `playPause` in the middle/i,
       /skipMark="scrubber"/,
-      /top bar, the middle, the foot/,
+      /the top bar, the top corners, an overlay, the middle, the foot's corners, the scrubber/,
       /topEnd/,
       /muted=\{false\}/,
     ],
@@ -426,6 +426,19 @@ const STATEMENTS: readonly Statement[] = [
       /labels\.forward get the seconds/,
     ],
     why: "what the player keeps, what it leaves alone, and what a layout can't lose",
+  },
+  {
+    file: 'content/components/video-player.tsx',
+    says: [
+      /depends on the browser, the device and the video/,
+      /that the device can fetch by itself/,
+      /In Safari, castSource stands in a second/,
+      /leave room for it/,
+      /Keep it clear of your own bars/,
+      /in a layout that stays as the page changes/,
+      /Keep its place laid out/,
+    ],
+    why: 'what a television and the small player need of the app',
   },
   {
     file: 'content/components/accessibility/video-player.ts',

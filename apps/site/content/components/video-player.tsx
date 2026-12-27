@@ -1,7 +1,16 @@
 import type { ComponentDoc } from './doc';
-import { mediaSliderTokenSet, onMediaTokenSet, videoPlayerTokenSet } from '@windmorph/react-pro';
+import {
+  mediaSliderTokenSet,
+  onMediaTokenSet,
+  videoPlayerCountdownTokenSet,
+  videoPlayerMiniTokenSet,
+  videoPlayerPanelTokenSet,
+  videoPlayerProgressTokenSet,
+  videoPlayerTokenSet,
+} from '@windmorph/react-pro';
 import { TokenTable } from '../../components/token-table';
 import { InlineCode } from '../../components/inline-code';
+import { IntentLink } from '../../components/intent-link';
 import { CodeList, exampleSection } from './example-list';
 
 const TEXT = 'text-body-large text-on-surface-variant';
@@ -13,6 +22,7 @@ const SLOTS = [
   'root',
   'video',
   'poster',
+  'cast',
   'middle',
   'mark',
   'notice',
@@ -28,9 +38,15 @@ const SLOTS = [
   'sound',
   'resumed',
   'ended',
+  'overlay',
+  'progressLine',
+  'panel',
+  'panelContent',
   'topBar',
   'middleControls',
+  'topStart',
   'topEnd',
+  'bottomStart',
   'bottomEnd',
 ];
 
@@ -76,6 +92,36 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
       title: 'The running total of a skip on the scrubber',
       file: 'video-player/video-player-skip-total',
       name: 'VideoPlayerSkipTotal',
+    },
+    {
+      title: 'A title, a row of actions and a logo',
+      file: 'video-player/video-player-corners',
+      name: 'VideoPlayerCorners',
+    },
+    {
+      title: 'Episodes in a panel, one player for all of them',
+      file: 'video-player/video-player-episodes',
+      name: 'VideoPlayerEpisodes',
+    },
+    {
+      title: 'Skip intro, and cards towards the end',
+      file: 'video-player/video-player-cards',
+      name: 'VideoPlayerCards',
+    },
+    {
+      title: 'A picture, a curve and marks on the scrubber',
+      file: 'video-player/video-player-moments',
+      name: 'VideoPlayerMoments',
+    },
+    {
+      title: 'How the captions look',
+      file: 'video-player/video-player-captions-look',
+      name: 'VideoPlayerCaptionsLook',
+    },
+    {
+      title: 'Icons and colours of your own',
+      file: 'video-player/video-player-icons',
+      name: 'VideoPlayerIcons',
     },
     {
       title: 'A film with a break of two advertisements',
@@ -139,14 +185,18 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               the video is downloaded: the source is set on the{' '}
               <InlineCode>&lt;video&gt;</InlineCode> only when Play is first pressed.{' '}
               <InlineCode>posterLoading=&quot;eager&quot;</InlineCode> loads a page&apos;s main
-              poster at once.
+              poster at once. <InlineCode>preload</InlineCode> loads something ahead for a video
+              that is likely next: <InlineCode>metadata</InlineCode> its length and shape,{' '}
+              <InlineCode>auto</InlineCode> as much as the browser cares to.
             </li>
             <li>
               Loading and buffering keep the picture and show the waiting mark after 500ms, in the
               on-media ink (<InlineCode>icons.loading</InlineCode> replaces it). With Play in the
               middle by <InlineCode>layout</InlineCode>, Play wears the mark instead and stays
-              pressable. Paused, the controls stay; playing, they go after 2.6 seconds without the
-              pointer moving, unless it rests on a bar or the scrubber.
+              pressable. Paused, the controls stay, unless{' '}
+              <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode> lets them go as on a
+              short video; playing, they go after 2.6 seconds without the pointer moving, unless it
+              rests on a bar or the scrubber, or on something to press in a corner.
             </li>
             <li>
               Ended shows Replay in the middle and on the bar, or your{' '}
@@ -156,15 +206,17 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               Failed shows &ldquo;Couldn&apos;t load video&rdquo; with Try again, which reloads and
               plays from the same place, as Play and K do. Offline while buffering, it says so and
               carries on when the connection is back, also when it failed meanwhile; a video that
-              was paused stays paused. Both are said at once.
+              was paused stays paused, and one that failed while online waits for Try again. Both
+              are said at once.
             </li>
             <li>
               Where the browser won&apos;t start a video with sound by itself, it starts muted with
               &ldquo;Turn sound on&rdquo; at the top start. Given{' '}
               <InlineCode>resumeFrom</InlineCode>, it starts there and says &ldquo;Resumed from
-              12:34&rdquo; with Start over, until 8 seconds have played. Before it plays, the time
-              and the scrubber stand there too. A place chosen before the video has loaded wins over
-              it, and a skip pressed then counts from it.
+              12:34&rdquo; with Start over, until 8 seconds have played (
+              <InlineCode>resumeNote=&#123;false&#125;</InlineCode> starts there without a word).
+              Before it plays, the time and the scrubber stand there too. A place chosen before the
+              video has loaded wins over it, and a skip pressed then counts from it.
             </li>
             <li>
               One video plays at a time on a page: starting one pauses the one before, which stays
@@ -189,8 +241,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>ended</InlineCode>, <InlineCode>failed</InlineCode>,{' '}
               <InlineCode>offline</InlineCode>), <InlineCode>data-controls-shown</InlineCode>,{' '}
               <InlineCode>data-look</InlineCode>, <InlineCode>data-theater</InlineCode>,{' '}
-              <InlineCode>data-fullscreen</InlineCode>, <InlineCode>data-pip</InlineCode> and{' '}
-              <InlineCode>data-settings-open</InlineCode>.
+              <InlineCode>data-fullscreen</InlineCode>, <InlineCode>data-pip</InlineCode>,{' '}
+              <InlineCode>data-mini</InlineCode>, <InlineCode>data-remote</InlineCode> (
+              <InlineCode>connecting</InlineCode> or <InlineCode>connected</InlineCode>, to a
+              television) and <InlineCode>data-settings-open</InlineCode>.
             </li>
           </ul>
         </section>
@@ -207,12 +261,33 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               they stay in the tab order, and focus arriving by keyboard shows them.
             </li>
             <li>
-              A mouse click on the picture plays or pauses; a double click toggles full screen.
+              A mouse click on the picture plays or pauses, and leaves Play or Pause in the middle
+              for a moment, as Space and K do; a double click toggles full screen.{' '}
+              <InlineCode>playPauseMark=&#123;false&#125;</InlineCode> leaves no mark, and{' '}
+              <InlineCode>&quot;stay&quot;</InlineCode> rests Play there while the video is paused.
+            </li>
+            <li>
+              Holding the picture, or Space, for half a second on a playing video plays it at double
+              speed until it is let go. <InlineCode>holdPlaybackRate</InlineCode> is that speed, or{' '}
+              <InlineCode>false</InlineCode> for none, and <InlineCode>holdMark</InlineCode> where
+              it shows: on the scrubber&apos;s handle, at the <InlineCode>top</InlineCode>, or
+              nowhere. It isn&apos;t a change of speed, so{' '}
+              <InlineCode>onPlaybackRateChange</InlineCode> isn&apos;t called. With a speed to hold,
+              Space plays and pauses as it is let go; K always acts as it is pressed.
             </li>
             <li>
               A tap shows the controls, or hides them over a playing video. Two taps within 300ms on
               the left third go back 10 seconds, on the right third forward 10, with a mark at that
-              side.
+              side. <InlineCode>tap</InlineCode> and <InlineCode>doubleTap</InlineCode> change both,
+              as a short video does.
+            </li>
+            <li>
+              The time is a button: a press switches between what has played (
+              <InlineCode>1:42 / 3:09</InlineCode>) and what is left (
+              <InlineCode>-1:27 / 3:09</InlineCode>). <InlineCode>timeDisplay</InlineCode>,{' '}
+              <InlineCode>defaultTimeDisplay</InlineCode> and{' '}
+              <InlineCode>onTimeDisplayChange</InlineCode> hold the choice. While the length
+              isn&apos;t known, it is words alone.
             </li>
             <li>
               Skips by key (the arrows&apos; 5 seconds, J and L&apos;s 10) and double taps add up: a
@@ -247,6 +322,16 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               the browser has it, from a 30rem player. A button the browser can&apos;t do keeps its
               place, invisible, so nothing under the pointer moves.
             </li>
+            <li>
+              In full screen on a phone or a tablet, two fingers moving apart fill the screen with
+              the picture, its edges cut, and closing show the whole of it again. The{' '}
+              <InlineCode>fill</InlineCode> control does the same with one finger, and is in the
+              settings where your <InlineCode>layout</InlineCode> doesn&apos;t name it.{' '}
+              <InlineCode>fullScreenFit</InlineCode>, <InlineCode>defaultFullScreenFit</InlineCode>{' '}
+              and <InlineCode>onFullScreenFitChange</InlineCode> hold it;{' '}
+              <InlineCode>fullScreenFit</InlineCode> alone keeps it as it is, with neither the pinch
+              nor the control. An iPhone&apos;s own full screen has its own way.
+            </li>
           </ul>
         </section>
         <section className={SECTION}>
@@ -259,8 +344,19 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               draws the lines itself, as plain text (cue markup is stripped), and names each track
               in the reader&apos;s language from its code. Each line runs in its own language&apos;s
               direction. C turns on the track last chosen, then the page&apos;s language, then the
-              first. In picture-in-picture and a phone&apos;s own full screen the browser draws the
-              chosen track.
+              first. Two tracks in one language need an <InlineCode>id</InlineCode> each, which{' '}
+              <InlineCode>captionsLang</InlineCode> then holds. In picture-in-picture and a
+              phone&apos;s own full screen the browser draws the chosen track.
+            </li>
+            <li>
+              <InlineCode>captionsLook</InlineCode> is how the lines look: the{' '}
+              <InlineCode>size</InlineCode> of the words (<InlineCode>sm</InlineCode>,{' '}
+              <InlineCode>md</InlineCode>, <InlineCode>lg</InlineCode>) and the{' '}
+              <InlineCode>ground</InlineCode> behind them (<InlineCode>none</InlineCode>, where the
+              letters have a dark edge, <InlineCode>shade</InlineCode> or{' '}
+              <InlineCode>solid</InlineCode>). The settings have a row for each while there are
+              captions. The player keeps nothing between visits: store what{' '}
+              <InlineCode>onCaptionsLookChange</InlineCode> tells you and give it back.
             </li>
             <li>
               <InlineCode>chapters</InlineCode> split the scrubber, each segment&apos;s title in the
@@ -281,6 +377,14 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               no theater. Either way the button shows by CSS, so the server&apos;s HTML is right,
               and T works only where the button shows.
             </li>
+            <li>
+              <InlineCode>onPrevious</InlineCode> adds Previous before Next (Shift+P); it folds into
+              the settings just before Next does. <InlineCode>previousPreview</InlineCode> and{' '}
+              <InlineCode>nextPreview</InlineCode> show a card over those buttons on pointing and
+              keyboard focus: a picture and a title, say. Nothing in it can be pressed, and a finger
+              sees none.
+            </li>
+
             <li>
               <InlineCode>playbackRates</InlineCode> are the speeds &lt; and &gt; step through,{' '}
               <InlineCode>loop</InlineCode> the <InlineCode>&lt;video&gt;</InlineCode>&apos;s own
@@ -314,12 +418,12 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               The bar never runs past the player. Under the width its controls need it folds them
-              into Settings, least important first (Rotate, Autoplay, Theater mode,
-              Picture-in-picture, your own <InlineCode>controls</InlineCode>, Previous, Next,
-              Captions, Mute, then the time), keeping Play, Settings and Full screen to the last, so
-              every control stays reachable down to 160px. A folded control is a row with the same
-              state, words and keys; a Settings button shows whenever something is folded, with only
-              the folded rows when you gave no <InlineCode>settings</InlineCode>.
+              into Settings, least important first (the television, Rotate, Autoplay, Theater mode,
+              Picture-in-picture, filling the screen, your own <InlineCode>controls</InlineCode>,
+              Previous, Next, Captions, Mute, then the time), keeping Play, Settings and Full screen
+              to the last, so every control stays reachable down to 160px. A folded control is a row
+              with the same state, words and keys; a Settings button shows whenever something is
+              folded, with only the folded rows when you gave no <InlineCode>settings</InlineCode>.
             </li>
             <li>
               <InlineCode>inView</InlineCode>, for a feed: <InlineCode>pause</InlineCode> pauses it
@@ -342,54 +446,247 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               under <InlineCode>compactBelow</InlineCode> (30rem) the{' '}
               <InlineCode>compact</InlineCode> placement, from it the <InlineCode>wide</InlineCode>{' '}
               one. A placement has a <InlineCode>top</InlineCode> bar and the{' '}
-              <InlineCode>foot</InlineCode>&apos;s bar, each with a <InlineCode>start</InlineCode>{' '}
-              and an <InlineCode>end</InlineCode>, and the <InlineCode>middle</InlineCode> of the
-              picture. Each is a list of groups, and a group is one container, its controls in your
-              order: <InlineCode>playPause</InlineCode>, <InlineCode>previous</InlineCode>,{' '}
-              <InlineCode>next</InlineCode>, <InlineCode>volume</InlineCode>,{' '}
-              <InlineCode>time</InlineCode>, <InlineCode>rotate</InlineCode>,{' '}
-              <InlineCode>autoplay</InlineCode>, <InlineCode>captions</InlineCode>,{' '}
-              <InlineCode>settings</InlineCode>, <InlineCode>pip</InlineCode>,{' '}
-              <InlineCode>theater</InlineCode>, <InlineCode>fullScreen</InlineCode>, and your own:
-              give <InlineCode>controls</InlineCode> as an object and place each entry by its key. A
-              side of the foot you leave out keeps its usual groups, less what you placed elsewhere;
-              your controls and Settings are never lost, and Autoplay and Rotate go to the settings
-              when no place names them. Under a failure or the <InlineCode>ended</InlineCode> slot
-              the middle&apos;s controls stand at the foot. For a control that isn&apos;t always
-              there, keep its name with nothing to draw (
-              <InlineCode>{'{ share: canShare && <Share /> }'}</InlineCode>): it leaves no gap. In
-              development the player warns of a name it doesn&apos;t know, and of one of yours that
-              is its own. With nothing set the player is as before. The top bar and the middle show
-              and hide with the foot&apos;s bar, keys work wherever a control sits, Tab goes top,
-              middle, foot, and the settings open from wherever their button is. A group whose
-              controls have all folded leaves no gap.
+              <InlineCode>foot</InlineCode>&apos;s bar, each with a <InlineCode>start</InlineCode>,
+              a <InlineCode>center</InlineCode> and an <InlineCode>end</InlineCode>, and the{' '}
+              <InlineCode>middle</InlineCode> of the picture. Each is a list of groups, and a group
+              is one container, its controls in your order: <InlineCode>playPause</InlineCode>,{' '}
+              <InlineCode>previous</InlineCode>, <InlineCode>next</InlineCode>,{' '}
+              <InlineCode>volume</InlineCode>, <InlineCode>time</InlineCode>,{' '}
+              <InlineCode>rotate</InlineCode>, <InlineCode>autoplay</InlineCode>,{' '}
+              <InlineCode>captions</InlineCode>, <InlineCode>settings</InlineCode>,{' '}
+              <InlineCode>pip</InlineCode>, <InlineCode>cast</InlineCode>,{' '}
+              <InlineCode>fill</InlineCode>, <InlineCode>theater</InlineCode>,{' '}
+              <InlineCode>fullScreen</InlineCode>, and your own: give{' '}
+              <InlineCode>controls</InlineCode> as an object and place each entry by its key.{' '}
+              <InlineCode>center</InlineCode> stands on the player&apos;s own middle, or beside a
+              side that needs the room.
             </li>
             <li>
-              <InlineCode>onPrevious</InlineCode> adds Previous before Next (Shift+P); it folds into
-              the settings just before Next does.
+              A side of the foot you leave out keeps its usual groups, less what you placed
+              elsewhere; your controls and Settings are never lost, and Autoplay and Rotate go to
+              the settings when no place names them. Under a failure or the{' '}
+              <InlineCode>ended</InlineCode> slot the middle&apos;s controls stand at the foot. For
+              a control that isn&apos;t always there, keep its name with nothing to draw (
+              <InlineCode>&#123; share: canShare &amp;&amp; &lt;Share /&gt; &#125;</InlineCode>): it
+              leaves no gap. In development the player warns of a name it doesn&apos;t know, and of
+              one of yours that is its own. The top bar and the middle show and hide with the
+              foot&apos;s bar, keys work wherever a control sits, Tab goes top, middle, foot, and
+              the settings open from wherever their button is. A group whose controls have all
+              folded leaves no gap.
             </li>
             <li>
-              <InlineCode>topEnd</InlineCode> holds something you show at a moment you choose, also
-              while the controls are hidden (a teaser pill): under the top bar&apos;s controls,
-              never over the top start corner&apos;s &quot;Turn sound on&quot; and resumed note, and
-              gone while the <InlineCode>ended</InlineCode> slot shows. Showing it doesn&apos;t show
-              the controls or move focus; when it goes holding focus, focus moves to Play. The class{' '}
-              <InlineCode>wm-on-media-container</InlineCode> gives the pill the controls&apos; own
-              container and content colour. <InlineCode>bottomEnd</InlineCode> holds a logo above
-              the bar, moving down into the corner as the controls go;{' '}
-              <InlineCode>bottomEndHides</InlineCode> makes it go with them, and{' '}
-              <InlineCode>bottomEndPressable</InlineCode> lets it take presses (a link). Captions
-              keep clear of it.
+              <InlineCode>keys</InlineCode> says which of the player&apos;s own keys work: all, none
+              (<InlineCode>false</InlineCode>), or a list, the rest then left to the page (
+              <InlineCode>playPause</InlineCode>, <InlineCode>seek</InlineCode>,{' '}
+              <InlineCode>volume</InlineCode>, <InlineCode>mute</InlineCode>,{' '}
+              <InlineCode>captions</InlineCode>, <InlineCode>fullScreen</InlineCode>,{' '}
+              <InlineCode>theater</InlineCode>, <InlineCode>speed</InlineCode>,{' '}
+              <InlineCode>rotate</InlineCode>, <InlineCode>previous</InlineCode>,{' '}
+              <InlineCode>next</InlineCode>, <InlineCode>shortcuts</InlineCode>). The keys of your
+              own controls (<InlineCode>shortcut</InlineCode>) always work.{' '}
+              <InlineCode>?</InlineCode> opens a list of the keys that work now, yours among them,
+              as does a row in the settings on a device with more than touch. A{' '}
+              <InlineCode>shortcut=&quot;?&quot;</InlineCode> of yours goes before it, and{' '}
+              <InlineCode>shortcutsList=&#123;false&#125;</InlineCode> turns both off.
             </li>
+            <li>
+              <InlineCode>mediaInfo</InlineCode> (a title, an artist, an album, pictures) is what
+              the system&apos;s media controls show: a locked phone, headphones, media keys. They
+              then control this video, with <InlineCode>onPrevious</InlineCode> and{' '}
+              <InlineCode>onNext</InlineCode> where it has them. They are the last player&apos;s in
+              the page that played with sound.
+            </li>
+            <li>
+              <InlineCode>onSeek</InlineCode> is called once a seek of the person&apos;s has reached
+              its place, by any way they have, and not for your own.{' '}
+              <InlineCode>seekable=&#123;false&#125;</InlineCode> closes all those ways, as an
+              advertisement does. <InlineCode>hasAudio=&#123;false&#125;</InlineCode>, for a video
+              without sound, takes away the volume, its keys and &ldquo;Turn sound on&rdquo;.
+            </li>
+
             <li>
               <InlineCode>look=&quot;scrim&quot;</InlineCode> draws bare controls over a gradient at
               the foot, in place of a see-through container per group (
               <InlineCode>grouped</InlineCode>, the default).
             </li>
             <li>
+              <InlineCode>icons</InlineCode> replaces any of the player&apos;s icons, by a drawing
+              or by a function of the control&apos;s state (
+              <InlineCode>(&#123; playing, ended, reducedMotion &#125;) =&gt; …</InlineCode>). What
+              a function gives stays in the page as the state changes, so an icon can run from one
+              shape to the next, in the bar, in the middle and in the mark a press leaves.{' '}
+              <InlineCode>replay: &apos;playPause&apos;</InlineCode> draws Replay with the same
+              function.
+            </li>
+            <li>
               <InlineCode>labels.back</InlineCode> and <InlineCode>labels.forward</InlineCode> get
               the seconds as written and as a number, for a language&apos;s plural:{' '}
               <InlineCode>{'(seconds, count) => …'}</InlineCode>.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="corners-overlay-and-panel" className={HEADING}>
+            Corners, overlay and panel
+          </h2>
+          <p className={TEXT}>
+            Places over the picture for anything of yours, in full screen too. The player keeps them
+            clear of its controls, and the captions clear of them.
+          </p>
+          <ul className={LIST}>
+            <li>
+              <InlineCode>topStart</InlineCode>, <InlineCode>topEnd</InlineCode>,{' '}
+              <InlineCode>bottomStart</InlineCode> and <InlineCode>bottomEnd</InlineCode> take what
+              stands there, or an object with it as <InlineCode>content</InlineCode> and how it
+              behaves: <InlineCode>hides</InlineCode> (comes and goes with the controls),{' '}
+              <InlineCode>pressable</InlineCode> (takes presses), <InlineCode>raised</InlineCode>{' '}
+              (at the foot, stays over the bar&apos;s height while the controls are hidden) and{' '}
+              <InlineCode>inMini</InlineCode> (is in the small player too).
+            </li>
+            <li>
+              <InlineCode>topStart</InlineCode> with <InlineCode>hides</InlineCode> is for a title.
+              It stands on the top bar&apos;s row, cut to its room (give its words{' '}
+              <InlineCode>truncate</InlineCode>), over a dark shade that keeps white words at 4.5:1
+              (<InlineCode>topShade</InlineCode>). Read <InlineCode>fullScreen</InlineCode> from{' '}
+              <InlineCode>useVideoPlayerState</InlineCode> in it for words that show in full screen
+              alone. One that stays without the controls needs a ground of its own.
+            </li>
+            <li>
+              <InlineCode>topEnd</InlineCode> is for something you show at a moment you choose, also
+              while the controls are hidden (a teaser pill): under the top bar&apos;s controls,
+              never over the top start corner&apos;s &ldquo;Turn sound on&rdquo; and resumed note,
+              and gone while the <InlineCode>ended</InlineCode> slot shows. Showing it doesn&apos;t
+              show the controls or move focus; when it goes holding focus, focus moves to Play. The
+              class <InlineCode>wm-on-media-container</InlineCode> gives a pill the controls&apos;
+              own container and content colour.
+            </li>
+            <li>
+              <InlineCode>bottomStart</InlineCode> is for a tag or a row of actions, and{' '}
+              <InlineCode>bottomEnd</InlineCode> for a logo, see-through at rest, that takes no
+              presses unless it is <InlineCode>pressable</InlineCode>: a Skip button is{' '}
+              <InlineCode>
+                &#123; content: &lt;VideoPlayerSkip /&gt;, pressable: true, raised: true &#125;
+              </InlineCode>
+              . Both stand above the bar and move down into the corner as the controls go. Where the
+              two don&apos;t fit side by side, one stands over the other.
+            </li>
+            <li>
+              In <InlineCode>topStart</InlineCode> and <InlineCode>bottomStart</InlineCode> only
+              what can be pressed takes presses: links, buttons, fields, and anything marked{' '}
+              <InlineCode>data-takes-press</InlineCode>. A press on the rest reaches the picture.
+            </li>
+            <li>
+              <InlineCode>overlay</InlineCode> is a layer over the whole picture: cards towards the
+              end, a row, a grid. The video goes on, and the picture between the cards still plays
+              and pauses it. As <InlineCode>&#123; content, blocking: true &#125;</InlineCode> it is
+              a full card that takes the player over (see the advertisement below), and{' '}
+              <InlineCode>area: &apos;frame&apos;</InlineCode> covers the black bars beside the
+              picture too.
+            </li>
+            <li>
+              <InlineCode>panel</InlineCode> is a panel over the picture for episodes or more
+              videos: <InlineCode>&#123; title, content &#125;</InlineCode>, with the rest of{' '}
+              <InlineCode>VideoPlayerPanel</InlineCode>&apos;s props. A{' '}
+              <InlineCode>VideoPlayerControl</InlineCode> with <InlineCode>panel</InlineCode> in{' '}
+              <InlineCode>controls</InlineCode> opens and closes it, and so does its{' '}
+              <InlineCode>shortcut</InlineCode>. It is as tall as what it holds up to 60% of the
+              player, or as tall as <InlineCode>--wm-video-player-panel-height</InlineCode> says,
+              comes from the foot, or from the end with{' '}
+              <InlineCode>placement: &apos;end&apos;</InlineCode>, and closes with Escape, its close
+              button or a press beside it. Give a list for several, each with an{' '}
+              <InlineCode>id</InlineCode> that a control names (
+              <InlineCode>panel=&quot;episodes&quot;</InlineCode>); one is open at a time.
+            </li>
+            <li>
+              To choose a video in the panel, set the new <InlineCode>sourceKey</InlineCode>, close
+              the panel, and call <InlineCode>play()</InlineCode> of{' '}
+              <InlineCode>playerRef</InlineCode>, so the choice plays after a pause too.
+            </li>
+            <li>
+              <InlineCode>ranges</InlineCode> names stretches of the video (an intro, the credits),
+              each with an <InlineCode>id</InlineCode>, a <InlineCode>start</InlineCode> and an{' '}
+              <InlineCode>end</InlineCode> in seconds; a time below 0 counts from the end.{' '}
+              <InlineCode>onRangeChange(id, active)</InlineCode> says as the video comes into one
+              and leaves it: the moment for Skip intro, or for cards over the credits. The ids are
+              in <InlineCode>useVideoPlayer().ranges</InlineCode> too.
+            </li>
+            <li>
+              In picture-in-picture, in a phone&apos;s own full screen and on a television only the
+              video shows, without any of these. <InlineCode>outside</InlineCode> in{' '}
+              <InlineCode>useVideoPlayer()</InlineCode> says so.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="moments" className={HEADING}>
+            Pictures, a curve and marks on the scrubber
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <InlineCode>scrubberPreview</InlineCode> shows the picture of the moment pointed at or
+              dragged to, over its time, by touch too. Give the video&apos;s sheets of small
+              pictures as a list of <InlineCode>tiles</InlineCode>, which{' '}
+              <InlineCode>parseThumbnails(text, address)</InlineCode> makes from the common WebVTT
+              file, or as a grid (<InlineCode>columns</InlineCode>, <InlineCode>rows</InlineCode>,{' '}
+              <InlineCode>interval</InlineCode>). Or give a function,{' '}
+              <InlineCode>(seconds, chapter) =&gt; …</InlineCode>, that draws the moment itself.
+            </li>
+            <li>
+              No sheet is loaded before the scrubber is pointed at, and only those near it are. The
+              picture keeps inside the player, takes the shape of the video, upright or wide, and
+              isn&apos;t drawn where there is less than 64px for it. Its size, corners and border
+              are the <InlineCode>--wm-scrubber-picture-*</InlineCode> variables.
+            </li>
+            <li>
+              <InlineCode>scrubberGraph</InlineCode> is a curve over the scrubber: values from 0 to
+              1, each for an equal stretch of the video, for how much each is watched again or
+              heard. Its highest part has words (<InlineCode>labels.graphPeak</InlineCode>).
+            </li>
+            <li>
+              <InlineCode>scrubberMarks</InlineCode> are dots at moments of the video (
+              <InlineCode>at</InlineCode>, in seconds), for advertisements or highlights. The{' '}
+              <InlineCode>label</InlineCode> of the one pointed at shows with the time.
+            </li>
+            <li>
+              The picture, the curve and the dots are for the eye: screen readers have the
+              scrubber&apos;s time and chapter.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="short-videos" className={HEADING}>
+            Short vertical videos
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <InlineCode>fit=&quot;cover&quot;</InlineCode> fills the player with the picture, its
+              edges cut, with no black bars.
+            </li>
+            <li>
+              <InlineCode>tap=&quot;playPause&quot;</InlineCode>: a finger&apos;s tap plays and
+              pauses, in place of showing the controls. <InlineCode>doubleTap</InlineCode> takes a
+              function, told where the taps were (<InlineCode>start</InlineCode>,{' '}
+              <InlineCode>middle</InlineCode>, <InlineCode>end</InlineCode>) and given the event,
+              for a like at the finger; <InlineCode>false</InlineCode> leaves two taps as two.
+            </li>
+            <li>
+              <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode> lets the controls go
+              while it is paused, <InlineCode>playPauseMark=&quot;stay&quot;</InlineCode> rests Play
+              in the middle, and <InlineCode>progressLine</InlineCode> is a thin line along the foot
+              while the controls are hidden.
+            </li>
+            <li>
+              In a list that swipes, <InlineCode>inView=&quot;play&quot;</InlineCode> plays the one
+              in view. Give the next one <InlineCode>preload=&quot;metadata&quot;</InlineCode> and
+              those further off <InlineCode>source=&#123;null&#125;</InlineCode>: the file goes and
+              the poster is back, and it goes on from its place when its source returns. Leave{' '}
+              <InlineCode>volume</InlineCode> out of <InlineCode>keys</InlineCode>, so Up and Down
+              go through the list.
+            </li>
+            <li>
+              For a scrubber on the player&apos;s edge that the video follows as it is dragged, and
+              controls that stay on the picture on a phone, build the player from its parts: see the
+              Video player parts page.
             </li>
           </ul>
         </section>
@@ -662,17 +959,28 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
           <p className={TEXT}>
             <InlineCode>source</InlineCode> is a URL the browser plays itself, or an engine&apos;s{' '}
             <InlineCode>&#123; attach(video) &#125;</InlineCode> returning what detaches it, called
-            at the moment playback is first asked for. The player reads only the media
-            element&apos;s standard state and events, so any streaming library fits behind{' '}
-            <InlineCode>attach</InlineCode>, and none is a dependency.{' '}
-            <InlineCode>videoRef</InlineCode> hands you the element, and{' '}
+            at the moment playback is first asked for (with <InlineCode>preload</InlineCode>,
+            before). The player reads only the media element&apos;s standard state and events, so
+            any streaming library fits behind <InlineCode>attach</InlineCode>, and none is a
+            dependency. <InlineCode>videoRef</InlineCode> hands you the element, and{' '}
             <InlineCode>videoProps</InlineCode> passes attributes such as{' '}
             <InlineCode>crossOrigin</InlineCode>.
+          </p>
+          <p className={TEXT}>
+            <InlineCode>source=&#123;null&#125;</InlineCode> is a player with no video for now: its
+            poster shows, and a Play pressed meanwhile is remembered. Use it for players far out of
+            view in a long feed, since a paused video keeps its connection to the server. For
+            another video in the same player, give <InlineCode>sourceKey</InlineCode> a new value.
+          </p>
+          <p className={TEXT}>
+            If the video should also play on a television, have the engine add its stream as a{' '}
+            <InlineCode>&lt;source&gt;</InlineCode> element rather than set the element&apos;s{' '}
+            <InlineCode>src</InlineCode>, and give <InlineCode>castSource</InlineCode>.
           </p>
         </section>
         <section className={SECTION}>
           <h2 id="parts" className={HEADING}>
-            Parts
+            Parts and hooks
           </h2>
           <ul className={LIST}>
             <li>
@@ -682,9 +990,13 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>toggle</InlineCode> makes it an on and off control (
               <InlineCode>selected</InlineCode>, <InlineCode>onSelectedChange</InlineCode>,{' '}
               <InlineCode>selectedIcon</InlineCode>, <InlineCode>defaultSelected</InlineCode>);{' '}
-              <InlineCode>badge</InlineCode> puts a mark over its icon, hidden from assistive tech.
-              Its shortcut works while focus is anywhere in the player. Pass yours in{' '}
-              <InlineCode>controls</InlineCode>.
+              <InlineCode>badge</InlineCode> puts a mark over its icon, hidden from assistive tech.{' '}
+              <InlineCode>children</InlineCode> are words on it, beside the icon or alone, cut to
+              one line; <InlineCode>preview</InlineCode> is a card over it;{' '}
+              <InlineCode>panel</InlineCode> has it open a panel. Its <InlineCode>icon</InlineCode>{' '}
+              can be a function, told whether it is <InlineCode>selected</InlineCode> and its panel{' '}
+              <InlineCode>open</InlineCode>. Its shortcut works while focus is anywhere in the
+              player. Pass yours in <InlineCode>controls</InlineCode>.
             </li>
             <li>
               <InlineCode>VideoPlayerControlGroup</InlineCode>, a see-through container of controls;{' '}
@@ -693,14 +1005,32 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               shown without a player (&ldquo;Still processing&rdquo;).
             </li>
             <li>
+              <InlineCode>VideoPlayerSkip</InlineCode>, a button for a corner that can wait until
+              some of the video has played (<InlineCode>after</InlineCode>), and{' '}
+              <InlineCode>VideoPlayerCountdown</InlineCode>, a small round timer that calls{' '}
+              <InlineCode>onEnd</InlineCode>.
+            </li>
+            <li>
               <InlineCode>useVideoPlayer()</InlineCode>, inside the player: its state (playing,
-              time, length, what has loaded, volume, speed, loop, rotation, Autoplay, captions,
-              theater, full screen, picture-in-picture, and its width class:{' '}
-              <InlineCode>compact</InlineCode> under 30rem, <InlineCode>medium</InlineCode> to
-              42rem, <InlineCode>expanded</InlineCode> beyond) and actions (
-              <InlineCode>play</InlineCode>, <InlineCode>pause</InlineCode>,{' '}
+              time, length, what has loaded, volume, speed, the speed held, loop, rotation,
+              Autoplay, captions and their look, theater, full screen, picture-in-picture, the small
+              player, a television, the chapter, the ranges, whether the controls show, and its
+              width class: <InlineCode>compact</InlineCode> under 30rem,{' '}
+              <InlineCode>medium</InlineCode> to 42rem, <InlineCode>expanded</InlineCode> beyond)
+              and actions (<InlineCode>play</InlineCode>, <InlineCode>pause</InlineCode>,{' '}
               <InlineCode>seek</InlineCode>, <InlineCode>setVolume</InlineCode>,{' '}
               <InlineCode>setRate</InlineCode>…), for a control of your own.
+            </li>
+            <li>
+              <InlineCode>useVideoPlayerState(selector)</InlineCode> gives one thing of that state,
+              and draws again only when it changes:{' '}
+              <InlineCode>useVideoPlayerState((player) =&gt; player.chapter?.title)</InlineCode>.
+              Prefer it, since <InlineCode>useVideoPlayer()</InlineCode> draws at each step of the
+              time.
+            </li>
+            <li>
+              <InlineCode>useVideoPlayerCast()</InlineCode>, inside the player: the browser&apos;s
+              picker of televisions, for a button of your own.
             </li>
             <li>
               <InlineCode>MediaSlider</InlineCode>: the thin value slider the volume and the
@@ -708,6 +1038,14 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               over a picture.
             </li>
           </ul>
+          <p className={TEXT}>
+            For a player arranged in another way than <InlineCode>layout</InlineCode> and the slots
+            allow, the player&apos;s own parts are components too: see{' '}
+            <IntentLink href="/components/video-player-parts" className="text-primary underline">
+              Video player parts
+            </IntentLink>
+            .
+          </p>
         </section>
       </>
     ),
@@ -730,6 +1068,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
           part with <InlineCode>classNames</InlineCode>: <CodeList names={SLOTS} />.
         </p>
         <TokenTable set={videoPlayerTokenSet} caption="VideoPlayer tokens" />
+        <TokenTable set={videoPlayerPanelTokenSet} caption="VideoPlayer panel tokens" />
+        <TokenTable set={videoPlayerMiniTokenSet} caption="VideoPlayer small player tokens" />
+        <TokenTable set={videoPlayerProgressTokenSet} caption="VideoPlayer progress line tokens" />
+        <TokenTable set={videoPlayerCountdownTokenSet} caption="VideoPlayerCountdown tokens" />
         <TokenTable set={onMediaTokenSet} caption="On-media tokens (shared)" />
         <TokenTable set={mediaSliderTokenSet} caption="MediaSlider tokens" />
       </section>

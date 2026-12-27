@@ -32,9 +32,12 @@ describe('the examples', () => {
   });
 
   it('give every control of their own on a video player something to do', () => {
+    // A press, a choice or a panel to open.
     // An icon is an element inside the tag, so the tag ends at the first `/>` that isn't its.
     const controls = matches(/<VideoPlayerControl\b(?:[^<]|<\w+ \/>)*?\/>/g);
     expect(controls.length).toBeGreaterThan(0);
-    expect(controls.filter((tag) => !/\bon(?:Press|SelectedChange)=/.test(tag))).toEqual([]);
+    expect(
+      controls.filter((tag) => !/\b(?:on(?:Press|SelectedChange)=|panel\b)/.test(tag)),
+    ).toEqual([]);
   });
 });

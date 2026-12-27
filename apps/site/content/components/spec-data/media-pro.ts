@@ -206,6 +206,41 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['video-player/video-player-casting-kit'],
       },
       {
+        name: 'A title, a row of actions and a logo in the corners (`topStart`, `bottomStart`, `bottomEnd`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-corners'],
+      },
+      {
+        name: 'Episodes in a panel, one player for all of them (`panel`, `sourceKey`, `previousPreview`, `nextPreview`, `mediaInfo`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-episodes'],
+      },
+      {
+        name: 'Skip intro, and cards over the credits (`ranges`, `overlay`, `VideoPlayerSkip`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-cards'],
+      },
+      {
+        name: 'A picture, a curve and marks on the scrubber (`scrubberPreview`, `scrubberGraph`, `scrubberMarks`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-moments'],
+      },
+      {
+        name: 'How the captions look (`captionsLook`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-captions-look'],
+      },
+      {
+        name: 'Icons and colours of your own (`icons`, tokens)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-icons'],
+      },
+      {
+        name: 'The running total of a skip on the scrubber (`skipMark`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-skip-total'],
+      },
+      {
         name: 'A stream an engine drives (`source={{ attach }}`)',
         kind: 'use case',
         examples: ['video-player/video-player-engine'],
