@@ -14,12 +14,27 @@ import {
   SheetTrigger,
   SubmenuTrigger,
 } from '@windmorph/react';
-import { useModalOpen, useOpenPopupBoxes } from '@windmorph/react/primitives';
-import { useRef } from 'react';
+import { useModalOpen, useOpenPopupBoxes, useOpenSurface } from '@windmorph/react/primitives';
+import { useRef, useState } from 'react';
 
 const meta = { title: 'Foundations/Open surfaces' } satisfies Meta;
 
 export default meta;
+
+/** An overlay of the page's own, in its flow, so it moves with the page. */
+function Note() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useOpenSurface('popup', ref);
+  return (
+    <p
+      ref={ref}
+      data-testid="note"
+      className="rounded-corner-medium bg-tertiary-container p-4 text-on-tertiary-container"
+    >
+      Three stops
+    </p>
+  );
+}
 
 /**
  * What the two hooks see: whether a modal is open, and a dashed line round each open popup, where
@@ -32,6 +47,7 @@ export const OpenSurfaces: StoryObj = {
     const modal = useModalOpen();
     const overInside = useModalOpen(inside);
     const boxes = useOpenPopupBoxes();
+    const [note, setNote] = useState(false);
     return (
       <div className="flex min-h-[1600px] flex-col items-start gap-4 bg-surface p-4 pt-48 text-on-surface">
         <output data-testid="modal">{modal ? 'A modal is open' : 'No modal is open'}</output>
@@ -72,6 +88,12 @@ export const OpenSurfaces: StoryObj = {
           <SelectItem key="basel">Basel</SelectItem>
           <SelectItem key="split">Split</SelectItem>
         </Select>
+        <Button onPress={() => setNote(!note)}>Note</Button>
+        {note && (
+          <div>
+            <Note />
+          </div>
+        )}
         {boxes.map(({ left, top, width, height }, index) => (
           <div
             key={index}

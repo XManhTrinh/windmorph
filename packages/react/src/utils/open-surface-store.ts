@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 
 /*
  * What is open over the page (docs/plans/open-surfaces.md): every modal and popup of the library
@@ -16,7 +16,17 @@ export type OpenSurfaceKind = 'modal' | 'popup';
 
 export type ElementRef = RefObject<Element | null>;
 
-export const surfaces = new Set<{ kind: OpenSurfaceKind; ref: ElementRef }>();
+export interface OpenSurface {
+  kind: OpenSurfaceKind;
+  ref: ElementRef;
+  // Its element as its component last committed. A reader takes the ref's own, which may be newer.
+  element?: Element | null;
+  // Its place among those opened so far, from 1; 0 while it is closed.
+  order: number;
+}
+
+export const surfaces = new Set<OpenSurface>();
+let opened = 0;
 export const listeners = new Set<() => void>();
 export const changed = () => {
   for (const listener of listeners) listener();
@@ -24,20 +34,30 @@ export const changed = () => {
 
 /**
  * Counts an overlay of your own among the library's, for `useModalOpen` and `useOpenPopupBoxes`,
- * while the component is mounted and `open` is true. The library's own do this themselves.
+ * while the component is mounted and `open` is true. The library's own do this themselves. `ref` may
+ * be another object in every render, and its element may come late or be replaced.
  *
  * @example
  * useOpenSurface('popup', popoverRef);
  */
 export function useOpenSurface(kind: OpenSurfaceKind, ref: ElementRef, open = true) {
+  const [surface] = useState<OpenSurface>(() => ({ kind, ref, order: 0 }));
   useLayoutEffect(() => {
+    const { element } = surface;
+    surface.ref = ref;
+    surface.element = ref.current;
+    if (surface.element !== element) changed();
+  });
+  useLayoutEffect(() => {
+    surface.kind = kind;
+    // Kept while effects run again, an inner surface's before the one around it (an `<Activity>`).
+    surface.order = open ? surface.order || ++opened : 0;
     if (!open) return;
-    const surface = { kind, ref };
     surfaces.add(surface);
     changed();
     return () => {
       surfaces.delete(surface);
       changed();
     };
-  }, [kind, ref, open]);
+  }, [surface, kind, open]);
 }

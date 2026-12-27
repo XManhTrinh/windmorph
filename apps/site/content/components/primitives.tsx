@@ -369,8 +369,8 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               (what is open over the page, for something of your own that floats over it, such as a
               small video in the browser&apos;s top layer: whether a dialog, a modal sheet or a
               native <InlineCode>&lt;dialog&gt;</InlineCode> is open, and the box in the window of
-              each open menu, list of options and other popup). Give the first a ref to your
-              element, and a dialog that holds it doesn&apos;t count.{' '}
+              each open menu, list of options and other popup, as it moves). Give both a ref to your
+              element: a dialog that holds it doesn&apos;t count, nor does what is drawn inside it.{' '}
               <InlineCode>useOpenSurface</InlineCode> counts an overlay of your own among them.
             </li>
             <li>

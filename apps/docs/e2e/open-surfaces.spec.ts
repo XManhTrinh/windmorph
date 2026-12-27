@@ -102,3 +102,78 @@ test('a list of options keeps its box as the window changes', async ({ page }) =
   expect(options.x + options.width).toBeLessThanOrEqual(box.x + box.width + 1);
   expect(options.y + options.height).toBeLessThanOrEqual(box.y + box.height + 1);
 });
+
+test('the box of an overlay moves with the page as it scrolls', async ({ page }) => {
+  await open(page);
+  await button(page, 'Note').click();
+  const note = page.getByTestId('note');
+  await roundOf(boxes(page), note);
+  const before = (await note.boundingBox())!;
+  await page.mouse.move(450, 600);
+  await page.mouse.wheel(0, 240);
+  await expect.poll(async () => (await note.boundingBox())!.y).toBeCloseTo(before.y - 240, 0);
+  await roundOf(boxes(page), note);
+});
+
+test('the box follows an overlay that script moves, or content above it', async ({ page }) => {
+  await open(page);
+  await button(page, 'Note').click();
+  const note = page.getByTestId('note');
+  await roundOf(boxes(page), note);
+  // The button's own transitions end with an event, and none is to come from here on.
+  await page.mouse.move(890, 5);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const top = async () => (await note.boundingBox())!.y;
+  const before = await top();
+  await note.evaluate((element) => {
+    element.parentElement!.style.translate = '0 40px';
+  });
+  expect(await top()).toBeCloseTo(before + 40, 0);
+  await roundOf(boxes(page), note);
+  await page.getByTestId('modal').evaluate((element) => {
+    element.style.paddingTop = '60px';
+  });
+  expect(await top()).toBeCloseTo(before + 100, 0);
+  await roundOf(boxes(page), note);
+});
+
+test('the box stays round an overlay in every frame of its animation', async ({ page }) => {
+  await open(page);
+  await button(page, 'Note').click();
+  const note = page.getByTestId('note');
+  await roundOf(boxes(page), note);
+  const animations: Record<string, (element: HTMLElement) => void> = {
+    'by script': (element) => {
+      element.animate([{}, { transform: 'translateX(200px)' }], {
+        duration: 300,
+        fill: 'forwards',
+      });
+    },
+    'of the stylesheet': (element) => {
+      const sheet = document.createElement('style');
+      sheet.textContent = '@keyframes away { to { translate: 0 120px; } }';
+      document.head.append(sheet);
+      element.style.animation = 'away 300ms both';
+    },
+  };
+  for (const [name, animate] of Object.entries(animations)) {
+    await note.evaluate(animate);
+    const { apart, moved } = await page.evaluate(async () => {
+      const rect = (id: string) =>
+        document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+      const [start, end] = [rect('note'), performance.now() + 400];
+      let [apart, moved] = [0, 0];
+      while (performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        // Once the frame has done its own work.
+        await new Promise((resolve) => setTimeout(resolve));
+        const [box, note] = [rect('box'), rect('note')];
+        apart = Math.max(apart, Math.abs(box.x - note.x), Math.abs(box.y - note.y));
+        moved = Math.max(moved, Math.abs(note.x - start.x), Math.abs(note.y - start.y));
+      }
+      return { apart, moved };
+    });
+    expect(moved, name).toBeGreaterThan(50);
+    expect(apart, name).toBeLessThan(1);
+  }
+});
