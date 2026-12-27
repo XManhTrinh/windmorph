@@ -660,6 +660,69 @@ for (const route of ['/back', '/pages-back']) {
       expect(new URL(page.url()).pathname).toBe(route);
     });
 
+    test('a replace that is only a fragment from the page below loads once', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName === 'firefox', 'Firefox reports the wrong current entry');
+      await arrive(page);
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      const start = await page.evaluate(entryIndex);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      const note = dialog(page, 'New note');
+      await expect(note).toBeVisible();
+      // The dialog keeps a draft in the address; then a link back to the page's own, and a part.
+      await page.evaluate((to) => {
+        history.replaceState(history.state, '', '?draft=1');
+        location.replace(`${to}#part`);
+      }, route);
+      await expect(page).toHaveURL(new RegExp(`${route}#part$`));
+      await expect(note).toBeVisible();
+      expect(errors).toEqual([]);
+      await note.getByText('New note').click();
+      await page.waitForFunction(
+        (index) =>
+          (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+            .currentEntry.index === index,
+        start + 1,
+      );
+      await page.goBack();
+      await expect(note).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+
+    test('an app that puts every navigation off before it commits: Back closes the dialog', async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        const { navigation } = window as unknown as { navigation?: EventTarget };
+        navigation?.addEventListener('navigate', (event) => {
+          const to = event as Event & {
+            canIntercept: boolean;
+            destination: { sameDocument: boolean };
+            intercept: (options: { precommitHandler: () => Promise<void> }) => void;
+          };
+          if (!to.canIntercept || !to.cancelable || !to.destination.sameDocument) return;
+          to.intercept({
+            precommitHandler: () => new Promise((resolve) => setTimeout(resolve, 20)),
+          });
+        });
+      });
+      await arrive(page);
+      // Only where the browser has it: the entry isn't there yet as the push returns.
+      const entries = await page.evaluate(() => history.length);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      const note = dialog(page, 'New note');
+      await expect(note).toBeVisible();
+      await page.waitForFunction((before) => history.length === before + 1, entries);
+      await page.goBack();
+      await expect(note).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test('a panel that follows the address, closed by its button, never opens again on Back', async ({
       page,
     }) => {

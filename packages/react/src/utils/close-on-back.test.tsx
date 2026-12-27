@@ -396,12 +396,16 @@ describe('useCloseOnBack', () => {
       const aborted = Promise.reject(new DOMException('Cancelled', 'AbortError'));
       return { committed: aborted, finished: aborted };
     });
+    const entries = [
+      { index: 0, key: 'page', sameDocument: true },
+      { index: 1, key: 'dialog', sameDocument: true },
+    ];
+    const before = length();
     vi.stubGlobal('navigation', {
-      currentEntry: { index: 1, key: 'dialog', sameDocument: true },
-      entries: () => [
-        { index: 0, key: 'page', sameDocument: true },
-        { index: 1, key: 'dialog', sameDocument: true },
-      ],
+      get currentEntry() {
+        return entries[length() > before ? 1 : 0];
+      },
+      entries: () => entries,
       traverseTo,
       addEventListener: () => {},
       removeEventListener: () => {},
@@ -439,9 +443,10 @@ describe('useCloseOnBack', () => {
      * A Navigation API over jsdom's history: entry keys that stay through a replace. With
      * `waits`, a `traverseTo` waits for the test: `begin()` fires its `navigate` event, `take()`
      * moves the page, `commit()` and `cancel()` settle its promise, in any order, so a write, a person's step or a late
-     * rejection can come between them.
+     * rejection can come between them. With `defers`, the app puts each push off
+     * (`precommitHandler`), until `land()`.
      */
-    function fakeNavigation({ waits = false } = {}) {
+    function fakeNavigation({ waits = false, defers = false } = {}) {
       let keys = ['start'];
       let index = 0;
       let next = 0;
@@ -455,11 +460,15 @@ describe('useCloseOnBack', () => {
       const push = history.pushState.bind(history);
       const replace = history.replaceState.bind(history);
       const go = history.go.bind(history);
+      let land = () => {};
       vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
-        push(state, unused, url);
-        keys = [...keys.slice(0, index + 1), `entry-${(next += 1)}`];
-        index += 1;
-        tell('push');
+        land = () => {
+          push(state, unused, url);
+          keys = [...keys.slice(0, index + 1), `entry-${(next += 1)}`];
+          index += 1;
+          tell('push');
+        };
+        if (!defers) land();
       });
       vi.spyOn(history, 'replaceState').mockImplementation((state, unused, url) => {
         replace(state, unused, url);
@@ -530,8 +539,8 @@ describe('useCloseOnBack', () => {
           listeners.get(type)?.delete(listener),
       });
       // The page asks for another document in place of the entry it's on.
-      const leave = (url: string) =>
-        fire('navigate', { navigationType: 'replace', destination: { url, sameDocument: false } });
+      const leave = (url: string, sameDocument = false) =>
+        fire('navigate', { navigationType: 'replace', destination: { url, sameDocument } });
       const listen = (type: string, listener: (event: Event) => void) =>
         listeners.set(type, (listeners.get(type) ?? new Set()).add(listener));
       // The browser drops the oldest entries of a long history.
@@ -539,7 +548,16 @@ describe('useCloseOnBack', () => {
         keys = keys.slice(count);
         index -= count;
       };
-      return { traverseTo, index: () => index, steps, travel, leave, listen, drop };
+      return {
+        traverseTo,
+        index: () => index,
+        steps,
+        travel,
+        leave,
+        listen,
+        drop,
+        land: () => land(),
+      };
     }
 
     afterEach(() => {
@@ -701,6 +719,50 @@ describe('useCloseOnBack', () => {
       act(() => getByText('inner').click());
       await back();
       expect(getByTestId('state').textContent).toBe('outer ');
+    });
+
+    it('an entry the app puts off before it commits is the dialog’s once it lands', async () => {
+      const { travel, land, index } = fakeNavigation({ defers: true });
+      const { getByText, getByTestId } = render(<Controlled />);
+      act(() => getByText('open').click());
+      expect(index()).toBe(0);
+      land();
+      expect(index()).toBe(1);
+      // A Back between two pages of the app's, under the open dialog, closes nothing.
+      history.pushState({ page: 2 }, '', '?2');
+      land();
+      history.pushState({ page: 3 }, '', '?3');
+      land();
+      await act(() => travel(-1));
+      await act(() => travel(-1));
+      expect(getByTestId('state').textContent).toBe('open');
+      await act(() => travel(-1));
+      expect(getByTestId('state').textContent).toBe('closed');
+      expect(index()).toBe(0);
+    });
+
+    it('closed before the entry the app puts off has landed, one Back steps over it', async () => {
+      const { travel, land, index } = fakeNavigation({ defers: true });
+      const page = (inner: boolean, more = false) => (
+        <>
+          <Surface open onClose={() => {}} />
+          <Surface open={inner} onClose={() => {}} />
+          {more && <Surface open={false} onClose={() => {}} />}
+        </>
+      );
+      const { rerender } = render(page(false));
+      land();
+      history.pushState({ page: 2 }, '', '?2');
+      land();
+      rerender(page(true));
+      // Closed at once, and another part of the page mounts, on the page's own entry yet.
+      rerender(page(false, true));
+      land();
+      expect(index()).toBe(3);
+      await act(() => travel(-1));
+      await settled();
+      expect(history.back).toHaveBeenCalledTimes(1);
+      expect(index()).toBe(1);
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {
@@ -968,6 +1030,33 @@ describe('useCloseOnBack', () => {
         expect(getByTestId('state').textContent).toBe('closed');
         expect(index()).toBe(0);
         expect(location.search).toBe('?step=2');
+      });
+
+      it("only a fragment away from the page's own entry, it loads once and the dialog keeps its place", async () => {
+        const { index, leave } = fakeNavigation();
+        const router = vi.fn();
+        window.addEventListener('popstate', router);
+        let depth = 0;
+        const load = stubLoad((url) => {
+          depth += 1;
+          if (depth > 5) throw new RangeError('It calls itself');
+          leave(url, true);
+          history.replaceState(null, '', url);
+          window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+        });
+        const { getByTestId } = open();
+        history.replaceState(history.state, '', '?draft');
+        leave('#part');
+        await settled();
+        expect(load).toHaveBeenCalledExactlyOnceWith('#part');
+        // The page's router hears the fragment, as without a dialog.
+        expect(router).toHaveBeenCalledTimes(1);
+        window.removeEventListener('popstate', router);
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        expect(index()).toBe(1);
+        // A real load is still taken from the page's own entry.
+        expect(leave('/list').defaultPrevented).toBe(true);
+        expect(getByTestId('state').textContent).toBe('open');
       });
 
       it("over a push of the page's from inside another, it takes that page's own entry", async () => {

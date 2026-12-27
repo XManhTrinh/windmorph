@@ -536,6 +536,7 @@ function armNow({ id, onBack, after }: Request) {
   // A router rewrote the entry's state: stamp the mark on it again, so a Back landing here
   // still knows which overlays it holds.
   let at = ownPlace(id);
+  let late: Mark | undefined;
   // The page's own entries under it are the same for a surface added above.
   const under = current?.under === undefined ? null : { under: current.under };
   if (current && !readMark()) write('replaceState', stateWith(current));
@@ -557,7 +558,11 @@ function armNow({ id, onBack, after }: Request) {
     const base = current?.base ?? uniqueBase();
     if (!current) write('replaceState', stateWith({ base, open: [] }));
     const mark: Mark = { base, open: [...(current?.open ?? []), id], ...under };
+    const below = navigationApi()?.currentEntry?.key;
     if (!write('pushState', stateWith(mark))) return;
+    // An app may put every navigation off (`precommitHandler`): the page is on the entry below
+    // yet, whose key isn't the overlay's. The mark tells until the push lands (`noteWrite`).
+    if (below !== undefined && navigationApi()?.currentEntry?.key === below) late = mark;
     see(mark);
     at = mark.open.length - 1;
     marksAhead = false;
@@ -566,10 +571,11 @@ function armNow({ id, onBack, after }: Request) {
   closing.delete(id);
   let { key, href } = places.get(id) ?? { key: undefined, href: location.href };
   // Not where the entry the page is on is another's, above its own.
-  if (owner(currentMark()) === id) {
-    key = navigationApi()?.currentEntry?.key;
+  const mark = late ?? currentMark();
+  if (mark && owner(mark) === id) {
+    key = late ? undefined : navigationApi()?.currentEntry?.key;
     href = location.href;
-    added.set(id, { mark: currentMark()!, key, href });
+    added.set(id, { mark, key, href });
   }
   places.set(id, { key, href, at, closed: false });
   watchWrites();
@@ -706,7 +712,7 @@ interface NavigateEventLike extends Event {
 
 // Set while the page leaves by a document load that replaced an overlay's entry: the step down
 // to the page's own entry is the module's, heard by no one, and the load is made where it lands.
-let leaving: { to: string; url: string } | null = null;
+let leaving: { to: string; url: string; asked?: boolean } | null = null;
 // Set once the app has answered such a load itself (`intercept()` in its own `navigate` listener).
 // Nothing tells that before the load is held back, and holding it back rejects the promises of the
 // app's `navigation.navigate()`, so from then on its replaces are left to it (2026-12-26).
@@ -714,7 +720,8 @@ let intercepts = false;
 
 function loadLeft() {
   const left = leaving;
-  if (!left) return;
+  if (!left || left.asked) return;
+  left.asked = true;
   noteOwnStep(false);
   // The page may stay all the same: its own navigation guard refuses the load as it's asked, or
   // the person answers the browser's question about unsaved changes, asked in `beforeunload`, with
@@ -723,7 +730,7 @@ function loadLeft() {
   // Stay), so a press while the next page loads then adds an entry: one more stop for Back,
   // rather than a surface with none. A load that turns out to be a download is told to no one,
   // so the surface has no entry then.
-  let asked: Event | undefined;
+  let asked: NavigateEventLike | undefined;
   const onNavigate = (event: Event) => (asked = event);
   const onUnload = (event: BeforeUnloadEvent) => {
     if (event.defaultPrevented || event.returnValue) setTimeout(() => stay(left.to));
@@ -753,7 +760,8 @@ function loadLeft() {
   window.removeEventListener('beforeunload', onUnload);
   navigation?.removeEventListener?.('currententrychange', onWrite);
   if (asked?.defaultPrevented) stay(left.to);
-  else intercepts = true;
+  // Not where the address is only a fragment away from the page's own entry, which loads nothing.
+  else if (asked?.destination?.sameDocument === false) intercepts = true;
 }
 
 // The load was refused and the page stays, on its own entry (`to`), the surfaces above it still
@@ -833,7 +841,23 @@ function noteWrite(event: Event) {
   }
   if (popping && type === 'traverse') popping.taken = true;
   if (writing || (type !== 'push' && type !== 'replace')) return;
-  if (type === 'push') pageIndex = navigationApi()?.currentEntry?.index;
+  if (type === 'push') {
+    const here = navigationApi()?.currentEntry;
+    pageIndex = here?.index;
+    // The module's own, put off by the app, has landed: the entry is the overlay's from now on,
+    // or a dead one for the next Back to step over, if the overlay closed meanwhile.
+    const mark = readMark();
+    const id = owner(mark);
+    const entry = armed.find((own) => own.id === id);
+    if (id !== undefined && entry?.key === undefined) {
+      const record = added.get(id);
+      const place = places.get(id);
+      if (entry) entry.key = here?.key;
+      if (entry && record) record.key = here?.key;
+      if (entry && place) place.key = here?.key;
+      see(mark);
+    }
+  }
   if (popping) {
     if (popping.taken) return;
     popping.writes.push({
@@ -909,7 +933,8 @@ if (typeof window !== 'undefined')
       if (resyncing) return;
       // The step down before a document load from an overlay's entry: nothing closes, and no
       // router hears it, since the page is leaving.
-      if (leaving) {
+      // A step while the load is asked for is that of a fragment, the page's own.
+      if (leaving && !leaving.asked) {
         event.stopImmediatePropagation();
         if (navigationApi()?.currentEntry?.key === leaving.to) loadLeft();
         return;
