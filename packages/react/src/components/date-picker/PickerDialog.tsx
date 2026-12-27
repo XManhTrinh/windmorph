@@ -199,7 +199,7 @@ export function PickerDialog({
   });
   if (!isPresent) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <PickerDialogModal {...props} state={state} isExiting={isExiting} exitProps={exitProps} />
     </Overlay>
   );

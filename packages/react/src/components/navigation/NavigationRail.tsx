@@ -439,7 +439,7 @@ function ModalRail({
   useCloseOnBack({ open: open && !isExiting, onClose, enabled: closeOnBack });
   if (!isPresent) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <ModalSheet
         state={state}
         isExiting={isExiting}

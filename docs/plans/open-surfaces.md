@@ -19,6 +19,8 @@ const boxes = useOpenPopupBoxes(floating, rootRef);
 - **`useOpenPopupBoxes(enabled = true, around?)`** gives the box in the window of each menu, submenu, list of options, docked picker or search, FAB menu list and persistent rich tooltip that is open, and follows them as they move or change size. With `enabled` off it watches nothing; with `around`, it leaves out the popups drawn inside that element.
 - **`useOpenSurface(kind, ref, open = true)`** is what every one of them calls, and an overlay of an app's own can: `'modal'` for one that holds the page until it is closed, `'popup'` for one that lies over a part of it. The ref may be another object in every render, and its element may come late or be replaced.
 
+- **`PopupContainer`** draws the popups opened from inside it into an element of yours, so a menu of the floating thing's own lies over it, where one drawn in the page would be under it. A dialog or a modal sheet opened from inside still goes over the page, with what opens from it: `<PopupContainer element={floating ? box : null}>`.
+
 ## How
 
 - **One store in the module,** with no provider: a surface adds itself in a layout effect and leaves as it unmounts, once its exit has played, so nothing comes back over a dialog that is still fading. An `<Activity>` that hides a surface takes it out too, and it has its place again when it is shown.

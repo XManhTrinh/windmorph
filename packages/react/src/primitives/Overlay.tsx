@@ -31,6 +31,7 @@ import { watchDir } from '../utils/watch-dir';
 import { ContainerButtonContext } from './ButtonContext';
 import { ChipSetDisabledContext } from './ChipSetContext';
 import { DialogTriggerContext, SheetTriggerContext } from './OverlayTriggerContext';
+import { PopupContainerContext } from './PopupContainer';
 import { ToggleGroupStateContext } from './ToggleGroupStateContext';
 import { ToolbarContext } from './ToolbarContext';
 import { TooltipPlacementContext } from './TooltipPlacementContext';
@@ -40,10 +41,16 @@ import { TriggerContext } from './TriggerContext';
 export interface OverlayProps {
   children: ReactNode;
   /**
-   * Element to portal into. Left out, an app's React Aria `UNSAFE_PortalProvider` container,
-   * else the element in full screen when the overlay opened, else `document.body`.
+   * Element to portal into. Left out, a `PopupContainer`'s element (not for a `modal`), else an
+   * app's React Aria `UNSAFE_PortalProvider` container, else the element in full screen when the
+   * overlay opened, else `document.body`.
    */
   portalContainer?: Element;
+  /**
+   * It holds the page until it is closed, as a dialog does: a `PopupContainer` around its trigger
+   * doesn't take it, nor what opens from inside it.
+   */
+  modal?: boolean;
   /**
    * Leave focus handling to the caller: no focus scope, and focus isn't given back as the
    * overlay leaves.
@@ -171,8 +178,9 @@ function LeaveOpener({ children }: { children: ReactNode }) {
 }
 
 /**
- * Portals an overlay (a dialog, menu, sheet or tooltip) into `portalContainer`, an app's React
- * Aria `UNSAFE_PortalProvider` container, the element in full screen when it opened, or `body`,
+ * Portals an overlay (a dialog, menu, sheet or tooltip) into `portalContainer`, a
+ * `PopupContainer`'s element, an app's React Aria `UNSAFE_PortalProvider` container, the element in
+ * full screen when it opened, or `body`,
  * keeping the theme, density, direction and `ThemeScope` classes and variables of where it was
  * rendered. Its content leaves the opener's contexts behind; as it closes, focus inside it goes
  * back to where it was without resting on the page. `topLayer` keeps it visible beside a modal.
@@ -191,6 +199,7 @@ export function Overlay(props: OverlayProps) {
 function OverlayPortal({
   children,
   portalContainer,
+  modal = false,
   disableFocusManagement,
   exiting,
   topLayer,
@@ -214,8 +223,10 @@ function OverlayPortal({
     'data-mode': layerMode,
     'data-contrast': layerContrast,
   };
-  // Where it goes: the caller's container, then an app's `PortalProvider` (React Aria's, for a
-  // subtree's overlays), then the element in full screen, then `body`.
+  // Where it goes: the caller's container, then a `PopupContainer`'s for one that isn't modal,
+  // then an app's `PortalProvider` (React Aria's, for a subtree's overlays), then the element in
+  // full screen, then `body`.
+  const popupContainer = useContext(PopupContainerContext);
   const { getContainer } = useUNSAFE_PortalContext();
   // The element in full screen is read once, as the overlay opens (it mounts as it opens), and
   // kept while it's open (2026-11-16). Following `fullscreenchange` gave an open overlay a new
@@ -228,7 +239,8 @@ function OverlayPortal({
     typeof document === 'undefined' ? null : fullscreenContainer(document),
   );
   const fullscreen = useIsSSR() ? null : openedInFullscreen;
-  const ownContainer = portalContainer ?? getContainer?.() ?? undefined;
+  const ownContainer =
+    portalContainer ?? (modal ? null : popupContainer) ?? getContainer?.() ?? undefined;
   const container = ownContainer ?? fullscreen ?? undefined;
   // In `document.body`, the wrapper carries only what differs from `<html>`, so an app's own
   // `:root` values for the system tokens reach the overlay too; in an element of the page (a
@@ -439,7 +451,10 @@ function OverlayPortal({
             ),
             <InheritedThemeContext value={themed}>
               <OverlayNestContext value={ownNest}>
-                <LeaveOpener>{children}</LeaveOpener>
+                {/* A popup inside a popup stays with it; one inside a dialog is over the page. */}
+                <PopupContainerContext value={modal ? null : popupContainer}>
+                  <LeaveOpener>{children}</LeaveOpener>
+                </PopupContainerContext>
               </OverlayNestContext>
             </InheritedThemeContext>,
           )}

@@ -116,6 +116,7 @@ const NO_ROOT: Record<string, string> = {
   ThemeProvider: 'Context only: themes the page through the document element.',
   ThemeScript: 'An inline script that applies the saved theme before paint.',
   Overlay: 'A primitive portal; what it holds takes the props.',
+  PopupContainer: 'Context only: sets where the popups of the components below it are drawn.',
   OptionPopover: 'A primitive popover React Aria places; the option list inside takes the props.',
   ...Object.fromEntries(
     [

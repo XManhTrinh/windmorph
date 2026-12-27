@@ -12,6 +12,7 @@ export {
   type SurfaceVariants,
 } from './primitives/Surface';
 export { Overlay, type OverlayProps } from './primitives/Overlay';
+export { PopupContainer, type PopupContainerProps } from './primitives/PopupContainer';
 export { useNestedOverlayState } from './utils/overlay-nest';
 export { useModalOpen, useOpenPopupBoxes } from './utils/open-surfaces';
 export { useOpenSurface, type OpenSurfaceKind } from './utils/open-surface-store';

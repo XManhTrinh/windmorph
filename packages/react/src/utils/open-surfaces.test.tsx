@@ -32,6 +32,7 @@ import { BottomSheet } from '../components/sheet/BottomSheet';
 import { SideSheet } from '../components/sheet/SideSheet';
 import { RichTooltip, RichTooltipTrigger } from '../components/tooltip/Tooltip';
 import {
+  PopupContainer,
   useModalOpen,
   useOpenPopupBoxes,
   useOpenSurface,
@@ -195,6 +196,32 @@ describe('what is open over the page', () => {
     await frames();
     expect(watch()).toBe('none 1');
     await waitFor(() => expect(watch()).toBe('none 0'), { timeout: 3000 });
+  });
+
+  /** Opened from inside a `PopupContainer`, whose element is `own`. */
+  const contained = (surface: ReactNode, own: Element | null) => (
+    <PopupContainer element={own}>{surface}</PopupContainer>
+  );
+  const overlaysIn = (own: Element) => own.querySelectorAll('[data-overlay-scope]').length;
+
+  // The FAB's list is drawn where it stands.
+  const portalled = Object.entries(POPUPS).filter(([name]) => !name.startsWith('FabMenu'));
+  it.each(portalled)('%s goes into a PopupContainer', async (_, surface) => {
+    const own = document.body.appendChild(document.createElement('div'));
+    const { rerender } = render(contained(surface(false), own));
+    rerender(contained(surface(true), own));
+    await waitFor(() => expect(overlaysIn(own)).toBeGreaterThan(0));
+    own.remove();
+  });
+
+  it.each(Object.entries(MODALS))('%s goes over the page from one', async (_, surface) => {
+    const own = document.body.appendChild(document.createElement('div'));
+    const { rerender } = render(contained(surface(false), own));
+    rerender(contained(surface(true), own));
+    await waitFor(() => expect(overlaysIn(document.body)).toBeGreaterThan(0));
+    await frames();
+    expect(overlaysIn(own)).toBe(0);
+    own.remove();
   });
 
   it('counts every component built on React Aria’s modals and popovers', () => {

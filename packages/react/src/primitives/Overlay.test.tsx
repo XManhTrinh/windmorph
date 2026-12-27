@@ -11,6 +11,7 @@ import { ContainerButtonContext } from './ButtonContext';
 import { ChipSetDisabledContext } from './ChipSetContext';
 import { Overlay } from './Overlay';
 import { DialogTriggerContext, SheetTriggerContext } from './OverlayTriggerContext';
+import { PopupContainer } from './PopupContainer';
 import { ToggleGroupStateContext } from './ToggleGroupStateContext';
 import { ToolbarContext } from './ToolbarContext';
 import { TooltipPlacementContext } from './TooltipPlacementContext';
@@ -656,6 +657,41 @@ describe('Overlay', () => {
       provided.remove();
     });
   });
+  it('goes into a PopupContainer but for a modal, whose own popups are over the page', () => {
+    const [popups, provided, outer] = ['popups', 'provided', 'outer'].map(() =>
+      document.body.appendChild(document.createElement('div')),
+    ) as unknown as readonly [HTMLElement, HTMLElement, HTMLElement];
+    const page = (element: Element | null) => (
+      <UNSAFE_PortalProvider getContainer={() => provided}>
+        <PopupContainer element={outer}>
+          <PopupContainer element={element}>
+            <Overlay>
+              <div>Menu</div>
+              <Overlay>
+                <div>Tooltip in it</div>
+              </Overlay>
+            </Overlay>
+            <Overlay modal>
+              <div>Dialog</div>
+              <Overlay>
+                <div>Menu in the dialog</div>
+              </Overlay>
+            </Overlay>
+          </PopupContainer>
+        </PopupContainer>
+      </UNSAFE_PortalProvider>
+    );
+    const { rerender } = render(page(popups));
+    expect(popups).toContainElement(screen.getByText('Menu'));
+    expect(popups).toContainElement(screen.getByText('Tooltip in it'));
+    expect(provided).toContainElement(screen.getByText('Dialog'));
+    expect(provided).toContainElement(screen.getByText('Menu in the dialog'));
+    // With none of its own, those around it count.
+    rerender(page(null));
+    expect(outer).toContainElement(screen.getByText('Menu'));
+    for (const element of [popups, provided, outer]) element.remove();
+  });
+
   describe("in a container of the caller's or an app's", () => {
     it("carries only what differs from what the container inherits, so an app's :root values reach it", () => {
       const player = document.createElement('div');

@@ -434,7 +434,7 @@ export function Dialog({
   }, [usesOrigin, origin, triggerRef, isOpen, isPresent]);
   if (!isPresent || (usesOrigin && measured === null)) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <DialogModal
         {...props}
         state={state}

@@ -246,7 +246,7 @@ export function SideSheet({
   if (variant === 'standard') return <StandardSideSheet {...props} state={state} />;
   if (!isPresent) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <ModalSideSheet
         {...props}
         state={state}

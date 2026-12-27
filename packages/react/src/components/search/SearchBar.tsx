@@ -485,7 +485,7 @@ export function SearchBar(props: SearchBarProps) {
         collapsedTone,
       )}
       {isPresent && rect && (
-        <Overlay exiting={isExiting}>
+        <Overlay exiting={isExiting} modal={view === 'full-screen'}>
           <SearchView
             view={view}
             state={state}

@@ -278,7 +278,7 @@ export function BottomSheet({
       />
     );
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <ModalBottomSheet
         {...props}
         state={state}
