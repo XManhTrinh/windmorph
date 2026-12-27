@@ -83,6 +83,16 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
       name: 'VideoPlayerAdvertisement',
     },
     {
+      title: 'A small player that follows the page',
+      file: 'video-player/video-player-mini',
+      name: 'VideoPlayerMini',
+    },
+    {
+      title: 'From page to page, in a layout that stays',
+      file: 'video-player/video-player-mini-pages',
+      name: 'VideoPlayerMiniPages',
+    },
+    {
       title: 'A stream an engine drives',
       file: 'video-player/video-player-engine',
       name: 'VideoPlayerEngine',
@@ -456,6 +466,91 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               video, with its own controls: no tag, no Skip and no card, and the person can seek
               there. <InlineCode>outside</InlineCode> in <InlineCode>useVideoPlayer()</InlineCode>{' '}
               says so.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="small-player" className={HEADING}>
+            A small player that follows the page
+          </h2>
+          <p className={TEXT}>
+            <InlineCode>mini=&quot;scroll&quot;</InlineCode> moves a playing video to a corner of
+            the window as less than a quarter of the player is left in view, and back to its place
+            at half. It is the same video going on, over the page, whatever the{' '}
+            <InlineCode>overflow</InlineCode> or <InlineCode>transform</InlineCode> of the elements
+            round the player. With <InlineCode>mini=&#123;true&#125;</InlineCode> a playing video is
+            small until you set <InlineCode>false</InlineCode>, or the person sends it back or
+            closes it.
+          </p>
+          <ul className={LIST}>
+            <li>
+              It has the picture, the captions, Play, a line of how far it is, and three buttons:
+              back to the page, to the next corner, and close, which pauses. What stands in a corner
+              of the player shows there too with <InlineCode>inMini</InlineCode> (a Skip button).
+              Its place in the page stays, empty.
+            </li>
+            <li>
+              Opening it moves no focus. It is away, and the video paused, while a dialog is open or
+              the player is <InlineCode>covered</InlineCode>, and it moves to a free corner from the
+              library&apos;s open menus and lists. It is never there in full screen, in
+              picture-in-picture or while a television plays. There is one to a page: the last video
+              to play has it.
+            </li>
+            <li>
+              <InlineCode>miniPlacement</InlineCode> is its corner (
+              <InlineCode>bottom-end</InlineCode> by default), with{' '}
+              <InlineCode>defaultMiniPlacement</InlineCode> and{' '}
+              <InlineCode>onMiniPlacementChange</InlineCode>.{' '}
+              <InlineCode>onMiniChange(mini, reason)</InlineCode> says when it opens and closes, and
+              why: <InlineCode>scroll</InlineCode>, <InlineCode>play</InlineCode>,{' '}
+              <InlineCode>back</InlineCode>, <InlineCode>close</InlineCode>,{' '}
+              <InlineCode>fullScreen</InlineCode>, <InlineCode>pictureInPicture</InlineCode>,{' '}
+              <InlineCode>cast</InlineCode>, <InlineCode>blocking</InlineCode> or{' '}
+              <InlineCode>taken</InlineCode> (by another player of the page).
+            </li>
+            <li>
+              With <InlineCode>inView</InlineCode>, a video in the small player counts as watched,
+              so leaving the view doesn&apos;t pause it.
+            </li>
+          </ul>
+          <h3 className="text-title-large text-on-surface">
+            What the page&apos;s layout has to do
+          </h3>
+          <ul className={LIST}>
+            <li>
+              Keep it clear of your own bars. It stands 16px from the window&apos;s edges, and knows
+              nothing of an app bar, a navigation bar or a snackbar. Set{' '}
+              <InlineCode>--wm-video-player-mini-inset-bottom</InlineCode>,{' '}
+              <InlineCode>--wm-video-player-mini-inset-top</InlineCode> and{' '}
+              <InlineCode>--wm-video-player-mini-inset-inline</InlineCode> on the player or any
+              ancestor. <InlineCode>--wm-video-player-mini-width</InlineCode> and{' '}
+              <InlineCode>--wm-video-player-mini-max-height</InlineCode> are its size.
+            </li>
+            <li>
+              To go on from page to page, put the player in a layout that stays as the page changes:
+              in Next.js, a <InlineCode>layout.tsx</InlineCode> round the pages, not a{' '}
+              <InlineCode>page.tsx</InlineCode>. A player inside a page ends with it. A new{' '}
+              <InlineCode>key</InlineCode> on the player, or on anything round it, ends it too: use{' '}
+              <InlineCode>sourceKey</InlineCode> for another video.
+            </li>
+            <li>
+              Keep its place laid out on the other pages too. A place that is not drawn at all (
+              <InlineCode>display: none</InlineCode>, a hidden tab) takes the small player away.
+              Give the element round it no height and hide what runs over (
+              <InlineCode>h-0 overflow-hidden</InlineCode>), as the &ldquo;From page to page&rdquo;
+              example does, and hide it fully only when nothing plays.
+            </li>
+            <li>
+              On those pages set <InlineCode>mini=&#123;true&#125;</InlineCode>, and go to the
+              video&apos;s page when <InlineCode>onMiniChange</InlineCode> says{' '}
+              <InlineCode>back</InlineCode>, since that is where its place is.
+            </li>
+            <li>
+              An overlay of your own that isn&apos;t built on the library&apos;s (a menu, a sheet)
+              lies under the small player, which is in the browser&apos;s top layer. Count it with
+              the core&apos;s <InlineCode>useOpenSurface</InlineCode> (
+              <InlineCode>@windmorph/react/primitives</InlineCode>), so the small player keeps clear
+              of it.
             </li>
           </ul>
         </section>

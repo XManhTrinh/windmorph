@@ -186,6 +186,16 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['video-player/video-player-advertisement'],
       },
       {
+        name: 'A small player that follows the page (`mini="scroll"`, `inMini`, `onMiniChange`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-mini'],
+      },
+      {
+        name: 'The small player from page to page, in a layout that stays (`mini`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-mini-pages'],
+      },
+      {
         name: 'A stream an engine drives (`source={{ attach }}`)',
         kind: 'use case',
         examples: ['video-player/video-player-engine'],
