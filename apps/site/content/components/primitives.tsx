@@ -25,7 +25,7 @@ const importSnippet = `import {
   useM3SpringValue, useM3SpringValues, resample, AnimatedNumber, staggerDelays, useEntrance,
   // Overlay plumbing
   TriggerContext, useTriggerProps, usePresence, useNestedOverlayState, useCloseOnBack, closeOnBackEnabled,
-  useModalOpen, useOpenPopupBoxes, useOpenSurface, type OpenSurfaceKind,
+  useModalOpen, useOpenPopupBoxes, useOpenSurface, type OpenSurfaceKind, PopupContainer,
   DomDirectionLocale, localeWithDirection,
   // The on-screen keyboard
   useKeyboardInset,
@@ -371,7 +371,11 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               native <InlineCode>&lt;dialog&gt;</InlineCode> is open, and the box in the window of
               each open menu, list of options and other popup, as it moves). Give both a ref to your
               element: a dialog that holds it doesn&apos;t count, nor does what is drawn inside it.{' '}
-              <InlineCode>useOpenSurface</InlineCode> counts an overlay of your own among them.
+              <InlineCode>useOpenSurface</InlineCode> counts an overlay of your own among them.{' '}
+              <InlineCode>PopupContainer</InlineCode> draws the menus, lists, docked pickers and
+              tooltips opened from inside it into your element, over which they&apos;d otherwise not
+              be seen. A dialog or a modal sheet still goes over the page, and so does an{' '}
+              <InlineCode>Overlay</InlineCode> of your own with <InlineCode>modal</InlineCode>.
             </li>
             <li>
               <InlineCode>useKeepPressedInPlace</InlineCode> (keeps the item a person pressed still

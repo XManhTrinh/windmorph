@@ -200,7 +200,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Ended shows Replay in the middle and on the bar, or your{' '}
-              <InlineCode>ended</InlineCode> content in the middle with Replay on the bar.
+              <InlineCode>ended</InlineCode> content in the middle with Replay on the bar. In a low
+              player your content keeps above the bar, and in the lowest the scrubber gives it its
+              room.
             </li>
             <li>
               Failed shows &ldquo;Couldn&apos;t load video&rdquo; with Try again, which reloads and
@@ -505,8 +507,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>onSeek</InlineCode> is called once a seek of the person&apos;s has reached
               its place, by any way they have, and not for your own.{' '}
               <InlineCode>seekable=&#123;false&#125;</InlineCode> closes all those ways, as an
-              advertisement does. <InlineCode>hasAudio=&#123;false&#125;</InlineCode>, for a video
-              without sound, takes away the volume, its keys and &ldquo;Turn sound on&rdquo;.
+              advertisement does, and takes Loop out of the settings; one speed in{' '}
+              <InlineCode>playbackRates</InlineCode> takes their speed row out.{' '}
+              <InlineCode>hasAudio=&#123;false&#125;</InlineCode>, for a video without sound, takes
+              away the volume, its keys and &ldquo;Turn sound on&rdquo;.
             </li>
 
             <li>
@@ -690,7 +694,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               those further off <InlineCode>source=&#123;null&#125;</InlineCode>: the file goes and
               the poster is back, and it goes on from its place when its source returns. Leave{' '}
               <InlineCode>volume</InlineCode> out of <InlineCode>keys</InlineCode>, so Up and Down
-              go through the list.
+              go through the list. A video wholly out of sight takes no keys, so as the list goes
+              on, move the focus with it:{' '}
+              <InlineCode>focus(&#123; preventScroll: true &#125;)</InlineCode> on the player that
+              comes.
             </li>
             <li>
               For a scrubber on the player&apos;s edge that the video follows as it is dragged, and
@@ -769,7 +776,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>data-autofocus</InlineCode>. The corners stay over it, for a{' '}
               <InlineCode>VideoPlayerCountdown</InlineCode> and a button that goes on. It pauses
               nothing: call <InlineCode>pause()</InlineCode> of <InlineCode>playerRef</InlineCode>{' '}
-              yourself, which doesn&apos;t keep the next video from starting.
+              yourself, which doesn&apos;t keep the next video from starting. Controls you put
+              beside the frame of a player you build go on working.
             </li>
             <li>
               <InlineCode>onEnded</InlineCode> shows the card, and <InlineCode>onError</InlineCode>{' '}
@@ -1010,7 +1018,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               player. Pass yours in <InlineCode>controls</InlineCode>.
             </li>
             <li>
-              <InlineCode>VideoPlayerControlGroup</InlineCode>, a see-through container of controls;{' '}
+              <InlineCode>VideoPlayerControlGroup</InlineCode>, a see-through container of controls,
+              in a column with <InlineCode>orientation=&quot;vertical&quot;</InlineCode>;{' '}
               <InlineCode>VideoPlayerVolume</InlineCode>, the mute button with its thin slider; and{' '}
               <InlineCode>VideoPlayerNotice</InlineCode>, a notice over the frame, also for a frame
               shown without a player (&ldquo;Still processing&rdquo;).
@@ -1019,7 +1028,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>VideoPlayerSkip</InlineCode>, a button for a corner that can wait until
               some of the video has played (<InlineCode>after</InlineCode>), and{' '}
               <InlineCode>VideoPlayerCountdown</InlineCode>, a small round timer that calls{' '}
-              <InlineCode>onEnd</InlineCode>.
+              <InlineCode>onEnd</InlineCode>. It goes by the clock: over a video that plays on, give
+              it <InlineCode>paused=&#123;!playing&#125;</InlineCode>.
             </li>
             <li>
               <InlineCode>useVideoPlayer()</InlineCode>, inside the player: its state (playing,

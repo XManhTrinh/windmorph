@@ -2404,6 +2404,7 @@ export const COMPONENT_META: ComponentMeta[] = [
       'cookie12SidedShape',
       'defineComponentTokens',
       'componentTokensCss',
+      'PopupContainer',
       'closeOnBackEnabled',
     ],
     hooks: [
