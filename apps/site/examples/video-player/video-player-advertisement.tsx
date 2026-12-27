@@ -38,7 +38,8 @@ type Screen = { show: 'film' } | { show: 'advertisement' | 'card'; index: number
 /**
  * A film with a break of two advertisements, in one player: `sourceKey` says that another video
  * plays, so the sound, full screen and the focus stay. Each advertisement can be skipped after
- * five seconds, is followed by a card with its own timer, and one that fails goes on to the next.
+ * five seconds, is followed by a card whose timer waits while someone is on it, and one that
+ * fails goes on to the next.
  * Then the film comes back where it was, at the speed the person had chosen. Your app holds the
  * state; the player has no advertising of its own.
  */
@@ -51,6 +52,8 @@ export function VideoPlayerAdvertisement() {
   // The film's own, held here all along, so that both come back with it.
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(false);
+  // Someone is on the card: its timer waits for them.
+  const [held, setHeld] = useState(false);
 
   const startBreak = () => {
     setFilmTime(video.current?.currentTime ?? 0);
@@ -68,6 +71,7 @@ export function VideoPlayerAdvertisement() {
   const showCard = (index: number) => {
     // A card that blocks the player pauses nothing by itself.
     player.current?.pause();
+    setHeld(false);
     setScreen({ show: 'card', index });
   };
 
@@ -145,7 +149,9 @@ export function VideoPlayerAdvertisement() {
           content: <VideoPlayerSkip after={5} onPress={() => showCard(index)} />,
         }
       }
-      topStart={card && <VideoPlayerCountdown duration={10} onEnd={() => goOn(index)} />}
+      topStart={
+        card && <VideoPlayerCountdown duration={10} paused={held} onEnd={() => goOn(index)} />
+      }
       topEnd={
         card && (
           <VideoPlayerSkip onPress={() => goOn(index)}>
@@ -157,15 +163,21 @@ export function VideoPlayerAdvertisement() {
         card && {
           blocking: true,
           area: 'frame',
-          className:
-            'grid place-content-center-safe justify-items-center gap-3 bg-surface-container p-4',
+          className: 'grid place-content-center-safe bg-surface-container',
           content: (
-            <>
+            <div
+              onPointerEnter={() => setHeld(true)}
+              onPointerLeave={() => setHeld(false)}
+              // The keyboard's alone: a press leaves the focus here too.
+              onFocus={(event) => setHeld(event.target.matches(':focus-visible'))}
+              onBlur={() => setHeld(false)}
+              className="grid justify-items-center gap-3 p-4"
+            >
               <p className="text-center text-title-large text-on-surface">{title}</p>
               <Button data-autofocus="" href="/theming" target="_blank">
                 {action}
               </Button>
-            </>
+            </div>
           ),
         }
       }

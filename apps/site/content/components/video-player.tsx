@@ -490,7 +490,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>theater</InlineCode>, <InlineCode>speed</InlineCode>,{' '}
               <InlineCode>rotate</InlineCode>, <InlineCode>previous</InlineCode>,{' '}
               <InlineCode>next</InlineCode>, <InlineCode>shortcuts</InlineCode>). The keys of your
-              own controls (<InlineCode>shortcut</InlineCode>) always work.{' '}
+              own controls (<InlineCode>shortcut</InlineCode>: a letter, a symbol as it is typed or
+              a named key, alone or with Shift; never Space, Enter or Tab) always work.{' '}
               <InlineCode>?</InlineCode> opens a list of the keys that work now, yours among them,
               as does a row in the settings on a device with more than touch. A{' '}
               <InlineCode>shortcut=&quot;?&quot;</InlineCode> of yours goes before it, and{' '}
@@ -773,11 +774,13 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               The card after it is an <InlineCode>overlay</InlineCode> with{' '}
               <InlineCode>blocking: true</InlineCode>: it takes every press, hides the controls and
               turns the keys off, and focus that is in the player moves into it, to what has{' '}
-              <InlineCode>data-autofocus</InlineCode>. The corners stay over it, for a{' '}
-              <InlineCode>VideoPlayerCountdown</InlineCode> and a button that goes on. It pauses
-              nothing: call <InlineCode>pause()</InlineCode> of <InlineCode>playerRef</InlineCode>{' '}
-              yourself, which doesn&apos;t keep the next video from starting. Controls you put
-              beside the frame of a player you build go on working.
+              <InlineCode>data-autofocus</InlineCode>, or to the overlay itself: give that a name (
+              <InlineCode>aria-label</InlineCode> or <InlineCode>aria-labelledby</InlineCode>). The
+              corners stay over it, for a <InlineCode>VideoPlayerCountdown</InlineCode>, held with{' '}
+              <InlineCode>paused</InlineCode> while someone is on the card, and a button that goes
+              on. It pauses nothing: call <InlineCode>pause()</InlineCode> of{' '}
+              <InlineCode>playerRef</InlineCode> yourself, which doesn&apos;t keep the next video
+              from starting. Controls you put beside the frame of a player you build go on working.
             </li>
             <li>
               A card taller than the player scrolls. Centre what is in it with{' '}

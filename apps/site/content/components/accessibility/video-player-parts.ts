@@ -18,6 +18,11 @@ export const videoPlayerParts: ComponentAccessibility = {
       action: 'Goes back or forward by `step`: 5 seconds, or your own.',
       where: 'The scrubber',
     },
+    {
+      keys: ['Arrow keys', 'Home', 'End'],
+      action: 'Move between what can be pressed: along a row, to the next one, to its ends.',
+      where: 'A panel',
+    },
     { keys: ['Escape'], action: 'Closes the panel.', where: 'A panel' },
   ],
   keyboardNotes: [
@@ -55,6 +60,7 @@ export const videoPlayerParts: ComponentAccessibility = {
     'Where a tap plays and pauses, no tap brings the controls: put those a person needs in a row with `alwaysShown="touch"`.',
     "Give a `doubleTap` of your own a button as well, such as Like in the row, for people who can't double tap.",
     'Include `VideoPlayerCaptions` with `captions`, and a way to turn them on: `VideoPlayerCaptionsButton` or the settings.',
+    'Hold a `VideoPlayerCountdown` (`paused`) while someone is on what it goes on from, or give a button that stops it (WCAG 2.2.1).',
     'Give words over the picture a ground: `wm-on-media-container`, or `topShade` for the top row.',
   ],
 };

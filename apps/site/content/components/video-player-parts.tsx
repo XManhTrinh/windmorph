@@ -17,6 +17,11 @@ export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
       name: 'VideoPlayerPartsBasic',
     },
     {
+      title: "The ready-made player's own arrangement, to copy and change",
+      file: 'video-player-parts/video-player-parts-whole',
+      name: 'VideoPlayerPartsWhole',
+    },
+    {
       title: 'Chapters beside the picture, reading the player',
       file: 'video-player-parts/video-player-parts-chapters',
       name: 'VideoPlayerPartsChapters',

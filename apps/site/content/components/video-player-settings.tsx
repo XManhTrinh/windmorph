@@ -44,7 +44,7 @@ const SLOTS = [
 export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
   const overview = await exampleSection([
     {
-      title: "In the player's slot, with a Quality row",
+      title: "In the player's slot, with rows for the quality and the sound's language",
       file: 'video-player-settings/video-player-settings-slot',
       name: 'VideoPlayerSettingsSlot',
     },
@@ -90,7 +90,7 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               speed, Captions with their size and background, Loop and the list of keys from the
               player, and Autoplay and Rotate where the bar has no room for them; your rows go after
               them, and <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them. Quality
-              is always yours.
+              and the language of the sound are always yours.
             </li>
             <li>
               As a function, <InlineCode>children</InlineCode> places the player&apos;s rows among
