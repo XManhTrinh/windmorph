@@ -29,6 +29,15 @@ const VIDEO_CHAPTERS = [
   { start: 6, title: 'Motion' },
   { start: 12, title: 'Your own' },
 ];
+const VIDEO_PICTURES = {
+  sheets: ['/media/bento/bento-dark.jpg', '/media/bento/bento-light.jpg'],
+  tiles: [
+    { start: 0, sheet: 0 },
+    { start: 9, sheet: 1 },
+  ],
+};
+const VIDEO_GRAPH = [0.2, 0.3, 0.5, 0.9, 1, 0.7, 0.4, 0.3, 0.6, 0.2];
+const VIDEO_MARKS = [{ at: 4.5, label: 'The colours change' }, { at: 14 }];
 
 /** The reorder preview's rows, kept in order by the preview itself. */
 const REORDER_STEPS = ['Soak the beans', 'Rinse and drain', 'Simmer', 'Season', 'Let it rest'];
@@ -245,10 +254,14 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       VideoPlayerVolume: 'The player’s own sound control, exported for a player of your own.',
       VideoPlayerNotice:
         'The player draws its own notices; this one is for a frame without a player.',
+      VideoPlayerSkip:
+        'A button for a corner, there at a moment of the video; the "Skip intro, and cards towards the end" example has one.',
+      VideoPlayerCountdown:
+        'A timer for a card between two videos; the "A film with a break of two advertisements" example has one.',
       MediaSlider:
         'The thin slider of the volume and the settings’ speed, for a value of your own.',
     },
-    render: ({ captions, chapters, ...props }) =>
+    render: ({ captions, chapters, scrubberPreview, scrubberGraph, scrubberMarks, ...props }) =>
       createElement(VideoPlayerAny, {
         ...props,
         'aria-label': 'A tour of the components',
@@ -259,16 +272,99 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         duration: 18,
         captions: captions === true ? VIDEO_CAPTIONS : undefined,
         chapters: chapters === true ? VIDEO_CHAPTERS : undefined,
+        scrubberPreview: scrubberPreview === true ? VIDEO_PICTURES : undefined,
+        scrubberGraph: scrubberGraph === true ? VIDEO_GRAPH : undefined,
+        scrubberMarks: scrubberMarks === true ? VIDEO_MARKS : undefined,
         className: 'aspect-[1152/720] w-full max-w-xl rounded-corner-large',
       }),
-    defaultProps: { look: 'grouped', loop: false, rotatable: false, skipMark: 'side' },
-    surfacedProps: ['look', 'skipMark', 'loop', 'rotatable', 'captions', 'chapters'],
-    controlKinds: { captions: 'boolean', chapters: 'boolean' },
+    defaultProps: {
+      look: 'grouped',
+      loop: false,
+      rotatable: false,
+      skipMark: 'side',
+      progressLine: false,
+      controlsWhilePaused: true,
+      seekable: true,
+      hasAudio: true,
+    },
+    surfacedProps: [
+      'look',
+      'skipMark',
+      'loop',
+      'rotatable',
+      'progressLine',
+      'controlsWhilePaused',
+      'seekable',
+      'hasAudio',
+      'captions',
+      'chapters',
+      'scrubberPreview',
+      'scrubberGraph',
+      'scrubberMarks',
+    ],
+    controlKinds: {
+      captions: 'boolean',
+      chapters: 'boolean',
+      scrubberPreview: 'boolean',
+      scrubberGraph: 'boolean',
+      scrubberMarks: 'boolean',
+    },
     toggledSlots: {
       captions: `[\n    { lang: 'en', src: '/media/captions/tour-en.vtt' },\n    { lang: 'fr', src: '/media/captions/tour-fr.vtt' },\n  ]`,
       chapters: `[\n    { start: 0, title: 'Themes' },\n    { start: 6, title: 'Motion' },\n    { start: 12, title: 'Your own' },\n  ]`,
+      scrubberPreview: `{\n    sheets: ['/media/themes.jpg', '/media/motion.jpg'],\n    tiles: [\n      { start: 0, sheet: 0 },\n      { start: 9, sheet: 1 },\n    ],\n  }`,
+      scrubberGraph: '[0.2, 0.3, 0.5, 0.9, 1, 0.7, 0.4, 0.3, 0.6, 0.2]',
+      scrubberMarks: "[{ at: 4.5, label: 'The colours change' }, { at: 14 }]",
     },
     notControlled: {
+      sourceKey:
+        'Says that `source` is another video in the same player; the "Episodes in a panel" and "A film with a break of two advertisements" examples set it.',
+      preload: 'What is loaded before Play, which changes nothing to see.',
+      ranges:
+        'Named stretches of the video, told to your code; the "Skip intro, and cards towards the end" example names two.',
+      keys: 'Which of the player’s keys work; the preview has them all.',
+      tap: 'What a finger’s tap does, so it needs a touch screen; the Video player parts page shows it in short videos.',
+      doubleTap:
+        'What a finger’s two taps do; the Video player parts page has a like for them in short videos.',
+      fit: 'Whether the picture fills the player; the preview has the video’s own shape, so both look the same. The Video player parts page shows it.',
+      fullScreenFit: 'Whether the picture fills the screen in full screen, by a pinch on a phone.',
+      holdPlaybackRate:
+        'The speed while the picture or Space is held; hold either in the preview for 2×.',
+      holdMark: 'Where that speed shows; the preview keeps the scrubber’s handle.',
+      captionsLook:
+        'The size and ground of the captions; the "How the captions look" example sets them.',
+      defaultCaptionsLook:
+        'How the captions look at first; the settings change it, and the preview has none.',
+      defaultFullScreenFit: 'The fit at first in full screen, which a pinch on a phone changes.',
+      defaultMiniPlacement:
+        'The small player’s corner at first, which a person changes by moving it.',
+      defaultTimeDisplay:
+        'What the time shows at first; a press on the time changes it in the preview.',
+      resumeNote: 'Whether "Resumed from" shows with `resumeFrom`, which needs a fresh mount.',
+      mediaInfo:
+        'What a locked phone and the media keys show, outside the page; the "Episodes in a panel" example gives it.',
+      shortcutsList: 'The list of the keys, which `?` opens in the preview.',
+      castSource:
+        'An address a television can fetch by itself; the "A stream, with an address for a television" example gives one.',
+      castState:
+        'What a casting kit of yours reports; the "A casting kit of your own" example passes it.',
+      mini: 'A small player in the window’s corner; the "A small player that follows the page" example has it, as it needs a page to scroll.',
+      miniPlacement: 'The corner the small player stands in, which a person changes by moving it.',
+      topStart:
+        'A title in the corner; the "A title, a row of actions and a logo" example has one.',
+      topShade:
+        'The shade behind the top row, on by itself behind a title that comes and goes with the controls.',
+      bottomStart:
+        'A tag or a row of actions; the "A title, a row of actions and a logo" example has one.',
+      overlay:
+        'A layer for cards over the picture; the "Skip intro, and cards towards the end" example has one.',
+      panel: 'A panel for more videos; the "Episodes in a panel" example has one.',
+      playPauseMark:
+        'Whether a press leaves Play or Pause in the middle; the preview leaves it, as the player does by itself.',
+      timeDisplay:
+        'What has played or what is left, which a press on the time changes in the preview.',
+      previousPreview: 'A card over Previous; the "Episodes in a panel" example has one.',
+      nextPreview: 'A card over Next; the "Episodes in a panel" example has one.',
       poster:
         'The picture before the first frame; the preview always has one, and the snippet writes it.',
       posterLoading: 'How the poster loads, which changes nothing to see.',

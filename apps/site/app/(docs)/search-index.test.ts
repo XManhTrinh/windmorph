@@ -85,6 +85,12 @@ describe('searchPages', () => {
       'double tap': '/components/video-player',
       'skip forward': '/components/video-player',
       logo: '/components/video-player',
+      'skip intro': '/components/video-player',
+      'mini player': '/components/video-player',
+      television: '/components/video-player',
+      'build your own player': '/components/video-player-parts',
+      'vertical video': '/components/video-player-parts',
+      heatmap: '/components/media-time-slider',
     };
     for (const [query, href] of Object.entries(pages)) {
       expect(

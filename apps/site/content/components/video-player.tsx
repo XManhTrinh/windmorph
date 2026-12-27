@@ -257,8 +257,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               The controls come when the pointer moves over the picture and go when it leaves or
               rests on the picture; they stay while it rests on a bar or the scrubber or holds one
               down, while keyboard focus is among them, while the settings are open, while the
-              scrubber or the volume is dragged, and while the video isn&apos;t playing. Hidden,
-              they stay in the tab order, and focus arriving by keyboard shows them.
+              scrubber or the volume is dragged, and while the video isn&apos;t playing, unless{' '}
+              <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode>. Hidden, they stay in
+              the tab order, and focus arriving by keyboard shows them.
             </li>
             <li>
               A mouse click on the picture plays or pauses, and leaves Play or Pause in the middle
