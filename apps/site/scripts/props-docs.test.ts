@@ -83,6 +83,15 @@ const PRO_NO_ENUM_DEFAULT: Record<string, string> = {
   'Avatar.presence': 'Left out, the avatar has no presence dot.',
   'Avatar.statusRing': 'Left out, the avatar has no status ring.',
   'FileTrigger.capture': 'Left out, the picker opens the files, not a camera.',
+  'VideoPlayer.fullScreenFit': 'Controlled; `defaultFullScreenFit` holds the uncontrolled default.',
+  'VideoPlayer.miniPlacement': 'Controlled; `defaultMiniPlacement` holds the uncontrolled default.',
+  'VideoPlayer.timeDisplay': 'Controlled; `defaultTimeDisplay` holds the uncontrolled default.',
+  'VideoPlayerRoot.fullScreenFit':
+    'Controlled; `defaultFullScreenFit` holds the uncontrolled default.',
+  'VideoPlayerRoot.miniPlacement':
+    'Controlled; `defaultMiniPlacement` holds the uncontrolled default.',
+  'VideoPlayerRoot.timeDisplay': 'Controlled; `defaultTimeDisplay` holds the uncontrolled default.',
+  'VideoPlayerTime.display': 'Controlled; `defaultDisplay` holds the uncontrolled default.',
 };
 
 /**

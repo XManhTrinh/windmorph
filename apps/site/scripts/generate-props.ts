@@ -510,13 +510,19 @@ function propertyOf(type: ts.Type, name: string, checker: ts.TypeChecker): ts.Sy
 }
 
 /**
- * An object prop's fields. `Partial<Labels>` is a library mapped type, so it is read through
- * to the interface it wraps, with every field optional.
+ * An object prop's fields. `Partial<Labels>` and `Pick<ClassNames, 'bar' | 'control'>` are
+ * library mapped types, so they are read through to the interface they wrap: every field
+ * optional, or only the fields named.
  */
 function keysOf(type: ts.Type, checker: ts.TypeChecker): PropsRecord[] {
-  const [wrapped] = type.aliasTypeArguments ?? [];
-  if (type.aliasSymbol?.getName() === 'Partial' && wrapped) {
+  const [wrapped, picked] = type.aliasTypeArguments ?? [];
+  const mapped = type.aliasSymbol?.getName();
+  if (mapped === 'Partial' && wrapped) {
     return objectFields(wrapped, checker, '').map((key) => ({ ...key, required: false }));
+  }
+  if (mapped === 'Pick' && wrapped && picked) {
+    const names = membersOf(picked).map((name) => (name.isStringLiteral() ? name.value : ''));
+    return objectFields(wrapped, checker, '').filter((key) => names.includes(key.name));
   }
   return objectFields(type, checker, '');
 }

@@ -1,6 +1,20 @@
+/** TypeScript's own, written out: the test reads this file without TypeScript's library. */
+type Pick<Fields, Key extends keyof Fields> = { [Name in Key]: Fields[Name] };
+
+interface ClassNames {
+  /** The icon. */
+  icon?: string;
+  /** The label. */
+  label?: string;
+  /** The ring round it, which this control doesn't have. */
+  ring?: string;
+}
+
 interface Base {
   /** The style. @default "filled" */
   variant?: 'filled' | 'text';
+  /** Classes for each part. */
+  classNames?: Pick<ClassNames, 'icon' | 'label'>;
 }
 
 interface ActionForm extends Base {
