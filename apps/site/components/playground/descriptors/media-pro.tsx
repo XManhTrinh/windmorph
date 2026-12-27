@@ -324,8 +324,6 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         'Named stretches of the video, told to your code; the "Skip intro, and cards towards the end" example names two.',
       keys: 'Which of the player’s keys work; the preview has them all.',
       tap: 'What a finger’s tap does, so it needs a touch screen; the Video player parts page shows it in short videos.',
-      doubleTap:
-        'What a finger’s two taps do; the Video player parts page has a like for them in short videos.',
       fit: 'Whether the picture fills the player; the preview has the video’s own shape, so both look the same. The Video player parts page shows it.',
       fullScreenFit: 'Whether the picture fills the screen in full screen, by a pinch on a phone.',
       holdPlaybackRate:
@@ -404,10 +402,6 @@ export const MEDIA_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         'A pill you show at a moment you choose; the "A teaser pill and a channel’s logo" example has one.',
       bottomEnd:
         'A channel’s logo by the bar; the "A teaser pill and a channel’s logo" example has one.',
-      bottomEndHides:
-        'The logo goes with the controls; the "A teaser pill and a channel’s logo" example shows the logo.',
-      bottomEndPressable:
-        'The logo takes presses (a link); the "A teaser pill and a channel’s logo" example shows the logo.',
       settings: 'The settings companion; the Video player settings page shows it.',
       settingsBadge: 'A mark on the Settings button; the Video player settings page shows it.',
       ended: 'Content over the picture when it ends; the "The scrim look" example has it.',

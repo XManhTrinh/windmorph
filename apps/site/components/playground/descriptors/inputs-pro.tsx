@@ -397,7 +397,6 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         'A list of values from 0 to 1; the "A picture, a curve and marks" example draws a curve.',
       marks: 'A list of moments; the "A picture, a curve and marks" example marks two.',
       sourceKey: 'Which video the pictures are of, which changes nothing to see.',
-      boundaryRef: 'What the picture stays inside; the preview has no picture.',
     },
     codeSlots: {
       'aria-label': '"Position"',
