@@ -379,6 +379,39 @@ describe('Menu', () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument(), { timeout: 1500 });
   });
 
+  it.each(['click', 'hover'] as const)(
+    'closes on Escape beside a submenu a %s opened, where focus stays on its item',
+    async (how) => {
+      const beyond = vi.fn();
+      render(
+        <div onKeyDown={beyond}>
+          <MenuTrigger>
+            <Button>More</Button>
+            <Menu>
+              <MenuItem key="copy">Copy</MenuItem>
+              <SubmenuTrigger openDelay={0}>
+                <MenuItem key="share">Share</MenuItem>
+                <Menu>
+                  <MenuItem key="mail">Mail</MenuItem>
+                </Menu>
+              </SubmenuTrigger>
+            </Menu>
+          </MenuTrigger>
+        </div>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'More' }));
+      const share = await screen.findByRole('menuitem', { name: 'Share' });
+      await userEvent[how](share);
+      await screen.findByRole('menuitem', { name: 'Mail' });
+      expect(share).toHaveFocus();
+      beyond.mockClear();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+      expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
+      expect(beyond).not.toHaveBeenCalled();
+    },
+  );
+
   it('closes on Escape', async () => {
     render(<EditMenu />);
     await openMenu('Edit');

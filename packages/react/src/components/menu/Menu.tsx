@@ -1212,6 +1212,19 @@ export function MenuList({
           // With Alt or Command they are the browser's (its home page), and move nothing here.
           if (event.altKey || event.metaKey) return;
           if (FOCUS_MOVING_KEYS.has(event.key)) event.preventDefault();
+          // A submenu the pointer opened leaves focus here, on its item. Escape closes the menu
+          // focus is in, that submenu with it: React Aria's has only the overlay on top answer, and
+          // the submenu's hears a key only from inside it. (A submenu closes its own.)
+          if (
+            event.key === 'Escape' &&
+            level === 0 &&
+            submenuOpen &&
+            event.currentTarget.contains(event.target as Element)
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            tree?.rootState.close();
+          }
         },
       })}
       ref={ref}
