@@ -213,10 +213,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               Where the browser won&apos;t start a video with sound by itself, it starts muted with
               &ldquo;Turn sound on&rdquo; at the top start. Given{' '}
               <InlineCode>resumeFrom</InlineCode>, it starts there and says &ldquo;Resumed from
-              12:34&rdquo; with Start over, until 8 seconds have played (
-              <InlineCode>resumeNote=&#123;false&#125;</InlineCode> starts there without a word).
-              Before it plays, the time and the scrubber stand there too. A place chosen before the
-              video has loaded wins over it, and a skip pressed then counts from it.
+              12:34&rdquo; with Start over, until 8 seconds have played; in a small player it comes
+              once Play has gone (<InlineCode>resumeNote=&#123;false&#125;</InlineCode> starts there
+              without a word). Before it plays, the time and the scrubber stand there too. A place
+              chosen before the video has loaded wins over it, and a skip pressed then counts from
+              it.
             </li>
             <li>
               One video plays at a time on a page: starting one pauses the one before, which stays
@@ -573,8 +574,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
                 &#123; content: &lt;VideoPlayerSkip /&gt;, pressable: true, raised: true &#125;
               </InlineCode>
               . Both stand above the bar and move down into the corner as the controls go. Where the
-              two don&apos;t fit side by side, one stands over the other. In a player too low for it
-              and <InlineCode>topEnd</InlineCode>, a logo gives way while the controls show, and{' '}
+              two don&apos;t fit side by side, one stands over the other. Words, a tag or a logo
+              that would lie on Play show once it has gone. In a player too low for it and{' '}
+              <InlineCode>topEnd</InlineCode>, a logo gives way while the controls show, and{' '}
               <InlineCode>topEnd</InlineCode> gives way to something to press there.
             </li>
             <li>
@@ -598,7 +600,7 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>controls</InlineCode> opens and closes it, and so does its{' '}
               <InlineCode>shortcut</InlineCode>. It is as tall as what it holds up to 60% of the
               player, or as tall as <InlineCode>--wm-video-player-panel-height</InlineCode> says,
-              comes from the foot, or from the end with{' '}
+              comes from the foot, or, in a player from 42rem wide, from the end with{' '}
               <InlineCode>placement: &apos;end&apos;</InlineCode>, and closes with Escape, its close
               button or a press beside it. Give a list for several, each with an{' '}
               <InlineCode>id</InlineCode> that a control names (

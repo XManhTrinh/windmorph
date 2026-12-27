@@ -202,9 +202,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Under 600px of window (<InlineCode>presentation=&quot;auto&quot;</InlineCode>, decided
-              as it opens) the same pages are a core <InlineCode>BottomSheet</InlineCode> in the
-              theme&apos;s colours, with M3&apos;s touch sizes on the speed page; a window crossing
-              600px while open closes it. <InlineCode>panel</InlineCode> and{' '}
+              as it opens) the same pages are a core <InlineCode>BottomSheet</InlineCode>, dark as
+              the player is, with M3&apos;s touch sizes on the speed page; a window crossing 600px
+              while open closes it. <InlineCode>panel</InlineCode> and{' '}
               <InlineCode>sheet</InlineCode> pick one.
             </li>
             <li>
