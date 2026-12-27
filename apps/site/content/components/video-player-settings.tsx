@@ -87,10 +87,10 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               slot nothing else is written: the player draws the Settings button (a gear that turns
               as it opens, with <InlineCode>settingsBadge</InlineCode> on it), and gives the corner,
               the insets and the most height. With no rows of its own, the panel draws Playback
-              speed, Captions and Loop from the player, and Autoplay and Rotate where the bar has no
-              room for them; your rows go after them, and{' '}
-              <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them. Quality is always
-              yours.
+              speed, Captions with their size and background, Loop and the list of keys from the
+              player, and Autoplay and Rotate where the bar has no room for them; your rows go after
+              them, and <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them. Quality
+              is always yours.
             </li>
             <li>
               As a function, <InlineCode>children</InlineCode> places the player&apos;s rows among
@@ -99,12 +99,15 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
                 {'{(rows) => <>{rows.loop}{rows.speed}<Quality />{rows.captions}</>}'}
               </InlineCode>
               . <InlineCode>rows</InlineCode> holds <InlineCode>speed</InlineCode>,{' '}
-              <InlineCode>captions</InlineCode>, <InlineCode>loop</InlineCode>,{' '}
-              <InlineCode>autoplay</InlineCode> and <InlineCode>rotate</InlineCode>, each{' '}
+              <InlineCode>captions</InlineCode>, <InlineCode>captionsSize</InlineCode>,{' '}
+              <InlineCode>captionsGround</InlineCode>, <InlineCode>loop</InlineCode>,{' '}
+              <InlineCode>autoplay</InlineCode>, <InlineCode>rotate</InlineCode> and{' '}
+              <InlineCode>shortcuts</InlineCode> (the list of the player&apos;s keys), each{' '}
               <InlineCode>null</InlineCode> where it doesn&apos;t apply (no caption tracks, no{' '}
-              <InlineCode>onAutoplayNextChange</InlineCode>, not rotatable, or outside a player). A
-              row left out doesn&apos;t show, and opening focuses the first row placed. Autoplay and
-              Rotate still show only where the bar has no room for them.
+              <InlineCode>onAutoplayNextChange</InlineCode>, not rotatable, a device with touch
+              alone for the keys, or outside a player). A row left out doesn&apos;t show, and
+              opening focuses the first row placed. Autoplay and Rotate still show only where the
+              bar has no room for them.
             </li>
             <li>
               Alone, <InlineCode>VideoPlayerSettingsTrigger</InlineCode> takes your button first,
@@ -136,8 +139,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               <InlineCode>options</InlineCode> (each with a label, a second line, a badge or
               disabled), the chosen one ticked. A choice closes the panel at once and hands focus
               back to the button; <InlineCode>afterSelect=&quot;back&quot;</InlineCode> goes back
-              instead. <InlineCode>valueLabel</InlineCode> shows a value other than the
-              option&apos;s label (&ldquo;Auto (720p)&rdquo;).
+              instead, and <InlineCode>&quot;stay&quot;</InlineCode> stays on the page, for a choice
+              that is tried out (the captions&apos; size). <InlineCode>valueLabel</InlineCode> shows
+              a value other than the option&apos;s label (&ldquo;Auto (720p)&rdquo;).
             </li>
             <li>
               <InlineCode>VideoPlayerSettingsSpeed</InlineCode>: the speed page, with the speed in
@@ -154,7 +158,8 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               same header.
             </li>
             <li>
-              Every row takes an <InlineCode>icon</InlineCode>, a <InlineCode>label</InlineCode>, a{' '}
+              Every row takes an <InlineCode>icon</InlineCode> (a drawing, or for a switch and the
+              speed a function told the row&apos;s state), a <InlineCode>label</InlineCode>, a{' '}
               <InlineCode>value</InlineCode>, a <InlineCode>description</InlineCode> and a{' '}
               <InlineCode>badge</InlineCode> (an option too). A text badge is read after the label
               (&ldquo;1080p HD&rdquo;); one that isn&apos;t text is read as its{' '}

@@ -20,6 +20,11 @@ export const INPUTS_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['media-time-slider/media-time-slider-player'],
       },
       {
+        name: 'A picture of the moment, a curve and marks (`preview`, `graph`, `marks`)',
+        kind: 'configuration',
+        examples: ['media-time-slider/media-time-slider-moments'],
+      },
+      {
         name: 'Over a video, in a dark `ThemeScope`',
         kind: 'use case',
         examples: ['media-time-slider/media-time-slider-video'],
