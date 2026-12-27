@@ -226,6 +226,42 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
       },
     ],
   },
+  'video-player-parts': {
+    showcaseReason:
+      'A player of your own is an arrangement rather than one component with props to turn, so its examples are whole players to copy and change.',
+    covers: [
+      {
+        name: 'An arrangement of your own: a top bar, one group at the foot, a title (`VideoPlayerRoot`, `VideoPlayerFrame`, `VideoPlayerControls`, `VideoPlayerCorner`)',
+        kind: 'configuration',
+        examples: ['video-player-parts/video-player-parts-basic'],
+      },
+      {
+        name: "Something beside the picture that reads the player's state (`useVideoPlayerState`)",
+        kind: 'use case',
+        examples: ['video-player-parts/video-player-parts-chapters'],
+      },
+      {
+        name: 'Short vertical videos, with a scrubber on the edge (`fit`, `tap`, `doubleTap`, `placement="edge"`, `seekWhileDragging`, `alwaysShown`)',
+        kind: 'use case',
+        examples: ['video-player-parts/video-player-parts-shorts'],
+      },
+      {
+        name: 'The picture alone, as a button',
+        kind: 'configuration',
+        examples: ['video-player-parts/video-player-parts-picture'],
+      },
+    ],
+    extensions: [
+      {
+        item: 'Not an M3 component',
+        note: 'M3 has no video player; these are the parts Pro’s `VideoPlayer` is made of, each usable alone inside a `VideoPlayerRoot`.',
+      },
+      {
+        item: 'Placed by what they are',
+        note: 'The frame lays out each part by its kind and keeps them clear of each other, so the order they are written in is the order of focus alone.',
+      },
+    ],
+  },
   'video-player-settings': {
     showcaseReason:
       'It opens inside a video player, or alone in an element you name, so its examples show it in both places rather than a playground of its own.',
