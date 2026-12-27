@@ -470,10 +470,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               a control that isn&apos;t always there, keep its name with nothing to draw (
               <InlineCode>&#123; share: canShare &amp;&amp; &lt;Share /&gt; &#125;</InlineCode>): it
               leaves no gap. In development the player warns of a name it doesn&apos;t know, and of
-              one of yours that is its own. The top bar and the middle show and hide with the
-              foot&apos;s bar, keys work wherever a control sits, Tab goes top, middle, foot, and
-              the settings open from wherever their button is. A group whose controls have all
-              folded leaves no gap.
+              one of yours that is its own, but for <InlineCode>cast</InlineCode> and{' '}
+              <InlineCode>fill</InlineCode>, where yours stands in the player&apos;s place. The top
+              bar and the middle show and hide with the foot&apos;s bar, keys work wherever a
+              control sits, Tab goes top, middle, foot, and the settings open from wherever their
+              button is. A group whose controls have all folded leaves no gap.
             </li>
             <li>
               <InlineCode>keys</InlineCode> says which of the player&apos;s own keys work: all, none

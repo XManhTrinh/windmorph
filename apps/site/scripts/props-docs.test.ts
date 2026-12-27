@@ -90,7 +90,6 @@ const PRO_NO_ENUM_DEFAULT: Record<string, string> = {
     'Controlled; `defaultFullScreenFit` holds the uncontrolled default.',
   'VideoPlayerRoot.miniPlacement':
     'Controlled; `defaultMiniPlacement` holds the uncontrolled default.',
-  'VideoPlayerRoot.timeDisplay': 'Controlled; `defaultTimeDisplay` holds the uncontrolled default.',
   'VideoPlayerTime.display': 'Controlled; `defaultDisplay` holds the uncontrolled default.',
 };
 
