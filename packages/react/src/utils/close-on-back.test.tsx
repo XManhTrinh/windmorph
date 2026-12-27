@@ -460,17 +460,26 @@ describe('useCloseOnBack', () => {
       const push = history.pushState.bind(history);
       const replace = history.replaceState.bind(history);
       const go = history.go.bind(history);
-      let land = () => {};
+      let land: (() => void) | undefined;
+      // Any other navigation takes the place of a push not landed yet, as in a browser.
+      const cancel = () => {
+        if (!land) return;
+        land = undefined;
+        fire('navigateerror', {});
+      };
       vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
+        cancel();
         land = () => {
+          land = undefined;
           push(state, unused, url);
           keys = [...keys.slice(0, index + 1), `entry-${(next += 1)}`];
           index += 1;
           tell('push');
         };
-        if (!defers) land();
+        if (!defers) land?.();
       });
       vi.spyOn(history, 'replaceState').mockImplementation((state, unused, url) => {
+        cancel();
         replace(state, unused, url);
         tell('replace');
       });
@@ -556,7 +565,8 @@ describe('useCloseOnBack', () => {
         leave,
         listen,
         drop,
-        land: () => land(),
+        land: () => land?.(),
+        cancel,
       };
     }
 
@@ -741,28 +751,75 @@ describe('useCloseOnBack', () => {
       expect(index()).toBe(0);
     });
 
-    it('closed before the entry the app puts off has landed, one Back steps over it', async () => {
-      const { travel, land, index } = fakeNavigation({ defers: true });
-      const page = (inner: boolean, more = false) => (
+    describe('with pushes the app puts off', () => {
+      const pair = (first: boolean, second: boolean, closed: string[] = []) => (
         <>
-          <Surface open onClose={() => {}} />
-          <Surface open={inner} onClose={() => {}} />
-          {more && <Surface open={false} onClose={() => {}} />}
+          <Surface open={first} onClose={() => closed.push('first')} />
+          <Surface open={second} onClose={() => closed.push('second')} />
         </>
       );
-      const { rerender } = render(page(false));
-      land();
-      history.pushState({ page: 2 }, '', '?2');
-      land();
-      rerender(page(true));
-      // Closed at once, and another part of the page mounts, on the page's own entry yet.
-      rerender(page(false, true));
-      land();
-      expect(index()).toBe(3);
-      await act(() => travel(-1));
-      await settled();
-      expect(history.back).toHaveBeenCalledTimes(1);
-      expect(index()).toBe(1);
+      /** Lands each push, and those the module asks for as one lands. */
+      const landed = async (land: () => void) => {
+        for (let i = 0; i < 3; i += 1) {
+          land();
+          await act(async () => {});
+        }
+      };
+
+      it('one closed before its entry lands leaves none, and the next adds its own', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        rerender(pair(false, false, closed));
+        await landed(land);
+        expect(index()).toBe(0);
+        expect(mark()).toEqual({ base: expect.any(String), open: [] });
+        rerender(pair(false, true, closed));
+        await landed(land);
+        expect(index()).toBe(1);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('two opened at once each have an entry: one Back closes the top one', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, true, closed));
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+        rerender(pair(true, false, closed));
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second', 'first']);
+      });
+
+      it('one that closes under one whose entry has not landed leaves that entry to land', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        rerender(pair(false, true, closed));
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it("a push the app's own navigation cancels is made again at the next press, with those waiting", async () => {
+        const { travel, land, index, cancel } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        render(pair(true, true, closed));
+        cancel();
+        await landed(land);
+        expect(index()).toBe(0);
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {

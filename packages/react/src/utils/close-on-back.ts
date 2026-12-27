@@ -71,6 +71,9 @@ const places = new Map<
 // again after a Back, until every surface opened since that Back has closed (a question asked
 // inside the dialog, whose entry must stay on top).
 let waiting: Request[] = [];
+// The push of an entry not landed yet: an app may put every navigation off (`precommitHandler`), and
+// any other write or step cancels it. `on` is the mark of the entry the page is on meanwhile.
+let pushing: { request: Request; on: Mark } | null = null;
 // Counts armings and Backs, to order them.
 let counter = 0;
 let listening = false;
@@ -491,7 +494,8 @@ function ownPlace(id: string): number {
 function ready(request: Request): boolean {
   // A step off a closed overlay's entry is under way: the entry is added where it lands. One
   // taken up is no new entry, so it needs no activation: waiting, it was a dead one to a Back.
-  if (popping || (!activated() && ownPlace(request.id) < 0)) return false;
+  // Nor while another's push hasn't landed, which this one's would cancel.
+  if (popping || pushing || (!activated() && ownPlace(request.id) < 0)) return false;
   const { after } = request;
   return after === undefined || !armed.some((entry) => entry.order > after);
 }
@@ -516,7 +520,8 @@ function arm(request: Request) {
   }
 }
 
-function armNow({ id, onBack, after }: Request) {
+function armNow(request: Request) {
+  const { id, onBack, after } = request;
   // An entry of the page's own with surfaces still open over it (a router's push from inside a
   // dialog, or its replace where the browser has no Navigation API): they're open on it, so a
   // Back to it from the surface arming now closes that one alone.
@@ -560,12 +565,17 @@ function armNow({ id, onBack, after }: Request) {
     const mark: Mark = { base, open: [...(current?.open ?? []), id], ...under };
     const below = navigationApi()?.currentEntry?.key;
     if (!write('pushState', stateWith(mark))) return;
-    // An app may put every navigation off (`precommitHandler`): the page is on the entry below
-    // yet, whose key isn't the overlay's. The mark tells until the push lands (`noteWrite`).
-    if (below !== undefined && navigationApi()?.currentEntry?.key === below) late = mark;
-    see(mark);
+    // Put off by the app: the page is on the entry below yet, whose key isn't the overlay's. The
+    // mark tells until the push lands (`landPush`).
+    if (below !== undefined && navigationApi()?.currentEntry?.key === below) {
+      late = mark;
+      pushing = { request, on: current ?? { base, open: [] } };
+      see(pushing.on);
+    } else {
+      see(mark);
+      marksAhead = false;
+    }
     at = mark.open.length - 1;
-    marksAhead = false;
   }
   // Open again (its old entry left under a push of the page's): it's no closed overlay now.
   closing.delete(id);
@@ -606,10 +616,21 @@ function release(id: string) {
 // page's own entry (`settle`).
 function disarm(id: string) {
   armed = armed.filter((entry) => entry.id !== id);
+  if (pushing?.request.id === id) {
+    // Its entry isn't there yet: a write of the page's own cancels the push, and none is left.
+    const { on } = pushing;
+    pushing = null;
+    added.delete(id);
+    if (write('replaceState', stateWith(on))) see(on);
+    flush();
+    if (armed.length === 0) stopListening();
+    return;
+  }
   closing.add(id);
   if (replacedHere() !== undefined) {
     queueMicrotask(settle);
-  } else {
+  } else if (!pushing) {
+    // (Not while the push of one above it has yet to land, which a write would cancel.)
     const current = currentMark();
     if (current && owner(current) === id && !current.spent) {
       const mark: Mark = { ...current, spent: true };
@@ -701,6 +722,33 @@ function watchWrites() {
   watchingWrites = true;
   navigation.addEventListener('currententrychange', noteWrite);
   navigation.addEventListener('navigate', noteWrite);
+  navigation.addEventListener('navigateerror', cancelPush);
+}
+
+// The push put off has landed: the entry is the overlay's from now on, and those waiting for it add
+// their own, once the browser is done with this one.
+function landPush(id: string) {
+  pushing = null;
+  marksAhead = false;
+  see(readMark());
+  const key = navigationApi()?.currentEntry?.key;
+  for (const record of [armed.find((entry) => entry.id === id), added.get(id), places.get(id)])
+    if (record) record.key = key;
+  queueMicrotask(flush);
+}
+
+// The push put off never lands: the app refused it, or another navigation took its place. The
+// overlay waits for the next press, or key other than Escape, with those that waited for it: made
+// again at once, it could cancel that navigation, or be refused for ever.
+function cancelPush() {
+  if (!pushing) return;
+  const { request } = pushing;
+  pushing = null;
+  armed = armed.filter((entry) => entry.id !== request.id);
+  added.delete(request.id);
+  waiting = [request, ...waiting];
+  needsFreshActivation = true;
+  watchActivation();
 }
 
 interface NavigateEventLike extends Event {
@@ -841,22 +889,14 @@ function noteWrite(event: Event) {
   }
   if (popping && type === 'traverse') popping.taken = true;
   if (writing || (type !== 'push' && type !== 'replace')) return;
-  if (type === 'push') {
-    const here = navigationApi()?.currentEntry;
-    pageIndex = here?.index;
-    // The module's own, put off by the app, has landed: the entry is the overlay's from now on,
-    // or a dead one for the next Back to step over, if the overlay closed meanwhile.
-    const mark = readMark();
-    const id = owner(mark);
-    const entry = armed.find((own) => own.id === id);
-    if (id !== undefined && entry?.key === undefined) {
-      const record = added.get(id);
-      const place = places.get(id);
-      if (entry) entry.key = here?.key;
-      if (entry && record) record.key = here?.key;
-      if (entry && place) place.key = here?.key;
-      see(mark);
+  if (type === 'push') pageIndex = navigationApi()?.currentEntry?.index;
+  if (pushing) {
+    const { id } = pushing.request;
+    if (type === 'push' && owner(readMark()) === id) {
+      landPush(id);
+      return;
     }
+    cancelPush();
   }
   if (popping) {
     if (popping.taken) return;
@@ -1075,8 +1115,10 @@ export function resetCloseOnBackForTests() {
   if (watchingWrites) {
     navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
     navigationApi()?.removeEventListener?.('navigate', noteWrite);
+    navigationApi()?.removeEventListener?.('navigateerror', cancelPush);
   }
   watchingWrites = false;
+  pushing = null;
   leaving = null;
   intercepts = false;
   endPop();

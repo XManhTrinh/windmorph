@@ -692,35 +692,90 @@ for (const route of ['/back', '/pages-back']) {
       expect(new URL(page.url()).pathname).toBe(route);
     });
 
-    test('an app that puts every navigation off before it commits: Back closes the dialog', async ({
-      page,
-    }) => {
-      await page.addInitScript(() => {
-        const { navigation } = window as unknown as { navigation?: EventTarget };
-        navigation?.addEventListener('navigate', (event) => {
-          const to = event as Event & {
-            canIntercept: boolean;
-            destination: { sameDocument: boolean };
-            intercept: (options: { precommitHandler: () => Promise<void> }) => void;
-          };
-          if (!to.canIntercept || !to.cancelable || !to.destination.sameDocument) return;
-          to.intercept({
-            precommitHandler: () => new Promise((resolve) => setTimeout(resolve, 20)),
+    test.describe('an app that puts every navigation off before it commits', () => {
+      /** The page's history length, which grows as a push lands. */
+      const grown = async (page: Page, before: number, by: number) => {
+        await page.waitForFunction((length) => history.length === length, before + by);
+      };
+      const deferring = async (page: Page) => {
+        await page.addInitScript(() => {
+          const { navigation } = window as unknown as { navigation?: EventTarget };
+          navigation?.addEventListener('navigate', (event) => {
+            const to = event as Event & {
+              canIntercept: boolean;
+              destination: { sameDocument: boolean };
+              intercept: (options: { precommitHandler: () => Promise<void> }) => void;
+            };
+            if (!to.canIntercept || !to.cancelable || !to.destination.sameDocument) return;
+            to.intercept({
+              precommitHandler: () => new Promise((resolve) => setTimeout(resolve, 100)),
+            });
           });
         });
+        await arrive(page);
+        // The router's own write of the page's entry lands first.
+        await page.waitForFunction(
+          () =>
+            (window as unknown as { navigation: { transition: unknown } }).navigation.transition ===
+            null,
+        );
+        return page.evaluate(() => history.length);
+      };
+      /** Presses buttons of the page in one task, those under a dialog too. */
+      const press = (page: Page, ...names: string[]) =>
+        page.evaluate((wanted) => {
+          const buttons = [...document.querySelectorAll('button')];
+          for (const name of wanted) buttons.find((one) => one.textContent === name)!.click();
+        }, names);
+
+      test('Back closes the dialog', async ({ page }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        const note = dialog(page, 'New note');
+        await expect(note).toBeVisible();
+        await grown(page, entries, 1);
+        await page.goBack();
+        await expect(note).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
       });
-      await arrive(page);
-      // Only where the browser has it: the entry isn't there yet as the push returns.
-      const entries = await page.evaluate(() => history.length);
-      await page.getByRole('button', { name: 'Write a note' }).click();
-      const note = dialog(page, 'New note');
-      await expect(note).toBeVisible();
-      await page.waitForFunction((before) => history.length === before + 1, entries);
-      await page.goBack();
-      await expect(note).toBeHidden();
-      expect(new URL(page.url()).pathname).toBe(route);
-      await page.goBack();
-      await expect(page).toHaveURL(/\/$/);
+
+      test('closed before its entry lands, the dialog opened next closes on one Back', async ({
+        page,
+      }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        const note = dialog(page, 'New note');
+        await expect(note).toBeAttached();
+        await page.keyboard.press('Escape');
+        await expect(note).toBeHidden();
+        expect(await page.evaluate(() => history.length)).toBe(entries);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        await expect(note).toBeVisible();
+        await grown(page, entries, 1);
+        await page.goBack();
+        await expect(note).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
+
+      test('two opened at once close one Back at a time', async ({ page }) => {
+        const entries = await deferring(page);
+        // A press first, so the page has had its user activation.
+        await page.getByRole('heading', { name: 'Back closes dialogs' }).click();
+        await press(page, 'Write a note', 'Show comments');
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(2);
+        await grown(page, entries, 2);
+        await page.goBack();
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(1);
+        await page.goBack();
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0);
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
     });
 
     test('a panel that follows the address, closed by its button, never opens again on Back', async ({
