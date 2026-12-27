@@ -36,6 +36,7 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
 import { ButtonContext, standardIconButtons } from '../button/ButtonContext';
@@ -628,6 +629,8 @@ function SearchView({
     useNestedOverlayState(state),
     panelRef,
   );
+  // Docked, it lies over a part of the page, as a list of options does.
+  useOpenSurface(view === 'docked' ? 'popup' : 'modal', panelRef);
   const { dialogProps } = useDialog(
     { 'aria-label': label, 'aria-labelledby': label == null ? labelledBy : undefined },
     panelRef,

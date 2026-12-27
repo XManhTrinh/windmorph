@@ -40,6 +40,7 @@ import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useTypeaheadDelegate } from '../../utils/typeahead';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 import { LazyLoadingIndicator } from '../loading-indicator/lazy-loading-indicator';
 import { menuStyles, persistentScrollbar } from '../menu/menu-styles';
@@ -487,6 +488,7 @@ function PopoverBody({
     },
     useNestedOverlayState(state),
   );
+  useOpenSurface('popup', popoverRef);
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);
   // As wide as the field (Compose's `exposedDropdownSize`), measured when it opens.

@@ -98,6 +98,7 @@ export {
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 const CheckIcon = () => (
@@ -894,6 +895,7 @@ export function useMenuPopover(
     },
     useNestedOverlayState(trigger.state),
   );
+  useOpenSurface('popup', popoverRef);
   return { ...popover, menuDirection: direction };
 }
 
@@ -1717,6 +1719,7 @@ function SubmenuPopoverContent({
     },
     useNestedOverlayState(state),
   );
+  useOpenSurface('popup', popoverRef);
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);
   const { className, style, ...own } = submenu.props;

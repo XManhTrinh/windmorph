@@ -13,6 +13,8 @@ export {
 } from './primitives/Surface';
 export { Overlay, type OverlayProps } from './primitives/Overlay';
 export { useNestedOverlayState } from './utils/overlay-nest';
+export { useModalOpen, useOpenPopupBoxes } from './utils/open-surfaces';
+export { useOpenSurface, type OpenSurfaceKind } from './utils/open-surface-store';
 export { useCloseOnBack, type CloseOnBackOptions } from './utils/close-on-back';
 export { closeOnBackEnabled } from './utils/closed-by';
 export { TouchTarget, type TouchTargetProps } from './primitives/TouchTarget';

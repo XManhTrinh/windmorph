@@ -52,6 +52,7 @@ import { DIALOG_ROOT_STYLE, dialogStyles } from './dialog-styles';
 import { padsInline } from './pads-inline';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 /** Material Symbols "close" (Apache-2.0). */
@@ -511,6 +512,7 @@ function DialogModal({
     useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { dialogProps, titleProps, contentProps } = useDialog({ ...rest, role }, panelRef);
   // An alert dialog is described by its content; leave the reference out when there's none.
   const describedBy =

@@ -33,6 +33,7 @@ import { isTabbable } from '../../utils/focus';
 import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { useCloseWatcher } from '../../utils/close-watcher';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { Menu, MenuItem, MenuTrigger, type MenuItemProps } from '../menu/Menu';
 import type { FabElevation } from '../fab/fab-styles';
 import { FabTooltip } from '../fab/FabTooltip';
@@ -258,6 +259,7 @@ export function FabMenu({
 
   // The list stays laid out until the last item has faded.
   const { isPresent, exitProps } = usePresence(isOpen || count > 0);
+  useOpenSurface('popup', listRef, isPresent && !isMenu);
 
   const close = () => {
     if (listRef.current?.contains(document.activeElement)) buttonRef.current?.focus();

@@ -41,6 +41,7 @@ import { SheetTriggerContext } from './SheetTrigger';
 import { useSideSwipe } from './use-side-swipe';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 export interface SideSheetClassNames {
@@ -433,6 +434,7 @@ function ModalSideSheet({
     useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { dialogProps } = useDialog(
     {
       ...(rest as AriaDialogProps),

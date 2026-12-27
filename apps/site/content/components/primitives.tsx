@@ -25,6 +25,7 @@ const importSnippet = `import {
   useM3SpringValue, useM3SpringValues, resample, AnimatedNumber, staggerDelays, useEntrance,
   // Overlay plumbing
   TriggerContext, useTriggerProps, usePresence, useNestedOverlayState, useCloseOnBack, closeOnBackEnabled,
+  useModalOpen, useOpenPopupBoxes, useOpenSurface, type OpenSurfaceKind,
   DomDirectionLocale, localeWithDirection,
   // The on-screen keyboard
   useKeyboardInset,
@@ -362,6 +363,15 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               <InlineCode>&lt;Activity&gt;</InlineCode> hides and shows them). Call it in a
               component inside the <InlineCode>Overlay</InlineCode>, and keep the state itself for
               what you render.
+            </li>
+            <li>
+              <InlineCode>useModalOpen</InlineCode> and <InlineCode>useOpenPopupBoxes</InlineCode>{' '}
+              (what is open over the page, for something of your own that floats over it, such as a
+              small video in the browser&apos;s top layer: whether a dialog, a modal sheet or a
+              native <InlineCode>&lt;dialog&gt;</InlineCode> is open, and the box in the window of
+              each open menu, list of options and other popup). Give the first a ref to your
+              element, and a dialog that holds it doesn&apos;t count.{' '}
+              <InlineCode>useOpenSurface</InlineCode> counts an overlay of your own among them.
             </li>
             <li>
               <InlineCode>useKeepPressedInPlace</InlineCode> (keeps the item a person pressed still

@@ -56,6 +56,7 @@ import {
 } from './tooltip-trigger';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import type { RootDOMProps } from '../../utils/root-props';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 export {
@@ -450,6 +451,7 @@ function PersistentRichPopup({
     },
     useNestedOverlayState(state),
   );
+  useOpenSurface('popup', popoverRef);
   // "They only disappear once a person interacts with another UI element": a press anywhere
   // else closes it, which a non-modal popover doesn't do on its own.
   useInteractOutside({

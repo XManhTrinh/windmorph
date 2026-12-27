@@ -30,6 +30,7 @@ import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 /** How long a second press counts as part of a double press, in ms. */
@@ -239,6 +240,7 @@ function PickerDialogModal({
     useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { root, rest: naming } = splitRootProps(labelling);
   const { dialogProps, titleProps } = useDialog(naming, panelRef);
   const compact = useMediaQuery(COMPACT_WINDOW);

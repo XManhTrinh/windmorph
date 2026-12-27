@@ -40,6 +40,7 @@ import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { useNestedOverlayState } from '../../utils/overlay-nest';
 import { useThemeScope } from '../../theme/context';
 import { IconButton } from '../icon-button/IconButton';
@@ -310,6 +311,7 @@ function ModalBottomSheet({
     useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { dialogProps } = useDialog(props as AriaDialogProps, panelRef);
   // Initial focus goes to the first interactive element (the drag handle, when there is one;
   // M3), as in a Dialog, not to the panel.
