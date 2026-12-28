@@ -193,10 +193,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               Loading and buffering keep the picture and show the waiting mark after 500ms, in the
               on-media ink (<InlineCode>icons.loading</InlineCode> replaces it). With Play in the
               middle by <InlineCode>layout</InlineCode>, Play wears the mark instead and stays
-              pressable. Paused, the controls stay, unless{' '}
-              <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode> lets them go as on a
-              short video; playing, they go after 2.6 seconds without the pointer moving, unless it
-              rests on a bar or the scrubber, or on something to press in a corner.
+              pressable. Paused, the controls stay until a finger&apos;s tap on the picture puts
+              them away, unless <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode> lets
+              them go as on a short video; playing, they go after 2.6 seconds without the pointer
+              moving, unless it rests on a bar or the scrubber, or on something to press in a
+              corner.
             </li>
             <li>
               Ended shows Replay in the middle and on the bar, or your{' '}
@@ -261,8 +262,9 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               rests on the picture; they stay while it rests on a bar or the scrubber or holds one
               down, while keyboard focus is among them, while the settings are open, while the
               scrubber or the volume is dragged, and while the video isn&apos;t playing, unless{' '}
-              <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode>. Hidden, they stay in
-              the tab order, and focus arriving by keyboard shows them.
+              <InlineCode>controlsWhilePaused=&#123;false&#125;</InlineCode>. A finger&apos;s tap
+              puts them away all the same. Hidden, they stay in the tab order, and focus arriving by
+              keyboard shows them.
             </li>
             <li>
               A mouse click on the picture plays or pauses, and leaves Play or Pause in the middle
@@ -280,10 +282,11 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               Space plays and pauses as it is let go; K always acts as it is pressed.
             </li>
             <li>
-              A tap shows the controls, or hides them, on a paused video too. Two taps within 300ms
-              on the left third go back 10 seconds, on the right third forward 10, with a mark at
-              that side. <InlineCode>tap</InlineCode> and <InlineCode>doubleTap</InlineCode> change
-              both, as a short video does.
+              A tap shows the controls, or hides them, on a paused video too; before the start, at
+              the end and after a failure they stay. Two taps within 300ms on the left third go back
+              10 seconds, on the right third forward 10, with a mark at that side.{' '}
+              <InlineCode>tap</InlineCode> and <InlineCode>doubleTap</InlineCode> change both, as a
+              short video does.
             </li>
             <li>
               The time is a button: a press switches between what has played (
