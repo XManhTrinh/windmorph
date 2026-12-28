@@ -183,7 +183,7 @@ export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
             </li>
             <li>
               A prop of <InlineCode>VideoPlayer</InlineCode> that isn&apos;t in this table goes on
-              the root.
+              the root, but for <InlineCode>classNames</InlineCode>: each part has its own.
             </li>
           </ul>
           <PropsToParts />

@@ -280,10 +280,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               Space plays and pauses as it is let go; K always acts as it is pressed.
             </li>
             <li>
-              A tap shows the controls, or hides them over a playing video. Two taps within 300ms on
-              the left third go back 10 seconds, on the right third forward 10, with a mark at that
-              side. <InlineCode>tap</InlineCode> and <InlineCode>doubleTap</InlineCode> change both,
-              as a short video does.
+              A tap shows the controls, or hides them, on a paused video too. Two taps within 300ms
+              on the left third go back 10 seconds, on the right third forward 10, with a mark at
+              that side. <InlineCode>tap</InlineCode> and <InlineCode>doubleTap</InlineCode> change
+              both, as a short video does.
             </li>
             <li>
               The time is a button: a press switches between what has played (
@@ -781,7 +781,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>paused</InlineCode> while someone is on the card, and a button that goes
               on. It pauses nothing: call <InlineCode>pause()</InlineCode> of{' '}
               <InlineCode>playerRef</InlineCode> yourself, which doesn&apos;t keep the next video
-              from starting. Controls you put beside the frame of a player you build go on working.
+              from starting. A failure meanwhile is said, and shows once the card has gone. Controls
+              you put beside the frame of a player you build go on working.
             </li>
             <li>
               A card taller than the player scrolls. Centre what is in it with{' '}

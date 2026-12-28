@@ -49,7 +49,7 @@ export const videoPlayer: ComponentAccessibility = {
     "The keys work while focus is inside the player (WCAG 2.1.4), in either case, and never with Alt, Control or Command, which stay the browser's.",
     'Space is left to a focused button, link or field; on the scrubber and the volume it plays and pauses.',
     "The keys work in a player inside a dialog too, such as a media viewer or a dialog of your own. A key pressed in the player's settings, or in a menu or dialog opened from the player, is theirs, and so is one pressed in a part inside the player that has keys of its own: a field, a `select`, an editable part, or a slider, spin button, radio group, tab list, menu bar, grid or tree of yours. The scrubber's and the volume's own keys (arrows, Page Up and Page Down, Home and End) never reach the player.",
-    "`keys` turns all of the player's own keys off, or keeps a list of them. The keys of your own controls always work, so turn those off yourself where a person can turn keys off (WCAG 2.1.4).",
+    "`keys` turns all of the player's own keys off, or keeps a list of them. The keys of your own controls work whatever it says, but for one the player still uses itself, so turn those off yourself where a person can turn keys off (WCAG 2.1.4).",
     "Each button's tooltip shows its key, and the button carries `aria-keyshortcuts`; a `VideoPlayerControl` with `shortcut` shows and binds its own.",
   ],
   screenReader: {
