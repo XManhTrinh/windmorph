@@ -246,7 +246,10 @@ export async function DataTableBody(): Promise<ComponentDoc> {
               header, with the next column that isn&apos;t end-aligned as supporting text; a table
               of figures with no such column lists every other column&apos;s name and value instead.{' '}
               <InlineCode>renderCompactRow</InlineCode> chooses what each row shows, and selection
-              and actions carry over.
+              and actions carry over. Where a row&apos;s text can take three lines or more, answer
+              with <InlineCode>verticalAlign: &apos;top&apos;</InlineCode>, so the leading content
+              and the actions stay beside the first lines. A row can&apos;t tell how many lines its
+              text takes, so they stay in the middle without it.
             </li>
             <li>
               <InlineCode>useDataTable</InlineCode> and the <InlineCode>DataTable*</InlineCode>{' '}
