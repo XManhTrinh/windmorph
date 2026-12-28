@@ -8,9 +8,14 @@ export const calendar: ComponentAccessibility = {
     { keys: ['Ctrl + Home', 'Ctrl + End'], action: 'Move to the view’s first or last cell.' },
     { keys: ['Page Up', 'Page Down'], action: 'Change the period, keeping focus in the grid.' },
     { keys: ['Enter'], action: 'Moves into a cell’s events; on an event, activates it.' },
+    { keys: ['Space'], action: 'Activates it, as Enter does.', where: 'On an event' },
     { keys: ['Arrow keys'], action: 'Walk the cell’s events.', where: 'On an event' },
     { keys: ['Escape'], action: 'Returns to the cell, or cancels an operation.' },
-    { keys: ['Space'], action: 'Starts a range: the arrows extend it and Enter confirms.' },
+    {
+      keys: ['Space'],
+      action: 'Starts a range: the arrows extend it and Enter confirms.',
+      where: 'On a cell',
+    },
     {
       keys: ['M'],
       action: 'Picks up an event: the arrows move it and Enter drops it.',
@@ -23,7 +28,9 @@ export const calendar: ComponentAccessibility = {
     },
   ],
   keyboardNotes: [
-    'Tab during an operation cancels it and leaves the grid.',
+    'Tab during an operation cancels it and leaves the grid. A press or focus elsewhere cancels it too.',
+    'An arrow with Control, Alt or Command is the browser’s, as to go back a page.',
+    'An Escape used in the calendar doesn’t close a dialog around it; the next one does.',
     'Left and Right mirror in right to left.',
   ],
   screenReader: {

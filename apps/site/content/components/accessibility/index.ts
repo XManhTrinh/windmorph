@@ -37,6 +37,7 @@ import { shelf } from './shelf';
 import { featuredCarousel } from './featured-carousel';
 import { reorderList } from './reorder-list';
 import { videoPlayer } from './video-player';
+import { videoPlayerParts } from './video-player-parts';
 import { videoPlayerSettings } from './video-player-settings';
 import { statTile } from './stat-tile';
 import { meter } from './meter';
@@ -135,6 +136,7 @@ export const ACCESSIBILITY: Record<string, ComponentAccessibility> = {
   'featured-carousel': featuredCarousel,
   'reorder-list': reorderList,
   'video-player': videoPlayer,
+  'video-player-parts': videoPlayerParts,
   'video-player-settings': videoPlayerSettings,
   'stat-tile': statTile,
   meter: meter,

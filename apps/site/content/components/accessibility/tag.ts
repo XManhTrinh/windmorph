@@ -19,7 +19,7 @@ export const tag: ComponentAccessibility = {
     ],
   },
   focus: [
-    "A tag takes focus only to show its full text (a `fullLabel`, or a label cut at `maxWidth`), with M3's focus indicator on keyboard focus; otherwise it never takes focus. A `TagGroup` adds no focus stops of its own.",
+    "A tag takes focus only to show its full text (a `fullLabel`, or a label cut at `maxWidth`), with M3's focus indicator on keyboard focus (in `--md-sys-focus-indicator-color` where the app sets it, else in `secondary`); otherwise it never takes focus. A `TagGroup` adds no focus stops of its own.",
   ],
   touchTarget: [
     'A tag has nothing to press. Its height (20, 24 or 32px, a minimum that grows with larger text) is not a touch target.',

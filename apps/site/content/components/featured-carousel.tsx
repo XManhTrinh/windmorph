@@ -78,7 +78,8 @@ export async function FeaturedCarouselBody(): Promise<ComponentDoc> {
             </li>
             <li>
               The current slide is the one showing most of itself, measured on each scroll frame, so
-              size and brightness hand over during a move. It carries{' '}
+              size and brightness hand over during a move. Where several show whole, as in a wide,
+              low window, the one it moves to is current. It carries{' '}
               <InlineCode>data-current</InlineCode>; every other slide is{' '}
               <InlineCode>inert</InlineCode>. When a slide stops being current with focus inside it,
               focus moves first to the arriving slide.
@@ -96,8 +97,20 @@ export async function FeaturedCarouselBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>onIndexChange</InlineCode> reports each new slide with what moved it:{' '}
               <InlineCode>person</InlineCode>, <InlineCode>timer</InlineCode> or{' '}
-              <InlineCode>app</InlineCode>. An <InlineCode>index</InlineCode> you set moves it
-              without an announcement and without stopping the timer.
+              <InlineCode>app</InlineCode>, which is also the cause when slides added or removed
+              give the current one another place. A move past other slides is reported once, with
+              the slide it arrives at. An <InlineCode>index</InlineCode> you set moves it without an
+              announcement and without stopping the timer.
+            </li>
+            <li>
+              An app can set <InlineCode>index</InlineCode> from{' '}
+              <InlineCode>onIndexChange</InlineCode> up to 3 seconds later, as through a
+              router&apos;s address. An earlier value that arrives in that time, after a newer move
+              by the person, is taken as late, not as a move back.
+            </li>
+            <li>
+              As slides are added or removed the same slide stays current, by its key. When that one
+              is removed, the slide in its place is, or the last.
             </li>
             <li>
               Under the slides, dots say how many there are, the current one wider (not buttons:

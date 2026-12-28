@@ -171,8 +171,18 @@ export async function PinInputBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>required</InlineCode> adds the asterisk and{' '}
-              <InlineCode>aria-required</InlineCode>. It doesn&apos;t stop the form from being sent
-              empty: check the code in the app.
+              <InlineCode>aria-required</InlineCode>, and a form isn&apos;t sent while the code is
+              empty, as with an <InlineCode>&lt;input required&gt;</InlineCode>. The field turns
+              invalid until it is edited or reset, shows <InlineCode>errorMessage</InlineCode> or,
+              without one, the browser&apos;s own words, and takes focus if it is the form&apos;s
+              first invalid field.
+            </li>
+            <li>
+              A code with boxes left is still sent, and <InlineCode>invalid</InlineCode> stops
+              nothing unless <InlineCode>validationBehavior=&quot;native&quot;</InlineCode> is set:
+              check the code in the app. A disabled or read-only field never stops the form. To keep
+              the asterisk alone, set <InlineCode>validationBehavior=&quot;aria&quot;</InlineCode>,
+              or <InlineCode>noValidate</InlineCode> on the form.
             </li>
             <li>
               Digits of any script are read (Arabic, Persian), typed or pasted, and{' '}

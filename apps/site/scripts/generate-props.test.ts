@@ -225,6 +225,7 @@ describe('refineWithChecker', () => {
         required: true,
         description: 'Not set: the control is a button.\nRenders a link.',
       },
+      { name: 'classNames', type: 'Pick<ClassNames, "icon" | "label">', required: false },
       { name: 'aria-label', type: 'string', required: true },
       { name: 'aria-labelledby', type: 'string', required: true },
     ],
@@ -256,6 +257,13 @@ describe('refineWithChecker', () => {
       'Names the control.\n\nOne of `aria-label` or `aria-labelledby` is required.',
     );
     expect(props['aria-labelledby']?.description).toContain('One of `aria-label` or');
+  });
+
+  it('lists only the keys picked from a wider type', () => {
+    expect(refined().classNames?.keys).toEqual([
+      { name: 'classNames.icon', type: 'string', required: false, description: 'The icon.' },
+      { name: 'classNames.label', type: 'string', required: false, description: 'The label.' },
+    ]);
   });
 
   it('takes the @default tag, quoted', () => {

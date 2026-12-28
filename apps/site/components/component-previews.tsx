@@ -681,6 +681,25 @@ export const COMPONENT_PREVIEWS: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  'video-player-parts': (
+    <span className="flex h-24 w-40 gap-1.5">
+      <span className="flex flex-1 flex-col justify-between rounded-corner-medium bg-inverse-surface p-2">
+        <span className="flex justify-between">
+          <span className="h-1.5 w-8 rounded-full bg-inverse-on-surface/60" />
+          <span className="size-3 rounded-full bg-inverse-on-surface/60" />
+        </span>
+        <span className="size-5 self-center rounded-full bg-inverse-on-surface" />
+        <span className="flex h-1 w-full rounded-full bg-inverse-on-surface/30">
+          <span className="block h-full w-2/5 rounded-full bg-inverse-primary" />
+        </span>
+      </span>
+      <span className="flex flex-col justify-end gap-1.5">
+        <span className="size-5 rounded-full bg-secondary-container" />
+        <span className="size-5 rounded-full bg-secondary-container" />
+        <span className="size-5 rounded-full bg-secondary-container" />
+      </span>
+    </span>
+  ),
   'video-player-settings': (
     <span className="flex h-24 w-40 items-end justify-end rounded-corner-medium bg-inverse-surface p-1.5">
       <span className="flex w-24 flex-col gap-1.5 rounded-corner-small bg-inverse-on-surface/20 p-2">

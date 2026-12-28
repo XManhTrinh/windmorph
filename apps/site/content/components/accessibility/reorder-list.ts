@@ -36,7 +36,7 @@ export const reorderList: ComponentAccessibility = {
   },
   focus: [
     "After any move, focus is on the moved row's handle (or your own control in it, with `useReorderListItem()`), and the row is brought into view no further than needed. Focus never falls to the page.",
-    'A row that leaves with focus in it hands focus to the row that took its place, else the one before, else the list.',
+    "A row that leaves with focus in it hands focus to the row that took its place, else the one before, else the list, which shows M3's focus indicator in `--md-sys-focus-indicator-color` where the app sets it, else in `secondary`.",
     "The handle shows the core icon button's focus ring on keyboard focus.",
   ],
   touchTarget: [

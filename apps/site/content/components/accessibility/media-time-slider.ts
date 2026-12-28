@@ -23,6 +23,8 @@ export const mediaTimeSlider: ComponentAccessibility = {
     notes: [
       'The time bubble, the bar and its loaded parts are hidden from assistive tech (`aria-hidden`); the value says the same.',
       'The text of `thumbLabel` is hidden too, so say what it means another way, such as in a polite live region of yours.',
+      'The picture, the curve and the dots with their words (`preview`, `graph`, `marks`) are hidden too: say in the page what a person should know of them.',
+      'With `readOnly` it is `aria-readonly`: its value is still read.',
       'The hover fill is part of that hidden bar, a preview under a mouse, a trackpad or a pen, never a touch: the stretch from the played part to the pointer fills, where a press would land (`--wm-media-time-slider-hover-color`, `primary` at 38% by default). Forced colours hide it.',
       "A screen reader's step (one step of the native input, such as a swipe up or down on a phone's screen reader) moves `step` seconds and seeks, as a key does.",
       "While it has focus, its value and words stay where the person last put it during playback, so a screen reader doesn't announce the time every second; each move key (one that changes nothing included), step or drag refreshes them, the length's words stay still as a stream grows, and they follow playback again once focus leaves. When the next media's length is unknown, the reading starts again from its own position.",
@@ -30,6 +32,7 @@ export const mediaTimeSlider: ComponentAccessibility = {
   },
   focus: [
     'One tab stop, the handle. Keyboard focus grows the bar, shows the handle with the M3 focus ring round it, and shows the bubble with its time.',
+    'With `readOnly` it is out of the Tab order; focus already on it stays, so move it on if another control should have it.',
     'With no length it leaves the Tab order; focus already on it stays there as new media loads.',
   ],
   touchTarget: [

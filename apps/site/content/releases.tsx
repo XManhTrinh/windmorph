@@ -199,7 +199,7 @@ export const RELEASES: Release[] = [
             Everything in <InlineCode>VideoPlayer</InlineCode> stands on one set of distances: 12px
             from its edges and 8px between groups. Its scrubber is larger and its icons are rounded;
             its tokens give the old sizes back. A page with a <InlineCode>VideoPlayer</InlineCode>{' '}
-            loads about 39 kB more script, gzipped (Pro 0.2.49).
+            loads about 40 kB more script, gzipped (Pro 0.2.49).
           </>,
           <>
             On a phone, a tap on a paused <InlineCode>VideoPlayer</InlineCode> puts its controls

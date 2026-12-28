@@ -99,7 +99,7 @@ export const richMessageField: ComponentAccessibility = {
       'A polite status says how many suggestions the list shows (`labels.mentionResults`, `labels.tagResults`, `labels.emojiResults`). It goes into the page before its first count, so the first count is announced too. A slow search, or the emoji data loading, shows a loading indicator named `labels.mentionLoading` ("Finding people"), `labels.tagLoading` ("Finding tags") or `labels.emojiLoading` ("Loading emoji").',
       'In `FormattedText`, a mention reads `@Name` and a tag `#tag`, or as `renderMention` and `renderTag` draw them. In a suggestion list, each label and second line is isolated (`<bdi>`), so `#design` keeps its order in right-to-left text.',
       'In `FormattedText`, headings are real `h2`–`h6` elements from `headingLevel` (3 by default), so screen-reader users can move through a long description by heading, under the page’s own headings; a divider is an `hr`, read as a separator. While writing they are `h3` and `h4` inside the text box.',
-      "In `FormattedText`, a code block takes keyboard focus (with M3's focus indicator) so a long line can be scrolled, unless it sits inside something pressable.",
+      "In `FormattedText`, a code block takes keyboard focus (with M3's focus indicator, in `--md-sys-focus-indicator-color` where the app sets it, else in `secondary`) so a long line can be scrolled, unless it sits inside something pressable.",
       "Avatars, tag icons and emoji in a suggestion list are decorative (`aria-hidden`), and the limit announcements, error and Send are the {@link MessageField}'s.",
     ],
   },

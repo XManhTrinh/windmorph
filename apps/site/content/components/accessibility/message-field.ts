@@ -48,7 +48,8 @@ export const messageField: ComponentAccessibility = {
     },
     {
       keys: ['Enter', 'Space'],
-      action: 'Sends. Focus and the caret stay in the text.',
+      action:
+        'Sends, and focus goes to the text. With the emoji picker docked below the field, it stays on Send.',
       where: 'On Send',
     },
     {
@@ -67,7 +68,7 @@ export const messageField: ComponentAccessibility = {
     role: 'The text is a `textarea`. The tools are a `toolbar` of buttons; Send, the banner close and the slot buttons are icon buttons. `MessageFieldTrigger` is a `button`, or a `link` with `href` or `render`. A suggestion list is a `listbox` of `option`s, in a popover outside the field.',
     name: 'The text is named by the visible `label`, `aria-label` or `aria-labelledby`; the types require one, so the placeholder is never the only name. The tools toolbar is named `labels.tools` ("Tools"), Send `labels.send` ("Send", also its tooltip) and the banner close `labels.closeBanner` ("Close"). `MessageFieldTrigger` is named by its prompt, or its `aria-label`. The suggestion lists are named `labels.mentionSuggestions` ("People to mention"), `labels.tagSuggestions` ("Tags") and `labels.emojiSuggestions` ("Emoji suggestions"); each option by its label, and an emoji by its name and the shortcode shown.',
     states:
-      'The text has `aria-invalid` (also while over `maxLength`) and `aria-required`, and `aria-describedby` links `supportingText` and `errorMessage`. Send is disabled while there is nothing to send. While sending it stays focusable with `aria-disabled`, its name gains `labels.sending` ("Send, Sending"), and the field announces `labels.sending` politely when a send starts (the core IconButton\'s pending state; its loading indicator is hidden from assistive tech and shows after 200ms). With `mentions`, `tags` or `emojiSuggestions` the text has `aria-autocomplete="list"`; while a list shows it points at it (`aria-controls`) and at the active suggestion (`aria-activedescendant`), which is `aria-selected`.',
+      'The text has `aria-invalid` (also while over `maxLength`) and `aria-required`, and `aria-describedby` links `supportingText` and `errorMessage`. Send is disabled while there is nothing to send; one that has focus keeps it, with `aria-disabled`, until focus moves on. While sending it stays focusable with `aria-disabled`, its name gains `labels.sending` ("Send, Sending"), and the field announces `labels.sending` politely when a send starts (the core IconButton\'s pending state; its loading indicator is hidden from assistive tech and shows after 200ms). With `mentions`, `tags` or `emojiSuggestions` the text has `aria-autocomplete="list"`; while a list shows it points at it (`aria-controls`) and at the active suggestion (`aria-activedescendant`), which is `aria-selected`.',
     notes: [
       'The error is an `alert` region that goes into the page before its message, so screen readers announce the message when it arrives. While it shows, the supporting text is visually hidden but still read.',
       'A polite live region announces the limit once per change: `labels.nearLimit` from `counterThreshold`, then `labels.atLimit` and `labels.overLimit`. The visible counter is hidden from assistive tech.',
@@ -78,7 +79,8 @@ export const messageField: ComponentAccessibility = {
     ],
   },
   focus: [
-    'The text, the tools (one Tab stop), the slot buttons and Send are in Tab order. With `toolbarPlacement` below the text, the toolbar row follows the text in Tab order. Pressing the field anywhere outside its controls puts the caret in the text, and so do Send and the banner close.',
+    'The text, the tools (one Tab stop), the slot buttons and Send are in Tab order. With `toolbarPlacement` below the text, the toolbar row follows the text in Tab order. Pressing the field anywhere outside its controls puts the caret in the text, and so do Send and the banner close. After a send by key with the emoji picker docked below, focus stays on Send instead.',
+    'Removing the last attachment from the keyboard puts focus in the text.',
     "Keyboard focus in the text draws M3's focus indicator around the whole field: a 3px `secondary` outline 2px outside; pointer focus draws only the thicker focus border.",
     'Focus stays in the text while a suggestion list is open: the list is pointed at, not focused, and pressing a suggestion picks it without taking focus. The suggestion reached with the arrow keys shows the focus layer and an inset focus ring; in forced-colours mode it is outlined in `Highlight`.',
     "Putting the caret back in the text (after a press on the field, Send, the banner close or `insertText`) never scrolls the page. The app's own `focus()` brings a field that is wholly off screen into view with a nearest, smooth scroll (instant under reduced motion).",

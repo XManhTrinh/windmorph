@@ -116,9 +116,15 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
               <InlineCode>settings</InlineCode>, <InlineCode>controls</InlineCode>,{' '}
               <InlineCode>chapters</InlineCode>, <InlineCode>labels</InlineCode>,{' '}
               <InlineCode>icons</InlineCode>, <InlineCode>look</InlineCode>,{' '}
-              <InlineCode>playbackRates</InlineCode>, <InlineCode>videoProps</InlineCode>,{' '}
+              <InlineCode>playbackRates</InlineCode>, <InlineCode>holdPlaybackRate</InlineCode>,{' '}
+              <InlineCode>captionsLook</InlineCode>, <InlineCode>timeDisplay</InlineCode>,{' '}
+              <InlineCode>scrubberPreview</InlineCode>, <InlineCode>mediaInfo</InlineCode>,{' '}
+              <InlineCode>shortcutsList</InlineCode>, <InlineCode>videoProps</InlineCode>,{' '}
               <InlineCode>classNames</InlineCode> and the play, pause, end and error callbacks), or
-              pass a function of the video to give each its own.
+              pass a function of the video to give each its own: its chapters, its pictures on the
+              scrubber and its <InlineCode>mediaInfo</InlineCode> belong to one video. The viewer
+              has a frame of its own, so a video in it has no small player, no television and no
+              fill of the screen.
             </li>
             <li>
               The video code loads only when the items hold a video, and the player only once a

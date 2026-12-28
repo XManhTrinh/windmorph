@@ -145,6 +145,12 @@ export async function ReactionPickerBody(): Promise<ComponentDoc> {
               <InlineCode>onOpenChange</InlineCode> control the row.
             </li>
             <li>
+              While open, the row counts among the page&apos;s open popups, for something of your
+              own that floats over the page and keeps clear of them (
+              <InlineCode>useOpenPopupBoxes</InlineCode>, from{' '}
+              <InlineCode>@windmorph/react/primitives</InlineCode>).
+            </li>
+            <li>
               <InlineCode>{'tabIndex={-1}'}</InlineCode> leaves the button out of the Tab order, for
               a list whose arrow keys reach its rows&apos; buttons.
             </li>

@@ -94,18 +94,37 @@ export async function CalendarBody(): Promise<ComponentDoc> {
             <li>
               Pass <InlineCode>timeZone</InlineCode> and <InlineCode>now</InlineCode> for server
               rendering: the first render is then stable, and the current-time line appears after
-              hydration.
+              hydration. Give the browser the moment the server had, not a new one. Without{' '}
+              <InlineCode>timeZone</InlineCode> the server draws in UTC, and the browser in its own
+              zone right after.
+            </li>
+            <li>
+              It opens on <InlineCode>defaultDate</InlineCode>, else on the day of{' '}
+              <InlineCode>now</InlineCode>, else on today. Without either, a page built earlier, or
+              opened in another time zone, turns from the server&apos;s day to the person&apos;s own
+              as it hydrates. <InlineCode>onDateChange</InlineCode> isn&apos;t called for that, so
+              pass one of them if the events you load depend on the day it opens on.
             </li>
             <li>
               Selecting, moving and resizing work by pointer, by keyboard, and on touch by long
               press, so scrolling is never captured. An event&apos;s menu holds the same moves on
-              touch.
+              touch. A timed event can&apos;t be moved or resized from the time slots into the
+              all-day row, and an event of several resources can&apos;t move onto a time blocked for
+              any of them.
             </li>
             <li>
               <InlineCode>onSelectRange</InlineCode>, <InlineCode>onEventMove</InlineCode> and{' '}
               <InlineCode>onEventResize</InlineCode> may return <InlineCode>false</InlineCode> to
               reject, an adjusted value, or a promise of either. Data stays yours, so apply the
               change to <InlineCode>events</InlineCode>.
+            </li>
+            <li>
+              A change&apos;s <InlineCode>end</InlineCode> is the moment after the last one, which
+              for an all-day event is the start of the next day. Save such an event from{' '}
+              <InlineCode>days</InlineCode> instead: its <InlineCode>first</InlineCode> and{' '}
+              <InlineCode>last</InlineCode> day are the event&apos;s <InlineCode>start</InlineCode>{' '}
+              and <InlineCode>end</InlineCode>. An all-day event stays on whole days wherever
+              it&apos;s dropped, and an answer can adjust its <InlineCode>days</InlineCode> alone.
             </li>
             <li>
               Recurrence is the app&apos;s: pass each occurrence. Overlaps sit side by side, and{' '}

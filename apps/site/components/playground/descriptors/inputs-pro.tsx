@@ -373,9 +373,9 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
           buffered: MEDIA_TIME_SLIDER_BUFFERED,
         }),
       ),
-    defaultProps: { defaultValue: 0, step: 5, disabled: false },
+    defaultProps: { defaultValue: 0, step: 5, disabled: false, readOnly: false },
     initialState: { duration: 600, defaultValue: 83 },
-    surfacedProps: ['duration', 'defaultValue', 'step', 'disabled'],
+    surfacedProps: ['duration', 'defaultValue', 'step', 'disabled', 'readOnly'],
     numberRanges: {
       duration: { min: 10, max: 7200, step: 10 },
       defaultValue: { min: 0, max: 7200, step: 1 },
@@ -390,6 +390,13 @@ export const INPUTS_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
         'A list of starts and titles; the Video player page’s "Captions, chapters" example shows them on its scrubber.',
       thumbLabel:
         'A short text the handle grows into a pill to hold, set by your app as it changes; the Video player page’s "running total" example shows it.',
+      thumbIcon: 'An icon beside that text, there only with it.',
+      preview:
+        'The pictures of the moments, as sheets; the "A picture, a curve and marks" example has them.',
+      graph:
+        'A list of values from 0 to 1; the "A picture, a curve and marks" example draws a curve.',
+      marks: 'A list of moments; the "A picture, a curve and marks" example marks two.',
+      sourceKey: 'Which video the pictures are of, which changes nothing to see.',
     },
     codeSlots: {
       'aria-label': '"Position"',

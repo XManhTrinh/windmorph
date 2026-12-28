@@ -179,6 +179,12 @@ export async function EmojiPickerBody(): Promise<ComponentDoc> {
             the data load on the button&apos;s first hover, focus or press, so a closed trigger
             costs little.
           </p>
+          <p className={TEXT}>
+            Open, in a popover or docked, the panel counts among the page&apos;s open popups, for
+            something of your own that floats over the page and keeps clear of them (
+            <InlineCode>useOpenPopupBoxes</InlineCode>, from{' '}
+            <InlineCode>@windmorph/react/primitives</InlineCode>).
+          </p>
         </section>
         <section className={SECTION}>
           <h2 id="docked-motion" className={HEADING}>

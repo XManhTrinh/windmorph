@@ -181,6 +181,66 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['video-player/video-player-teaser'],
       },
       {
+        name: 'A film with a break of advertisements: another video in the same player, Skip, a card and its timer (`sourceKey`, `ranges`, `seekable`, `overlay`, `VideoPlayerSkip`, `VideoPlayerCountdown`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-advertisement'],
+      },
+      {
+        name: 'A small player that follows the page (`mini="scroll"`, `inMini`, `onMiniChange`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-mini'],
+      },
+      {
+        name: 'The small player from page to page, in a layout that stays (`mini`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-mini-pages'],
+      },
+      {
+        name: "A control for the browser's own picker of televisions, and a stream's address for one (`cast` in `layout`, `castSource`)",
+        kind: 'configuration',
+        examples: ['video-player/video-player-television'],
+      },
+      {
+        name: 'A casting kit of your own (`castState`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-casting-kit'],
+      },
+      {
+        name: 'A title, a row of actions and a logo in the corners (`topStart`, `bottomStart`, `bottomEnd`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-corners'],
+      },
+      {
+        name: 'Episodes in a panel, one player for all of them (`panel`, `sourceKey`, `previousPreview`, `nextPreview`, `mediaInfo`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-episodes'],
+      },
+      {
+        name: 'Skip intro, and cards over the credits (`ranges`, `overlay`, `VideoPlayerSkip`)',
+        kind: 'use case',
+        examples: ['video-player/video-player-cards'],
+      },
+      {
+        name: 'A picture, a curve and marks on the scrubber (`scrubberPreview`, `scrubberGraph`, `scrubberMarks`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-moments'],
+      },
+      {
+        name: 'How the captions look (`captionsLook`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-captions-look'],
+      },
+      {
+        name: 'Icons and colours of your own (`icons`, tokens)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-icons'],
+      },
+      {
+        name: 'The running total of a skip on the scrubber (`skipMark`)',
+        kind: 'configuration',
+        examples: ['video-player/video-player-skip-total'],
+      },
+      {
         name: 'A stream an engine drives (`source={{ attach }}`)',
         kind: 'use case',
         examples: ['video-player/video-player-engine'],
@@ -198,6 +258,42 @@ export const MEDIA_PRO_SPEC: Record<string, ComponentSpecData> = {
       {
         item: 'Nothing downloads before Play',
         note: 'The source is set on the `<video>` (or the engine attached) only when playback is first asked for, so a page of players loads only their posters.',
+      },
+    ],
+  },
+  'video-player-parts': {
+    showcaseReason:
+      'A player of your own is an arrangement rather than one component with props to turn, so its examples are whole players to copy and change.',
+    covers: [
+      {
+        name: 'An arrangement of your own: a top bar, one group at the foot, a title (`VideoPlayerRoot`, `VideoPlayerFrame`, `VideoPlayerControls`, `VideoPlayerCorner`)',
+        kind: 'configuration',
+        examples: ['video-player-parts/video-player-parts-basic'],
+      },
+      {
+        name: "Something beside the picture that reads the player's state (`useVideoPlayerState`)",
+        kind: 'use case',
+        examples: ['video-player-parts/video-player-parts-chapters'],
+      },
+      {
+        name: 'Short vertical videos, with a scrubber on the edge (`fit`, `tap`, `doubleTap`, `placement="edge"`, `seekWhileDragging`, `alwaysShown`)',
+        kind: 'use case',
+        examples: ['video-player-parts/video-player-parts-shorts'],
+      },
+      {
+        name: 'The picture alone, as a button',
+        kind: 'configuration',
+        examples: ['video-player-parts/video-player-parts-picture'],
+      },
+    ],
+    extensions: [
+      {
+        item: 'Not an M3 component',
+        note: 'M3 has no video player; these are the parts Pro’s `VideoPlayer` is made of, each usable alone inside a `VideoPlayerRoot`.',
+      },
+      {
+        item: 'Placed by what they are',
+        note: 'The frame lays out each part by its kind and keeps them clear of each other, so the order they are written in is the order of focus alone.',
       },
     ],
   },

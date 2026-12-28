@@ -44,7 +44,13 @@ export function CalendarEditing() {
     setEvents((current) =>
       current.map((event) =>
         event.id === change.event.id
-          ? { ...event, start: change.start, end: change.end, resourceIds: change.resourceIds }
+          ? {
+              ...event,
+              // An all-day event ends on its last day, not at the moment after it.
+              start: change.days?.first ?? change.start,
+              end: change.days?.last ?? change.end,
+              resourceIds: change.resourceIds,
+            }
           : event,
       ),
     );

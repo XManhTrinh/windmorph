@@ -44,7 +44,7 @@ const SLOTS = [
 export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
   const overview = await exampleSection([
     {
-      title: "In the player's slot, with a Quality row",
+      title: "In the player's slot, with rows for the quality and the sound's language",
       file: 'video-player-settings/video-player-settings-slot',
       name: 'VideoPlayerSettingsSlot',
     },
@@ -87,10 +87,11 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               slot nothing else is written: the player draws the Settings button (a gear that turns
               as it opens, with <InlineCode>settingsBadge</InlineCode> on it), and gives the corner,
               the insets and the most height. With no rows of its own, the panel draws Playback
-              speed, Captions and Loop from the player, and Autoplay and Rotate where the bar has no
-              room for them; your rows go after them, and{' '}
-              <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them. Quality is always
-              yours.
+              speed, Captions with their size and background, Loop and the list of keys from the
+              player, and Autoplay and Rotate where the bar has no room for them; your rows go after
+              them, before the list of keys, and{' '}
+              <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them all. Quality and the
+              language of the sound are always yours.
             </li>
             <li>
               As a function, <InlineCode>children</InlineCode> places the player&apos;s rows among
@@ -99,20 +100,26 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
                 {'{(rows) => <>{rows.loop}{rows.speed}<Quality />{rows.captions}</>}'}
               </InlineCode>
               . <InlineCode>rows</InlineCode> holds <InlineCode>speed</InlineCode>,{' '}
-              <InlineCode>captions</InlineCode>, <InlineCode>loop</InlineCode>,{' '}
-              <InlineCode>autoplay</InlineCode> and <InlineCode>rotate</InlineCode>, each{' '}
+              <InlineCode>captions</InlineCode>, <InlineCode>captionsSize</InlineCode>,{' '}
+              <InlineCode>captionsGround</InlineCode>, <InlineCode>loop</InlineCode>,{' '}
+              <InlineCode>autoplay</InlineCode>, <InlineCode>rotate</InlineCode> and{' '}
+              <InlineCode>shortcuts</InlineCode> (the list of the player&apos;s keys), each{' '}
               <InlineCode>null</InlineCode> where it doesn&apos;t apply (no caption tracks, no{' '}
-              <InlineCode>onAutoplayNextChange</InlineCode>, not rotatable, or outside a player). A
-              row left out doesn&apos;t show, and opening focuses the first row placed. Autoplay and
-              Rotate still show only where the bar has no room for them.
+              <InlineCode>onAutoplayNextChange</InlineCode>, not rotatable, a device with touch
+              alone for the keys, or outside a player). A row left out doesn&apos;t show, and
+              opening focuses the first row placed. Autoplay and Rotate still show only where the
+              bar has no room for them.
             </li>
             <li>
               Alone, <InlineCode>VideoPlayerSettingsTrigger</InlineCode> takes your button first,
-              then the settings, and gives the button <InlineCode>aria-haspopup</InlineCode>,{' '}
-              <InlineCode>aria-expanded</InlineCode>, <InlineCode>aria-controls</InlineCode> and{' '}
-              <InlineCode>data-open</InlineCode>. The panel opens in the positioned element you name
-              (<InlineCode>container</InlineCode>), at a corner (<InlineCode>placement</InlineCode>,{' '}
-              <InlineCode>bottom-end</InlineCode> by default), and keeps its own dark scope.
+              then the settings. The button is a core <InlineCode>Button</InlineCode> or{' '}
+              <InlineCode>IconButton</InlineCode>, or a component of yours that draws one (a plain{' '}
+              <InlineCode>&lt;button&gt;</InlineCode> opens nothing), and it gets{' '}
+              <InlineCode>aria-haspopup</InlineCode>, <InlineCode>aria-expanded</InlineCode> and{' '}
+              <InlineCode>aria-controls</InlineCode>. The panel opens in the positioned element you
+              name (<InlineCode>container</InlineCode>), at a corner (
+              <InlineCode>placement</InlineCode>, <InlineCode>bottom-end</InlineCode> by default),
+              and keeps its own dark scope.
             </li>
           </ul>
         </section>
@@ -136,8 +143,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               <InlineCode>options</InlineCode> (each with a label, a second line, a badge or
               disabled), the chosen one ticked. A choice closes the panel at once and hands focus
               back to the button; <InlineCode>afterSelect=&quot;back&quot;</InlineCode> goes back
-              instead. <InlineCode>valueLabel</InlineCode> shows a value other than the
-              option&apos;s label (&ldquo;Auto (720p)&rdquo;).
+              instead, and <InlineCode>&quot;stay&quot;</InlineCode> stays on the page, for a choice
+              that is tried out (the captions&apos; size). <InlineCode>valueLabel</InlineCode> shows
+              a value other than the option&apos;s label (&ldquo;Auto (720p)&rdquo;).
             </li>
             <li>
               <InlineCode>VideoPlayerSettingsSpeed</InlineCode>: the speed page, with the speed in
@@ -154,15 +162,19 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               same header.
             </li>
             <li>
-              Every row takes an <InlineCode>icon</InlineCode>, a <InlineCode>label</InlineCode>, a{' '}
-              <InlineCode>value</InlineCode>, a <InlineCode>description</InlineCode> and a{' '}
-              <InlineCode>badge</InlineCode> (an option too). A text badge is read after the label
-              (&ldquo;1080p HD&rdquo;); one that isn&apos;t text is read as its{' '}
+              Every row takes an <InlineCode>icon</InlineCode> (a drawing, or for a switch and the
+              speed a function told the row&apos;s state) and a <InlineCode>label</InlineCode>. All
+              but the speed take a <InlineCode>description</InlineCode> and a{' '}
+              <InlineCode>badge</InlineCode> too, as does an option. What is chosen stands at the
+              row&apos;s end: give an action or a page its <InlineCode>value</InlineCode>, a choice
+              its <InlineCode>valueLabel</InlineCode>; a switch has none. A text badge is read after
+              the label (&ldquo;1080p HD&rdquo;); one that isn&apos;t text is read as its{' '}
               <InlineCode>badgeLabel</InlineCode>. The <InlineCode>description</InlineCode>{' '}
               describes the row rather than joining its name. Its <InlineCode>id</InlineCode> names
-              its page for <InlineCode>page</InlineCode> and <InlineCode>onPageChange</InlineCode>.
-              A row hidden by CSS is skipped by the keys, and a page opens on its first row that
-              shows.
+              its page (without one its label does, or <InlineCode>speed</InlineCode> for the
+              speed&apos;s, so give two rows of one label an id each) for{' '}
+              <InlineCode>page</InlineCode> and <InlineCode>onPageChange</InlineCode>. A row hidden
+              by CSS is skipped by the keys, and a page opens on its first row that shows.
             </li>
             <li>
               Going back: the header, Escape, or the arrow key pointing back returns to the first
@@ -185,10 +197,11 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               acts. Tab past its last control closes it too.
             </li>
             <li>
-              It keeps its corner and its width (320px, never wider than its element less its
-              insets) from page to page; only its height changes, from its anchored edge, and a page
-              taller than the room scrolls inside. In full screen and theater it sits at the same
-              corner of the larger player.
+              It keeps its corner and its width (at least 20rem, which is 320px at the default size
+              of text, and never wider than its element less its insets) from page to page; only its
+              height changes, from its anchored edge, and a page taller than the room scrolls
+              inside. In full screen and theater it sits at the same corner of the larger player. In
+              a player under 12rem tall it lies over the controls.
             </li>
             <li>
               Keys pressed inside are its own: none reach the player, so K, M, F and the digits
@@ -196,9 +209,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Under 600px of window (<InlineCode>presentation=&quot;auto&quot;</InlineCode>, decided
-              as it opens) the same pages are a core <InlineCode>BottomSheet</InlineCode> in the
-              theme&apos;s colours, with M3&apos;s touch sizes on the speed page; a window crossing
-              600px while open closes it. <InlineCode>panel</InlineCode> and{' '}
+              as it opens) the same pages are a core <InlineCode>BottomSheet</InlineCode>, dark as
+              the player is, with M3&apos;s touch sizes on the speed page; a window crossing 600px
+              while open closes it. <InlineCode>panel</InlineCode> and{' '}
               <InlineCode>sheet</InlineCode> pick one.
             </li>
             <li>

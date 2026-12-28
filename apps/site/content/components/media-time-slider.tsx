@@ -1,5 +1,5 @@
 import type { ComponentDoc } from './doc';
-import { mediaTimeSliderTokenSet } from '@windmorph/react-pro';
+import { mediaTimeSliderTokenSet, scrubberPictureTokenSet } from '@windmorph/react-pro';
 import { TokenTable } from '../../components/token-table';
 import { InlineCode } from '../../components/inline-code';
 import { CodeList, exampleSection } from './example-list';
@@ -20,6 +20,9 @@ const SLOTS = [
   'bubbleAnchor',
   'bubble',
   'thumbLabel',
+  'mark',
+  'graph',
+  'preview',
 ];
 
 /** MediaTimeSlider page body: examples, when to use it, behaviour, parts and tokens. */
@@ -34,6 +37,11 @@ export async function MediaTimeSliderBody(): Promise<ComponentDoc> {
       title: 'Loaded ranges, an hour-long media, and a length not known yet',
       file: 'media-time-slider/media-time-slider-states',
       name: 'MediaTimeSliderStates',
+    },
+    {
+      title: 'A picture, a curve and marks',
+      file: 'media-time-slider/media-time-slider-moments',
+      name: 'MediaTimeSliderMoments',
     },
     {
       title: 'Over a video',
@@ -166,6 +174,65 @@ export async function MediaTimeSliderBody(): Promise<ComponentDoc> {
               isn&apos;t a number is the start. <InlineCode>disabled</InlineCode> turns it off
               fully.
             </li>
+            <li>
+              <InlineCode>readOnly</InlineCode> shows the position without letting the person move
+              it, for a video that can&apos;t be sought, such as an advertisement. It keeps its
+              colours and its value for screen readers, and has no handle, no time under the pointer
+              and no place in the Tab order.
+            </li>
+            <li>
+              <InlineCode>thumbIcon</InlineCode> stands after <InlineCode>thumbLabel</InlineCode> in
+              the same pill, in the label&apos;s colour.
+            </li>
+          </ul>
+        </section>
+        <section className={SECTION}>
+          <h2 id="moments" className={HEADING}>
+            Pictures, a curve and marks
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <InlineCode>preview</InlineCode> is the picture of the moment pointed at or dragged
+              to, by touch too, over the time. Give the video&apos;s sheets of small pictures in one
+              of two forms: a list (<InlineCode>tiles</InlineCode>, each with the{' '}
+              <InlineCode>start</InlineCode> it shows from, its <InlineCode>sheet</InlineCode> and
+              its place there), or a grid (<InlineCode>columns</InlineCode>,{' '}
+              <InlineCode>rows</InlineCode> and the <InlineCode>interval</InlineCode> between two
+              pictures). A function, <InlineCode>(seconds, chapter) =&gt; …</InlineCode>, draws the
+              moment itself.
+            </li>
+            <li>
+              <InlineCode>parseThumbnails(text, address)</InlineCode> turns the common WebVTT list
+              of thumbnails into such a list. Fetch the file yourself, on the server or in the
+              browser, and give its address too, so the addresses inside it are read from there.
+            </li>
+            <li>
+              Nothing is asked for before the bar is pointed at, and a sheet only once the pointer
+              has rested on it a moment. Until it is there, and if it can&apos;t be loaded, the time
+              shows alone; <InlineCode>onSheetError</InlineCode> says so. Pictures 320px wide are
+              enough, and 480px ones are sharp on a dense screen.
+            </li>
+            <li>
+              <InlineCode>boundaryRef</InlineCode> is what the picture stays inside, such as a
+              player&apos;s frame. <InlineCode>sourceKey</InlineCode> says which video the pictures
+              are of: addresses signed again under one key ask again only for the sheets that are
+              missing.
+            </li>
+            <li>
+              <InlineCode>graph</InlineCode> is a curve over the bar: values from 0 to 1, each for
+              an equal stretch of the length, for how much is watched again or heard. A hundred of
+              them are plenty. Its highest part has words in the bubble, &ldquo;Most replayed&rdquo;
+              by default: say what your curve is of with <InlineCode>labels.graphPeak</InlineCode>,
+              or nothing with an empty string.
+            </li>
+            <li>
+              <InlineCode>marks</InlineCode> are dots at moments, for advertisements or highlights.
+              The <InlineCode>label</InlineCode> of the one under the pointer or the handle shows in
+              the bubble.
+            </li>
+            <li>
+              All three are for the eye. Say what matters to everyone in words in the page too.
+            </li>
           </ul>
         </section>
       </>
@@ -184,6 +251,7 @@ export async function MediaTimeSliderBody(): Promise<ComponentDoc> {
           <InlineCode>classNames</InlineCode>: <CodeList names={SLOTS} />.
         </p>
         <TokenTable set={mediaTimeSliderTokenSet} caption="MediaTimeSlider tokens" />
+        <TokenTable set={scrubberPictureTokenSet} caption="Tokens of the picture (`preview`)" />
       </section>
     ),
   };
