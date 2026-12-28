@@ -2012,7 +2012,16 @@ export const COMPONENT_META: ComponentMeta[] = [
     ],
     related: ['data-table', 'text-field'],
     whenNotToUse: 'To browse and act on rows use a DataTable.',
-    keywords: ['spreadsheet', 'editable table', 'cells', 'virtualized', 'excel', 'copy paste'],
+    keywords: [
+      'spreadsheet',
+      'editable table',
+      'cells',
+      'virtualized',
+      'excel',
+      'copy paste',
+      'draft',
+      'unsaved text',
+    ],
   },
   {
     slug: 'tree-view',
