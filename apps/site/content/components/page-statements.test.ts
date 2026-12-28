@@ -360,7 +360,7 @@ const STATEMENTS: readonly Statement[] = [
       /Shift \+ P/,
       /where `layout` puts `playPause` in the middle/i,
       /skipMark="scrubber"/,
-      /the top bar, the top corners, an overlay, the middle, the foot's corners, the scrubber/,
+      /beside the top bar and then the bar .*, the top end corner, an overlay, the middle, the foot's corners, the scrubber/,
       /topEnd/,
       /muted=\{false\}/,
     ],

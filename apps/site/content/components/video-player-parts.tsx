@@ -267,7 +267,14 @@ export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
               <InlineCode>VideoPlayerTheater</InlineCode> and{' '}
               <InlineCode>VideoPlayerFullScreen</InlineCode>. Each takes an{' '}
               <InlineCode>icon</InlineCode> and a <InlineCode>preview</InlineCode>, and any can
-              stand in any place.
+              stand in any place. The scrubber&apos;s place is the foot: what it says opens over its
+              line.
+            </li>
+            <li>
+              Along the top and in the middle, the room between the controls is the picture&apos;s:
+              a press there plays and pauses. That goes for an element of your own round some of
+              them too. In one, mark what takes a press without being a link, a button or a field{' '}
+              <InlineCode>data-takes-press</InlineCode>.
             </li>
             <li>
               A button shows only where it can do something: Previous and Next with{' '}
