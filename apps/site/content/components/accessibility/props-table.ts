@@ -18,7 +18,7 @@ export const propsTable: ComponentAccessibility = {
       'A required prop is followed by the word "required" (`labels.required`); the asterisk you see is hidden.',
   },
   focus: [
-    'The scroll region takes focus with Tab (WCAG 2.1.1), so a keyboard can scroll it. It shows the M3 focus indicator: a 3px `secondary` outline 2px outside its border.',
+    'The scroll region takes focus with Tab (WCAG 2.1.1), so a keyboard can scroll it. It shows the M3 focus indicator: a 3px outline 2px outside its border, in `--md-sys-focus-indicator-color` where the app sets it, else in `secondary`.',
     'The table holds nothing else to focus.',
   ],
   touchTarget: { none: 'It has nothing to press; the region scrolls with a swipe.' },

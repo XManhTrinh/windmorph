@@ -55,7 +55,7 @@ export const dataGrid: ComponentAccessibility = {
   },
   focus: [
     'The active cell keeps focus and the tab stop when it scrolls out of the rendered window.',
-    'If rows or columns shrink under it, the active cell moves to one that exists, and keeps focus: a deleted row hands it to the cell in its place. An error, the loading rows or the empty state holds it until the rows are back.',
+    'If rows or columns shrink under it, the active cell moves to one that exists, and keeps focus: a deleted row hands it to the cell in its place. An error, the loading rows or the empty state holds it until the rows are back, and the grid shows the focus ring meanwhile, in `--md-sys-focus-indicator-color` where the app sets it, else in `secondary`.',
     'After an edit is cut off, focus moves into the reopened editor only if it stayed in the grid, on the cell of the edit or the one that took its place. It never moves there from another cell, a control in a row header or elsewhere on the page.',
     'A finished edit returns focus to the cell, or the next one. One finished by a press leaves focus where it was pressed.',
   ],

@@ -22,7 +22,7 @@ export const alert: ComponentAccessibility = {
   },
   focus: [
     'The actions and the close button sit in the Tab order after the message.',
-    'With `autoFocus`, focus moves to the alert itself once, when it first appears (`tabIndex={-1}`), and it scrolls into view no further than needed, so the next Tab continues from there. From the keyboard it shows the M3 focus indicator while it holds focus.',
+    'With `autoFocus`, focus moves to the alert itself once, when it first appears (`tabIndex={-1}`), and it scrolls into view no further than needed, so the next Tab continues from there. From the keyboard it shows the M3 focus indicator while it holds focus, in `--md-sys-focus-indicator-color` where the app sets it, else in `secondary`.',
     'Closing it never drops focus to the page: before `onClose` runs, focus goes back to where it was before `autoFocus`, or on to the next control.',
   ],
   touchTarget: [
