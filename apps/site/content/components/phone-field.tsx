@@ -159,7 +159,8 @@ export async function PhoneFieldBody(): Promise<ComponentDoc> {
               <InlineCode>aria-required</InlineCode>, and a form isn&apos;t sent while there is no
               number, as with an <InlineCode>&lt;input required&gt;</InlineCode>. The number turns
               invalid until it is edited or reset, and takes focus if it is the form&apos;s first
-              invalid field. Digits typed with no country count as none.
+              invalid field. Digits typed with no country count as none, and show{' '}
+              <InlineCode>labels.invalid</InlineCode> (&quot;Enter a valid phone number&quot;).
             </li>
             <li>
               The error for a missing number is <InlineCode>errorMessage</InlineCode>, else{' '}

@@ -179,10 +179,10 @@ export async function PinInputBody(): Promise<ComponentDoc> {
             </li>
             <li>
               A code with boxes left is still sent, and <InlineCode>invalid</InlineCode> stops
-              nothing: check the code in the app. A disabled or read-only field never stops the
-              form. To keep the asterisk alone, set{' '}
-              <InlineCode>validationBehavior=&quot;aria&quot;</InlineCode>, or{' '}
-              <InlineCode>noValidate</InlineCode> on the form.
+              nothing unless <InlineCode>validationBehavior=&quot;native&quot;</InlineCode> is set:
+              check the code in the app. A disabled or read-only field never stops the form. To keep
+              the asterisk alone, set <InlineCode>validationBehavior=&quot;aria&quot;</InlineCode>,
+              or <InlineCode>noValidate</InlineCode> on the form.
             </li>
             <li>
               Digits of any script are read (Arabic, Persian), typed or pasted, and{' '}

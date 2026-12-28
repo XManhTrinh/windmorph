@@ -517,6 +517,75 @@ const STATEMENTS: readonly Statement[] = [
     why: 'Send keeps focus after a send by key, so emptyAction waits',
   },
   {
+    file: 'content/components/accessibility/alert.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/list-detail-layout.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/load-more.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/tag.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/reorder-list.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/data-grid.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/rich-message-field.ts',
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/accessibility/props-table.ts',
+    not: [/a 3px `secondary` outline/],
+    says: [/`--md-sys-focus-indicator-color` where the app sets it/],
+    why: "its own focus ring follows the core's colour token",
+  },
+  {
+    file: 'content/components/popover.tsx',
+    says: [/among the page's open popups/, /useOpenPopupBoxes/],
+    why: 'what floats over the page keeps clear of it',
+  },
+  {
+    file: 'content/components/reaction-picker.tsx',
+    says: [/among the page's open popups/, /useOpenPopupBoxes/],
+    why: 'what floats over the page keeps clear of it',
+  },
+  {
+    file: 'content/components/emoji-picker.tsx',
+    says: [/among the page's open popups/, /useOpenPopupBoxes/],
+    why: 'what floats over the page keeps clear of it',
+  },
+  {
+    file: 'content/components/accessibility/phone-field.ts',
+    says: [
+      /`labels.required` or the browser's own words/,
+      /takes focus if it is the first invalid field/,
+    ],
+    why: 'a required number stops the form',
+  },
+  {
+    file: 'content/components/accessibility/pin-input.ts',
+    says: [/With `required`, set an `errorMessage`/, /takes focus if it is the first invalid one/],
+    why: 'a required code stops the form',
+  },
+  {
     file: 'content/components/featured-carousel.tsx',
     says: [
       /up to 3 seconds later/,
