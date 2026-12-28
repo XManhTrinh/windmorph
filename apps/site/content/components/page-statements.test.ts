@@ -513,10 +513,12 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/phone-field.tsx',
+    not: [/from being sent empty/],
     says: [
       /A disabled field sends nothing/,
       /back, with its country/,
-      /doesn't stop the form/,
+      /a form isn't sent while there is no number/,
+      /labels\.required/,
       /Digits of any script/,
       /With no country chosen/,
     ],
@@ -524,10 +526,11 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/pin-input.tsx',
+    not: [/from being sent empty/],
     says: [
       /so it can submit the form/,
       /never onComplete/,
-      /doesn't stop the form/,
+      /a form isn't sent while the code is empty/,
       /Digits of any script/,
     ],
     why: 'what a form gets from it, and what it reads',
@@ -590,6 +593,20 @@ const STATEMENTS: readonly Statement[] = [
     file: 'content/components/tree-view.tsx',
     says: [/once the children are in items/],
     why: 'a folder with nothing in it showed Loading for ever',
+  },
+  {
+    file: 'content/components/calendar.tsx',
+    says: [
+      /Save such an event from days instead/,
+      /into the all-day row/,
+      /onDateChange isn't called for that/,
+    ],
+    why: 'an all-day event saved by its end grew a day; the day a served calendar opens on',
+  },
+  {
+    file: 'content/components/accessibility/calendar.ts',
+    says: [/Activates it, as Enter does/, /Control, Alt or Command is the browser’s/],
+    why: 'Space on an event scrolled the page, and Alt with an arrow moved a cell',
   },
   {
     file: 'content/components/accessibility/calendar.ts',
