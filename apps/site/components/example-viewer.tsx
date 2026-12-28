@@ -156,6 +156,8 @@ export function ExampleViewer({
         data-overflows={overflows || undefined}
         className={cn(
           'flex min-w-0 flex-wrap items-center gap-4 rounded-corner-large',
+          // A message about an example that didn't load lies over it (`loadable`).
+          'has-data-load-failure:relative',
           overflows && 'overflow-x-auto overflow-y-hidden',
           'bg-surface-container-low p-6 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-secondary',
         )}

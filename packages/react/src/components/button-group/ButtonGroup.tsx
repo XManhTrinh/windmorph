@@ -166,6 +166,7 @@ interface ChildProps {
   toggle?: boolean;
   value?: string;
   disabled?: boolean;
+  softDisabled?: boolean;
   children?: ReactNode;
   leadingIcon?: ReactElement;
   selectedLeadingIcon?: ReactElement;
@@ -483,7 +484,7 @@ function OverflowMenu({
     .map(({ key }) => key);
   const disabledKeys = hidden
     .map((child, index) => ({ child, key: keyOf(index) }))
-    .filter(({ child }) => disabled || child.props.disabled)
+    .filter(({ child }) => disabled || child.props.disabled || child.props.softDisabled)
     .map(({ key }) => key);
 
   return (

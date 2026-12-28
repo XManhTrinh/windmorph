@@ -24,7 +24,9 @@ const importSnippet = `import {
   useM3Spring, getM3Spring, springWithVelocityToLinearEasing, springProgressWithVelocity,
   useM3SpringValue, useM3SpringValues, resample, AnimatedNumber, staggerDelays, useEntrance,
   // Overlay plumbing
-  TriggerContext, useTriggerProps, usePresence, useCloseOnBack, closeOnBackEnabled, DomDirectionLocale, localeWithDirection,
+  TriggerContext, useTriggerProps, usePresence, useNestedOverlayState, useCloseOnBack, closeOnBackEnabled,
+  useModalOpen, useOpenPopupBoxes, useOpenSurface, type OpenSurfaceKind,
+  DomDirectionLocale, localeWithDirection,
   // The on-screen keyboard
   useKeyboardInset,
   // Scrolling
@@ -338,7 +340,8 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               nest), <InlineCode>usePresence</InlineCode> (keeps an overlay mounted until its exit
               transition ends), and <InlineCode>DomDirectionLocale</InlineCode> /{' '}
               <InlineCode>localeWithDirection</InlineCode> (give React Aria the keyboard direction
-              of the DOM without changing the app&apos;s language).
+              of the DOM, also when a <InlineCode>dir</InlineCode> changes while the page is open,
+              without changing the app&apos;s language).
             </li>
             <li>
               <InlineCode>useRevealEntering</InlineCode>, <InlineCode>toAriaPlacement</InlineCode>{' '}
@@ -351,6 +354,24 @@ export async function PrimitivesBody(): Promise<ComponentDoc> {
               Back keeps the page but holds the overlay open), with{' '}
               <InlineCode>closeOnBackEnabled</InlineCode> (whether Back takes part for a{' '}
               <InlineCode>closeOnBack</InlineCode> and <InlineCode>closedBy</InlineCode>).
+            </li>
+            <li>
+              <InlineCode>useNestedOverlayState</InlineCode> (the state to give React Aria&apos;s{' '}
+              <InlineCode>useModalOverlay</InlineCode> or <InlineCode>usePopover</InlineCode> in the
+              content of an <InlineCode>Overlay</InlineCode>, so an overlay of your own inside a
+              dialog stays on top and closes first on Escape, also after an{' '}
+              <InlineCode>&lt;Activity&gt;</InlineCode> hides and shows them). Call it in a
+              component inside the <InlineCode>Overlay</InlineCode>, and keep the state itself for
+              what you render.
+            </li>
+            <li>
+              <InlineCode>useModalOpen</InlineCode> and <InlineCode>useOpenPopupBoxes</InlineCode>{' '}
+              (what is open over the page, for something of your own that floats over it, such as a
+              small video in the browser&apos;s top layer: whether a dialog, a modal sheet or a
+              native <InlineCode>&lt;dialog&gt;</InlineCode> is open, and the box in the window of
+              each open menu, list of options and other popup, as it moves). Give both a ref to your
+              element: a dialog that holds it doesn&apos;t count, nor does what is drawn inside it.{' '}
+              <InlineCode>useOpenSurface</InlineCode> counts an overlay of your own among them.
             </li>
             <li>
               <InlineCode>useKeepPressedInPlace</InlineCode> (keeps the item a person pressed still

@@ -1,5 +1,3 @@
-import type { KeyboardEvent } from 'react';
-
 /*
  * What the composite widgets' keyboard handlers share: which move a key asks for, where it
  * lands, and when to leave a key alone. The handlers live in `toolbar-keys.ts` and
@@ -50,8 +48,4 @@ export function target<T>(items: T[], current: number, move: Move): T | undefine
   if (move === 'first') return items[0];
   if (move === 'last') return items.at(-1);
   return items[(current + move + items.length) % items.length];
-}
-
-export function hasModifier(event: KeyboardEvent) {
-  return event.altKey || event.ctrlKey || event.metaKey;
 }

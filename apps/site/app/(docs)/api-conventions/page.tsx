@@ -146,6 +146,16 @@ export default async function ApiConventionsPage() {
             input.
           </Rule>
           <Rule>
+            When its form is reset, an uncontrolled field goes back to its default. A controlled one
+            shows the value you pass, as React&apos;s own inputs do, so set your state in the
+            form&apos;s <InlineCode>onReset</InlineCode>, which comes last. The field&apos;s own
+            callback is no substitute: most fields call it with the value of their first render, a{' '}
+            <InlineCode>Slider</InlineCode> or <InlineCode>RangeSlider</InlineCode> with the ends of
+            its range, a <InlineCode>Select</InlineCode> for several choices with none, and{' '}
+            <InlineCode>DateField</InlineCode> and <InlineCode>TimeField</InlineCode> don&apos;t
+            call it.
+          </Rule>
+          <Rule>
             Hooks follow the same rule: <InlineCode>defaultExpanded</InlineCode>, not{' '}
             <InlineCode>initialExpanded</InlineCode>.
           </Rule>

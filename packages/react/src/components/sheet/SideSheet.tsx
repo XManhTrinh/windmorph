@@ -40,6 +40,9 @@ import { SHEET_EXIT_PROPERTIES, sideSheetStyles } from './sheet-styles';
 import { SheetTriggerContext } from './SheetTrigger';
 import { useSideSwipe } from './use-side-swipe';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 export interface SideSheetClassNames {
   /**
@@ -243,7 +246,7 @@ export function SideSheet({
   if (variant === 'standard') return <StandardSideSheet {...props} state={state} />;
   if (!isPresent) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <ModalSideSheet
         {...props}
         state={state}
@@ -428,9 +431,10 @@ function ModalSideSheet({
   });
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
-    state,
+    useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { dialogProps } = useDialog(
     {
       ...(rest as AriaDialogProps),
@@ -465,7 +469,7 @@ function ModalSideSheet({
               {...mergeProps(
                 rest,
                 triggerOverlayProps ?? {},
-                modalProps,
+                withoutInputMethodKeys(modalProps),
                 dialogProps,
                 panelHandlers,
               )}

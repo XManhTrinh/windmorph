@@ -14,14 +14,15 @@ accessible components by default. Works with Vite and Next.js (App Router and Pa
 npm i @windmorph/react motion
 ```
 
-Peer dependencies: `react` and `react-dom` 19, `motion` 14.12 or later, and optionally `tailwindcss` 4.1 or
-later and `next` 15.3 or later.
+Peer dependencies: `react` and `react-dom` 19, `motion` 14 from 14.12 on or any 15, and optionally
+`tailwindcss` 4.1 or later and `next` 15.3 or later.
 
 ### Browser support
 
-Tested in Chromium, the engine of Chrome and Edge. Safari 17.5+ and Firefox 129+ are supported
-targets: text direction and closing an overlay with Back are tested in their engines too, with full
-testing still to come. Older browsers skip some entry animations (`@starting-style`).
+Chrome and Edge 113+, Safari 17.5+ and Firefox 129+. Everything is tested in Chromium, the engine of
+Chrome and Edge; text direction and closing an overlay with Back are tested in Safari's and Firefox's
+engines too, with full testing still to come. Chrome and Edge before 117 skip some entry animations
+(`@starting-style`).
 
 ### With Tailwind CSS v4
 
@@ -151,4 +152,4 @@ notes, and a page per component with live examples and generated props tables.
 ## Licence
 
 MIT. Bundles `@material/material-color-utilities` and code ported from the Android Open Source
-Project (Apache-2.0); see `NOTICE`.
+Project (Apache-2.0); see `NOTICE` and `LICENSE-APACHE-2.0.txt`.

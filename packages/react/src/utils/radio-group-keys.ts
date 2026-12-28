@@ -1,6 +1,7 @@
 import type { FocusEvent, KeyboardEvent, PointerEvent } from 'react';
-import { hasModifier, isRtl, moveFor, target, TEXT_ENTRY } from './composite-keys';
+import { isRtl, moveFor, target, TEXT_ENTRY } from './composite-keys';
 import { tabbables } from './focus';
+import { hasModifier } from './has-modifier';
 
 /** A group's radios that can be checked, in order. */
 function radios(root: HTMLElement): HTMLElement[] {
@@ -83,7 +84,10 @@ export function focusCheckedRadio(event: FocusEvent<HTMLElement>): boolean {
   if (!root.contains(event.target)) return false;
   const from = event.relatedTarget as Node | null;
   if (from && root.contains(from)) return false;
-  const checked = radios(root).find((radio) => radio.getAttribute('aria-checked') === 'true');
+  // A soft-disabled one is still the group's place in the Tab order, though no arrow key checks it.
+  const checked = [...radios(root), ...tabbables(root)].find((radio) =>
+    radio.matches('[role="radio"][aria-checked="true"]'),
+  );
   if (!checked) return false;
   if (pressed.has(root)) return true;
   if (checked !== event.target && (event.target as Element).matches('[role="radio"]'))

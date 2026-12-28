@@ -18,6 +18,7 @@ import {
   useComboBox,
   useFocusRing,
   useHover,
+  useKeyboard,
   useObjectRef,
   ListKeyboardDelegate,
   type AriaComboBoxOptions,
@@ -31,6 +32,7 @@ import {
 } from 'react-stately/useComboBoxState';
 import { useLabels } from '../labels/use-labels';
 import { TouchTarget } from '../../primitives/TouchTarget';
+import { isInputMethodKey } from '../../utils/input-method';
 import { assertCollectionChildren } from '../../utils/assert-collection-children';
 import type { Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
@@ -528,6 +530,7 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
     },
     comboState,
   );
+  const { keyboardProps: appKeys } = useKeyboard({ onKeyDown: stately.onKeyDown });
   const arrowPress = buttonProps.onPress;
   const { buttonProps: arrowProps } = useButton(
     {
@@ -756,6 +759,8 @@ export function Autocomplete<T extends object, M extends SelectionMode = 'single
               valueProps.id,
             ])}
             onKeyDown={(event) => {
+              // The app hears an input method's keys; the list doesn't take them.
+              if (isInputMethodKey(event)) return appKeys.onKeyDown?.(event);
               onKeyDown(event);
               inputProps.onKeyDown?.(event);
             }}

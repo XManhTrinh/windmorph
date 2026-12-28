@@ -44,6 +44,9 @@ function setNativeDefault(element: Element | null, value: unknown) {
 export const asText = (value: unknown) =>
   Array.isArray(value) ? JSON.stringify(value) : String(value ?? '\0');
 
+/** How long an action that runs on holds a reset back: time for a transition to be rendered (ms). */
+const HELD_BACK_RESET_DELAY = 50;
+
 /**
  * Calls `onReset` when the form a field is in is reset (its reset button, `form.reset()`, a form
  * action done), unless the app stops the reset. The browser only puts the native control back; a
@@ -70,10 +73,12 @@ export function useFormReset(
   // the default its app or action gave with it, before it or after.
   const [reset, setReset] = useState<object>();
   const due = useRef<object>(undefined);
+  const again = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The default a reset left in the field, until it's edited.
   const shown = useRef<string>(undefined);
   // An edit also ends a reset not answered yet: in a transition, that waits for the transition.
   const edited = useCallback(() => {
+    clearTimeout(again.current);
     due.current = undefined;
     shown.current = undefined;
   }, []);
@@ -90,6 +95,7 @@ export function useFormReset(
     const isChanged = settled.current !== held;
     settled.current = held;
     if (due.current !== undefined && due.current === reset) {
+      clearTimeout(again.current);
       due.current = undefined;
     } else if (isChanged) {
       // An edit, or the field's own change to the last default. A default that comes with that one
@@ -115,7 +121,18 @@ export function useFormReset(
     const settle = (event: Event) => {
       clearTimeout(missed);
       resetting.current = false;
-      if (!event.defaultPrevented) setReset((due.current = {}));
+      // One the app stops leaves the reset before it to be answered.
+      if (event.defaultPrevented) return;
+      clearTimeout(again.current);
+      const asked = (due.current = {});
+      setReset(asked);
+      // In an action, that waits for its end, and a native input is reset at once: asked for again
+      // out of it, unless it's been answered or the field edited since. Not before a transition
+      // that brings the new default with the reset has been rendered: the field would go back to
+      // the old one first, and tell the app.
+      again.current = setTimeout(() => {
+        if (due.current === asked) setReset(asked);
+      }, HELD_BACK_RESET_DELAY);
     };
     const start = (event: Event) => {
       if (!isOwn(event)) return;
@@ -138,6 +155,7 @@ export function useFormReset(
     typedIn?.addEventListener('input', type);
     return () => {
       clearTimeout(missed);
+      clearTimeout(again.current);
       resetting.current = false;
       root?.removeEventListener('reset', start, true);
       root?.removeEventListener('reset', finish);

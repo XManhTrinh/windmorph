@@ -379,6 +379,39 @@ describe('Menu', () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument(), { timeout: 1500 });
   });
 
+  it.each(['click', 'hover'] as const)(
+    'closes on Escape beside a submenu a %s opened, where focus stays on its item',
+    async (how) => {
+      const beyond = vi.fn();
+      render(
+        <div onKeyDown={beyond}>
+          <MenuTrigger>
+            <Button>More</Button>
+            <Menu>
+              <MenuItem key="copy">Copy</MenuItem>
+              <SubmenuTrigger openDelay={0}>
+                <MenuItem key="share">Share</MenuItem>
+                <Menu>
+                  <MenuItem key="mail">Mail</MenuItem>
+                </Menu>
+              </SubmenuTrigger>
+            </Menu>
+          </MenuTrigger>
+        </div>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'More' }));
+      const share = await screen.findByRole('menuitem', { name: 'Share' });
+      await userEvent[how](share);
+      await screen.findByRole('menuitem', { name: 'Mail' });
+      expect(share).toHaveFocus();
+      beyond.mockClear();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+      expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
+      expect(beyond).not.toHaveBeenCalled();
+    },
+  );
+
   it('closes on Escape', async () => {
     render(<EditMenu />);
     await openMenu('Edit');
@@ -1644,6 +1677,8 @@ describe('Menu submenus in place (submenuPresentation="replace")', () => {
         { name: 'Back' },
       );
       back.focus();
+      // The browser's own Back.
+      expect(fireEvent.keyDown(back, { key: 'ArrowLeft', altKey: true })).toBe(true);
       await userEvent.keyboard(key);
       await waitFor(() => expect(subtitles).not.toBeInTheDocument());
       expectOpen('Settings');
@@ -1838,6 +1873,12 @@ describe('Menu in an element (portalContainer)', () => {
     // Their default would scroll a pane around the player, and the menu with it.
     for (const key of ['End', 'Home', 'PageDown', 'PageUp']) {
       expect(fireEvent.keyDown(document.activeElement!, { key }), key).toBe(false);
+      // With Alt or Command they are the browser's, and move nothing.
+      for (const modifier of [{ altKey: true }, { metaKey: true }]) {
+        const focused = document.activeElement!;
+        expect(fireEvent.keyDown(focused, { key, ...modifier }), key).toBe(true);
+        expect(focused).toHaveFocus();
+      }
     }
     await userEvent.keyboard('{End}');
     expect(screen.getByRole('menuitem', { name: 'Playback speed' })).toHaveFocus();
@@ -1929,7 +1970,7 @@ describe('Menu classNames', () => {
     // The menu, then the reveal wrapper, then the popover.
     const popover = menu.parentElement!.parentElement!;
     expect(popover).toHaveClass('fixed', 'right-4', 'bottom-4');
-    expect(popover).toHaveStyle({ outline: '1px solid' });
+    expect(popover).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '1px' });
     // React Aria places it (inline position wins over a consumer class); the menu inside
     // keeps its own width.
     expect(popover.style.position).not.toBe('');

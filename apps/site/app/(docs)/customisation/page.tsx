@@ -343,6 +343,17 @@ export default async function CustomisationPage() {
             <InlineCode>overflow-hidden</InlineCode> on the component itself can’t clip it. An
             ancestor that clips its overflow still can, so leave room around focusable items.
           </li>
+          <li>
+            The ring is <InlineCode>secondary</InlineCode>, which shows on every surface of the
+            theme. On a coloured surface of your own, set{' '}
+            <InlineCode>--md-sys-focus-indicator-color</InlineCode> to a colour with 3:1 contrast on
+            it, such as its text colour (
+            <InlineCode>[--md-sys-focus-indicator-color:var(--md-sys-color-on-primary)]</InlineCode>
+            ). Everything inside inherits it, so on what has a surface of its own there, such as a
+            card, tabs or a toolbar, set it back (
+            <InlineCode>[--md-sys-focus-indicator-color:initial]</InlineCode>). In forced colours
+            the ring is always a system colour.
+          </li>
         </ul>
         <CodeBlock code={LAYOUT_SNIPPET} html={layoutHtml} lang="tsx" title="layout.tsx" />
         <p className="text-body-large text-on-surface-variant">

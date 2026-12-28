@@ -32,6 +32,7 @@ import {
   MenuItem,
   MenuTrigger,
   PickerDialog,
+  PickerDialogConfirmButton,
   PullToRefresh,
   RangeSlider,
   SearchField,
@@ -245,6 +246,9 @@ const CASES: Record<string, Case> = {
         <DatePicker />
       </PickerDialog>
     ),
+  },
+  PickerDialogConfirmButton: {
+    element: <PickerDialogConfirmButton pending>OK</PickerDialogConfirmButton>,
   },
   PullToRefresh: {
     element: (

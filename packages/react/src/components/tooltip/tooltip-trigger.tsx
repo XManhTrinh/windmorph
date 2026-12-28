@@ -17,9 +17,10 @@ import {
   useRef,
   type DOMAttributes,
   type FocusEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
-import { mergeProps, useLongPress, useTooltipTrigger } from 'react-aria';
+import { mergeProps, useTooltipTrigger } from 'react-aria';
 import { useTooltipTriggerState, type TooltipTriggerState } from 'react-stately';
 import { RichContext, TooltipContext } from '../../primitives/TooltipTriggerContext';
 import {
@@ -30,6 +31,7 @@ import {
 import { isInitialFocus } from '../../utils/initial-focus';
 import { TooltipPlacementContext, type TooltipPlacement } from './tooltip-placement';
 import { useTooltipDelays } from './tooltip-delay-context';
+import { useTouchHold } from './use-touch-hold';
 
 export {
   RichContext,
@@ -98,7 +100,6 @@ export function useTooltipState(
     },
   });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touch = useRef<AbortController | null>(null);
   // Whether the wait running, one for the page, is this trigger's.
   const waiting = useRef(false);
   // Whether this trigger opened the tooltip (not `defaultOpen` or the app's `open`).
@@ -118,7 +119,6 @@ export function useTooltipState(
     unmounting.current = false;
     return () => {
       unmounting.current = true;
-      touch.current?.abort();
       if (timer.current) clearTimeout(timer.current);
       if (waiting.current || (opened.current && latest.current.isOpen)) latest.current.close(true);
     };
@@ -138,28 +138,20 @@ export function useTooltipState(
       inner.close(immediate || !inner.isOpen);
     },
   };
-  const { longPressProps } = useLongPress({
-    isDisabled: options.isDisabled,
-    pointerType: 'touch',
-    onLongPress: () => {
+  const onPointerDown = useTouchHold({
+    disabled: options.isDisabled,
+    onHold: () => {
       state.open(true);
-      touch.current?.abort();
-      const lift = new AbortController();
-      touch.current = lift;
-      const onLift = () => {
-        lift.abort();
-        stopTimer();
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          state.close(true);
-        }, CLOSE_DELAY);
-      };
-      window.addEventListener('pointerup', onLift, { signal: lift.signal });
-      window.addEventListener('pointercancel', onLift, { signal: lift.signal });
+    },
+    onLift: () => {
+      stopTimer();
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        state.close(true);
+      }, CLOSE_DELAY);
     },
   });
-  // Only the pointer side: its keyboard handling would compete with the trigger's own.
-  return [state, { onPointerDown: longPressProps.onPointerDown }];
+  return [state, { onPointerDown }];
 }
 
 /**
@@ -173,6 +165,22 @@ function withoutInitialFocus<T extends DOMAttributes<HTMLElement>>(triggerProps:
     ...triggerProps,
     onFocus: (event: FocusEvent<HTMLElement>) => {
       if (!isInitialFocus(event.currentTarget)) onFocus(event);
+    },
+  };
+}
+
+/**
+ * React Aria's trigger props, minus closing the tooltip on a press that does nothing: a held button
+ * (soft-disabled or pending) keeps the tooltip that says why until the pointer leaves, as it does
+ * through its keys. Merge the long press in after it, which every trigger keeps.
+ */
+export function keptOnHeldPress<T extends DOMAttributes<HTMLElement>>(triggerProps: T): T {
+  const { onPointerDown } = triggerProps;
+  if (!onPointerDown) return triggerProps;
+  return {
+    ...triggerProps,
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.currentTarget.getAttribute('aria-disabled') !== 'true') onPointerDown(event);
     },
   };
 }
@@ -251,7 +259,8 @@ export function TooltipTrigger({
   };
   const [state, longPressProps] = useTooltipState(options);
   const triggerRef = useRef<HTMLElement>(null);
-  const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
+  const { triggerProps: ariaProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
+  const triggerProps = keptOnHeldPress(ariaProps);
   const [trigger, ...tooltip] = Children.toArray(children);
   const triggerValue = useTriggerProps({
     // A tooltip that only repeats the trigger's name (an icon button's label) stays closed on a

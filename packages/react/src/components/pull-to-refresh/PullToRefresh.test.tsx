@@ -99,7 +99,7 @@ describe('PullToRefresh', () => {
     const indicator = screen.getByRole('progressbar', { name: 'Pull to refresh' });
     // 100px pulled moves it 50px of the 80px threshold.
     expect(indicator).toHaveAttribute('aria-valuenow', '0.625');
-    expect(indicatorBox()!.style.transform).toBe('translateY(calc(50px - 100%))');
+    expect(indicatorBox()!.style.transform).toBe('translateY(calc(-100% + 50px))');
     expect(indicatorBox()).toHaveClass(
       'size-[48px]',
       'rounded-corner-full',
@@ -123,7 +123,7 @@ describe('PullToRefresh', () => {
     render(<Feed onRefresh={onRefresh} />);
     pull(item(), [100, 240], { release: false });
     // 240px pulled: 80px + 35px of resistance, turned back by (1.4375 - 1) × 180°.
-    expect(indicatorBox()!.style.transform).toBe('translateY(calc(115px - 100%))');
+    expect(indicatorBox()!.style.transform).toBe('translateY(calc(-100% + 115px))');
     expect(
       screen.getByRole('progressbar', { name: 'Pull to refresh' }).parentElement!.style.transform,
     ).toBe('rotate(-78.75deg)');
@@ -145,7 +145,7 @@ describe('PullToRefresh', () => {
     const busy = screen.getByRole('progressbar', { name: 'Refreshing' });
     expect(busy).not.toHaveAttribute('aria-valuenow');
     await waitFor(() =>
-      expect(indicatorBox()!.style.transform).toBe('translateY(calc(80px - 100%))'),
+      expect(indicatorBox()!.style.transform).toBe('translateY(calc(-100% + 80px))'),
     );
 
     rerender(<Feed onRefresh={onRefresh} refreshing={false} />);
@@ -157,10 +157,10 @@ describe('PullToRefresh', () => {
     const onRefresh = vi.fn();
     render(<Feed onRefresh={onRefresh} refreshing />);
     // Placed at the threshold from the start, with nothing announced.
-    expect(indicatorBox()!.style.transform).toBe('translateY(calc(80px - 100%))');
+    expect(indicatorBox()!.style.transform).toBe('translateY(calc(-100% + 80px))');
     expect(screen.getByRole('status')).toHaveTextContent('');
     expect(pull(item(), [100, 300])).toEqual([true, true]);
-    expect(indicatorBox()!.style.transform).toBe('translateY(calc(80px - 100%))');
+    expect(indicatorBox()!.style.transform).toBe('translateY(calc(-100% + 80px))');
     expect(onRefresh).not.toHaveBeenCalled();
   });
 

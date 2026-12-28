@@ -231,7 +231,7 @@ function Suggestions({ query, onPick }: { query: string; onPick: (value: string)
           key={item}
           type="button"
           onClick={() => onPick(item)}
-          className="flex h-14 items-center gap-4 px-4 text-start text-body-large text-on-surface outline-none hover:bg-on-surface/8 focus-visible:bg-on-surface/10"
+          className="flex h-14 items-center gap-4 px-4 text-start text-body-large text-on-surface hover:bg-on-surface/8 focus-visible:bg-on-surface/10 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-secondary"
         >
           {item}
         </button>

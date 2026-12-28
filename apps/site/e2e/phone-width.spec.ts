@@ -67,6 +67,24 @@ for (const url of PAGES) {
 }
 
 /*
+ * The date pickers are 360px wide, and their field 280px, and take less where their parent is
+ * narrower, so their examples let them: scrolled sideways, a calendar loses its last days and its OK button.
+ */
+for (const width of [390, 320]) {
+  test(`the date pickers show whole at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await gotoReady(page, '/components/date-picker');
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-example]')]
+        .map((example) => example.parentElement!)
+        .filter((preview) => preview.scrollWidth > preview.clientWidth + 1)
+        .map((preview) => preview.querySelector('[data-example]')?.getAttribute('data-example')),
+    );
+    expect(cut).toEqual([]);
+  });
+}
+
+/*
  * A preview that scrolls sideways is a tab stop, so it shows the focus indicator when the
  * keyboard reaches it (WCAG 2.4.7): Tailwind's `outline-none` sets the outline style a later
  * `outline-2` reads, so the preview once drew a 2px outline of style `none`. And it stays a tab

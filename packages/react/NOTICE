@@ -1,6 +1,9 @@
 @windmorph/react
 Copyright (c) 2026 the Windmorph authors. Licensed under the MIT License.
 
+The parts below are licensed under the Apache License, Version 2.0. Its full text is in
+LICENSE-APACHE-2.0.txt, beside this file.
+
 This package bundles @material/material-color-utilities
 (https://github.com/material-foundation/material-color-utilities),
 Copyright 2021 Google LLC, licensed under the Apache License, Version 2.0

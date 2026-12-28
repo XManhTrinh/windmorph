@@ -79,6 +79,32 @@ test.describe('TimeField behaviour', () => {
     await expect(page.getByRole('dialog', { name: 'Opening hours' })).toBeVisible();
   });
 
+  for (const [size, width, confirm] of [
+    ['a wide', 1280, 'OK'],
+    ['a compact', 360, 'Save'],
+  ] as const) {
+    test(`${confirm} waits for an hour that isn’t one, on ${size} window`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openStory(page, 'components-timefield--in-dialog');
+      await page.getByRole('button', { name: 'Edit hours' }).click();
+      const field = page.getByRole('textbox', { name: 'Opens at' });
+      await page.getByRole('button', { name: 'Open time picker' }).click();
+      const picker = page.getByRole('dialog', { name: 'Select time' });
+      const hour = picker.getByRole('textbox').or(picker.getByRole('spinbutton')).first();
+      await hour.fill('25');
+      for (let presses = 0; presses < 2; presses += 1) {
+        await picker.getByRole('button', { name: confirm }).click();
+        await page.waitForTimeout(600);
+        await expect(hour).toHaveValue('25');
+        await expect(hour).toBeFocused();
+      }
+      await hour.fill('11');
+      await picker.getByRole('button', { name: confirm }).click();
+      await expect(picker).toHaveCount(0);
+      await expect(field).toHaveValue('11:30');
+    });
+  }
+
   test('Cancel discards, and the picker fills a compact window', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 700 });
     await openStory(page, 'components-timefield--in-dialog');

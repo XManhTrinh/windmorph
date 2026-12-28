@@ -152,8 +152,8 @@ export default async function ChartsPage() {
           <li>
             The charts arrived in <InlineCode>@windmorph/react-pro</InlineCode> 0.2.10; this page
             describes {PRO_PACKAGE.version}, which needs <InlineCode>@windmorph/react</InlineCode>{' '}
-            {minimumVersion(PRO_PACKAGE.coreRange)} and <InlineCode>motion</InlineCode>{' '}
-            {minimumVersion(PRO_PACKAGE.motionRange)}, or later. Only an app that imports{' '}
+            {minimumVersion(PRO_PACKAGE.coreRange)} or later and <InlineCode>motion</InlineCode>{' '}
+            <InlineCode>{PRO_PACKAGE.motionRange}</InlineCode>. Only an app that imports{' '}
             <InlineCode>/charts</InlineCode> loads them.
           </li>
           <li>

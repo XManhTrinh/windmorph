@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type HTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -32,6 +33,8 @@ import {
   type TriggerContextValue,
 } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { hasOpenPopup } from '../../utils/open-popup';
+import { isInputMethodKey } from '../../utils/input-method';
 import { toAriaPlacement } from '../../utils/placement';
 import { useLaidOutDirection } from '../../utils/use-laid-out-direction';
 import { useSteadyRef } from '../../utils/use-steady-ref';
@@ -43,6 +46,7 @@ import {
   RichContext,
   TooltipContext,
   TooltipTrigger,
+  keptOnHeldPress,
   useInTooltipTrigger,
   useResolvedDelays,
   useTooltipState,
@@ -52,6 +56,8 @@ import {
 } from './tooltip-trigger';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import type { RootDOMProps } from '../../utils/root-props';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 export {
   TooltipPlacementContext,
@@ -330,7 +336,7 @@ function TransientRichTrigger({
   const triggerRef = useRef<HTMLElement>(null);
   const { triggerProps, tooltipProps } = useTooltipTrigger(options, state, triggerRef);
   const triggerValue = useTriggerProps({
-    ...(mergeProps(triggerProps, longPressProps) as TriggerContextValue),
+    ...(mergeProps(keptOnHeldPress(triggerProps), longPressProps) as TriggerContextValue),
     ref: triggerRef,
   });
   const [trigger, ...tooltip] = Children.toArray(children);
@@ -439,11 +445,13 @@ function PersistentRichPopup({
       offset: offsetFor(context.offset, props.caret ?? false),
       containerPadding: CONTAINER_PADDING,
       isNonModal: true,
-      isKeyboardDismissDisabled: false,
+      // Escape inside is handled below, and elsewhere in `useTabOrderAfterTrigger`.
+      isKeyboardDismissDisabled: true,
       shouldCloseOnInteractOutside: isOutside,
     },
-    state,
+    useNestedOverlayState(state),
   );
+  useOpenSurface('popup', popoverRef);
   // "They only disappear once a person interacts with another UI element": a press anywhere
   // else closes it, which a non-modal popover doesn't do on its own.
   useInteractOutside({
@@ -454,6 +462,18 @@ function PersistentRichPopup({
     },
   });
   useTabOrderAfterTrigger(popoverRef, triggerRef, state, isExiting);
+  // Escape inside is the focused control's first (a field clears its text, a list closes), and
+  // closes the tooltip, not the dialog around its trigger, when nothing took it.
+  const closeOnEscape = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const target = event.target as Element;
+    if (event.key !== 'Escape' || event.defaultPrevented || isInputMethodKey(event)) return;
+    // React hands it the keys of an overlay opened from inside it too.
+    if (!event.currentTarget.contains(target) || hasOpenPopup(target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    state.close();
+    triggerRef.current?.focus();
+  };
   // A non-modal dialog (no `aria-modal`), named by its subhead. Not React Aria's `useDialog`,
   // which moves focus into it: focus stays on the trigger. `tabIndex={-1}` (not in the Tab
   // order) lets a press on its text take focus, so Escape still closes it then.
@@ -469,7 +489,7 @@ function PersistentRichPopup({
       {...props}
       popupRef={attachRef}
       titleId={titleId}
-      positionProps={popoverProps}
+      positionProps={{ ...popoverProps, onKeyDown: closeOnEscape }}
       domProps={mergeProps(dialogProps, context.overlayProps, exitProps)}
       placement={revealSide(placement, requested)}
       arrowProps={arrowProps}
@@ -479,11 +499,32 @@ function PersistentRichPopup({
 }
 
 /**
+ * The overlay the trigger sits in, when it's modal: Tab goes round its controls, not on to the
+ * page. Modal is told by the rest of the document holding nothing Tab reaches, since React Aria
+ * turns it off (`inert`, or `aria-hidden` where that isn't supported); what floats above every
+ * layer (this tooltip, a snackbar) stays on and doesn't count.
+ */
+function modalAround(trigger: HTMLElement): HTMLElement | null {
+  const overlay = trigger.closest<HTMLElement>('[data-overlay-scope]');
+  if (!overlay) return null;
+  const outside = tabbables(
+    document.body,
+    (el) =>
+      overlay.contains(el) ||
+      el.closest('[data-react-aria-top-layer], [aria-hidden="true"]') !== null,
+  );
+  return outside.length === 0 ? overlay : null;
+}
+
+/**
  * Puts a persistent rich tooltip next in the Tab order after its trigger, though it's
  * portalled to the end of the document (the spec: focus goes parent element → link → button,
  * and people "move linearly through the rest of the page"). Tab from the trigger enters it,
- * Tab from its last control goes on to whatever follows the trigger, and Shift+Tab reverses
- * both. Escape on the trigger or inside closes it, putting focus back on the trigger.
+ * Tab from its last control goes on to whatever follows the trigger (in a modal dialog or sheet,
+ * round to its first control), and Shift+Tab reverses both. Escape on the trigger closes it, and
+ * inside it too when the focused control has no use for the key (`PersistentRichPopup`). Focus leaving the trigger for anything but the
+ * tooltip closes it too: left open, it was the overlay on top, and Escape closed neither it nor
+ * the dialog it was in (2026-12-26). Escape elsewhere in that dialog closes it first.
  */
 function useTabOrderAfterTrigger(
   popoverRef: RefObject<HTMLElement | null>,
@@ -499,22 +540,38 @@ function useTabOrderAfterTrigger(
       if (event.defaultPrevented || !popover || !trigger) return;
       const active = document.activeElement;
       const onTrigger = active === trigger;
-      if (event.key === 'Escape' && (onTrigger || popover.contains(active))) {
+      if (event.key === 'Escape') {
+        if (isInputMethodKey({ nativeEvent: event })) return;
+        // Inside, the control hears it first (`PersistentRichPopup`). Elsewhere in the dialog it
+        // can close a popup of the control.
+        const theirs =
+          !active ||
+          popover.contains(active) ||
+          !trigger.closest('[data-overlay-scope]')?.contains(active) ||
+          hasOpenPopup(active);
+        if (!onTrigger && theirs) return;
         // Before any enclosing overlay (a dialog) sees it: the tooltip is on top.
         event.preventDefault();
         event.stopPropagation();
         state.close();
-        trigger.focus();
         return;
       }
       if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
       const inside = tabbables(popover);
       if (inside.length === 0) return;
-      // The first tabbable after the trigger in the page, leaving the tooltip out.
-      const following = () =>
-        tabbables(document.body, (el) => popover.contains(el) || trigger.contains(el)).find(
+      // The first tabbable after the trigger in the page, leaving the tooltip out. In a modal
+      // overlay it's looked for there, going round: to the trigger itself when it's alone.
+      const following = () => {
+        const modal = modalAround(trigger);
+        const others = tabbables(
+          modal ?? document.body,
+          (el) => popover.contains(el) || trigger.contains(el),
+        );
+        const after = others.find(
           (el) => trigger.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
         );
+        return after ?? (modal ? (others[0] ?? trigger) : undefined);
+      };
       let target: HTMLElement | undefined;
       if (!event.shiftKey) {
         if (onTrigger) target = inside[0];
@@ -523,11 +580,27 @@ function useTabOrderAfterTrigger(
       else if (active instanceof HTMLElement && active === following()) target = inside.at(-1);
       if (!target) return;
       event.preventDefault();
+      // A dialog's focus scope hears Tab after this and would move focus once more.
+      event.stopPropagation();
+      const leaves = !event.shiftKey && !onTrigger && target !== trigger;
       target.focus();
+      // As on a page, where React Aria closes it as focus leaves; not inside another focus scope.
+      if (leaves) state.close();
+    };
+    // Nowhere (`null`) is another window, or a control that went: it stays.
+    const onFocusOut = (event: globalThis.FocusEvent) => {
+      const trigger = triggerRef.current;
+      const to = event.relatedTarget;
+      if (!(to instanceof Node) || !trigger?.contains(event.target as Node)) return;
+      if (!trigger.contains(to) && !popoverRef.current?.contains(to)) state.close();
     };
     // Capture: before the trigger's and the popover's own key handling.
     document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('focusout', onFocusOut);
+    };
   }, [popoverRef, triggerRef, state, isExiting]);
 }
 

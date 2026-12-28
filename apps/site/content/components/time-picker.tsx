@@ -97,6 +97,18 @@ export async function TimePickerBody(): Promise<ComponentDoc> {
             (&quot;02&quot;), as Compose&apos;s does. Tapping an hour on the dial turns the hand to
             it and shows it for a moment before the minutes.
           </p>
+          <p className="text-body-large text-on-surface-variant">
+            A typed number that isn&apos;t an hour or a minute, such as 25, or an emptied field
+            stays, marked invalid, until it&apos;s corrected or the person moves on in the picker,
+            which puts back the time there was. <InlineCode>onChange</InlineCode> only gives times,
+            so <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells you to hold a Save of
+            your own: <InlineCode>true</InlineCode> with <InlineCode>format</InlineCode> while such
+            a number shows, and <InlineCode>false</InlineCode> with <InlineCode>null</InlineCode>{' '}
+            once it doesn&apos;t, or the picker leaves the page. In a{' '}
+            <InlineCode>PickerDialog</InlineCode>, a{' '}
+            <InlineCode>PickerDialogConfirmButton</InlineCode> and the full-screen Save wait by
+            themselves.
+          </p>
         </section>
       </>
     ),

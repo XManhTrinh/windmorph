@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -232,6 +232,89 @@ describe('SearchBar', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     await userEvent.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledWith('');
+  });
+
+  // An input method's keys pick a word: `isComposing`, or in Safari, whose last key comes after the
+  // composition's end, the key code 229 alone.
+  describe.each([
+    ['composing', { isComposing: true }],
+    ['ending a composition in Safari', { keyCode: 229 }],
+  ])('with an input method %s', (_, composing) => {
+    it('opens nothing on Enter or ↓ in the bar', () => {
+      render(<Controlled />);
+      const input = screen.getByRole('combobox');
+      act(() => input.focus());
+      expect(fireEvent.keyDown(input, { key: 'ArrowDown', ...composing })).toBe(true);
+      expect(fireEvent.keyDown(input, { key: 'Enter', ...composing })).toBe(true);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('leaves Enter and ↓ to it in the view', async () => {
+      const onSubmit = vi.fn();
+      render(<Controlled onSubmit={onSubmit} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      const box = screen.getByRole('searchbox');
+      expect(fireEvent.keyDown(box, { key: 'ArrowDown', ...composing })).toBe(true);
+      expect(fireEvent.keyDown(box, { key: 'Enter', ...composing })).toBe(true);
+      expect(box).toHaveFocus();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+
+  it('opens once a composition ends, not on its first letter', async () => {
+    render(<Controlled />);
+    const input = screen.getByRole('combobox');
+    act(() => input.focus());
+    const type = (value: string) =>
+      fireEvent.input(input, { target: { value }, isComposing: true });
+    fireEvent.compositionStart(input);
+    type('に');
+    type('にほ');
+    expect(input).toHaveValue('にほ');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).toHaveFocus();
+    fireEvent.compositionEnd(input);
+    // The next one begins at once (Korean, a syllable at a time): not yet.
+    fireEvent.compositionStart(input);
+    type('にほん');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.compositionEnd(input);
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getByRole('searchbox')).toHaveValue('にほん');
+  });
+
+  it('stays closed when a composition is cancelled, or ends as focus leaves', async () => {
+    render(<Controlled />);
+    const input = screen.getByRole('combobox');
+    act(() => input.focus());
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: 'に' }, isComposing: true });
+    fireEvent.input(input, { target: { value: '' }, isComposing: true });
+    fireEvent.compositionEnd(input);
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: 'に' }, isComposing: true });
+    fireEvent.compositionEnd(input);
+    act(() => input.blur());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('goes with ↓ to the first suggestion that shows, and leaves it to the browser with a modifier', async () => {
+    render(<Controlled />);
+    const bar = screen.getByRole('combobox');
+    act(() => bar.focus());
+    expect(fireEvent.keyDown(bar, { key: 'ArrowDown', metaKey: true })).toBe(true);
+    expect(bar).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(bar);
+    const box = screen.getByRole('searchbox');
+    // The caret goes to the end of the text on a Mac.
+    expect(fireEvent.keyDown(box, { key: 'ArrowDown', metaKey: true })).toBe(true);
+    expect(box).toHaveFocus();
+    // jsdom has no layout: `display: none`, as from a responsive class.
+    screen.getByRole('button', { name: 'Suggestion one' }).checkVisibility = () => false;
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Suggestion two' })).toHaveFocus();
   });
 
   it('announces the results politely while the view is open', async () => {

@@ -205,6 +205,18 @@ describe('FabMenu', () => {
     expect(item('Forward')).toHaveFocus();
     fireEvent.keyDown(item('Forward'), { key: 'ArrowUp' });
     expect(item('Reply')).toHaveFocus();
+    // With a modifier the arrows are the browser's.
+    for (const modifier of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+      expect(fireEvent.keyDown(item('Reply'), { key: 'ArrowDown', ...modifier })).toBe(true);
+      expect(item('Reply')).toHaveFocus();
+    }
+    // An item that doesn't show (`display: none`; jsdom has no layout) is skipped.
+    item('Forward').checkVisibility = () => false;
+    fireEvent.keyDown(item('Reply'), { key: 'ArrowDown' });
+    expect(item('Archive')).toHaveFocus();
+    fireEvent.keyDown(item('Archive'), { key: 'ArrowUp' });
+    expect(item('Reply')).toHaveFocus();
+    item('Forward').checkVisibility = () => true;
     // Up from the top item and down from the bottom one go back to the button.
     fireEvent.keyDown(item('Reply'), { key: 'ArrowUp' });
     expect(toggle()).toHaveFocus();

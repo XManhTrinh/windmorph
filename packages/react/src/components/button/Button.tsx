@@ -82,6 +82,16 @@ interface ButtonOwnProps {
   leadingIcon?: ReactElement;
   /** The visible label. Required: buttons without text are `IconButton`s. */
   children: Exclude<ReactNode, null | undefined | boolean>;
+  /**
+   * Looks disabled and does nothing when pressed, but keeps its place in the Tab order, its focus
+   * ring, its tooltip and its description, and is announced as unavailable
+   * (`aria-disabled="true"`). For an action people should still find, say why in visible text named
+   * by `aria-describedby`, or else in a tooltip, which a tap doesn't show (a long press does). It
+   * doesn't submit a form, a link goes nowhere and a toggle keeps its selection. `disabled` wins
+   * when both are set, a `ButtonGroup`'s too.
+   * @default false
+   */
+  softDisabled?: boolean;
   /** Classes for each part. `classNames.root` is merged with `className`. */
   classNames?: ButtonClassNames;
   /**

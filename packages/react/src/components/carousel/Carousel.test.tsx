@@ -92,7 +92,7 @@ describe('Carousel', () => {
     // first item's mask is 178px and moves in by 16px; the small item stays 40px.
     const first = mask(0).style;
     expect(first.clipPath).toMatch(/^inset\(0 4px 0 4px round/);
-    expect(first.translate).toBe('12px 0');
+    expect(first.translate).toBe('12px');
     // The scroller pads only across the carousel: the keylines handle the main-axis padding.
     const scroller = groups[0]!.parentElement!;
     expect(scroller.style.paddingBlock).toBe('8px');
@@ -275,6 +275,47 @@ describe('Carousel', () => {
     act(() => groups[1]!.focus());
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('button', { name: 'Show all' })).toHaveFocus();
+  });
+
+  it('leaves the arrows to the browser with Alt, Control or Command', () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <Carousel aria-label="Photos">{slides(3)}</Carousel>
+        <button type="button">After</button>
+      </>,
+    );
+    const groups = screen.getAllByRole('group');
+    act(() => groups[1]!.focus());
+    for (const modifier of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+      for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) {
+        expect(fireEvent.keyDown(groups[1]!, { key, ...modifier })).toBe(true);
+        expect(groups[1]).toHaveFocus();
+      }
+    }
+  });
+
+  it('leaves for the nearest control that shows', () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <button type="button">Hidden before</button>
+        <Carousel aria-label="Photos">{slides(1)}</Carousel>
+        <button type="button">Hidden after</button>
+        <button type="button">After</button>
+      </>,
+    );
+    // jsdom has no layout: `display: none`, as from a responsive class.
+    for (const name of ['Hidden before', 'Hidden after']) {
+      screen.getByRole('button', { name }).checkVisibility = () => false;
+    }
+    const slide = screen.getByRole('group');
+    act(() => slide.focus());
+    fireEvent.keyDown(slide, { key: 'ArrowDown' });
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    act(() => slide.focus());
+    fireEvent.keyDown(slide, { key: 'ArrowUp' });
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
   });
 
   it('mirrors the arrow keys right to left', async () => {

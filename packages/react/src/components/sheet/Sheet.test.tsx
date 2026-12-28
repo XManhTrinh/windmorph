@@ -74,12 +74,12 @@ describe('BottomSheet', () => {
       'bottom-[var(--m3-sheet-keyboard-inset,0px)]',
       'items-end',
     );
-    expect(container).toHaveStyle({ outline: '1px solid' });
+    expect(container).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '1px' });
     expect(dialog.parentElement).not.toHaveClass('custom');
     expect(dialog.parentElement!.className).toContain('translate-y-(--m3-sheet-offset)');
     expect(container.className).not.toContain('translate');
     expect(dialog).not.toHaveClass('custom');
-    expect(dialog).not.toHaveStyle({ outline: '1px solid' });
+    expect(dialog).not.toHaveStyle({ outlineStyle: 'solid' });
     expect(dialog).toHaveClass(
       'panel-x',
       'rounded-t-[var(--_md-comp-sheet-bottom-docked-container-shape)]',
@@ -967,12 +967,12 @@ describe('SideSheet', () => {
     const container = dialog.parentElement!.parentElement!;
     expect(container).toHaveClass('absolute', 'end-0', 'inset-y-0');
     expect(container).not.toHaveClass('fixed');
-    expect(container).toHaveStyle({ outline: '1px solid' });
+    expect(container).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '1px' });
     expect(container.className).not.toContain('translate');
     // The layer inside moves the sheet.
     expect(dialog.parentElement!.className).toContain('starting:translate-x-full');
     expect(dialog).not.toHaveClass('absolute');
-    expect(dialog).not.toHaveStyle({ outline: '1px solid' });
+    expect(dialog).not.toHaveStyle({ outlineStyle: 'solid' });
   });
 
   it('lets classNames.frame change a detached standard sheet’s margins', () => {

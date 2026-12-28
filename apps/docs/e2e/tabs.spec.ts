@@ -22,6 +22,30 @@ test.describe('Tabs visual regression', () => {
     }
   }
 
+  test('follows the page as it turns from right to left while open', async ({ page }) => {
+    await openStory(page, 'components-tabs--playground');
+    const list = page.getByRole('tablist').first();
+    const selected = list.locator('[aria-selected="true"]');
+    const centre = async (locator: Locator) => {
+      const { x, width } = await box(locator);
+      return x + width / 2;
+    };
+    const before = await centre(selected);
+    // As an app does on a change of language, on the element that holds its direction.
+    await page.evaluate(() => {
+      for (const element of [document.documentElement, ...document.querySelectorAll('[dir]')]) {
+        element.setAttribute('dir', 'rtl');
+      }
+    });
+    await expect.poll(() => centre(selected)).toBeGreaterThan(before);
+    await expect
+      .poll(async () => Math.abs((await centre(indicator(page, list))) - (await centre(selected))))
+      .toBeLessThanOrEqual(1);
+    await selected.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(list.getByRole('tab').nth(1)).toBeFocused();
+  });
+
   test('variants · rtl', async ({ page }) => {
     await openStory(page, 'components-tabs--variants', { dir: 'rtl' });
     await expect(page.getByTestId('variants')).toHaveScreenshot('variants-rtl.png');
@@ -126,6 +150,18 @@ test.describe('Tabs behaviour', () => {
     expect(widths[0]).toBe(widths[1]);
     expect((await box(list)).width).toBeLessThan(560);
     await expect(page.getByRole('tab', { name: 'New' })).toHaveAccessibleDescription('999+');
+  });
+
+  test('a panel reached with Tab shows its ring, inside its box', async ({ page }) => {
+    await openStory(page, 'components-tabs--playground');
+    const panel = page.getByRole('tabpanel');
+    await page.getByRole('tab').first().click();
+    await expect(panel).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Tab');
+    await expect(panel).toBeFocused();
+    await expect(panel).toHaveCSS('outline-style', 'solid');
+    await expect(panel).toHaveCSS('outline-width', '3px');
+    await expect(panel).toHaveCSS('outline-offset', '-3px');
   });
 
   test('a swipe on a swipeable panel changes tab', async ({ page }) => {

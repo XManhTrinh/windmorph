@@ -10,6 +10,7 @@ import {
   ListItem,
   LoadingIndicator,
   PickerDialog,
+  PickerDialogConfirmButton,
   PullToRefresh,
   Snackbar,
   TimePicker,
@@ -86,7 +87,7 @@ function PickerDialogPreview({
         title: title === '' ? undefined : title,
         onOpenChange: (open: boolean) => update('open', open),
         onConfirm: close,
-        confirmButton: createElement(ButtonAny, { variant: 'text', onPress: close }, 'OK'),
+        confirmButton: createElement(PickerDialogConfirmButton, null, 'OK'),
         ...(dismissButton === true && {
           dismissButton: createElement(ButtonAny, { variant: 'text', onPress: close }, 'Cancel'),
         }),
@@ -102,7 +103,10 @@ function PickerDialogPreview({
             mode,
             onModeChange: setMode,
           })
-        : createElement(DatePickerAny, { defaultValue: DATE, yearRange: [2020, 2040] }),
+        : createElement(DatePickerAny, {
+            defaultValue: DATE,
+            yearRange: [2020, 2040],
+          }),
     ),
   );
 }
@@ -597,6 +601,10 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       'modeToggleButton',
       'closeIcon',
     ],
+    notRendered: {
+      PickerDialogConfirmButton:
+        'The OK, composed in the preview; it takes the props of `Button`, which has its own playground.',
+    },
     initialState: { dismissButton: true },
     adjust: adjustPickerModeToggle,
     controlDescriptions: {
@@ -626,13 +634,19 @@ export const FEEDBACK_PICKERS_DESCRIPTORS: Record<string, PlaygroundDescriptor> 
       }\n  </Button>`,
       after: '</>',
     }),
-    importMembers: ['Button', 'DatePicker', 'TimePicker', 'TimePickerModeToggle'],
+    importMembers: [
+      'Button',
+      'DatePicker',
+      'PickerDialogConfirmButton',
+      'TimePicker',
+      'TimePickerModeToggle',
+    ],
     codeImports: [CALENDAR_DATE_IMPORT, "import { Time } from '@internationalized/date';"],
     codeSlots: {
       open: 'open',
       onOpenChange: 'setOpen',
       'aria-label': (values) => (values.variant === 'time' ? '"Select time"' : '"Select date"'),
-      confirmButton: '<Button variant="text" onPress={() => setOpen(false)}>OK</Button>',
+      confirmButton: '<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>',
       onConfirm: "() => console.log('Saved')",
     },
     codeChildren: (values) =>

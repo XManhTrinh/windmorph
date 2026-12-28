@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
       '@windmorph/react',
       '@windmorph/react-pro',
       '@windmorph/react-pro/rich-text',
+      '@windmorph/react-pro/data-grid',
+      '@windmorph/react-pro/calendar',
+      '@windmorph/react-pro/charts',
+      '@windmorph/react-pro/emoji-picker',
     ],
   },
   // No next/image is used in this phase; a later phase that adds one must set

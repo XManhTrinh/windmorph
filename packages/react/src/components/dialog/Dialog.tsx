@@ -51,6 +51,9 @@ import { IconButton } from '../icon-button/IconButton';
 import { DIALOG_ROOT_STYLE, dialogStyles } from './dialog-styles';
 import { padsInline } from './pads-inline';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 /** Material Symbols "close" (Apache-2.0). */
 function CloseIcon() {
@@ -431,7 +434,7 @@ export function Dialog({
   }, [usesOrigin, origin, triggerRef, isOpen, isPresent]);
   if (!isPresent || (usesOrigin && measured === null)) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <DialogModal
         {...props}
         state={state}
@@ -506,9 +509,10 @@ function DialogModal({
   const [headerAction, setHeaderAction] = useState(false);
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(effectiveClosedBy, isExiting),
-    state,
+    useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { dialogProps, titleProps, contentProps } = useDialog({ ...rest, role }, panelRef);
   // An alert dialog is described by its content; leave the reference out when there's none.
   const describedBy =
@@ -562,7 +566,12 @@ function DialogModal({
             className={styles.motion()}
           >
             <div
-              {...mergeProps(rest, triggerOverlayProps ?? {}, modalProps, dialogProps)}
+              {...mergeProps(
+                rest,
+                triggerOverlayProps ?? {},
+                withoutInputMethodKeys(modalProps),
+                dialogProps,
+              )}
               aria-describedby={describedBy}
               ref={attachRef}
               data-exiting={exiting}

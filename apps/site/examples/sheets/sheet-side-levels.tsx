@@ -15,16 +15,20 @@ export function SheetSideLevels() {
   const [filter, setFilter] = useState<string | null>(null);
   return (
     <>
-      <Button variant="tonal" onPress={() => setOpen(true)}>
+      <Button
+        variant="tonal"
+        onPress={() => {
+          // Back to the first level here, not on closing, when it would show as the sheet leaves.
+          setFilter(null);
+          setOpen(true);
+        }}
+      >
         Filters
       </Button>
       <SideSheet
         detached
         open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) setFilter(null);
-        }}
+        onOpenChange={setOpen}
         title={filter ?? 'Filters'}
         {...(filter ? { onBack: () => setFilter(null) } : {})}
       >

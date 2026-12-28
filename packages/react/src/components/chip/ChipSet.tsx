@@ -16,6 +16,7 @@ import { useToggleGroupState, type Key } from 'react-stately';
 import { densityAttribute, type Density } from '../../tokens/density';
 import { ToggleGroupStateContext } from '../../primitives/ButtonBase';
 import { ChipSetDisabledContext } from '../../primitives/ChipSetContext';
+import { isTabbable } from '../../utils/focus';
 import { cn } from '../../utils/cn';
 import { useSelectionChange } from '../../utils/use-selection-change';
 import { useSteadyRef } from '../../utils/use-steady-ref';
@@ -96,8 +97,8 @@ const FOCUSABLE =
 const CHIP = '[data-tokens*="-chip"]';
 
 function focusables(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (element) => !element.closest('[hidden], [inert]'),
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) =>
+    isTabbable(element),
   );
 }
 

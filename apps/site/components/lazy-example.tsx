@@ -9,25 +9,42 @@ import {
   useRef,
   type ComponentType,
 } from 'react';
+import { loadable } from './loadable';
 
 type ExampleModule = Record<string, ComponentType | undefined>;
 
-const examples = new Map<string, Promise<ComponentType>>();
+interface ExampleProps {
+  /** Hides the example from assistive tech, and lets nothing in it be focused or pressed. */
+  decorative?: boolean | undefined;
+  /** Called once the example is interactive. */
+  onReady: () => void;
+}
+
+const examples = new Map<string, Promise<ComponentType<ExampleProps>>>();
 
 /**
  * The example `name` exported by `examples/<file>.tsx`, loaded on demand. The template
  * import gives every example file its own chunk, so a page downloads only the examples it
  * shows. Each request is kept for the session, so a component always gets the same
- * promise, and so the same component, back.
+ * promise, and so the same component, back. A file that doesn't come is `loadable`'s to handle.
  */
-function loadExample(file: string, name: string): Promise<ComponentType> {
+function loadExample(file: string, name: string): Promise<ComponentType<ExampleProps>> {
   const key = `${file}#${name}`;
   let example = examples.get(key);
   if (!example) {
-    example = import(`../examples/${file}.tsx`).then((module: ExampleModule) => {
-      const component = module[name];
-      if (!component) throw new Error(`examples/${file}.tsx has no export named ${name}`);
-      return component;
+    example = loadable(async () => {
+      const module = (await import(`../examples/${file}.tsx`)) as ExampleModule;
+      const Example = module[name];
+      if (!Example) throw new Error(`examples/${file}.tsx has no export named ${name}`);
+      return function ReadyExample({ decorative, onReady }: ExampleProps) {
+        useEffect(onReady, [onReady]);
+        if (!decorative) return <Example />;
+        return (
+          <div aria-hidden="true" inert className="contents">
+            <Example />
+          </div>
+        );
+      };
     });
     examples.set(key, example);
   }
@@ -35,15 +52,9 @@ function loadExample(file: string, name: string): Promise<ComponentType> {
 }
 
 /** The loaded example. It suspends until its chunk has arrived. */
-function LoadedExample({ file, name }: { file: string; name: string }) {
+function LoadedExample({ file, name, ...props }: ExampleProps & { file: string; name: string }) {
   // `loadExample` caches per file and name, so this is the same component on every render.
-  return createElement(use(loadExample(file, name)));
-}
-
-/** Runs `onReady` once it has mounted: after its sibling example has loaded and hydrated. */
-function Ready({ onReady }: { onReady: () => void }) {
-  useEffect(onReady, [onReady]);
-  return null;
+  return createElement(use(loadExample(file, name)), props);
 }
 
 /**
@@ -53,14 +64,23 @@ function Ready({ onReady }: { onReady: () => void }) {
  * box (`display: contents`) and gets `data-ready` once the example is interactive, which
  * the browser tests wait for.
  */
-export function LazyExample({ file, name }: { file: string; name: string }) {
+export function LazyExample({
+  file,
+  name,
+  decorative,
+}: Omit<ExampleProps, 'onReady'> & { file: string; name: string }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const markReady = useCallback(() => wrapper.current?.setAttribute('data-ready', ''), []);
   return (
     <div ref={wrapper} className="contents" data-example={file}>
+      {/* The server sends many examples in a hidden part of the page, which a script puts here. */}
+      <noscript>
+        <p className="text-body-medium text-on-surface-variant">
+          This live example needs JavaScript.
+        </p>
+      </noscript>
       <Suspense>
-        <LoadedExample file={file} name={name} />
-        <Ready onReady={markReady} />
+        <LoadedExample file={file} name={name} decorative={decorative} onReady={markReady} />
       </Suspense>
     </div>
   );

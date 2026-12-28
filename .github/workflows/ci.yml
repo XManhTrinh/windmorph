@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The pnpm version comes from package.json's `packageManager` (pnpm@12.8.1); giving
+      # The pnpm version comes from package.json's `packageManager` (pnpm@12.31.0); giving
       # `version` as well makes the action fail with two versions specified.
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -97,7 +97,7 @@ jobs:
     # Ubuntu's package servers, which the runners couldn't reach for hours (2026-11-11).
     # `scripts/playwright-image.test.mjs` fails when the tag falls behind `@playwright/test`.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --ipc=host
     env:
       CI: 'true'
@@ -107,7 +107,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The pnpm version comes from package.json's `packageManager` (pnpm@12.8.1); giving
+      # The pnpm version comes from package.json's `packageManager` (pnpm@12.31.0); giving
       # `version` as well makes the action fail with two versions specified.
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -200,7 +200,7 @@ jobs:
     # Ubuntu's package servers, which the runners couldn't reach for hours (2026-11-11).
     # `scripts/playwright-image.test.mjs` fails when the tag falls behind `@playwright/test`.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --ipc=host
     strategy:
       fail-fast: false
@@ -214,7 +214,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The pnpm version comes from package.json's `packageManager` (pnpm@12.8.1).
+      # The pnpm version comes from package.json's `packageManager` (pnpm@12.31.0).
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
@@ -284,7 +284,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The pnpm version comes from package.json's `packageManager` (pnpm@12.8.1).
+      # The pnpm version comes from package.json's `packageManager` (pnpm@12.31.0).
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
@@ -323,7 +323,7 @@ jobs:
     # Ubuntu's package servers, which the runners couldn't reach for hours (2026-11-11).
     # `scripts/playwright-image.test.mjs` fails when the tag falls behind `@playwright/test`.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --ipc=host
     env:
       CI: 'true'
@@ -337,7 +337,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The pnpm version comes from package.json's `packageManager` (pnpm@12.8.1).
+      # The pnpm version comes from package.json's `packageManager` (pnpm@12.31.0).
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 

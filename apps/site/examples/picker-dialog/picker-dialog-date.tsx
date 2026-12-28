@@ -1,15 +1,16 @@
 'use client';
 
 import { CalendarDate } from '@internationalized/date';
-import { Button, DatePicker, PickerDialog } from '@windmorph/react';
+import { Button, DatePicker, PickerDialog, PickerDialogConfirmButton } from '@windmorph/react';
 import { useState } from 'react';
 
 /**
  * The modal date picker: a `PickerDialog` wrapping a `DatePicker`, controlled with `open` /
- * `onOpenChange`. The picker edits a draft; `onConfirm` applies it, so the `confirmButton`,
+ * `onOpenChange`. The picker edits a draft; `onConfirm` applies it, so the `PickerDialogConfirmButton`,
  * Enter on a day and, on compact windows (`fullScreen="compact"`), the full-screen Save
- * button all save it. The `dismissButton` just closes. The dialog is closed until the
- * trigger opens it, so nothing is shown over the page on load.
+ * button all save it. The `dismissButton` just closes.
+ * All three wait for a typed date the picker refuses. The dialog is closed until the trigger
+ * opens it, so nothing is shown over the page on load.
  */
 export function PickerDialogDate() {
   const [open, setOpen] = useState(false);
@@ -39,17 +40,7 @@ export function PickerDialogDate() {
             Cancel
           </Button>
         }
-        confirmButton={
-          <Button
-            variant="text"
-            onPress={() => {
-              if (draft) setValue(draft);
-              setOpen(false);
-            }}
-          >
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
         <DatePicker value={draft} onChange={setDraft} yearRange={[2020, 2040]} />
       </PickerDialog>

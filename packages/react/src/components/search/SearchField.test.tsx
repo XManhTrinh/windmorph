@@ -133,6 +133,8 @@ describe('SearchField', () => {
     render(<Controlled onSubmit={onSubmit} />);
     await userEvent.type(box(), 'Privacy');
     fireEvent.keyDown(box(), { key: 'Enter', isComposing: true });
+    // Safari's last key of a composition, after its end.
+    fireEvent.keyDown(box(), { key: 'Enter', keyCode: 229 });
     expect(onSubmit).not.toHaveBeenCalled();
     await userEvent.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('Privacy');

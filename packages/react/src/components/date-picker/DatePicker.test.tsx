@@ -348,6 +348,10 @@ describe('DatePicker', () => {
     const years = screen.getByRole('radiogroup', { name: 'Year' });
     expect(within(years).getAllByRole('radio')).toHaveLength(21);
     expect(within(years).getByRole('radio', { name: '2030' })).toBeChecked();
+    // With a modifier the arrows are the browser's.
+    const chosen = within(years).getByRole('radio', { name: '2030' });
+    expect(fireEvent.keyDown(chosen, { key: 'ArrowRight', altKey: true })).toBe(true);
+    expect(within(years).getByRole('radio', { name: '2031' })).not.toHaveFocus();
     const early = within(years).getByRole('radio', { name: '2021' });
     expect(early).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(early);
@@ -490,7 +494,7 @@ describe('DatePicker', () => {
     expect(copy.querySelector('[role="grid"]')).not.toBeNull();
     expect(copy.querySelector('[id]')).toBeNull();
     expect(copy.style.opacity).toBe('0');
-    expect(copy.style.translate).toBe('0 -48px');
+    expect(copy.style.translate).toBe('0px -48px');
     // Only the new view is reachable.
     expect(screen.queryByRole('grid')).toBeNull();
     await waitFor(() => expect(slot).toBeEmptyDOMElement());

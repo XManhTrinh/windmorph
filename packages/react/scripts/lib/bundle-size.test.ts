@@ -8,6 +8,7 @@ import {
   gzipSize,
   measure,
   moduleClosure,
+  shippedCode,
 } from './bundle-size';
 
 /** Scratch space inside the project: nothing here writes to the system's temp folder. */
@@ -99,6 +100,17 @@ describe('bundle size', () => {
       loadedBy: 'components/dialog/Dialog',
       gzip: gzipSize(dist, ['components/dialog/dialog-help.js', 'components/dialog/help-extra.js']),
     });
+  });
+
+  it('weighs what an app ships: no comments, and none of the code development alone runs', () => {
+    const code = 'export function Fab(props) { return props.label; }';
+    write('plain.js', code);
+    write(
+      'documented.js',
+      `/** A button that floats. */\n${code.replace('{ return', '{\n// Only a warning.\nif (process.env.NODE_ENV !== "production" && !props.label) console.warn("Fab: give it a label.");\nreturn')}`,
+    );
+    expect(shippedCode(join(dist, 'documented.js'))).toBe(shippedCode(join(dist, 'plain.js')));
+    expect(gzipSize(dist, ['documented.js'])).toBe(gzipSize(dist, ['plain.js']));
   });
 
   it('passes within the tolerance and fails past it, without a budget or for a removed module', () => {

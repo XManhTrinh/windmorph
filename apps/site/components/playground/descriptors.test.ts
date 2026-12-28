@@ -6,6 +6,7 @@ import type { PropsRecord } from '../../lib/component-props';
 import { CONTROL_GROUPS, inferControls } from './controls-model';
 import { activeComponent, initialValues, playgroundControls } from './playground-state';
 import { PLAYGROUND_DESCRIPTORS } from './descriptors';
+import { PLAYGROUND_GROUPS } from './playground';
 
 /** Reads a generated props JSON if present (it is produced by `generate`). */
 function readProps(name: string): PropsRecord[] | null {
@@ -31,6 +32,12 @@ describe('playground descriptors', () => {
     for (const slug of Object.keys(PLAYGROUND_DESCRIPTORS)) {
       expect(fullSlugs.has(slug), `descriptor "${slug}" has no 'full' catalog page`).toBe(true);
     }
+  });
+
+  it('every descriptor loads with one group of pages', () => {
+    expect(PLAYGROUND_GROUPS.flatMap(({ slugs }) => slugs).toSorted()).toEqual(
+      Object.keys(PLAYGROUND_DESCRIPTORS).toSorted(),
+    );
   });
 
   it('every surfaced enum control resolves a non-empty option list', () => {

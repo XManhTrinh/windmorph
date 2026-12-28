@@ -1,3 +1,4 @@
 @import 'tailwindcss';
 @import '@windmorph/react/styles.css';
-@source '../node_modules/@windmorph/react';
+/* `dist` alone: the workspace links the whole package here, its own node_modules included. */
+@source '../node_modules/@windmorph/react/dist';

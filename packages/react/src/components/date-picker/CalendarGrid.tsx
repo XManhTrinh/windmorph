@@ -5,7 +5,6 @@ import {
   getLocalTimeZone,
   isSameDay,
   isSameMonth,
-  isToday,
   startOfWeek,
   type CalendarDate,
 } from '@internationalized/date';
@@ -21,6 +20,7 @@ import type { CalendarState, RangeCalendarState } from 'react-stately';
 import { usePageDateFormatter } from '../../primitives/use-page-date-formatter';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import type { datePickerStyles } from './date-picker-styles';
+import { useToday } from './use-today';
 
 type AnyCalendarState = CalendarState | RangeCalendarState;
 
@@ -60,6 +60,7 @@ export function CalendarGrid({
   const narrowWeekday = usePageDateFormatter({ weekday: 'narrow' });
   const longWeekday = usePageDateFormatter({ weekday: 'long' });
   const firstDay = startOfWeek(start, locale);
+  const today = useToday();
   // Compose always lays out six weeks, so the picker keeps its height between months.
   return (
     <table {...gridProps} className={styles.grid()}>
@@ -95,6 +96,7 @@ export function CalendarGrid({
                     date={date}
                     styles={styles}
                     shownMonth={start}
+                    today={today}
                     className={classNames?.day}
                     rangeBandClassName={classNames?.rangeBand}
                   />
@@ -114,6 +116,7 @@ function CalendarCell({
   date,
   styles,
   shownMonth,
+  today,
   className,
   rangeBandClassName,
 }: {
@@ -121,6 +124,8 @@ function CalendarCell({
   date: CalendarDate;
   styles: ReturnType<typeof datePickerStyles>;
   shownMonth: CalendarDate;
+  /** `null` while the person's own isn't known (the server's HTML). */
+  today: CalendarDate | null;
   className: string | undefined;
   /** Classes for a cell the range band spans. */
   rangeBandClassName: string | undefined;
@@ -162,8 +167,10 @@ function CalendarCell({
   // The last copy: a range's ends are named "<the range>, <the day>", and the range can hold the
   // same words.
   const at = label?.lastIndexOf(ariaDate) ?? -1;
-  const name =
-    label && at >= 0
+  // While today isn't known, the date alone: React Aria's name may say "Today" of another day.
+  const name = !today
+    ? pageName.format(native)
+    : label && at >= 0
       ? label.slice(0, at) + pageName.format(native) + label.slice(at + ariaDate.length)
       : label;
   // Only the day part, as React Aria shows it: a whole formatted day is "4日" in Japanese.
@@ -206,7 +213,7 @@ function CalendarCell({
         data-slot="day"
         data-selected={(filled && !isOutside) || undefined}
         data-in-range={range === 'middle' || undefined}
-        data-today={(isToday(date, getLocalTimeZone()) && !isOutside) || undefined}
+        data-today={(today && isSameDay(date, today) && !isOutside) || undefined}
         data-disabled={disabled || undefined}
         data-outside={isOutside || undefined}
         data-unavailable={unavailable || undefined}

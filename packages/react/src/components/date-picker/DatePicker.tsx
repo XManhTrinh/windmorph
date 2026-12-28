@@ -7,11 +7,11 @@ import {
   minDate,
   startOfWeek,
   toCalendarDate,
-  today,
   type DateValue,
 } from '@internationalized/date';
 import {
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -51,6 +51,8 @@ import {
   type DescriptionAria,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useAppChanges } from '../../utils/use-app-changes';
+import { useInvalidChange } from '../../utils/use-invalid-change';
 import { Button } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
@@ -65,9 +67,16 @@ import {
   usePickerKeys,
 } from './calendar-parts';
 import type { Density } from '../../tokens/density';
-import { DateInput, type DateInputLabels } from './DateInput';
+import {
+  DateInput,
+  type DateInputHandle,
+  type DateInputLabels,
+  type DateInvalidReason,
+} from './DateInput';
 import type { DateOrder } from './date-format';
 import { datePickerStyles } from './date-picker-styles';
+import { useServedDay, useToday, useTurnToToday } from './use-today';
+import { useTurnToTyped } from './use-turn-to-typed';
 import { createGregorianCalendar, GregorianLocale, toGregorian } from './gregorian';
 import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
 import {
@@ -154,6 +163,19 @@ export interface DateRangePickerClassNames extends DatePickerClassNames {
 // No `aria-description` and the like: the picker's root is a plain container, and no single
 // element in it stands for the whole picker.
 interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAria> {
+  /**
+   * The input mode's text was refused, or is valid again: `true` with the reason (`format`,
+   * `outOfRange` or `unavailable`) when leaving a field or Enter commits text it refuses, and
+   * `false` with `null` when a commit, a new value, the form's reset, the switch to the calendar
+   * or new limits (`min`, `max`, `isDateUnavailable`) leave it valid: a date these let after all is
+   * given to `onChange` then. A refused picker that leaves the page (its dialog closed, a new `key`) or is
+   * hidden by an `Activity` calls `false` as well. `onChange` only gives dates, so this is what
+   * holds back a Save of your own while the picker shows a text its value isn't. A field emptied while the picker keeps its date is refused too, as `format`. A
+   * range is refused while either of its fields is, with the start's reason, or else the end's.
+   * A Save of your own takes the focus before it reads the answer: a typed text is read as the
+   * focus leaves the field, which a screen reader's click doesn't make it do.
+   */
+  onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
   /** Earliest date allowed; earlier days are disabled. */
   min?: DateValue;
   /** Latest date allowed; later days are disabled. */
@@ -207,7 +229,7 @@ interface DatePickerCommonProps extends Omit<WrapperRootDOMProps, DescriptionAri
 }
 
 export type DatePickerProps = DatePickerCommonProps & {
-  /** The selected date (controlled); `null` for none. */
+  /** The selected date (controlled); `null` for none. Another one turns the calendar to its month. */
   value?: CalendarDate | null;
   /** Initial date when uncontrolled. @default null */
   defaultValue?: CalendarDate | null;
@@ -223,7 +245,7 @@ export interface DateRange {
 export type DateRangePickerProps = Omit<DatePickerCommonProps, 'classNames'> & {
   /** Classes for each part, by slot. */
   classNames?: DateRangePickerClassNames;
-  /** The selected range (controlled); `null` for none. */
+  /** The selected range (controlled); `null` for none. Another one turns the calendar to its start. */
   value?: DateRange | null;
   /** Initial range when uncontrolled. @default null */
   defaultValue?: DateRange | null;
@@ -285,15 +307,24 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
   const clear = useContext(ClearDateContext);
-  const [value, setValue] = useControlledState(
+  const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
+  useInvalidChange(refusal, props.onInvalidChange);
+  const [value, setControlledValue] = useControlledState(
     toGregorian(props.value),
     toGregorian(props.defaultValue) ?? null,
     props.onChange as (value: CalendarDate | null) => void,
   );
+  const [appChanges, give] = useAppChanges(value?.toString() ?? '');
+  const setValue = (date: CalendarDate) => {
+    give(date.toString());
+    setControlledValue(date);
+  };
   const min = toGregorian(props.min);
   const max = toGregorian(props.max);
+  const served = useServedDay(value !== null);
   const state = useCalendarState({
     value,
+    defaultFocusedValue: served.day,
     onChange: (date) => setValue(date as CalendarDate),
     minValue: min,
     maxValue: max,
@@ -301,6 +332,21 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
     locale,
     createCalendar: createGregorianCalendar,
   });
+  // Another date from the app: its month, and its day for Enter, as in DateField's docked calendar.
+  // The month the person went to stays through anything else.
+  const [seenChanges, setSeenChanges] = useState(appChanges);
+  const turnToValue = () => {
+    if (value) state.setFocusedDate(value);
+  };
+  if (appChanges !== seenChanges) {
+    setSeenChanges(appChanges);
+    turnToValue();
+  }
+  const inputMode = useTurnToTyped(
+    value?.toString() ?? '',
+    state.focusedDate.toString(),
+    turnToValue,
+  );
   const formatter = usePageDateFormatter({ dateStyle: 'medium' });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
   const headline = value
@@ -311,14 +357,25 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
       {...props}
       labels={labels}
       range={false}
+      served={served}
       state={state}
       headline={headline}
+      onInputEnd={() => {
+        setRefusal(null);
+        inputMode.ended();
+      }}
       input={
         <DateInput
           label={labels.dateLabel ?? 'Date'}
           value={value}
-          onCommit={(date) => (date ? setValue(date) : clear?.())}
-          onEnter={(date) => (date || value) && confirm?.requestConfirm()}
+          onCommit={(date) => {
+            inputMode.typed(date?.toString() ?? null);
+            if (date) setValue(date);
+            else clear?.();
+          }}
+          clearable={clear !== null}
+          onRefusalChange={setRefusal}
+          onEnter={(date) => (date || value) && confirm?.confirmFromPicker?.()}
           min={min}
           max={max}
           isDateUnavailable={props.isDateUnavailable}
@@ -337,6 +394,9 @@ function SingleDatePicker(props: Inner<DatePickerProps>) {
 const toGregorianRange = <T extends DateRange | null | undefined>(range: T): T =>
   range && ({ start: toGregorian(range.start), end: toGregorian(range.end) } as T);
 
+/** A range by its dates: an app may give the same ones in a new object with each render. */
+const rangeKey = (range: DateRange | null) => (range ? `${range.start}/${range.end}` : '');
+
 /** Whole months from `from` to `to`. */
 const monthsBetween = (from: CalendarDate, to: CalendarDate) =>
   (to.year - from.year) * 12 + (to.month - from.month);
@@ -344,11 +404,19 @@ const monthsBetween = (from: CalendarDate, to: CalendarDate) =>
 function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePickerProps>) {
   const { locale } = useLocale();
   const confirm = useContext(PickerDialogContext);
-  const [value, setValue] = useControlledState(
+  const [startRefusal, setStartRefusal] = useState<DateInvalidReason | null>(null);
+  const [endRefusal, setEndRefusal] = useState<DateInvalidReason | null>(null);
+  useInvalidChange(startRefusal ?? endRefusal, props.onInvalidChange);
+  const [value, setControlledValue] = useControlledState(
     useMemo(() => toGregorianRange(props.value), [props.value]),
     toGregorianRange(props.defaultValue) ?? null,
     props.onChange as (value: DateRange | null) => void,
   );
+  const [appChanges, give] = useAppChanges(rangeKey(value));
+  const setValue = (range: DateRange) => {
+    give(rangeKey(range));
+    setControlledValue(range);
+  };
   const min = toGregorian(props.min);
   const max = toGregorian(props.max);
   // The scrolling list shows every month of the year range (within min / max) at once.
@@ -360,8 +428,10 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
   // The same object each render: React Stately asks `isDateUnavailable` about every day of it
   // again when it changes, on each day the pointer passes while a range is being picked.
   const visibleDuration = useMemo(() => ({ months }), [months]);
+  const served = useServedDay(value !== null);
   const state = useRangeCalendarState({
     value,
+    defaultFocusedValue: served.day,
     onChange: (range) => setValue(range as DateRange),
     minValue: scroll ? listStart : min,
     maxValue: scroll ? listEnd : max,
@@ -370,19 +440,70 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     locale,
     createCalendar: createGregorianCalendar,
   });
-  const formatter = usePageDateFormatter({ month: 'short', day: 'numeric' });
+  // A start with its end still open gives way to another range from the app (its own Clear or
+  // preset), which it would be saved over, and to limits that no longer let it. The app's answer to
+  // a range picked here is neither.
+  const { isDateUnavailable } = props;
+  const anchor = state.anchorDate;
+  const [seenChanges, setSeenChanges] = useState(appChanges);
+  const [turns, setTurns] = useState(0);
+  const turnToStart = () => {
+    if (!value) return;
+    state.setFocusedDate(value.start);
+    setTurns(turns + 1);
+  };
+  const inputMode = useTurnToTyped(rangeKey(value), state.focusedDate.toString(), () => {
+    if (!anchor) turnToStart();
+  });
+  const isAppChange = appChanges !== seenChanges;
+  if (
+    anchor &&
+    (isAppChange ||
+      (min && anchor.compare(toCalendarDate(min)) < 0) ||
+      (max && anchor.compare(toCalendarDate(max)) > 0) ||
+      isDateUnavailable?.(anchor))
+  ) {
+    state.setAnchorDate(null);
+  } else if (isAppChange) {
+    // The calendar turns to the new range's start, once no open start holds it to the days that
+    // one can reach.
+    setSeenChanges(appChanges);
+    turnToStart();
+  }
+  // The years only where they differ: "Mar 20 – Mar 20" would read as one day.
+  const spansYears = !anchor && value !== null && value.start.year !== value.end.year;
+  const formatter = usePageDateFormatter({
+    month: 'short',
+    day: 'numeric',
+    ...(spansYears && { year: 'numeric' }),
+  });
   const labels = useLabels('DatePicker', NO_DEFAULT_LABELS, props.labels);
   const format = (date: CalendarDate) => formatter.format(date.toDate(getLocalTimeZone()));
   // While a new range is being picked, its first day is the start and the end is still open
   // (Compose's headline: "Mar 20 – End date"), not the range it replaces.
-  const anchor = state.anchorDate;
   const headline = anchor
     ? `${format(anchor)} – ${labels.endDateLabel ?? 'End date'}`
     : value
       ? `${format(value.start)} – ${format(value.end)}`
       : (labels.noSelection ?? 'Start date – End date');
+  // A press outside the calendar, or the focus leaving it, ends an open range on the focused day
+  // (React Aria's `useRangeCalendar`). A screen reader's press on the dialog's Save is a click alone
+  // that does neither, so the range is ended here, before it's saved.
+  const endRange = useRef(() => {});
+  useLayoutEffect(() => {
+    endRange.current = () => {
+      if (state.anchorDate) state.commitSelection();
+    };
+  });
+  useEffect(
+    () =>
+      confirm?.addCheck(() => {
+        endRange.current();
+        return true;
+      }),
+    [confirm],
+  );
   // A range holds no unavailable day, as in the calendar, which ends it before the first one.
-  const { isDateUnavailable } = props;
   const isBroken = ({ start, end }: DateRange) => {
     if (!isDateUnavailable) return false;
     // The end is looked for before the next day: after 9999-12-31, the calendar's last, there is none.
@@ -391,14 +512,35 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       if (day.compare(end) >= 0) return false;
     }
   };
+  // The range there is now: both ends can be taken in one go, the second after the first.
+  const taken = useRef<DateRange | null>(null);
+  useLayoutEffect(() => {
+    taken.current = null;
+  });
   const withStart = (start: CalendarDate): DateRange => {
-    const range = { start, end: value && value.end.compare(start) >= 0 ? value.end : start };
+    const now = taken.current ?? value;
+    const range = { start, end: now && now.end.compare(start) >= 0 ? now.end : start };
     return isBroken(range) ? { start, end: start } : range;
   };
-  const withEnd = (end: CalendarDate): DateRange => ({
-    start: value && value.start.compare(end) <= 0 ? value.start : end,
-    end,
-  });
+  const withEnd = (end: CalendarDate): DateRange => {
+    const now = taken.current ?? value;
+    return { start: now && now.start.compare(end) <= 0 ? now.start : end, end };
+  };
+  // Typing one end can move the other, which may hold a text it refuses.
+  const startInput = useRef<DateInputHandle>(null);
+  const endInput = useRef<DateInputHandle>(null);
+  const commitStart = (start: CalendarDate) => {
+    const range = (taken.current = withStart(start));
+    endInput.current?.moved(range.end);
+    inputMode.typed(rangeKey(range));
+    setValue(range);
+  };
+  const commitEnd = (end: CalendarDate) => {
+    const range = (taken.current = withEnd(end));
+    startInput.current?.moved(range.start);
+    inputMode.typed(rangeKey(range));
+    setValue(range);
+  };
   const common = {
     min,
     max,
@@ -406,6 +548,7 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
     dateOrder: props.dateOrder,
     labels,
     density: props.density,
+    clearable: false,
     className: 'w-full',
   };
   return (
@@ -414,8 +557,15 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
       labels={labels}
       range
       scroll={scroll}
+      turns={turns}
+      served={served}
       state={state}
       headline={headline}
+      onInputEnd={() => {
+        setStartRefusal(null);
+        setEndRefusal(null);
+        inputMode.ended();
+      }}
       input={
         <>
           <DateInput
@@ -423,15 +573,19 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
             label={labels.startDateLabel ?? 'Start date'}
             value={value?.start ?? null}
             isDateUnavailable={isDateUnavailable}
-            onCommit={(start) => start && setValue(withStart(start))}
+            handleRef={startInput}
+            onCommit={(start) => start && commitStart(start)}
+            onRefusalChange={setStartRefusal}
           />
           <DateInput
             {...common}
             label={labels.endDateLabel ?? 'End date'}
             value={value?.end ?? null}
             isDateUnavailable={(end) => isBroken(withEnd(toCalendarDate(end)))}
-            onCommit={(end) => end && setValue(withEnd(end))}
-            onEnter={() => value && confirm?.requestConfirm()}
+            handleRef={endInput}
+            onCommit={(end) => end && commitEnd(end)}
+            onRefusalChange={setEndRefusal}
+            onEnter={() => value && confirm?.confirmFromPicker?.()}
           />
         </>
       }
@@ -442,9 +596,12 @@ function RangeDatePicker({ monthLayout = 'scroll', ...props }: Inner<DateRangePi
 function PickerFrame({
   range,
   scroll = false,
+  turns = 0,
+  served,
   state,
   headline,
   input,
+  onInputEnd,
   header = true,
   modeToggle = true,
   defaultMode = 'calendar',
@@ -461,9 +618,14 @@ function PickerFrame({
   classNames?: DateRangePickerClassNames | undefined;
   range: boolean;
   scroll?: boolean;
+  /** How often the calendar has turned to a range the app gave. */
+  turns?: number;
+  served: ReturnType<typeof useServedDay>;
   state: CalendarState | RangeCalendarState;
   headline: string;
   input: ReactNode;
+  /** The input mode gives way to the calendar, and its fields go with what they refused. */
+  onInputEnd: () => void;
   value?: unknown;
   defaultValue?: unknown;
   onChange?: unknown;
@@ -476,10 +638,12 @@ function PickerFrame({
   // The picker's height follows the view on the default spatial spring (Compose's
   // `SizeTransform` in its display mode animation), as the views swap.
   const { attach: attachSize, capture: captureSize } = useSizeTransform<HTMLDivElement>(mode);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const rootRef = useMemo(
-    () => mergeRefs<HTMLDivElement>(ref, attachSize, directionRef),
+    () => mergeRefs<HTMLDivElement>(ref, attachSize, directionRef, pickerRef),
     [ref, attachSize, directionRef],
   );
+  const todayTurns = useTurnToToday(served.day, state, pickerRef);
   // The outgoing view fades out as it slides away (Compose: up 48px as the input comes in,
   // down by its whole height as the calendar comes back), clipped with the new one.
   const {
@@ -487,6 +651,11 @@ function PickerFrame({
     attachSlot: attachExitSlot,
     capture: captureExit,
   } = useViewExit(mode);
+  // Switched by a click alone, with a range still open: it ends as it would have by a mouse, for
+  // the fields to show it. After each render, for the state there is then.
+  useLayoutEffect(() => {
+    if (mode === 'input' && 'anchorDate' in state && state.anchorDate) state.commitSelection();
+  });
   const styles = datePickerStyles({ range });
   const title =
     mode === 'input'
@@ -494,6 +663,7 @@ function PickerFrame({
       : (labels.title ?? (range ? 'Select dates' : 'Select date'));
   const bodyProps = {
     styles,
+    todayTurns,
     years,
     setYears,
     yearRange,
@@ -504,6 +674,7 @@ function PickerFrame({
   return (
     <div
       {...data}
+      {...served.servedOn}
       id={id}
       ref={rootRef}
       style={style}
@@ -535,11 +706,14 @@ function PickerFrame({
                     ? (labels.inputMode ?? 'Switch to text input mode')
                     : (labels.calendarMode ?? 'Switch to calendar input mode')
                 }
-                onPress={() => {
+                onPress={({ target }) => {
+                  // A click alone leaves the focus in the field, which would go with its text unread.
+                  if (mode === 'input') (target as HTMLElement).focus({ preventScroll: true });
                   captureSize();
                   captureExit(mode === 'calendar' ? '-48px' : '100%');
                   setSwitched(true);
                   setMode(mode === 'calendar' ? 'input' : 'calendar');
+                  if (mode === 'input') onInputEnd();
                 }}
               />
             )}
@@ -556,7 +730,11 @@ function PickerFrame({
           {mode === 'input' ? (
             <div className={styles.input({ class: classNames?.body })}>{input}</div>
           ) : range && scroll ? (
-            <RangeMonthList state={state as RangeCalendarState} {...bodyProps} />
+            <RangeMonthList
+              state={state as RangeCalendarState}
+              turns={turns + todayTurns}
+              {...bodyProps}
+            />
           ) : range ? (
             <RangeCalendarBody state={state as RangeCalendarState} {...bodyProps} />
           ) : (
@@ -571,6 +749,8 @@ function PickerFrame({
 
 interface BodyProps {
   styles: ReturnType<typeof datePickerStyles>;
+  /** How often a served calendar has turned to the person's today. */
+  todayTurns: number;
   years: boolean;
   setYears: (open: boolean) => void;
   yearRange: [number, number];
@@ -613,6 +793,7 @@ function CalendarBody({
   prevButtonProps,
   nextButtonProps,
   styles,
+  todayTurns,
   years,
   setYears,
   yearRange,
@@ -635,9 +816,9 @@ function CalendarBody({
   // Compose shrinks the year list and fades it out (`shrinkVertically` + `fadeOut`); the
   // first of the two transitions to end removes it.
   const yearsPresence = usePresence(years, ['clip-path', 'opacity']);
-  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state, years);
+  const { swipeProps, slideKey, slideDirection } = useMonthSwipe(state, years, todayTurns);
   const onKeyDownCapture = usePickerKeys(state, {
-    onConfirm: confirm?.requestConfirm,
+    onConfirm: confirm?.confirmFromPicker,
     onMonthMenu: () => menuRef.current?.focus(),
     onYearMenu: () => {
       setFocusYears(true);
@@ -733,10 +914,11 @@ function CalendarBody({
  */
 function RangeMonthList({
   state,
+  turns,
   styles,
   className,
   classNames,
-}: BodyProps & { state: RangeCalendarState }) {
+}: BodyProps & { state: RangeCalendarState; turns: number }) {
   const confirm = useContext(PickerDialogContext);
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -751,7 +933,7 @@ function RangeMonthList({
   const longWeekdays = usePageDateFormatter({ weekday: 'long' });
   const subhead = usePageDateFormatter({ month: 'long', year: 'numeric' });
   const onKeyDownCapture = usePickerKeys(state, {
-    onConfirm: confirm?.requestConfirm,
+    onConfirm: confirm?.confirmFromPicker,
     onMonthMenu: () => undefined,
     onYearMenu: () => undefined,
   });
@@ -785,6 +967,20 @@ function RangeMonthList({
     };
   }, []);
 
+  // Turned to a range the app gave: the list goes to its first month, unless that shows whole. The
+  // month is the one there is in the render that turned it, not where the person goes from there.
+  const turnedTo = useRef({ turns, index: focusedIndex });
+  useLayoutEffect(() => {
+    if (turnedTo.current.turns === turns) return;
+    turnedTo.current = { turns, index: focusedIndex };
+    const top = focusedIndex * MONTH_HEIGHT;
+    initialTop.current = top;
+    const list = listRef.current;
+    if (!list) return;
+    const bottom = list.scrollTop + list.clientHeight;
+    if (top < list.scrollTop || top + MONTH_HEIGHT > bottom) list.scrollTop = top;
+  }, [turns, focusedIndex]);
+
   // The months in view and one either side. The focused day's month is always among them, on its
   // own when it's further off: a scroll never takes the focus, or the calendar's Tab stop, away.
   const from = Math.max(0, view.first - 1);
@@ -792,7 +988,7 @@ function RangeMonthList({
   const drawn = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   if (focusedIndex < from) drawn.unshift(focusedIndex);
   if (focusedIndex > to) drawn.push(focusedIndex);
-  const weekStart = startOfWeek(today(getLocalTimeZone()), locale);
+  const weekStart = startOfWeek(first, locale);
 
   return (
     <div
@@ -867,7 +1063,7 @@ function YearList({
   exitProps: { onTransitionEnd: (event: TransitionEvent<HTMLElement>) => void };
   onPick: () => void;
 }) {
-  const current = today(getLocalTimeZone()).year;
+  const current = useToday()?.year;
   const focusedYear = state.focusedDate.year;
   // The locale's digits, as the month and year above the list.
   const digits = usePageNumberFormatter({ useGrouping: false });

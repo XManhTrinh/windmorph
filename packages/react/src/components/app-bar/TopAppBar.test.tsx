@@ -228,13 +228,8 @@ describe('TopAppBar', () => {
     Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
     await scrollWindow(40);
     expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-40px');
-    // jsdom decides `:focus-visible` from the events around the moment it's first asked, where
-    // a browser decides as focus moves: ask while the Tab moves it.
-    const onFocusIn = (event: FocusEvent) => (event.target as Element).matches(':focus-visible');
-    bar.addEventListener('focusin', onFocusIn);
     // Focusing the partly hidden bar shows it.
     await userEvent.tab();
-    bar.removeEventListener('focusin', onFocusIn);
     await nextFrame();
     expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('0px');
     await scrollWindow(400);
@@ -252,6 +247,15 @@ describe('TopAppBar', () => {
     const bar = screen.getByTestId('bar');
     Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 64 });
     // Focus a pointer left (not `:focus-visible`): the bar still hides, but keeps the focus.
+    // jsdom counts every focus as `:focus-visible`, so the pointer's is said not to be.
+    const matches = Element.prototype.matches;
+    const spy = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':focus-visible' ? false : matches.call(this, selector);
+    });
+    onTestFinished(() => spy.mockRestore());
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     await scrollWindow(400);
     expect(bar.style.getPropertyValue('--m3-app-bar-offset')).toBe('-64px');

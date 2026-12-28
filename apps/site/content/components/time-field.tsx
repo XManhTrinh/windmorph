@@ -22,6 +22,11 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
       name: 'TimeFieldSchedule',
     },
     {
+      title: 'Optional, beside a Save',
+      file: 'time-field/time-field-optional',
+      name: 'TimeFieldOptional',
+    },
+    {
       title: 'Docked: a list of times under the field',
       file: 'time-field/time-field-docked',
       name: 'TimeFieldDocked',
@@ -65,6 +70,24 @@ export async function TimeFieldBody(): Promise<ComponentDoc> {
               the earlier time. <InlineCode>9:3</InlineCode> is refused: it could mean 9:03 or 9:30.
               To clear a refused text from the app, give the field a new{' '}
               <InlineCode>key</InlineCode>.
+            </li>
+            <li>
+              <InlineCode>onChange(null)</InlineCode> also means &quot;cleared&quot;, and isn&apos;t
+              called when the field held no time.{' '}
+              <InlineCode>onInvalidChange(invalid, reason)</InlineCode> tells the app that the text
+              is refused (<InlineCode>format</InlineCode> or <InlineCode>outOfRange</InlineCode>) or
+              valid again, so an optional time can hold a form back too. In a{' '}
+              <InlineCode>PickerDialog</InlineCode>, its Save and{' '}
+              <InlineCode>PickerDialogConfirmButton</InlineCode> wait by themselves; a Save of your
+              own takes the focus before it reads the time, since the text is read as the focus
+              leaves the field, which a screen reader&apos;s click doesn&apos;t make it do. A
+              refused field that leaves the page is valid for the app as well. One made{' '}
+              <InlineCode>disabled</InlineCode> or <InlineCode>readOnly</InlineCode> calls{' '}
+              <InlineCode>false</InlineCode>, and <InlineCode>true</InlineCode> again once it can be
+              edited, if it&apos;s still refused. A time out of range is read again when{' '}
+              <InlineCode>min</InlineCode> or <InlineCode>max</InlineCode> changes:
+              &quot;closes&quot; typed before &quot;opens&quot; is put right is then taken, through{' '}
+              <InlineCode>onChange</InlineCode>.
             </li>
             <li>
               Resetting the form it&apos;s in takes it back to its{' '}

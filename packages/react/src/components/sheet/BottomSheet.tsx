@@ -29,6 +29,8 @@ import { useLabels } from '../labels/use-labels';
 import { Overlay } from '../../primitives/Overlay';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { hasOpenPopup } from '../../utils/open-popup';
+import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { useTriggerOpenChange } from '../../utils/use-trigger-open-change';
 import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
@@ -38,6 +40,8 @@ import { useFirstFocus } from '../../utils/use-first-focus';
 import { useFocusAfterRemoval } from '../../utils/use-focus-after-removal';
 import { useSteadyRef } from '../../utils/use-steady-ref';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 import { useThemeScope } from '../../theme/context';
 import { IconButton } from '../icon-button/IconButton';
 import { CloseIcon, CollapseIcon } from './sheet-icons';
@@ -109,17 +113,6 @@ export type BottomSheetDetent = 'collapsed' | 'expanded';
 
 /** The interactive strip at the top of a sheet without a drag handle (m3.material.io). */
 const DRAG_ZONE = 48;
-
-/**
- * Whether the element is a control whose popup is open (WAI-ARIA: an expanded combobox, or a
- * button with `aria-haspopup`), as it reads while its own key handler is closing the popup:
- * React commits the change after the event. A disclosure (`aria-expanded` alone) has none.
- */
-function hasOpenPopup(element: Element) {
-  if (element.getAttribute('aria-expanded') !== 'true') return false;
-  const popup = element.getAttribute('aria-haspopup');
-  return element.getAttribute('role') === 'combobox' || (popup !== null && popup !== 'false');
-}
 
 type Naming =
   | {
@@ -285,7 +278,7 @@ export function BottomSheet({
       />
     );
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <ModalBottomSheet
         {...props}
         state={state}
@@ -315,9 +308,10 @@ function ModalBottomSheet({
   // dialog while it saves) is that overlay's own, whether or not it closes on it.
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
-    state,
+    useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { dialogProps } = useDialog(props as AriaDialogProps, panelRef);
   // Initial focus goes to the first interactive element (the drag handle, when there is one;
   // M3), as in a Dialog, not to the panel.
@@ -339,7 +333,11 @@ function ModalBottomSheet({
           isExiting={isExiting}
           classNames={classNames}
           ref={attachRef}
-          panelProps={mergeProps(triggerOverlayProps ?? {}, modalProps, dialogProps)}
+          panelProps={mergeProps(
+            triggerOverlayProps ?? {},
+            withoutInputMethodKeys(modalProps),
+            dialogProps,
+          )}
         />
       </div>
     </>
@@ -628,7 +626,7 @@ function BottomSheetPanel({
   const onKeyDown = (event: KeyboardEvent) => {
     if (!standard || current !== 'expanded' || !hasLower) return;
     // Escape while a text is being composed cancels the composition, as in React Aria's overlays.
-    if (event.key !== 'Escape' || isExiting || event.nativeEvent.isComposing) return;
+    if (event.key !== 'Escape' || isExiting || isInputMethodKey(event)) return;
     // React hands up the keys of an overlay opened from inside the sheet, through its portal.
     // Escape there is that overlay's own, whether or not it closes on it: never the sheet's.
     if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;

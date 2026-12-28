@@ -1,8 +1,6 @@
 'use client';
 
-import { useReducedMotion } from 'motion/react';
 import {
-  useCallback,
   Children,
   isValidElement,
   useEffect,
@@ -26,6 +24,12 @@ import {
   type M3InteractionDataAttributes,
 } from '../../primitives/use-m3-interaction';
 import { LinkElement, useLinkElement } from '../../primitives/link-element';
+import { useDomDirection } from '../../primitives/use-dom-direction';
+import { useFocusHandOver } from '../../primitives/use-focus-hand-over';
+import { useRootRef } from '../../primitives/use-root-ref';
+import { useHydratedReducedMotion } from '../../motion/use-hydrated-reduced-motion';
+import { hasModifier } from '../../utils/has-modifier';
+import { tabbables } from '../../utils/focus';
 import { isLinkProps, linkRel } from '../../utils/link-props';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { cn } from '../../utils/cn';
@@ -228,20 +232,9 @@ function defaultPadding(variant: CarouselVariant): CarouselContentPadding {
   return { start: 16, end: 16, cross: 8 };
 }
 
-const TABBABLE =
-  'a[href],area[href],button,input,select,textarea,iframe,summary,[contenteditable],[tabindex]';
-
 // The next (or previous) element in the tab order outside `container`.
 function tabbableOutside(container: HTMLElement, forward: boolean): HTMLElement | undefined {
-  const candidates = Array.from(
-    container.ownerDocument.querySelectorAll<HTMLElement>(TABBABLE),
-  ).filter(
-    (element) =>
-      !container.contains(element) &&
-      element.tabIndex >= 0 &&
-      !element.matches(':disabled') &&
-      !element.closest('[inert],[hidden]'),
-  );
+  const candidates = tabbables(container.ownerDocument.body, (el) => container.contains(el));
   const isAfter = (element: HTMLElement) =>
     Boolean(container.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
   return forward ? candidates.find(isAfter) : candidates.filter((e) => !isAfter(e)).pop();
@@ -308,13 +301,16 @@ export function Carousel({
   const items = Children.toArray(children).filter(isValidElement);
   const count = items.length;
   const vertical = orientation === 'vertical';
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useHydratedReducedMotion();
   const padding = { ...defaultPadding(variant), ...contentPadding };
   const keylined = KEYLINE_VARIANTS.includes(variant);
   // Under reduced motion items keep the large size, unmasked (the spec's reduced motion).
   const masked = keylined && !reduceMotion;
   const rootRef = useObjectRef(ref);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  // A page that turns round neither scrolls nor resizes the carousel: this renders it, which
+  // places the items again (`update` reads the direction itself).
+  const [, directionRef] = useDomDirection();
+  const scrollerRef = useRootRef<HTMLDivElement>(undefined, directionRef);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   // Each item's one tab stop: its link for a link item, else its slot (2026-11-16).
   const focusRefs = useRef<(HTMLElement | null)[]>([]);
@@ -477,7 +473,7 @@ export function Carousel({
     const observer = new ResizeObserver(measure);
     observer.observe(scroller);
     return () => observer.disconnect();
-  }, [vertical]);
+  }, [vertical, scrollerRef]);
 
   // Unmasked (under reduced motion every item keeps the large size), the focal item is the
   // one nearest the start.
@@ -652,7 +648,8 @@ export function Carousel({
     if (!isModifierAlone(event.nativeEvent)) pointerFocus.current = false;
     const target = event.target as HTMLElement;
     const index = focusRefs.current.indexOf(target);
-    if (index < 0) return;
+    // With Alt, Control or Command the arrows are the browser's: Back and Forward, say.
+    if (index < 0 || hasModifier(event)) return;
     const rtl = getComputedStyle(target).direction === 'rtl';
     const [prev, next, leaveBack, leaveForward] = vertical
       ? ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
@@ -839,23 +836,8 @@ function CarouselLinkItem({
   children,
 }: CarouselItemProps) {
   const linkRef = useRef<HTMLAnchorElement | null>(null);
-  const focused = useRef<HTMLAnchorElement | null>(null);
-  // Disabled, the app's link gives way to an `<a>` of the item's own, which is still a tab stop:
-  // focus goes on to the new element, so the keyboard keeps its place.
-  const attachLink = useCallback((node: HTMLAnchorElement | null) => {
-    linkRef.current = node;
-    const before = focused.current;
-    focused.current = null;
-    // Not the same one back after its page was hidden, nor once focus is somewhere else.
-    if (node && before && before !== node) {
-      const now = node.ownerDocument.activeElement;
-      if (!now || now === node.ownerDocument.body) node.focus({ preventScroll: true });
-    }
-    return () => {
-      if (node && node === node.ownerDocument.activeElement) focused.current = node;
-      linkRef.current = null;
-    };
-  }, []);
+  // Disabled, the app's link gives way to an `<a>` of the item's own, which is still a tab stop.
+  const attachLink = useFocusHandOver(linkRef);
   const link = useLinkElement({ render, href, disabled });
   useLayoutEffect(() => {
     focusRef(linkRef.current);

@@ -52,7 +52,7 @@ export function SearchFullScreen() {
                 setQuery(name);
                 setExpanded(false);
               }}
-              className="flex h-14 items-center px-4 text-start text-body-large text-on-surface outline-none hover:bg-on-surface/8 focus-visible:bg-on-surface/10"
+              className="flex h-14 items-center px-4 text-start text-body-large text-on-surface hover:bg-on-surface/8 focus-visible:bg-on-surface/10 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-secondary"
             >
               {name}
             </button>

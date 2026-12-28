@@ -13,6 +13,7 @@ const ButtonVariants = lazyExample('button/button-variants', 'ButtonVariants');
 const ButtonShapes = lazyExample('button/button-shapes', 'ButtonShapes');
 const ButtonToggleVariants = lazyExample('button/button-toggle-variants', 'ButtonToggleVariants');
 const ButtonPending = lazyExample('button/button-pending', 'ButtonPending');
+const ButtonSoftDisabled = lazyExample('button/button-soft-disabled', 'ButtonSoftDisabled');
 const ButtonPendingIndicator = lazyExample(
   'button/button-pending-indicator',
   'ButtonPendingIndicator',
@@ -42,6 +43,8 @@ export async function ButtonBody(): Promise<ComponentDoc> {
     highlightSource(toggleVariantsSrc),
   ]);
 
+  const softDisabledSrc = await readExampleSource('button/button-soft-disabled.tsx');
+  const softDisabledHtml = await highlightSource(softDisabledSrc);
   const [pendingSrc, pendingIndicatorSrc] = await Promise.all([
     readExampleSource('button/button-pending.tsx'),
     readExampleSource('button/button-pending-indicator.tsx'),
@@ -103,6 +106,14 @@ export async function ButtonBody(): Promise<ComponentDoc> {
             <ButtonLink />
           </ExampleViewer>
           <ExampleViewer
+            title="Soft-disabled"
+            code={softDisabledSrc}
+            html={softDisabledHtml}
+            fileName="button-soft-disabled.tsx"
+          >
+            <ButtonSoftDisabled />
+          </ExampleViewer>
+          <ExampleViewer
             title="Pending"
             code={pendingSrc}
             html={pendingHtml}
@@ -156,6 +167,13 @@ export async function ButtonBody(): Promise<ComponentDoc> {
               Keep a toggle&apos;s label about the same length in both states (Star / Starred), so
               the button doesn&apos;t jump in width when it changes. Pair an outlined icon with its
               filled form through <InlineCode>selectedLeadingIcon</InlineCode>.
+            </li>
+            <li>
+              Use <InlineCode>softDisabled</InlineCode> instead of <InlineCode>disabled</InlineCode>{' '}
+              for an action people should still find: it looks disabled and does nothing, but Tab
+              still reaches it. Say what it waits for in visible text named by its{' '}
+              <InlineCode>aria-describedby</InlineCode>. A tooltip is second best: a tap
+              doesn&apos;t show it, only a long press.
             </li>
           </ul>
         </section>
@@ -230,6 +248,12 @@ export async function ButtonBody(): Promise<ComponentDoc> {
             <li>
               Under reduced motion the press and selection morphs snap to their new corners; colours
               and elevation still fade.
+            </li>
+            <li>
+              <InlineCode>softDisabled</InlineCode> is Material Web&apos;s; Compose has no such
+              parameter. A toggle keeps its selection, a link goes nowhere, and{' '}
+              <InlineCode>disabled</InlineCode> wins, a <InlineCode>ButtonGroup</InlineCode>&apos;s
+              too.
             </li>
             <li>
               <InlineCode>pending</InlineCode> composes M3&apos;s guidance on loading indicators in

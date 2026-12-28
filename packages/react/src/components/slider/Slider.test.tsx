@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from 'react-aria';
 import { describe, expect, it, vi } from 'vitest';
@@ -119,6 +119,90 @@ describe('Slider', () => {
     expect(root.querySelectorAll('[data-tone]')).toHaveLength(3);
   });
 
+  // The stops were spread evenly from end to end whatever the step, off the values the thumb
+  // takes (2026-12-26). A native range input's last value is the last whole step too.
+  describe('with a step that does not divide the range', () => {
+    const at = (element: Element) =>
+      Number(/\* ([\d.e-]+)\)/.exec(element.getAttribute('style')!)?.[1]);
+    const stops = (root: HTMLElement) =>
+      [...root.querySelectorAll('.col-start-1.size-\\[4px\\]')].map(at);
+    const thumbs = (root: HTMLElement) => [...root.querySelectorAll('[data-thumb]')].map(at);
+
+    it.each(['horizontal', 'vertical'] as const)(
+      'draws a stop at each value the thumb takes · %s',
+      (orientation) => {
+        render(
+          <Slider
+            aria-label="Rating"
+            max={10}
+            step={3}
+            ticks
+            defaultValue={3}
+            orientation={orientation}
+            data-testid="slider"
+          />,
+        );
+        const root = screen.getByTestId('slider');
+        const input = screen.getByRole('slider');
+        // 3 is under the thumb; 9 keeps a stop of its own, short of the track's end at 10.
+        expect(stops(root)).toEqual([0, 0.6, 0.9]);
+        expect(thumbs(root)).toEqual([0.3]);
+        fireEvent.keyDown(input, { key: 'End' });
+        expect(input).toHaveValue('9');
+        expect(thumbs(root)).toEqual([0.9]);
+        expect(stops(root)).toEqual([0, 0.3, 0.6]);
+      },
+    );
+
+    it('does so on a range slider, and from a minimum other than 0', () => {
+      render(
+        <RangeSlider
+          aria-label="Price"
+          min={10}
+          max={20}
+          step={4}
+          ticks
+          defaultValue={[14, 18]}
+          data-testid="slider"
+        />,
+      );
+      const root = screen.getByTestId('slider');
+      expect(thumbs(root)).toEqual([0.4, 0.8]);
+      expect(stops(root)).toEqual([]);
+      fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'Home' });
+      expect(stops(root)).toEqual([0.4]);
+    });
+
+    it('counts a decimal step that divides the range whole', () => {
+      render(
+        <Slider
+          aria-label="Opacity"
+          max={0.3}
+          step={0.1}
+          ticks
+          defaultValue={0.3}
+          data-testid="slider"
+        />,
+      );
+      expect(stops(screen.getByTestId('slider'))).toHaveLength(3);
+      expect(screen.getByRole('slider')).toHaveValue('0.3');
+    });
+
+    it('draws none for a step longer than the range', () => {
+      render(<Slider aria-label="Off" max={2} step={3} ticks data-testid="slider" />);
+      expect(stops(screen.getByTestId('slider'))).toEqual([]);
+    });
+  });
+
+  it('gives the value indicator digits of one width', () => {
+    render(<Slider aria-label="Volume" valueLabel defaultValue={11} data-testid="slider" />);
+    act(() => screen.getByRole('slider').focus());
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    expect(screen.getByTestId('slider').querySelector('[data-slot="value-indicator"]')).toHaveClass(
+      'tabular-nums',
+    );
+  });
+
   it('puts inset icons inside the track', () => {
     render(
       <Slider
@@ -182,6 +266,28 @@ describe('Slider', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith(41);
   });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves a key pressed with %s to the browser and the page',
+    (modifier) => {
+      const onChange = vi.fn();
+      render(<Slider aria-label="Volume" defaultValue={50} onChange={onChange} />);
+      const slider = screen.getByRole<HTMLInputElement>('slider');
+      act(() => slider.focus());
+      const heard = vi.fn();
+      document.addEventListener('keydown', heard);
+      // `fireEvent` is true for a key whose default wasn't prevented.
+      for (const key of ['ArrowLeft', 'PageUp', 'Home', ' ']) {
+        expect(fireEvent.keyDown(slider, { key, [modifier]: true }), key).toBe(true);
+      }
+      expect(heard).toHaveBeenCalledTimes(4);
+      document.removeEventListener('keydown', heard);
+      // The step the browser's own range takes on it all the same isn't the person's.
+      fireEvent.change(slider, { target: { value: '49' } });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(slider).toHaveValue('50');
+    },
+  );
 
   it('keeps the handle 4px after a pointer press while it keeps focus', () => {
     render(<Slider aria-label="Volume" defaultValue={50} />);

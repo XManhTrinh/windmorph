@@ -168,6 +168,27 @@ test.describe('Date picker', () => {
     await expect(dialog).toBeHidden();
   });
 
+  // The press on OK is what leaves the field: the app hears of the refusal before its click.
+  test('the app’s own OK waits for a typed date the picker refuses', async ({ page }) => {
+    await openStory(page, 'components-pickers--date-dialog');
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Select date' });
+    await dialog.getByRole('button', { name: 'Switch to text input mode' }).click();
+    const field = dialog.getByRole('textbox', { name: 'Date' });
+    await field.fill('02/30/2031');
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    // Longer than the dialog takes to close.
+    await page.waitForTimeout(600);
+    await expect(field).toHaveValue('02/30/2031');
+    // Cancelled with its dialog, it never holds the next one.
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('the dialog fills a compact window', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await openStory(page, 'components-pickers--date-dialog');
@@ -231,6 +252,18 @@ test.describe('Date picker', () => {
     await april.click();
     await page.getByRole('button', { name: /April 5, 2030/ }).click();
     await expect(page.getByText('Apr 2 – Apr 5')).toBeVisible();
+  });
+
+  test('the range picker comes back from the text input mode on the month typed', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-pickers--date-range');
+    await page.getByRole('button', { name: 'Switch to text input mode' }).click();
+    await page.getByRole('textbox', { name: 'Start date' }).fill('10/09/2031');
+    await page.getByRole('button', { name: 'Switch to calendar input mode' }).click();
+    const picker = page.getByTestId('picker');
+    await expect(picker.getByText('October 2031')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /October 9, 2031/ })).toBeInViewport();
   });
 
   // Every month between the focused day's and the ones in view was drawn.
@@ -456,6 +489,29 @@ test.describe('Docked date picker', () => {
 });
 
 test.describe('Time picker', () => {
+  for (const mode of ['dial', 'input'] as const) {
+    test(`the app’s own OK waits for an hour that isn’t one: ${mode}`, async ({ page }) => {
+      await openStory(page, 'components-pickers--time-dialog');
+      const dialog = page.getByRole('dialog', { name: 'Select time' });
+      if (mode === 'input')
+        await dialog.getByRole('button', { name: 'Toggle input picker' }).click();
+      const hour = dialog.getByRole('textbox', { name: 'Hour' });
+      await hour.fill('25');
+      for (let presses = 0; presses < 2; presses += 1) {
+        await dialog.getByRole('button', { name: 'OK' }).click();
+        // Longer than the dialog takes to close.
+        await page.waitForTimeout(600);
+        await expect(hour).toHaveValue('25');
+        await expect(hour).toHaveAttribute('aria-invalid', 'true');
+      }
+      // Moving on in the picker puts back the time there was, in sight.
+      await dialog.getByRole('radio', { name: 'AM' }).click();
+      await expect(hour).toHaveValue('07');
+      await dialog.getByRole('button', { name: 'OK' }).click();
+      await expect(dialog).toHaveCount(0);
+    });
+  }
+
   test('dragging the dial sets the hour then switches to minutes', async ({ page }) => {
     await openStory(page, 'components-pickers--time-12');
     const dial = page.getByRole('group', { name: 'Clock' });
@@ -1256,6 +1312,28 @@ test.describe('Month swipes', () => {
       await dialog.getByRole('button', { name: 'Save' }).tap();
       await expect(dialog).toBeHidden();
       await expect(page.getByTestId('value')).toHaveText('Value none');
+    });
+
+    // The tap's press, which reads the text, and its click come in one task: the app has to hear of
+    // a refused text, and render it, between the two.
+    test('a tap on the page’s own Save never saves a date the field doesn’t show', async ({
+      page,
+    }) => {
+      await openStory(page, 'components-pickers--date-input-save');
+      const input = page.getByRole('textbox', { name: 'Date' });
+      const save = page.getByRole('button', { name: 'Save' });
+      const saved = page.getByTestId('value');
+      for (const text of ['13452030', '']) {
+        await input.fill('');
+        await input.pressSequentially(text);
+        await save.tap();
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        await settle(page);
+        await expect(saved).toHaveText('Saved nothing');
+      }
+      await input.pressSequentially('03202030');
+      await save.tap();
+      await expect(saved).toHaveText('Saved 2030-03-20');
     });
 
     test('Page Down still pages from the keyboard', async ({ page }) => {

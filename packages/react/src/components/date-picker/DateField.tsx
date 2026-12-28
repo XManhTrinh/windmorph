@@ -37,6 +37,8 @@ import { OptionPopover } from '../select/option-list';
 import type { TextFieldClassNames } from '../text-field/TextField';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
+import { useAppChanges } from '../../utils/use-app-changes';
+import { useDraft } from '../../utils/use-draft';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
 import { useLoaded } from '../../utils/use-loaded';
@@ -50,7 +52,12 @@ import {
   useOpenOnTabStop,
   usePickerKeys,
 } from './calendar-parts';
-import { DateInput, type DateInputLabels, type DateInvalidReason } from './DateInput';
+import {
+  DateInput,
+  type DateInputHandle,
+  type DateInputLabels,
+  type DateInvalidReason,
+} from './DateInput';
 import type { DateOrder } from './date-format';
 import type { CompactDateDialogProps } from './CompactDateDialog';
 import { COMPACT_WINDOW, useMediaQuery } from './use-media-query';
@@ -156,10 +163,16 @@ export interface DateFieldProps extends WrapperRootDOMProps {
   /**
    * The typed text was refused, or is valid again: `true` with the reason (`format`,
    * `outOfRange` or `unavailable`) when leaving the field or Enter commits text it refuses, and
-   * `false` with `null` when a commit, a date picked in the calendar, a new value or the form's
-   * reset leaves it valid. (A new `key` starts the field valid, without a call.)
+   * `false` with `null` when a commit, a date picked in the calendar, a new value, the form's
+   * reset or new limits (`min`, `max`, `isDateUnavailable`) leave it valid: a date these let after
+   * all is given to `onChange` then. A refused field that leaves the page (a new `key` too) or is hidden by
+   * an `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
    * `onChange(null)` can't tell a refused date from a cleared field, and isn't called when the
    * field held no date; this is, so an optional date can still hold a form back.
+   * A Save of your own takes the focus before it reads the answer: a typed text is read as the
+   * focus leaves the field, which a screen reader's click doesn't make it do.
+   * A field made `disabled` or `readOnly` calls `false`, and `true` again once it can be edited, if
+   * it's still refused.
    */
   onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
   /** Earliest date allowed; earlier days are disabled. */
@@ -355,10 +368,22 @@ function DateFieldInner({
   const defaultValue = toGregorian(givenDefault);
   const min = toGregorian(givenMin);
   const max = toGregorian(givenMax);
-  const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
-  const editedRef = useRef<() => void>(null);
+  const [value, setControlledValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [appChanges, give] = useAppChanges(value?.toString() ?? '');
+  const setValue = (date: CalendarDate | null) => {
+    give(date?.toString() ?? '');
+    setControlledValue(date);
+  };
+  // A typed text can be read while a calendar is open (the app lets a refused date in, say, or the
+  // field be edited again): its date takes the place of one picked before it.
+  const [typedChanges, setTypedChanges] = useState(0);
+  const typed = (date: CalendarDate | null) => {
+    setTypedChanges((count) => count + 1);
+    setValue(date);
+  };
+  const inputHandle = useRef<DateInputHandle>(null);
   const pick = (date: CalendarDate | null) => {
-    editedRef.current?.();
+    inputHandle.current?.picked();
     setValue(date);
   };
   const overlay = useOverlayTriggerState({ isOpen: open, defaultOpen, onOpenChange });
@@ -403,14 +428,14 @@ function DateFieldInner({
         label={label}
         value={value}
         defaultValue={defaultValue}
-        onCommit={setValue}
-        onRefuse={() => setValue(null)}
+        onCommit={typed}
+        onRefuse={() => typed(null)}
         onReset={() => {
           // As a native input: a controlled value is the app's, and stays.
           const isDefault = value?.toString() === defaultValue?.toString();
-          if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+          if (valueProp === undefined && !isDefault) setControlledValue(defaultValue ?? null);
         }}
-        editedRef={editedRef}
+        handleRef={inputHandle}
         onInvalidChange={onInvalidChange}
         min={min}
         max={max}
@@ -450,6 +475,7 @@ function DateFieldInner({
             open={overlay.isOpen}
             onOpenChange={overlay.setOpen}
             value={value}
+            appChanges={appChanges}
             onCommit={pick}
             closeOnBack={closeOnBack}
             min={min}
@@ -471,6 +497,7 @@ function DateFieldInner({
           <GregorianLocale>
             <DockedCalendar
               value={value}
+              restart={appChanges + typedChanges}
               onCommit={(date) => {
                 pick(date);
                 overlay.close();
@@ -496,6 +523,7 @@ type View = 'days' | 'months' | 'years';
 /** The dropdown calendar of a {@link DateField}. */
 function DockedCalendar({
   value,
+  restart,
   onCommit,
   onCancel,
   min: minValue,
@@ -507,6 +535,8 @@ function DockedCalendar({
   classNames,
 }: {
   value: CalendarDate | null;
+  /** Changes as another value takes the place of what is picked. */
+  restart: number;
   onCommit: (date: CalendarDate | null) => void;
   onCancel: () => void;
   min: DateValue | undefined;
@@ -518,7 +548,7 @@ function DockedCalendar({
   classNames: Pick<DateFieldClassNames, 'menuButton' | 'weekday' | 'day' | 'item'>;
 }) {
   const { locale } = useLocale();
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft, isPicked] = useDraft(value, restart);
   const state = useCalendarState({
     value: draft,
     onChange: (date) => setDraft(date as CalendarDate),
@@ -529,6 +559,13 @@ function DockedCalendar({
     locale,
     createCalendar: createGregorianCalendar,
   });
+  // Another date in the field: its month, and its day for Enter to save, not the one before.
+  const fieldDate = isPicked ? null : draft;
+  const [shownDate, setShownDate] = useState(fieldDate);
+  if (String(fieldDate) !== String(shownDate)) {
+    setShownDate(fieldDate);
+    if (fieldDate) state.setFocusedDate(fieldDate);
+  }
   const { calendarProps, prevButtonProps, nextButtonProps } = useCalendar({}, state);
   const panelRef = useRef<HTMLDivElement>(null);
   const { dialogProps } = useDialog({ 'aria-label': labels.calendar ?? 'Choose a date' }, panelRef);

@@ -167,3 +167,121 @@ for (const mode of ['light', 'dark'] as const) {
     });
   });
 }
+
+/*
+ * Forced colours: the browser repaints an outline, but not on a part that opts out to keep its
+ * `Highlight` fill (a selected toggle, switch, day or hour), where the ring stayed the theme's, or
+ * an app's token: 1.05:1 on the forced page (2026-12-26). `CanvasText` everywhere, and
+ * `HighlightText` where it's drawn inside a `Highlight` fill.
+ */
+const FORCED_STORIES = [
+  'components-button--toggle',
+  'components-buttongroup--connected-single-selection',
+  'components-chips--filters',
+  'components-chips--types',
+  'components-iconbutton--toggle',
+  'components-menu--single-selection',
+  'components-navigation--bar',
+  'components-pickers--date',
+  'components-pickers--date-range',
+  'components-pickers--time-12',
+  'components-pickers--time-24',
+  'components-splitbutton--playground',
+  'components-switch--states',
+  'components-tabs--swipeable',
+];
+
+/** Every focusable's ring against what it lies on: the ratios under 3:1, and how many it read. */
+async function faintRings(page: Page) {
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+  return page.evaluate(async () => {
+    const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+    const luminance = (color: string) => {
+      const [r, g, b] = parse(color).map((channel) => {
+        const part = channel / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const contrast = (a: string, b: string) => {
+      const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+      return (high! + 0.05) / (low! + 0.05);
+    };
+    const ground = (from: Element | null) => {
+      for (let el = from; el; el = el.parentElement) {
+        const { backgroundColor } = getComputedStyle(el);
+        if (parse(backgroundColor)[3] !== 0) return backgroundColor;
+      }
+      const probe = document.createElement('i');
+      probe.style.cssText = 'forced-color-adjust: none; color: Canvas';
+      document.body.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    };
+    const faint: string[] = [];
+    let read = 0;
+    const focusables = [
+      ...document.querySelectorAll<HTMLElement>('a[href], button, input, [tabindex]'),
+    ].filter(
+      (el) =>
+        !el.matches(':disabled') &&
+        !el.closest('[inert], [aria-hidden="true"]') &&
+        el.getClientRects().length > 0,
+    );
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    for (const element of focusables.slice(0, 80)) {
+      if (element.matches('button[aria-pressed="false"]')) element.click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      element.focus({ preventScroll: true });
+      await frame();
+      await frame();
+      if (document.activeElement !== element) continue;
+      let ringed: HTMLElement | null = element;
+      while (ringed && getComputedStyle(ringed).outlineStyle !== 'solid')
+        ringed = ringed.parentElement;
+      // A control beside its input draws the ring for it (a checkbox, a switch, a slider).
+      ringed ??=
+        [...(element.closest('label, div')?.querySelectorAll<HTMLElement>('*') ?? [])].find(
+          (el) => getComputedStyle(el).outlineStyle === 'solid',
+        ) ?? null;
+      if (!ringed) continue;
+      read += 1;
+      const { outlineColor, outlineOffset } = getComputedStyle(ringed);
+      const inside = parseFloat(outlineOffset) < 0;
+      const on = ground(inside ? ringed : ringed.parentElement);
+      const ratio = contrast(outlineColor, on);
+      if (ratio >= 3) continue;
+      const name = element.getAttribute('aria-label') ?? element.textContent ?? '';
+      faint.push(`"${name.trim().slice(0, 40)}" ${outlineColor} on ${on}: ${ratio.toFixed(2)}:1`);
+    }
+    return { faint, read };
+  });
+}
+
+for (const palette of ['light', 'dark'] as const) {
+  test.describe(`Focus ring in forced colours · ${palette} palette`, () => {
+    for (const id of FORCED_STORIES) {
+      test(`is 3:1 or more on what it lies on · ${id}`, async ({ page }) => {
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: palette });
+        // The theme's own colour, the app in the other mode than the palette; then an app's token
+        // of the palette's own mode, the colour of the page or near it.
+        const other = palette === 'light' ? 'dark' : 'light';
+        for (const [mode, token] of [
+          [other, null],
+          [palette, 'var(--md-sys-color-on-primary)'],
+        ] as const) {
+          await openStory(page, id, { mode });
+          if (token) {
+            await page.addStyleTag({
+              content: `:root { --md-sys-focus-indicator-color: ${token}; }`,
+            });
+          }
+          const { faint, read } = await faintRings(page);
+          expect(read, 'rings read').toBeGreaterThan(0);
+          expect(faint, token ? 'an app’s token' : 'the theme’s colour').toEqual([]);
+        }
+      });
+    }
+  });
+}

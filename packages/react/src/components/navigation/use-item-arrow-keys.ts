@@ -1,7 +1,10 @@
 import type { KeyboardEvent } from 'react';
+import { isTabbable } from '../../utils/focus';
 
+// Not a hidden one either (a responsive `hidden` class): it can't take focus, so the arrow keys
+// stopped before it.
 const isUsable = (element: HTMLElement) =>
-  !element.hasAttribute('disabled') && element.getAttribute('aria-disabled') !== 'true';
+  isTabbable(element) && element.getAttribute('aria-disabled') !== 'true';
 
 /**
  * Arrow-key focus movement between navigation items (M3 rail: "Use arrows to move between

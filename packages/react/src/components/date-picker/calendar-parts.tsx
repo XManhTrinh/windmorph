@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { mergeProps, useLocale } from 'react-aria';
 import type { CalendarState, RangeCalendarState } from 'react-stately';
+import { hasModifier } from '../../utils/has-modifier';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { IconButton } from '../icon-button/IconButton';
 import { LazyTooltip } from '../tooltip/lazy-tooltip';
@@ -77,16 +78,26 @@ export function usePickerKeys(
  * long press nobody makes, opens, and ends the press under way by then; and it ends an open range
  * on the day where the finger lifts (2026-12-25). One finger pages: two zoom the page. `paused`
  * while the area shows something else.
+ * A month turned to with `turns` (a served calendar's, to the person's today) doesn't slide in.
  */
-export function useMonthSwipe(state: CalendarState | RangeCalendarState, paused = false) {
+export function useMonthSwipe(
+  state: CalendarState | RangeCalendarState,
+  paused = false,
+  turns = 0,
+) {
   const { direction } = useLocale();
   const start = state.visibleRange.start;
   const [shown, setShown] = useState<{
     month: CalendarDate;
     direction: 'next' | 'previous' | undefined;
-  }>({ month: start, direction: undefined });
+    turns: number;
+  }>({ month: start, direction: undefined, turns });
   if (shown.month.compare(start) !== 0) {
-    setShown({ month: start, direction: start.compare(shown.month) > 0 ? 'next' : 'previous' });
+    const direction = start.compare(shown.month) > 0 ? 'next' : 'previous';
+    setShown({ month: start, direction: turns === shown.turns ? direction : undefined, turns });
+  } else if (turns !== shown.turns) {
+    // Turned within the month shown: the next month still slides in.
+    setShown({ ...shown, turns });
   }
   const origin = useRef<{ x: number; y: number; id: number } | null>(null);
   const swipeProps: HTMLAttributes<HTMLElement> = {
@@ -153,11 +164,12 @@ export function ShortcutIconButton({
 
 /**
  * Moves focus between a roving group's enabled options with the arrow keys (left and
- * right mirrored in right-to-left layouts), skipping disabled ones.
+ * right mirrored in right-to-left layouts), skipping disabled ones. With Alt, Control or
+ * Command the arrows are the browser's.
  */
 export function moveFocus(event: KeyboardEvent<HTMLElement>, steps: Record<string, number>) {
   const step = steps[event.key];
-  if (step === undefined) return;
+  if (step === undefined || hasModifier(event)) return;
   event.preventDefault();
   const options = [...(event.currentTarget.parentElement?.children ?? [])] as HTMLElement[];
   const index = options.indexOf(event.currentTarget);

@@ -97,6 +97,9 @@ export {
 } from './menu-trigger';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
+import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 const CheckIcon = () => (
   <svg viewBox="0 -960 960 960" fill="currentColor">
@@ -890,8 +893,9 @@ export function useMenuPopover(
       ...(boundaryElement && { boundaryElement }),
       ...(shouldUpdatePosition === false && { shouldUpdatePosition }),
     },
-    trigger.state,
+    useNestedOverlayState(trigger.state),
   );
+  useOpenSurface('popup', popoverRef);
   return { ...popover, menuDirection: direction };
 }
 
@@ -973,7 +977,7 @@ export function MenuPopoverFrame({
     <>
       <div {...underlayProps} className="fixed inset-0" />
       <div
-        {...popoverProps}
+        {...withoutInputMethodKeys(popoverProps)}
         ref={setPopover}
         // React Aria's placement wins over a consumer style's and, through the attribute
         // (styles/utilities.css), over consumer inset classes.
@@ -1205,7 +1209,22 @@ export function MenuList({
           if (event.currentTarget.contains(event.target)) setActive?.(level);
         },
         onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => {
+          // With Alt or Command they are the browser's (its home page), and move nothing here.
+          if (event.altKey || event.metaKey) return;
           if (FOCUS_MOVING_KEYS.has(event.key)) event.preventDefault();
+          // A submenu the pointer opened leaves focus here, on its item. Escape closes the menu
+          // focus is in, that submenu with it: React Aria's has only the overlay on top answer, and
+          // the submenu's hears a key only from inside it. (A submenu closes its own.)
+          if (
+            event.key === 'Escape' &&
+            level === 0 &&
+            submenuOpen &&
+            event.currentTarget.contains(event.target as Element)
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            tree?.rootState.close();
+          }
         },
       })}
       ref={ref}
@@ -1711,8 +1730,9 @@ function SubmenuPopoverContent({
       // Within the root's `portalContainer`, as the root menu is.
       ...(tree.boundary && { boundaryElement: tree.boundary }),
     },
-    state,
+    useNestedOverlayState(state),
   );
+  useOpenSurface('popup', popoverRef);
   const revealRef = useRef<HTMLDivElement>(null);
   const entering = useRevealEntering(placement, revealRef);
   const { className, style, ...own } = submenu.props;
@@ -1722,7 +1742,7 @@ function SubmenuPopoverContent({
     // what's left of that popover's width and wrap every label. Like the root menu's, the
     // submenu's `className` and `style` go on this outermost element.
     <div
-      {...positionProps}
+      {...withoutInputMethodKeys(positionProps)}
       ref={popoverRef}
       style={{ ...style, ...positionProps.style, ...(tree.boundary && ABSOLUTE) }}
       data-overlay-placement=""

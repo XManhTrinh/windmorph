@@ -16,7 +16,7 @@ import { useState } from 'react';
 export function DateFieldExample() {
   const [value, setValue] = useState<CalendarDate | null>(new CalendarDate(2030, 3, 14));
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <DateField label="Date" value={value} onChange={setValue} yearRange={[2020, 2040]} />
       <p className="text-body-medium text-on-surface-variant">
         Selected: {value?.toString() ?? 'none'}

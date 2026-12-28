@@ -10,6 +10,7 @@ import {
   useState,
   type ChangeEvent,
   type ComponentProps,
+  type CompositionEvent,
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
@@ -21,7 +22,12 @@ import { mergeProps, mergeRefs, useDialog, useModalOverlay, useObjectRef } from 
 import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately';
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
+import { useDomDirection } from '../../primitives/use-dom-direction';
 import { usePresence } from '../../primitives/use-presence';
+import { useRootRef } from '../../primitives/use-root-ref';
+import { hasModifier } from '../../utils/has-modifier';
+import { firstTabbable } from '../../utils/focus';
+import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import {
@@ -30,6 +36,8 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
 import { ButtonContext, standardIconButtons } from '../button/ButtonContext';
 import { SearchFieldFrame } from './search-field-frame';
@@ -225,9 +233,6 @@ const MAX_WIDTH = 720;
 /** The focused search bar's height (M3: "Search bar container Height 56dp"). */
 const FIELD_HEIGHT = 56;
 
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-
 /**
  * M3 Expressive search bar: a 56px pill that expands into a search view, either a dropdown
  * below the bar (docked) or a full-screen view, holding suggestions or results. Pressing
@@ -278,7 +283,8 @@ export function SearchBar(props: SearchBarProps) {
     onOpenChange: onExpandedChange,
   });
   const appBar = useContext(SearchAppBarContext);
-  const rootRef = useObjectRef(ref);
+  const [direction, directionRef] = useDomDirection();
+  const rootRef = useRootRef(ref, directionRef);
   const [rect, setRect] = useState<BarRect | null>(null);
   // The views grow from the bar as `--m3-search-progress` runs; under reduced motion they
   // only fade (the scrim, or the full-screen view).
@@ -324,7 +330,8 @@ export function SearchBar(props: SearchBarProps) {
     target.focus({ preventScroll: true });
   }, [isExiting]);
 
-  // The expanded view starts from the bar's bounds; measure them when it opens.
+  // The expanded view starts from the bar's bounds; measure them when it opens, and when the page
+  // turns round under it, which moves the bar.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!state.isOpen || !root) return;
@@ -338,7 +345,7 @@ export function SearchBar(props: SearchBarProps) {
       height: box.height,
       rtl: getComputedStyle(root).direction === 'rtl',
     });
-  }, [state.isOpen, rootRef]);
+  }, [state.isOpen, direction, rootRef]);
 
   const iconState: SearchBarIconState = { expanded: state.isOpen, collapse: state.close, view };
   const leading = typeof leadingIcon === 'function' ? leadingIcon(iconState) : leadingIcon;
@@ -414,8 +421,9 @@ export function SearchBar(props: SearchBarProps) {
       textAlign: align,
     }).input({ class: classNames?.input });
 
+  const composition = useOpenOnceComposed(state.open);
   const submitOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+    if (event.key === 'Enter' && !isInputMethodKey(event)) {
       event.preventDefault();
       // Not the repeat of the Enter that opened the view, which lands here as the view's
       // field takes focus and submitted the query as it stood.
@@ -441,16 +449,20 @@ export function SearchBar(props: SearchBarProps) {
           {...sharedInputProps({
             onChange: (event: ChangeEvent<HTMLInputElement>) => {
               const next = event.target.value;
-              // Compose expands the bar as the user types into it.
-              if (next.length > query.length) state.open();
               setQuery(next);
+              // Compose expands the bar as the user types into it.
+              const composing = (event.nativeEvent as InputEvent).isComposing;
+              if (next.length > query.length && !composing) state.open();
             },
+            ...composition,
             onClick: state.open,
             // Enter and ↓ open the search view, as a click does (Compose expands the bar
             // as its field takes focus); the query is submitted from the open view.
             onKeyDown: (event) => {
-              const enter = event.key === 'Enter' && !event.nativeEvent.isComposing;
-              if (enter || event.key === 'ArrowDown') {
+              if (isInputMethodKey(event)) return;
+              // Alt + ↓ opens a combobox too (WAI-ARIA APG).
+              const arrow = event.key === 'ArrowDown' && !event.ctrlKey && !event.metaKey;
+              if (event.key === 'Enter' || arrow) {
                 event.preventDefault();
                 state.open();
               }
@@ -473,7 +485,7 @@ export function SearchBar(props: SearchBarProps) {
         collapsedTone,
       )}
       {isPresent && rect && (
-        <Overlay exiting={isExiting}>
+        <Overlay exiting={isExiting} modal={view === 'full-screen'}>
           <SearchView
             view={view}
             state={state}
@@ -498,8 +510,10 @@ export function SearchBar(props: SearchBarProps) {
                         contentRef.current?.focus();
                         return;
                       }
-                      if (event.key === 'ArrowDown') {
-                        const first = contentRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+                      // Not the browser's either: with Command it moves the caret on a Mac.
+                      if (event.key !== 'ArrowDown' || hasModifier(event)) return;
+                      if (!isInputMethodKey(event) && contentRef.current) {
+                        const first = firstTabbable(contentRef.current);
                         if (first) {
                           event.preventDefault();
                           first.focus();
@@ -522,6 +536,32 @@ export function SearchBar(props: SearchBarProps) {
       )}
     </div>
   );
+}
+
+/**
+ * Opens the bar once an input method has composed text in it. Opening moves focus to the view's
+ * own input, which ended the composition at its first letter.
+ */
+function useOpenOnceComposed(open: () => void) {
+  /** How much text the bar held as the composition began. */
+  const from = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return {
+    onCompositionStart: (event: CompositionEvent<HTMLInputElement>) => {
+      clearTimeout(timer.current);
+      from.current = event.currentTarget.value.length;
+    },
+    onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => {
+      const input = event.currentTarget;
+      if (input.value.length <= from.current) return;
+      // Korean composes one syllable at a time, and the next begins in the same task. Leaving the
+      // bar ends a composition too, and opens nothing.
+      timer.current = setTimeout(() => {
+        if (input.ownerDocument.activeElement === input) open();
+      });
+    },
+  };
 }
 
 function ExpandedInput({
@@ -586,15 +626,17 @@ function SearchView({
   );
   const { modalProps, underlayProps } = useModalOverlay(
     { isDismissable: !isExiting },
-    state,
+    useNestedOverlayState(state),
     panelRef,
   );
+  // Docked, it lies over a part of the page, as a list of options does.
+  useOpenSurface(view === 'docked' ? 'popup' : 'modal', panelRef);
   const { dialogProps } = useDialog(
     { 'aria-label': label, 'aria-labelledby': label == null ? labelledBy : undefined },
     panelRef,
   );
   const exiting = isExiting || undefined;
-  const panelProps = mergeProps(modalProps, dialogProps, { tabIndex: -1 });
+  const panelProps = mergeProps(withoutInputMethodKeys(modalProps), dialogProps, { tabIndex: -1 });
 
   if (view === 'full-screen') {
     const vars = {

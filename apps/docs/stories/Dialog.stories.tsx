@@ -22,7 +22,7 @@ import {
   Switch,
   TextField,
 } from '@windmorph/react';
-import { useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { AddIcon, DeleteIcon, EditIcon } from './icons';
 import {
   LAYOUT_OVERRIDE_NAMES,
@@ -1073,3 +1073,64 @@ function SharedWith() {
  * dialog's first control without its tooltip, never to the page.
  */
 export const RowMenus: Story = { render: () => <SharedWith /> };
+
+/** Two pages, the one left kept and hidden, as a router that keeps its pages does. */
+function KeptPages() {
+  const [page, setPage] = useState<'trip' | 'map'>('trip');
+  useEffect(() => {
+    if (page !== 'map') return;
+    const back = () => setPage('trip');
+    window.addEventListener('popstate', back, { once: true });
+    return () => window.removeEventListener('popstate', back);
+  }, [page]);
+  return (
+    <>
+      <Activity mode={page === 'trip' ? 'visible' : 'hidden'}>
+        <DialogTrigger>
+          <Button variant="tonal">Edit trip</Button>
+          <Dialog data-testid="trip">
+            <DialogTitle>Trip</DialogTitle>
+            <DialogContent>
+              <TextField label="Trip name" />
+              <DialogTrigger>
+                <Button variant="text">Add a stop</Button>
+                <Dialog data-testid="stop">
+                  {({ close }) => (
+                    <>
+                      <DialogTitle>Stop</DialogTitle>
+                      <DialogContent>
+                        <TextField label="Stop name" />
+                      </DialogContent>
+                      <DialogActions>
+                        <Button
+                          variant="text"
+                          onPress={() => {
+                            history.pushState(null, '');
+                            setPage('map');
+                          }}
+                        >
+                          See the map
+                        </Button>
+                        <Button variant="text" onPress={close}>
+                          Done
+                        </Button>
+                      </DialogActions>
+                    </>
+                  )}
+                </Dialog>
+              </DialogTrigger>
+            </DialogContent>
+          </Dialog>
+        </DialogTrigger>
+      </Activity>
+      {page === 'map' && (
+        <Button variant="tonal" onPress={() => history.back()}>
+          Back to the trip
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** A page hidden with two dialogs open, then shown again: the inner one is still on top. */
+export const KeptPage: Story = { render: () => <KeptPages /> };

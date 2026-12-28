@@ -232,6 +232,14 @@ export const primitivesChecks = {
   usePresence: hook,
   useKeyboardInset: hook,
   useCloseOnBack: hook,
+  useNestedOverlayState: hook,
+  useModalOpen: hook,
+  useOpenPopupBoxes: hook,
+  useOpenSurface: hook,
+  PopupContainer: {
+    kind: 'component',
+    render: () => <Primitives.PopupContainer element={null}>Beside it</Primitives.PopupContainer>,
+  },
   closeOnBackEnabled: {
     kind: 'value',
     run: () => Primitives.closeOnBackEnabled(undefined, 'none'),

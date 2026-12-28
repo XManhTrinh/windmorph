@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 20
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --ipc=host
     strategy:
       fail-fast: false
@@ -56,13 +56,15 @@ jobs:
         with:
           node-version: 26
 
-      # Both resolve Next.js themselves.
+      # Both resolve Next.js themselves. The site's private optional dependency goes first: this job has
+      # no token for it, and an install that resolves fails on an optional dependency it can't reach.
       - name: Install this Next.js
         env:
           NEXT_VERSION: ${{ matrix.next }}
         run: |
           npm --prefix packages/react pkg set "devDependencies.next=$NEXT_VERSION"
           npm --prefix apps/next-playground pkg set "dependencies.next=$NEXT_VERSION"
+          npm --prefix apps/site pkg delete optionalDependencies
           pnpm install --no-frozen-lockfile
 
       - name: Build the library

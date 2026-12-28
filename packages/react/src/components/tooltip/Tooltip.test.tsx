@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../test/axe';
 import { Overlay } from '../../primitives/Overlay';
+import { Autocomplete } from '../autocomplete/Autocomplete';
 import { Button } from '../button/Button';
 import {
   Dialog,
@@ -14,8 +15,11 @@ import {
   DialogTrigger,
 } from '../dialog/Dialog';
 import { IconButton } from '../icon-button/IconButton';
+import { SearchField } from '../search/SearchField';
+import { AutocompleteItem } from '../select/option-list';
 import { BottomSheet } from '../sheet/BottomSheet';
 import { SheetTrigger } from '../sheet/SheetTrigger';
+import { SideSheet } from '../sheet/SideSheet';
 import {
   RichTooltip,
   RichTooltipTrigger,
@@ -436,11 +440,8 @@ describe('RichTooltip', () => {
     expect(focused()).toBe('Help');
     await userEvent.tab({ shift: true });
     expect(focused()).toBe('What’s this?');
-    await userEvent.tab({ shift: true });
-    expect(focused()).toBe('Before');
     // And forwards: trigger, link, button, then on to the page, which closes it (focus moved
     // to another element).
-    await userEvent.tab();
     await userEvent.tab();
     expect(focused()).toBe('Help');
     await userEvent.tab();
@@ -448,6 +449,165 @@ describe('RichTooltip', () => {
     await userEvent.tab();
     expect(focused()).toBe('After');
     await gone('dialog');
+  });
+
+  it('closes as Shift+Tab from its trigger goes to what comes before', async () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <RichTooltipTrigger persistent defaultOpen>
+          <Button variant="text">What’s this?</Button>
+          <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+            Tabs from the same site stay together.
+          </RichTooltip>
+        </RichTooltipTrigger>
+      </>,
+    );
+    await screen.findByRole('dialog');
+    act(() => screen.getByRole('button', { name: 'What’s this?' }).focus());
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+    await gone('dialog');
+  });
+
+  // Tab from the tooltip left the dialog for the page's body when nothing followed the trigger,
+  // and went one control too far when something did (2026-12-26). Key events alone: the test
+  // library's own Tab goes round the page, which hides the first.
+  describe('in a modal dialog', () => {
+    const inDialog = async (before: string[], after: string[]) => {
+      render(
+        <>
+          <button type="button">Behind</button>
+          <Dialog defaultOpen aria-label="Settings">
+            {before.map((name) => (
+              <Button key={name}>{name}</Button>
+            ))}
+            <RichTooltipTrigger persistent defaultOpen>
+              <Button variant="text">What’s this?</Button>
+              <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+                Tabs from the same site stay together.
+              </RichTooltip>
+            </RichTooltipTrigger>
+            {after.map((name) => (
+              <Button key={name}>{name}</Button>
+            ))}
+          </Dialog>
+          <button type="button">Behind too</button>
+        </>,
+      );
+      await screen.findByRole('dialog', { name: 'Grouped tabs' });
+    };
+    const focus = (name: string) => act(() => screen.getByRole('button', { name }).focus());
+    const tooltip = () => screen.queryByRole('dialog', { name: 'Grouped tabs' });
+    /** Presses Tab where focus is: whether the page took it over, and where focus went. */
+    const tab = (shiftKey = false) => {
+      const taken = !fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey });
+      return [taken, document.activeElement?.textContent];
+    };
+
+    it.each([
+      ['its last control', ['First', 'Second'], [], 'First'],
+      ['its only control', [], [], 'What’s this?'],
+      ['between others', ['First'], ['Next', 'Last'], 'Next'],
+    ])('goes on inside it, both ways, with its trigger %s', async (_, before, after, next) => {
+      await inDialog(before, after);
+      // Backwards first: leaving the tooltip forwards closes it.
+      focus(next);
+      expect(tab(true)).toEqual([true, 'Got it']);
+      expect(tab(true)).toEqual([true, 'What’s this?']);
+      expect(tab()).toEqual([true, 'Got it']);
+      expect(tab()).toEqual([true, next]);
+      // Leaving closes it, as on a page; the trigger it goes back to when alone doesn't.
+      if (next === 'What’s this?') expect(tooltip()).not.toHaveAttribute('data-exiting');
+      else await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+    });
+
+    it('closes as focus leaves its trigger for another control, so Escape is the dialog’s again', async () => {
+      await inDialog(['First'], ['Next']);
+      focus('What’s this?');
+      // To the tooltip and back, or to another window, isn't leaving.
+      focus('Got it');
+      focus('What’s this?');
+      fireEvent.focusOut(document.activeElement!, { relatedTarget: null });
+      expect(tooltip()).not.toHaveAttribute('data-exiting');
+      focus('First');
+      await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), {
+        timeout: 1500,
+      });
+    });
+
+    it('closes on Escape from elsewhere in the dialog, leaving focus there', async () => {
+      await inDialog(['First'], []);
+      focus('First');
+      // An input method's cancels its word.
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape', isComposing: true });
+      expect(tooltip()).not.toHaveAttribute('data-exiting');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+      expect(screen.getByRole('button', { name: 'First' })).toHaveFocus();
+      expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+
+    it('leaves Escape to a combobox whose list is open, then closes on the next', async () => {
+      render(
+        <Dialog defaultOpen aria-label="Settings">
+          <Autocomplete label="City">
+            <AutocompleteItem key="ldn">London</AutocompleteItem>
+          </Autocomplete>
+          <RichTooltipTrigger persistent defaultOpen>
+            <Button variant="text">What’s this?</Button>
+            <RichTooltip title="Grouped tabs">Tabs from the same site stay together.</RichTooltip>
+          </RichTooltipTrigger>
+        </Dialog>,
+      );
+      await screen.findByRole('dialog', { name: 'Grouped tabs' });
+      const input = screen.getByRole('combobox', { name: /City/ });
+      act(() => input.focus());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(tooltip()).not.toBeNull();
+      expect(tooltip()).not.toHaveAttribute('data-exiting');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(tooltip()).toBeNull(), { timeout: 1500 });
+      expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+  });
+
+  it('leaves Tab to the browser at the end of a page, and of a sheet that is not modal', async () => {
+    const rich = (
+      <RichTooltipTrigger persistent defaultOpen>
+        <Button variant="text">What’s this?</Button>
+        <RichTooltip title="Grouped tabs" action={<Button variant="text">Got it</Button>}>
+          Tabs from the same site stay together.
+        </RichTooltip>
+      </RichTooltipTrigger>
+    );
+    const { rerender } = render(
+      <>
+        <button type="button">Before</button>
+        {rich}
+      </>,
+    );
+    await screen.findByRole('dialog', { name: 'Grouped tabs' });
+    act(() => screen.getByRole('button', { name: 'Got it' }).focus());
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(true);
+    expect(screen.getByRole('button', { name: 'Got it' })).toHaveFocus();
+    rerender(
+      <>
+        <button type="button">Before</button>
+        <SideSheet variant="standard" defaultOpen aria-label="Details">
+          {rich}
+        </SideSheet>
+      </>,
+    );
+    await screen.findByRole('dialog', { name: 'Grouped tabs' });
+    act(() => screen.getByRole('button', { name: 'Got it' }).focus());
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(true);
+    expect(screen.getByRole('button', { name: 'Got it' })).toHaveFocus();
   });
 
   it('closes on Escape from its trigger or from inside, with focus on the trigger', async () => {
@@ -466,6 +626,40 @@ describe('RichTooltip', () => {
     await userEvent.keyboard('{Escape}');
     await gone('dialog');
     expect(trigger).toHaveFocus();
+  });
+
+  // The document's listener closed it before the field heard the key (2026-12-26).
+  it('leaves Escape inside to the field that has a use for it, then closes, not the dialog', async () => {
+    const onChange = vi.fn();
+    render(
+      <Dialog defaultOpen aria-label="Settings">
+        <RichTooltipTrigger persistent defaultOpen>
+          <Button variant="text">Filter</Button>
+          <RichTooltip title="Filters">
+            <SearchField aria-label="Search" defaultValue="Lon" onChange={onChange} />
+            <Autocomplete label="City">
+              <AutocompleteItem key="ldn">London</AutocompleteItem>
+            </Autocomplete>
+          </RichTooltip>
+        </RichTooltipTrigger>
+      </Dialog>,
+    );
+    const tooltip = await screen.findByRole('dialog', { name: 'Filters' });
+    act(() => screen.getByRole('searchbox', { name: 'Search' }).focus());
+    await userEvent.keyboard('{Escape}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(tooltip).not.toHaveAttribute('data-exiting');
+    const city = screen.getByRole('combobox', { name: /City/ });
+    act(() => city.focus());
+    await userEvent.keyboard('{ArrowDown}');
+    expect(city).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(city).toHaveAttribute('aria-expanded', 'false');
+    expect(tooltip).not.toHaveAttribute('data-exiting');
+    await userEvent.keyboard('{Escape}');
+    await gone('dialog');
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus();
+    expect(screen.getByRole('alertdialog', { name: 'Settings' })).toBeInTheDocument();
   });
 
   it('closes on a press outside', async () => {

@@ -3,11 +3,10 @@
 import { Time } from '@internationalized/date';
 import { animate, useReducedMotion, type AnimationPlaybackControls } from 'motion/react';
 import {
-  useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -15,24 +14,20 @@ import {
   type PointerEvent,
   type ReactElement,
   type Ref,
-  type RefCallback,
   type RefObject,
 } from 'react';
-import {
-  mergeProps,
-  mergeRefs,
-  useFocusRing,
-  useFocusVisible,
-  useHover,
-  useLocale,
-} from 'react-aria';
+import { mergeProps, useFocusRing, useFocusVisible, useHover } from 'react-aria';
 import { useControlledState } from 'react-stately/useControlledState';
 import { NO_DEFAULT_LABELS, useLabels } from '../labels/use-labels';
 import { useM3Spring } from '../../motion/use-m3-spring';
+import { useDomDirection } from '../../primitives/use-dom-direction';
 import { useM3Interaction } from '../../primitives/use-m3-interaction';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
 import { usePageLocale } from '../../primitives/use-page-locale';
+import { useRootRef } from '../../primitives/use-root-ref';
 import { densityAttribute, type Density } from '../../tokens/density';
+import { isInputMethodKey } from '../../utils/input-method';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { toLatinDigits } from '../../utils/latin-digits';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
@@ -42,10 +37,14 @@ import {
   type RootDOMProps,
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
+import { useAppChanges } from '../../utils/use-app-changes';
+import { useInvalidChange } from '../../utils/use-invalid-change';
+import { PickerDialogContext } from '../date-picker/picker-dialog-context';
 import { KeyboardIcon, ScheduleIcon } from '../date-picker/picker-icons';
 import { useMediaQuery } from '../date-picker/use-media-query';
 import { IconButton } from '../icon-button/IconButton';
 import { localeHourCycle } from './hour-cycle';
+import type { TimeInvalidReason } from './TimeField';
 import { timePickerStyles } from './time-picker-styles';
 
 /** Compose's clock geometry (TimePicker.kt), in px on the 256px dial. */
@@ -113,6 +112,17 @@ export interface TimePickerProps extends Omit<WrapperRootDOMProps, DescriptionAr
   defaultValue?: Time;
   /** Called with the new time when the user changes it. */
   onChange?: (value: Time) => void;
+  /**
+   * The typed hour or minute can't be used, or is right again: `true` with the reason as a number
+   * that isn't one shows (25, or an emptied field: `format`, never `outOfRange`, since the picker
+   * has no limits), and `false` with `null` once it's corrected, or gives way to the time there is
+   * (the person moves on in the picker, the mode or clock changes, a new `value`), or the picker
+   * leaves the page or is hidden by an `Activity`. As `onChange`, it's called as they type.
+   * `onChange` only gives times, so this is what holds back an OK or a Save of your own.
+   * Such a Save needn't take the focus first, as one beside a typed date does: both have been
+   * called by then.
+   */
+  onInvalidChange?: (invalid: boolean, reason: TimeInvalidReason | null) => void;
   /** 12- or 24-hour clock. Left out, the locale's hour cycle (12 in en-US, 24 in en-GB). */
   hourCycle?: 12 | 24;
   /** The clock dial, or typed hour and minute fields (controlled). */
@@ -170,6 +180,19 @@ export function useTimePickerRoom(): 'vertical' | 'horizontal' | 'none' {
   return noRoom ? 'none' : short ? 'horizontal' : 'vertical';
 }
 
+type TimeUnit = 'hour' | 'minute';
+
+interface TypedNumber {
+  field: TimeUnit;
+  text: string;
+}
+
+const numberOf = (text: string) => Number(toLatinDigits(text));
+
+/** Whether a typed text is a number in the range: not an empty one, nor a digit nothing reads. */
+const isUsable = (text: string, { min, max }: { min: number; max: number }) =>
+  text !== '' && numberOf(text) >= min && numberOf(text) <= max;
+
 const defaultDialValue = (value: string, total: number, unit: 'hours' | 'minutes') =>
   `${value} ${unit} of ${total}`;
 
@@ -181,6 +204,10 @@ const defaultDialValue = (value: string, total: number, unit: 'hours' | 'minutes
  * no room for the dial. Put it in a {@link PickerDialog} for the modal form, with a
  * {@link TimePickerModeToggle}.
  *
+ * A typed number that isn't an hour or a minute (25) stays, marked invalid, until it's corrected or
+ * the person moves on in the picker. The dialog's full-screen Save and a
+ * {@link PickerDialogConfirmButton} wait for a time; `onInvalidChange` holds a button of your own.
+ *
  * @example
  * <TimePicker value={time} onChange={setTime} />
  */
@@ -188,6 +215,7 @@ export function TimePicker({
   value,
   defaultValue,
   onChange,
+  onInvalidChange,
   hourCycle: hourCycleProp,
   mode: modeProp,
   defaultMode = 'dial',
@@ -206,7 +234,19 @@ export function TimePicker({
   const { root: data } = splitRootProps(rest, { wrapper: true });
   const locale = usePageLocale();
   const hourCycle = hourCycleProp ?? localeHourCycle(locale);
-  const [time, setTime] = useControlledState(value, defaultValue ?? new Time(12, 0), onChange);
+  const [time, setValue] = useControlledState(value, defaultValue ?? new Time(12, 0), onChange);
+  const [appChanges, give] = useAppChanges(time.toString());
+  // What is typed in a field, over the time's own number. One that can't be used stays as the focus
+  // leaves the picker, for the person to correct: pressing the app's OK is what left it, and the
+  // time there was isn't theirs. It gives way once they do anything else in the picker, that time
+  // in sight, and to a new time from the app: not its answer to the typing, late too, nor what it
+  // makes of the number as it's typed (to five minutes).
+  const [typed, setTyped] = useState<TypedNumber | null>(null);
+  const setTime = (next: Time) => {
+    setTyped(null);
+    give(next.toString());
+    setValue(next);
+  };
   const [chosenMode] = useControlledState(modeProp, defaultMode, onModeChange);
   const room = useTimePickerRoom();
   const fits = layout === 'auto' ? room : layout;
@@ -214,6 +254,44 @@ export function TimePicker({
   const resolvedLayout = mode === 'input' || fits === 'none' ? 'vertical' : fits;
   const [selection, setSelection] = useState<'hour' | 'minute'>('hour');
   const styles = timePickerStyles({ hourCycle, mode, layout: resolvedLayout });
+  const ranges = {
+    hour: hourCycle === 24 ? { min: 0, max: 23 } : { min: 1, max: 12 },
+    minute: { min: 0, max: 59 },
+  };
+  // Another face or clock starts from the time there is.
+  const face = `${mode}|${hourCycle}`;
+  const [shownFace, setShownFace] = useState(face);
+  if (face !== shownFace) {
+    setShownFace(face);
+    setTyped(null);
+  }
+  const [seen, setSeen] = useState({ typed, appChanges });
+  if (typed !== seen.typed || appChanges !== seen.appChanges) {
+    setSeen({ typed, appChanges });
+    if (typed === seen.typed) setTyped(null);
+  }
+  const refused = typed && !isUsable(typed.text, ranges[typed.field]) ? typed.field : null;
+  useInvalidChange(refused === null ? null : 'format', onInvalidChange);
+  const hourRef = useRef<HTMLInputElement>(null);
+  const minuteRef = useRef<HTMLInputElement>(null);
+  const refusedRef = useRef(refused);
+  useLayoutEffect(() => {
+    refusedRef.current = refused;
+  });
+  // A dialog's own Save asks: it stays open on a number that can't be used, with the focus there.
+  const dialog = useContext(PickerDialogContext);
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        if (refusedRef.current === null) return true;
+        const box = (refusedRef.current === 'hour' ? hourRef : minuteRef).current;
+        // In a disabled `<fieldset>`: nobody can put it right.
+        if (box?.matches(':disabled')) return true;
+        box?.focus();
+        return false;
+      }),
+    [dialog],
+  );
   const pad = usePageNumberFormatter({ minimumIntegerDigits: 2, useGrouping: false });
   const plain = usePageNumberFormatter({ useGrouping: false });
   const isPm = time.hour >= 12;
@@ -223,20 +301,33 @@ export function TimePicker({
   // unpadded; its minutes and 24-hour hours are two digits, and each is named as shown.
   const formatHour = (n: number) => pad.format(n);
   const setPeriod = (pm: boolean) => {
-    if (pm !== isPm) setTime(time.set({ hour: (time.hour + 12) % 24 }));
+    if (pm === isPm) setTyped(null);
+    else setTime(time.set({ hour: (time.hour + 12) % 24 }));
   };
-  const commitHour = (hour: number) =>
-    setTime(time.set({ hour: hourCycle === 24 ? hour : (hour % 12) + (isPm ? 12 : 0) }));
+  const timeWith = (field: TimeUnit, n: number) =>
+    field === 'minute'
+      ? time.set({ minute: n })
+      : time.set({ hour: hourCycle === 24 ? n : (n % 12) + (isPm ? 12 : 0) });
+  const typing = (field: TimeUnit) => ({
+    ...ranges[field],
+    draft: typed?.field === field ? typed.text : null,
+    onCommit: (n: number) => setTime(timeWith(field, n)),
+    onType: (text: string) => setTyped({ field, text }),
+    onFocus: () => {
+      setTyped((current) => (current?.field === field ? current : null));
+      setSelection(field);
+    },
+    onLeave: (isInPicker: boolean) =>
+      setTyped((current) =>
+        isInPicker || !current || isUsable(current.text, ranges[current.field]) ? null : current,
+      ),
+  });
   const hourLabel = labels.hour ?? 'Hour';
   const minuteLabel = labels.minute ?? 'Minute';
-  const minuteRef = useRef<HTMLInputElement>(null);
   // The page's direction where the picker sits (its `dir`, not only the locale's), which the
   // AM / PM options follow inside the time's left-to-right row (2026-10-17).
-  const [domDirection, setDomDirection] = useState<'ltr' | 'rtl' | undefined>(undefined);
-  const directionRef = useCallback<RefCallback<HTMLDivElement>>((element) => {
-    if (element) setDomDirection(getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr');
-  }, []);
-  const rootRef = useMemo(() => mergeRefs<HTMLDivElement>(ref, directionRef), [ref, directionRef]);
+  const [direction, directionRef] = useDomDirection();
+  const rootRef = useRootRef(ref, directionRef);
 
   return (
     <div
@@ -257,15 +348,13 @@ export function TimePicker({
           <NumberField
             label={hourLabel}
             value={displayHour}
-            min={hourCycle === 24 ? 0 : 1}
-            max={hourCycle === 24 ? 23 : 12}
+            {...typing('hour')}
+            inputRef={hourRef}
             format={formatHour}
-            onCommit={commitHour}
             // Input mode moves on to the minute once the hour is complete (Compose's TimeInput).
             onComplete={mode === 'input' ? () => minuteRef.current?.focus() : undefined}
             selector={mode === 'dial'}
             selected={selection === 'hour'}
-            onFocus={() => setSelection('hour')}
             styles={styles}
             classNames={classNames}
           />
@@ -275,14 +364,11 @@ export function TimePicker({
           <NumberField
             label={minuteLabel}
             value={time.minute}
-            min={0}
-            max={59}
+            {...typing('minute')}
             format={(n) => pad.format(n)}
-            onCommit={(minute) => setTime(time.set({ minute }))}
             inputRef={minuteRef}
             selector={mode === 'dial'}
             selected={selection === 'minute'}
-            onFocus={() => setSelection('minute')}
             styles={styles}
             classNames={classNames}
           />
@@ -294,7 +380,7 @@ export function TimePicker({
             pm={labels.pm ?? 'PM'}
             isPm={isPm}
             onChange={setPeriod}
-            direction={domDirection}
+            direction={direction}
             styles={styles}
             classNames={classNames}
           />
@@ -403,7 +489,7 @@ function PeriodGroup({
   pm,
   isPm,
   onChange,
-  direction: domDirection,
+  direction,
   styles,
   classNames,
 }: {
@@ -412,15 +498,14 @@ function PeriodGroup({
   pm: string;
   isPm: boolean;
   onChange: (pm: boolean) => void;
-  /** The picker's laid-out direction, once known; the locale's until then (server render). */
-  direction: 'ltr' | 'rtl' | undefined;
+  /** The picker's laid-out direction (the locale's in the server's render). */
+  direction: 'ltr' | 'rtl';
   styles: ReturnType<typeof timePickerStyles>;
   classNames: TimePickerClassNames | undefined;
 }) {
-  const { direction: localeDirection } = useLocale();
-  const direction = domDirection ?? localeDirection;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (hasModifier(event)) return;
     const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     const step =
@@ -514,7 +599,10 @@ function NumberField({
   inputRef,
   selector,
   selected,
+  draft,
+  onType,
   onFocus,
+  onLeave,
   styles,
   classNames,
 }: {
@@ -529,19 +617,21 @@ function NumberField({
   inputRef?: RefObject<HTMLInputElement | null>;
   selector: boolean;
   selected: boolean;
+  /** What is typed, over the `value`; `null` for nothing typed. */
+  draft: string | null;
+  onType: (text: string) => void;
   onFocus: () => void;
+  /** The focus leaves the field, for another part of the picker or not. */
+  onLeave: (isInPicker: boolean) => void;
   styles: ReturnType<typeof timePickerStyles>;
   classNames: TimePickerClassNames | undefined;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
   const { focusProps, isFocusVisible } = useFocusRing();
   // A selector shows hover and pressed state layers (M3 states: Enabled, Hover, Focus, Pressed).
   const { hoverProps, isHovered } = useHover({ isDisabled: !selector });
   const [pressed, setPressed] = useState(false);
   const release = () => setPressed(false);
-  const parsed = draft === null ? value : Number(toLatinDigits(draft));
-  const invalid =
-    draft !== null && (draft === '' || Number.isNaN(parsed) || parsed < min || parsed > max);
+  const invalid = draft !== null && !isUsable(draft, { min, max });
   const input = (
     <input
       {...mergeProps(focusProps, hoverProps, {
@@ -568,20 +658,25 @@ function NumberField({
       onChange={(event) => {
         // Digits of any script: the field shows the locale's own.
         const text = event.target.value.replace(/\P{Nd}/gu, '');
-        setDraft(text);
-        const next = Number(toLatinDigits(text));
-        // Also a digit that couldn't be read (`NaN`), which is neither below nor above them.
-        if (text === '' || !(next >= min && next <= max)) return;
-        onCommit(next);
+        const next = numberOf(text);
+        const usable = isUsable(text, { min, max });
+        if (usable) onCommit(next);
+        // After the commit, which drops what was typed before.
+        onType(text);
+        if (!usable) return;
         if (text.length === 2 || next * 10 > max) onComplete?.();
       }}
-      onBlur={() => setDraft(null)}
+      onBlur={(event) => {
+        // The picker's root has `data-layout`.
+        const picker = event.currentTarget.closest('[data-layout]');
+        onLeave(picker?.contains(event.relatedTarget) === true);
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        if (hasModifier(event) || isInputMethodKey(event)) return;
         event.preventDefault();
         const step = event.key === 'ArrowUp' ? 1 : -1;
         const next = value + step > max ? min : value + step < min ? max : value + step;
-        setDraft(null);
         onCommit(next);
       }}
       className={
@@ -874,7 +969,7 @@ function Dial({
       return;
     }
     const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
-    if (step === undefined) return;
+    if (step === undefined || hasModifier(event)) return;
     event.preventDefault();
     // Clockwise through the values; a 24-hour face runs on from 11 to 12 on the inner ring.
     const next = (index + step + numbers.length) % numbers.length;

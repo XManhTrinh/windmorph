@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { I18nProvider } from 'react-aria';
@@ -470,9 +470,31 @@ function Countries(props: Partial<SelectProps<Country, 'single' | 'multiple'>>) 
 }
 
 const countryField = () => screen.getByRole('button', { name: /Country/ });
+const countryFieldExpanded = () =>
+  screen.getByRole('button', { name: /Country/, hidden: true }).getAttribute('aria-expanded');
 const searchBox = () => screen.getByRole('searchbox', { name: 'Search' });
 
 describe('Select searchable', () => {
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'leaves an input method its keys in the search (%o)',
+    async (composing) => {
+      const onChange = vi.fn();
+      render(<Countries onChange={onChange} />);
+      await userEvent.click(countryField());
+      await userEvent.keyboard('cote{ArrowDown}');
+      const active = searchBox().getAttribute('aria-activedescendant');
+      expect(active).toBeTruthy();
+      expect(fireEvent.keyDown(searchBox(), { key: 'ArrowDown', ...composing })).toBe(true);
+      expect(fireEvent.keyDown(searchBox(), { key: 'Enter', ...composing })).toBe(true);
+      // Escape cancels the word: the text and the list stay.
+      expect(fireEvent.keyDown(searchBox(), { key: 'Escape', ...composing })).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(searchBox()).toHaveValue('cote');
+      expect(screen.getByRole('dialog', { name: 'Country' }).closest('[data-exiting]')).toBeNull();
+      expect(countryFieldExpanded()).toBe('true');
+    },
+  );
+
   it('opens a dialog whose search has focus and filters, ignoring accents', async () => {
     const onChange = vi.fn();
     const { container } = render(<Countries onChange={onChange} />);

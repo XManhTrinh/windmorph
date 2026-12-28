@@ -2,7 +2,10 @@
 
 import type { Time } from '@internationalized/date';
 import {
+  useContext,
+  useEffect,
   useId,
+  useRef,
   useState,
   type AriaAttributes,
   type CSSProperties,
@@ -18,11 +21,16 @@ import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import { useRootRef } from '../../primitives/use-root-ref';
 import type { Density } from '../../tokens/density';
+import { isInputMethodKey } from '../../utils/input-method';
 import { cn } from '../../utils/cn';
 import { closeOnLoadError } from '../../utils/close-on-load-error';
 import { useDismissWhileLoading } from '../../utils/use-dismiss-while-loading';
 import { onDemand, usePreloadOnIntent } from '../../utils/load-on-demand';
+import { useAppChanges } from '../../utils/use-app-changes';
 import { useFormReset } from '../../utils/use-form-reset';
+import { useInvalidChange } from '../../utils/use-invalid-change';
+import { useReadAgain } from '../../utils/use-read-again';
+import { useReadOnLeave } from '../../utils/use-read-on-leave';
 import { useLoaded } from '../../utils/use-loaded';
 import { withHint } from '../../utils/with-hint';
 import {
@@ -32,6 +40,7 @@ import {
   type WrapperRootDOMProps,
 } from '../../utils/root-props';
 import { ScheduleIcon } from '../date-picker/picker-icons';
+import { PickerDialogContext } from '../date-picker/picker-dialog-context';
 import { COMPACT_WINDOW, useMediaQuery } from '../date-picker/use-media-query';
 import type { PickerDialogLabels } from '../date-picker/PickerDialog';
 import { IconButton } from '../icon-button/IconButton';
@@ -62,6 +71,12 @@ export interface TimeFieldLabels extends TimePickerLabels, PickerDialogLabels {
   /** The picker's confirming action. @default "OK" */
   ok: string;
 }
+
+/**
+ * Why a {@link TimeField} refuses its text: `format` (not a time) or `outOfRange` (before `min` or
+ * after `max`).
+ */
+export type TimeInvalidReason = 'format' | 'outOfRange';
 
 /** Classes for each part of a {@link TimeField}. */
 export interface TimeFieldClassNames extends Omit<
@@ -103,6 +118,20 @@ export interface TimeFieldProps extends WrapperRootDOMProps {
    * refused text from the app, give the field a new `key`.
    */
   onChange?: (value: Time | null) => void;
+  /**
+   * The text was refused, or is valid again: `true` with the reason (`format` or `outOfRange`)
+   * when leaving the field or Enter commits text it refuses, or the picker gives a time out of
+   * range, and `false` with `null` when a commit, a picked time, a new value, the form's reset or
+   * a new `min` or `max` leaves it valid: a time these let after all is given to `onChange` then. A
+   * refused field that leaves the page (a new `key` too) or is hidden by an `Activity` calls `false` as well, so a Save never waits for a field that isn't there.
+   * `onChange(null)` can't tell a refused time from a cleared field, and isn't called when the
+   * field held no time; this is, so an optional time can still hold a form back.
+   * A Save of your own takes the focus before it reads the answer: a typed text is read as the
+   * focus leaves the field, which a screen reader's click doesn't make it do.
+   * A field made `disabled` or `readOnly` calls `false`, and `true` again once it can be edited, if
+   * it's still refused.
+   */
+  onInvalidChange?: (invalid: boolean, reason: TimeInvalidReason | null) => void;
   /** Earliest time allowed. */
   min?: Time;
   /** Latest time allowed. */
@@ -243,6 +272,7 @@ function TimeFieldInner({
   value: valueProp,
   defaultValue,
   onChange,
+  onInvalidChange,
   min,
   max,
   hourCycle: hourCycleProp,
@@ -293,10 +323,26 @@ function TimeFieldInner({
     invalidTime: withHint(words.invalidTime ?? 'Enter a time such as {hint}', hint),
   };
 
-  const [value, setValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [value, setControlledValue] = useControlledState(valueProp, defaultValue ?? null, onChange);
+  const [appChanges, give] = useAppChanges(value?.toString() ?? '');
+  const setValue = (time: Time | null) => {
+    give(time?.toString() ?? '');
+    setControlledValue(time);
+  };
   const show = (time: Time | null) => (time ? formatTime(time, locale, hourCycle) : '');
   const [text, setText] = useState(() => show(value));
   const [error, setError] = useState<string | null>(null);
+  // Why the last commit refused the text, until a commit, the picker or a reset leaves it valid.
+  // The error under the field goes as soon as the person types again; this stays, since the text
+  // is still not a time the app can use.
+  const [refusal, setRefusal] = useState<TimeInvalidReason | null>(null);
+  // A field nobody can edit has nothing to put right, as `DateInput`.
+  const isEditable = !disabled && !readOnly;
+  const [isUnread, setUnread] = useState(false);
+  const typedRef = useRef(false);
+  const isRead = isEditable && !isUnread;
+  const shownError = isRead ? error : null;
+  useInvalidChange(isRead ? refusal : null, onInvalidChange);
   // A new value or clock from outside replaces what is typed.
   const key = `${value?.toString() ?? ''}|${hourCycle}|${locale}`;
   const [shown, setShown] = useState(key);
@@ -309,6 +355,7 @@ function TimeFieldInner({
     if (key !== refusedKey) {
       setText(show(value));
       setError(null);
+      setRefusal(null);
     }
   } else if (refusedKey !== null) {
     // The app answers in the same update as the refusal, so the render after it shows the
@@ -318,8 +365,9 @@ function TimeFieldInner({
   }
   // The field shows an error for the text, so it holds no time: the app is told, as when the
   // text is cleared, and a form never sends the earlier one.
-  const refuse = (message: string) => {
-    setError(message);
+  const refuse = (reason: TimeInvalidReason) => {
+    setError(reason === 'format' ? labels.invalidTime : labels.timeOutOfRange);
+    setRefusal(reason);
     if (value) {
       setRefusedKey(`|${hourCycle}|${locale}`);
       setValue(null);
@@ -335,11 +383,13 @@ function TimeFieldInner({
   const domInputRef = useObjectRef(inputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then. A controlled value is the app's, and stays.
+  const resetRef = useRef(false);
   const { resetting, edited } = useFormReset(
     domInputRef,
     () => {
+      resetRef.current = true;
       const isDefault = value?.toString() === defaultValue?.toString();
-      if (valueProp === undefined && !isDefault) setValue(defaultValue ?? null);
+      if (valueProp === undefined && !isDefault) setControlledValue(defaultValue ?? null);
       setShown('');
     },
     value,
@@ -367,40 +417,76 @@ function TimeFieldInner({
   const outOfRange = (time: Time) =>
     (min !== undefined && time.compare(min) < 0) || (max !== undefined && time.compare(max) > 0);
 
-  const accept = (time: Time) => {
+  const accept = (time: Time): boolean => {
     if (outOfRange(time)) {
       setText(show(time));
-      refuse(labels.timeOutOfRange);
-      return;
+      refuse('outOfRange');
+      return false;
     }
     setError(null);
+    setRefusal(null);
     setText(show(time));
     if (time.toString() !== value?.toString()) setValue(time);
+    return true;
   };
 
   const pick = (time: Time) => {
     edited();
+    typedRef.current = false;
     accept(time);
   };
 
-  const commit = () => {
+  /** Reads the text; `false` when the field refuses it. */
+  const commit = (): boolean => {
+    if (!isEditable) return true;
+    typedRef.current = false;
     if (text.trim() === '') {
       setError(null);
+      setRefusal(null);
       if (value) setValue(null);
-      return;
+      return true;
     }
     // Unchanged text needs no reading: it is already this value's format.
     if (value && text === show(value)) {
       setError(null);
-      return;
+      setRefusal(null);
+      return true;
     }
     const time = parseTimeText(text, locale);
     if (!time) {
-      refuse(labels.invalidTime);
-      return;
+      refuse('format');
+      return false;
     }
-    accept(time);
+    return accept(time);
   };
+
+  useReadAgain(
+    // The error goes as the person types on.
+    shownError !== null && refusal === 'outOfRange',
+    () => {
+      const time = parseTimeText(text, locale);
+      if (time && !outOfRange(time)) accept(time);
+    },
+    resetting,
+    resetRef,
+  );
+  // A dialog's own Save asks the field first, as `DateInput`: a text it refuses would save no time.
+  const dialog = useContext(PickerDialogContext);
+  const { commitRef, onLeave } = useReadOnLeave(
+    domInputRef,
+    commit,
+    { isEditable, isUnread, setUnread, typedRef },
+    resetting,
+  );
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        if (domInputRef.current?.matches(':disabled') || commitRef.current()) return true;
+        domInputRef.current?.focus();
+        return false;
+      }),
+    [dialog, domInputRef, commitRef],
+  );
 
   const {
     root: rootClassName,
@@ -427,12 +513,13 @@ function TimeFieldInner({
         value={text}
         onChange={(next: string) => {
           if (resetting.current) return;
+          typedRef.current = true;
           setText(next);
           if (error) setError(null);
         }}
-        onBlur={commit}
+        onBlur={onLeave}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter') {
+          if (event.key !== 'Enter' || isInputMethodKey(event)) {
             event.continuePropagation();
             return;
           }
@@ -440,8 +527,8 @@ function TimeFieldInner({
         }}
         placeholder={hint}
         supportingText={supportingText}
-        invalid={invalid || error !== null}
-        errorMessage={error ?? errorMessage}
+        invalid={invalid || shownError !== null}
+        errorMessage={shownError ?? errorMessage}
         // A 24-hour time needs only digits and a separator; "pm" needs letters.
         inputMode={hourCycle === 24 ? 'decimal' : 'text'}
         autoComplete="off"
@@ -493,6 +580,7 @@ function TimeFieldInner({
           open={overlay.isOpen}
           onOpenChange={overlay.setOpen}
           value={value}
+          appChanges={appChanges}
           onCommit={pick}
           closeOnBack={closeOnBack}
           hourCycle={hourCycle}

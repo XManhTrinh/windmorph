@@ -2,13 +2,31 @@
   "extends": ["//"],
   "tasks": {
     "generate": {
-      "inputs": ["scripts/**", "$TURBO_ROOT$/packages/react/src/**", "$TURBO_ROOT$/pnpm-lock.yaml"],
+      "dependsOn": ["^build"],
+      "inputs": [
+        "scripts/**",
+        "content/components/catalog.ts",
+        "tsconfig.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/react/tsconfig.json",
+        "$TURBO_ROOT$/packages/react/src/**",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ],
       "outputs": [".generated/props/**"]
     },
     "build": {
       "outputs": ["out/**", ".next/**", "!.next/cache/**", "!.next/dev/**"],
-      "inputs": ["$TURBO_DEFAULT$", "public/media/bento/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json", "public/media/bento/**"],
       "env": ["NEXT_PUBLIC_LOOPS_FORM_ID", "NEXT_PUBLIC_LOOPS_LIST_ID"]
+    },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/README.md",
+        "$TURBO_ROOT$/apps/docs/stories/**",
+        "$TURBO_ROOT$/apps/docs/e2e/*.ts"
+      ]
     },
     "typecheck": {
       "dependsOn": ["^build", "generate", "build"]

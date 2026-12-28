@@ -29,8 +29,11 @@ import { IconFaces } from '../../primitives/IconFaces';
 import type { IconTransition } from '../../primitives/icon-faces-styles';
 import { TriggerContext } from '../../primitives/TriggerContext';
 import { usePresence } from '../../primitives/use-presence';
+import { isTabbable } from '../../utils/focus';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { useCloseWatcher } from '../../utils/close-watcher';
+import { useOpenSurface } from '../../utils/open-surface-store';
 import { Menu, MenuItem, MenuTrigger, type MenuItemProps } from '../menu/Menu';
 import type { FabElevation } from '../fab/fab-styles';
 import { FabTooltip } from '../fab/FabTooltip';
@@ -256,6 +259,7 @@ export function FabMenu({
 
   // The list stays laid out until the last item has faded.
   const { isPresent, exitProps } = usePresence(isOpen || count > 0);
+  useOpenSurface('popup', listRef, isPresent && !isMenu);
 
   const close = () => {
     if (listRef.current?.contains(document.activeElement)) buttonRef.current?.focus();
@@ -286,7 +290,9 @@ export function FabMenu({
   }, [isOpen]);
 
   const focusItem = (from: Element, step: 1 | -1) => {
-    const all = [...(listRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])];
+    const all = [...(listRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])].filter(
+      (item) => isTabbable(item),
+    );
     const index = all.indexOf(from as HTMLElement);
     const next = index === -1 ? all[0] : all[index + step];
     (next ?? buttonRef.current)?.focus();
@@ -299,6 +305,8 @@ export function FabMenu({
       event.preventDefault();
       buttonRef.current?.focus();
       setOpen(false);
+    } else if (hasModifier(event)) {
+      return;
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
       focusItem(event.target as Element, 1);

@@ -10,7 +10,7 @@ export const searchField: ComponentAccessibility = {
     {
       keys: ['Escape'],
       action:
-        'Clears the query. With the input already empty, Escape reaches what holds the field, such as a dialog, which can close.',
+        'Clears the query. With the input already empty, Escape reaches what holds the field, such as a dialog, which can close. In an input method, Escape cancels the word only.',
       where: 'In the input',
     },
     {

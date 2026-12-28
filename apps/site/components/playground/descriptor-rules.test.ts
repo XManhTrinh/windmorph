@@ -83,6 +83,14 @@ describe('control combinations', () => {
       'mode={mode} onModeChange={setMode}',
     );
     expect(snippet('picker-dialog', { variant: 'date' })).not.toContain('TimePickerModeToggle');
+    // The OK waits for a typed date or time the picker refuses.
+    for (const values of [{ variant: 'date' }, { variant: 'time' }, { modeToggleButton: true }]) {
+      const code = snippet('picker-dialog', values);
+      expect(code).toContain('<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>');
+      expect(code).toMatch(
+        /import \{[^}]*\bPickerDialogConfirmButton\b[^}]*\} from '@windmorph\/react'/,
+      );
+    }
   });
 
   it('the menu never pairs a sheet with instant', () => {

@@ -648,6 +648,10 @@ export {
   type PickerDialogProps,
   type PickerDialogLabels,
 } from './components/date-picker/PickerDialog';
+export {
+  PickerDialogConfirmButton,
+  type PickerDialogConfirmButtonProps,
+} from './components/date-picker/PickerDialogConfirmButton';
 export { pickerDialogStyles } from './components/date-picker/picker-dialog-styles';
 export {
   TimePicker,
@@ -664,6 +668,7 @@ export {
   type TimeFieldClassNames,
   type TimeFieldLabels,
   type TimeFieldProps,
+  type TimeInvalidReason,
 } from './components/time-picker/TimeField';
 /** The value of a `TimeField` or `TimePicker`, so an app needs no date library of its own. */
 export { Time, parseTime } from '@internationalized/date';

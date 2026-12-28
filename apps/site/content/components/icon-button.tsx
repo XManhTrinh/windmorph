@@ -15,6 +15,10 @@ const IconButtonToggleVariants = lazyExample(
   'icon-button/icon-button-toggle-variants',
   'IconButtonToggleVariants',
 );
+const IconButtonSoftDisabled = lazyExample(
+  'icon-button/icon-button-soft-disabled',
+  'IconButtonSoftDisabled',
+);
 const IconButtonPending = lazyExample('icon-button/icon-button-pending', 'IconButtonPending');
 const IconButtonDensityExample = lazyExample(
   'icon-button/icon-button-density',
@@ -47,6 +51,8 @@ export async function IconButtonBody(): Promise<ComponentDoc> {
 
   const densitySource = await readExampleSource('icon-button/icon-button-density.tsx');
   const densityHtml = await highlightSource(densitySource);
+  const softDisabledSource = await readExampleSource('icon-button/icon-button-soft-disabled.tsx');
+  const softDisabledHtml = await highlightSource(softDisabledSource);
   const pendingSource = await readExampleSource('icon-button/icon-button-pending.tsx');
   const pendingHtml = await highlightSource(pendingSource);
   return {
@@ -104,6 +110,14 @@ export async function IconButtonBody(): Promise<ComponentDoc> {
             fileName="icon-button-toggle-variants.tsx"
           >
             <IconButtonToggleVariants />
+          </ExampleViewer>
+          <ExampleViewer
+            title="Soft-disabled"
+            code={softDisabledSource}
+            html={softDisabledHtml}
+            fileName="icon-button-soft-disabled.tsx"
+          >
+            <IconButtonSoftDisabled />
           </ExampleViewer>
           <ExampleViewer
             title="Pending"
@@ -164,6 +178,11 @@ export async function IconButtonBody(): Promise<ComponentDoc> {
               semibold weight of it for the selected state instead.
             </li>
             <li>
+              Use <InlineCode>softDisabled</InlineCode> instead of <InlineCode>disabled</InlineCode>{' '}
+              for an action people should still find: it looks disabled and does nothing, but Tab
+              still reaches it and its tooltip still names it.
+            </li>
+            <li>
               Set <InlineCode>pending</InlineCode> while an action the button started runs (a
               refresh, a sync): the icon gives way to a loading indicator after 200ms and the button
               keeps its size and focus. Don&apos;t give every icon button in a list a pending state,
@@ -218,6 +237,10 @@ export async function IconButtonBody(): Promise<ComponentDoc> {
               <InlineCode>iconButtonVariant</InlineCode> from <InlineCode>ButtonContext</InlineCode>
               , but not the Button <InlineCode>variant</InlineCode>, because the variant sets
               differ.
+            </li>
+            <li>
+              <InlineCode>softDisabled</InlineCode> is Material Web&apos;s; Compose has no such
+              parameter. <InlineCode>disabled</InlineCode> wins when both are set.
             </li>
             <li>
               <InlineCode>pending</InlineCode> follows M3&apos;s guidance on loading indicators in

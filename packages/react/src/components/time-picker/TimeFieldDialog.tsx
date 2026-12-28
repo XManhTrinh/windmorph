@@ -2,8 +2,10 @@
 
 import { Time } from '@internationalized/date';
 import { useState } from 'react';
+import { useDraft } from '../../utils/use-draft';
 import { Button } from '../button/Button';
 import { PickerDialog } from '../date-picker/PickerDialog';
+import { PickerDialogConfirmButton } from '../date-picker/PickerDialogConfirmButton';
 import type { TimeFieldLabels } from './TimeField';
 import { TimePicker, TimePickerModeToggle, type TimePickerMode } from './TimePicker';
 
@@ -13,12 +15,17 @@ export interface TimeFieldDialogProps {
   onOpenChange: (open: boolean) => void;
   value: Time | null;
   onCommit: (time: Time) => void;
+  /** How often the app has given the field another value (`useAppChanges`). */
+  appChanges: number;
   /** The field's `closeOnBack`, for the dialog. */
   closeOnBack: boolean;
   hourCycle: 12 | 24;
   labels: TimeFieldLabels;
   className: string | undefined;
 }
+
+/** Where a field with no time starts. */
+const NOON = new Time(12);
 
 /**
  * A {@link TimeField}'s picker: the time picker in its typed form first, in a dialog, editing a
@@ -29,26 +36,21 @@ export function TimeFieldDialog({
   open,
   onOpenChange,
   value,
+  appChanges,
   onCommit,
   closeOnBack,
   hourCycle,
   labels,
   className,
 }: TimeFieldDialogProps) {
-  const [draft, setDraft] = useState(value ?? new Time(12));
+  const [fieldDraft, setDraft] = useDraft(value, appChanges, open);
+  const draft = fieldDraft ?? NOON;
   const [mode, setMode] = useState<TimePickerMode>('input');
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) {
-      setDraft(value ?? new Time(12));
-      setMode('input');
-    }
+    if (open) setMode('input');
   }
-  const confirm = () => {
-    onCommit(draft);
-    onOpenChange(false);
-  };
   return (
     <PickerDialog
       aria-label={labels.title}
@@ -56,7 +58,7 @@ export function TimeFieldDialog({
       title={labels.title}
       open={open}
       onOpenChange={onOpenChange}
-      onConfirm={confirm}
+      onConfirm={() => onCommit(draft)}
       closeOnBack={closeOnBack}
       fullScreen="compact"
       labels={{ close: labels.close, save: labels.save }}
@@ -67,11 +69,7 @@ export function TimeFieldDialog({
           {labels.cancel}
         </Button>
       }
-      confirmButton={
-        <Button variant="text" onPress={confirm}>
-          {labels.ok}
-        </Button>
-      }
+      confirmButton={<PickerDialogConfirmButton>{labels.ok}</PickerDialogConfirmButton>}
     >
       <TimePicker
         value={draft}

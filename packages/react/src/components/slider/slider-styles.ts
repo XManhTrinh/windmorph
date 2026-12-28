@@ -114,7 +114,7 @@ export const sliderStyles = tv({
       'col-start-1 row-start-1 flex [inline-size:0] [block-size:0] items-end justify-center self-start [margin-block-start:-12px]',
     label: [
       'flex h-[44px] min-w-[48px] items-center justify-center rounded-full ps-[16px] pe-[16px]',
-      'bg-[var(--_md-comp-slider-value-indicator-container-color)] text-label-large whitespace-nowrap',
+      'bg-[var(--_md-comp-slider-value-indicator-container-color)] text-label-large tabular-nums whitespace-nowrap',
       'text-[color:var(--_md-comp-slider-value-indicator-label-label-text-color)]',
       '[direction:ltr] [writing-mode:horizontal-tb]',
       // Forced colours repaint the pill as `Canvas`; an outline gives it its edge.

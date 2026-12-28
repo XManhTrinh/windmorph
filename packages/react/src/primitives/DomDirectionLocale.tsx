@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode, type RefCallback } from 'react';
-import { I18nProvider, useLocale } from 'react-aria';
+import { useMemo, type ReactNode, type RefCallback } from 'react';
+import { I18nProvider } from 'react-aria';
+import { useDomDirection } from './use-dom-direction';
 import { localeWithDirection } from './locale-with-direction';
 import { PageLocaleContext, usePageLocaleInfo } from './use-page-locale';
 
@@ -46,10 +47,6 @@ export function DirectionLocale({
  * the directed one.
  */
 export function DomDirectionLocale({ children }: DomDirectionLocaleProps) {
-  const { direction: localeDirection } = useLocale();
-  const [direction, setDirection] = useState(localeDirection);
-  const directionRef = useCallback<RefCallback<HTMLElement>>((element) => {
-    if (element) setDirection(getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr');
-  }, []);
+  const [direction, directionRef] = useDomDirection();
   return <DirectionLocale direction={direction}>{children(directionRef)}</DirectionLocale>;
 }

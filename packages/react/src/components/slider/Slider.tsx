@@ -22,16 +22,19 @@ import { useSliderState, type SliderState } from 'react-stately';
 import { useLabels } from '../labels/use-labels';
 import { DomDirectionLocale } from '../../primitives/DomDirectionLocale';
 import { usePageNumberFormatter } from '../../primitives/use-page-number-formatter';
+import { hasModifier } from '../../utils/has-modifier';
 import { cn } from '../../utils/cn';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useFormValue } from '../../utils/use-form-reset';
+import { plainKeys, useIgnoredNativeStep } from './slider-modifier-keys';
 import { sliderArrowRaises, sliderThumbInputProps } from './slider-thumb-input';
 import { useSliderTouchTrack } from './use-slider-touch-track';
 import {
   iconSizeWhenFits,
   movedStartIcon,
   segmentLength,
+  stopFractions,
   trackGeometry,
   type TrackSegment,
 } from './slider-geometry';
@@ -83,7 +86,11 @@ interface SliderCommonProps extends RootDOMProps {
   max?: number;
   /** The amount the value changes by in one step. @default 1 */
   step?: number;
-  /** Discrete: show a stop indicator at every step (use a coarse `step`). @default false */
+  /**
+   * Discrete: show a stop indicator at every step (use a coarse `step`). With a `step` that
+   * doesn't divide the range, the last one marks the last whole step, the highest value the
+   * slider takes, short of the end of the track; prefer one that does. @default false
+   */
   ticks?: boolean;
   /** Turns the slider off: it can't be moved or focused. @default false */
   disabled?: boolean;
@@ -304,18 +311,16 @@ function SliderRoot(props: RootProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const { groupProps, trackProps } = useSlider(ariaProps, state, trackRef);
   const { direction } = useLocale();
-  const count = Math.round((max - min) / step);
-  const touchTrackProps = useSliderTouchTrack(trackProps, {
+  const tickFractions = ticks ? stopFractions(min, max, step) : [];
+  const touchTrackProps = useSliderTouchTrack(plainKeys(trackProps), {
     state,
     trackRef,
     orientation,
     direction,
     disabled,
-    discrete: ticks && count > 0,
+    discrete: tickFractions.length > 0,
   });
 
-  const tickFractions =
-    ticks && count > 0 ? Array.from({ length: count + 1 }, (_, i) => i / count) : [];
   const fractions = state.values.map((_, index) => state.getThumbPercent(index));
   const geometry = trackGeometry({ fractions, ticks: tickFractions, centered: centered && !range });
   const styles = sliderStyles({ size, orientation });
@@ -511,6 +516,7 @@ function Thumb({
       ? valueText(state.values[index]!, index)
       : inputProps['aria-valuetext'],
   };
+  const ignoredNativeStep = useIgnoredNativeStep();
   const { focusProps, isFocusVisible } = useFocusRing();
   const { direction } = useLocale();
   // M3: "Space & Arrows — Increase and decrease the value by one interval", so arrows step
@@ -518,6 +524,7 @@ function Thumb({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const intervalKeys = {
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (hasModifier(event)) return;
       if (event.key === ' ') {
         event.preventDefault();
         setSpaceHeld(true);
@@ -542,7 +549,8 @@ function Thumb({
   return (
     <>
       <div
-        {...thumbProps}
+        {...plainKeys(thumbProps)}
+        {...ignoredNativeStep}
         data-thumb={index}
         data-focus-visible={isFocusVisible || undefined}
         data-dragging={isDragging || undefined}

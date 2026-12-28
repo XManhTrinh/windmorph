@@ -2,6 +2,7 @@
 
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -28,6 +29,12 @@ import { closedByOverlayOptions, type ClosedBy } from '../../utils/closed-by';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { splitRootProps, type RootDOMProps } from '../../utils/root-props';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
+
+/** How long a second press counts as part of a double press, in ms. */
+const DOUBLE_PRESS = 500;
 
 type Naming =
   | {
@@ -82,12 +89,23 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
    * Saves the picked value. With it, Enter on a day (or in a typed date) confirms and
    * closes the dialog (the M3 date picker keyboard table), and the full-screen form gets
    * its Save button. Called after the picker's latest value has rendered, and not at all while a
-   * typed field holds a text it refuses, or was cleared while the picker still has a date: the
-   * dialog stays open, with the error shown and the field focused. A `confirmButton` of your own
-   * isn't held so.
+   * typed field holds a text it refuses (a time picker's hour of 25), or was cleared while the
+   * picker still has a date: the dialog stays open, with the error shown and the field focused.
+   * A {@link PickerDialogConfirmButton} asks and saves the same way; a `Button` of your own
+   * isn't held.
+   *
+   * The full-screen Save is never disabled, so this can be called with nothing picked yet: check
+   * the draft before you save it.
+   *
+   * Runs once for each opening, however often it's asked for. In a dialog you keep open (`open`
+   * stays `true`) it can run again half a second later, and an async one once it's done.
    */
-  onConfirm?: () => void;
-  /** The confirm button (last, at the end), e.g. `<Button variant="text">OK</Button>`. */
+  onConfirm?: (() => void) | (() => Promise<void>);
+  /**
+   * The confirm button (last, at the end): a {@link PickerDialogConfirmButton}, which calls
+   * `onConfirm` once the picker has nothing to correct. In the full-screen form, `onConfirm`'s
+   * Save takes its place, and a `disabled` set on this button doesn't reach that one.
+   */
   confirmButton: ReactNode;
   /** The dismiss button, before the confirm button. */
   dismissButton?: ReactNode;
@@ -96,7 +114,8 @@ interface PickerDialogOwnProps extends Omit<RootDOMProps, 'title'> {
   /**
    * Fill the window, with a close (x) icon button and a Save button at the top instead of
    * the actions (M3: a full-screen modal date picker is recommended on compact windows).
-   * `compact` does so below 600px wide. @default "never"
+   * `compact` does so below 600px wide. Save can't be disabled: `onConfirm` can come with nothing
+   * picked. @default "never"
    */
   fullScreen?: 'never' | 'always' | 'compact';
   /** Icon of the full-screen close button. */
@@ -159,7 +178,7 @@ export type PickerDialogProps = PickerDialogOwnProps & Naming;
  * <PickerDialog aria-label="Select date" open={open} onOpenChange={setOpen}
  *   onConfirm={() => setDate(draft)}
  *   dismissButton={<Button variant="text" onPress={() => setOpen(false)}>Cancel</Button>}
- *   confirmButton={<Button variant="text" onPress={confirm}>OK</Button>}>
+ *   confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}>
  *   <DatePicker value={draft} onChange={setDraft} />
  * </PickerDialog>
  */
@@ -180,7 +199,7 @@ export function PickerDialog({
   });
   if (!isPresent) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <PickerDialogModal {...props} state={state} isExiting={isExiting} exitProps={exitProps} />
     </Overlay>
   );
@@ -218,9 +237,10 @@ function PickerDialogModal({
   const panelRef = useSteadyRef(attachRef);
   const { modalProps, underlayProps } = useModalOverlay(
     closedByOverlayOptions(closedBy, isExiting),
-    state,
+    useNestedOverlayState(state),
     panelRef,
   );
+  useOpenSurface('modal', panelRef);
   const { root, rest: naming } = splitRootProps(labelling);
   const { dialogProps, titleProps } = useDialog(naming, panelRef);
   const compact = useMediaQuery(COMPACT_WINDOW);
@@ -231,19 +251,47 @@ function PickerDialogModal({
 
   // Enter on a day selects it first; confirm once the consumer has the new value, so the
   // latest `onConfirm` (reading that value) runs.
-  const latest = useRef({ onConfirm, close: state.close });
+  const { isOpen } = state;
+  const latest = useRef({ onConfirm, close: state.close, isOpen });
   useLayoutEffect(() => {
-    latest.current = { onConfirm, close: state.close };
+    const current = { onConfirm, close: state.close, isOpen };
+    latest.current = current;
+    // Gone, or hidden by an `Activity`: a confirm asked for just before saves nothing.
+    return () => {
+      current.isOpen = false;
+    };
   });
   const [confirmation] = useState(() => {
     const checks = new Set<() => boolean>();
+    // The confirm that has run: a second press or Enter, as the dialog closes too, is the same one.
+    let confirmed: object | null = null;
     const confirm = () => {
-      latest.current.onConfirm?.();
-      latest.current.close();
+      const current = {};
+      confirmed = current;
+      // For a dialog the app keeps open; one opened again starts anew.
+      const release = () =>
+        setTimeout(() => {
+          if (confirmed === current) confirmed = null;
+        }, DOUBLE_PRESS);
+      let saving: unknown;
+      try {
+        saving = latest.current.onConfirm?.();
+        latest.current.close();
+      } finally {
+        void Promise.resolve(saving).then(release, (error: unknown) => {
+          release();
+          // The app's to handle, as without the dialog.
+          throw error;
+        });
+      }
     };
     return {
+      restart: () => {
+        confirmed = null;
+      },
       requestConfirm: () => {
         setTimeout(() => {
+          if (confirmed || !latest.current.isOpen) return;
           // The first typed field with no date to give holds the dialog open. A check may read a
           // date just typed: the consumer renders it at once, for `onConfirm` to have it.
           const isReady = flushSync(() => [...checks].every((check) => check()));
@@ -258,7 +306,18 @@ function PickerDialogModal({
       },
     };
   });
-  const context = onConfirm === undefined ? null : confirmation;
+  useLayoutEffect(() => {
+    if (isOpen) confirmation.restart();
+  }, [isOpen, confirmation]);
+  const isConfirmable = onConfirm !== undefined;
+  const context = useMemo(
+    () => ({
+      addCheck: confirmation.addCheck,
+      requestConfirm: confirmation.requestConfirm,
+      confirmFromPicker: isConfirmable ? confirmation.requestConfirm : undefined,
+    }),
+    [confirmation, isConfirmable],
+  );
 
   return (
     <>
@@ -275,7 +334,7 @@ function PickerDialogModal({
             className={shell.motion({ class: styles.motion() })}
           >
             <div
-              {...mergeProps(root, modalProps, dialogProps)}
+              {...mergeProps(root, withoutInputMethodKeys(modalProps), dialogProps)}
               ref={attachRef}
               data-exiting={exiting}
               // The picker's component tokens (date-picker-tokens.ts, time-picker-tokens.ts)
@@ -290,47 +349,50 @@ function PickerDialogModal({
                 class: [transition === 'reveal' && shell.parts(), classNames?.panel],
               })}
             >
-              {full && (
-                <div className={styles.header({ class: classNames?.header })}>
-                  <IconButton
-                    variant="standard"
-                    density={0}
-                    icon={closeIcon ?? <CloseIcon />}
-                    aria-label={labels.close ?? 'Close'}
-                    onPress={state.close}
-                    className={styles.close({ class: classNames?.close })}
-                  />
-                  <div className={styles.buttons()}>
-                    {modeToggleButton}
-                    {onConfirm ? (
-                      <Button variant="text" onPress={confirmation.requestConfirm}>
-                        {labels.save ?? 'Save'}
-                      </Button>
-                    ) : (
-                      confirmButton
-                    )}
-                  </div>
-                </div>
-              )}
-              {variant === 'time' && title != null && (
-                <h2 {...titleProps} className={styles.title({ class: classNames?.title })}>
-                  {title}
-                </h2>
-              )}
               <PickerDialogContext value={context}>
+                {full && (
+                  <div className={styles.header({ class: classNames?.header })}>
+                    <IconButton
+                      variant="standard"
+                      density={0}
+                      icon={closeIcon ?? <CloseIcon />}
+                      aria-label={labels.close ?? 'Close'}
+                      onPress={state.close}
+                      className={styles.close({ class: classNames?.close })}
+                    />
+                    <div className={styles.buttons()}>
+                      {modeToggleButton}
+                      {onConfirm ? (
+                        <Button variant="text" onPress={confirmation.requestConfirm}>
+                          {labels.save ?? 'Save'}
+                        </Button>
+                      ) : (
+                        confirmButton
+                      )}
+                    </div>
+                  </div>
+                )}
+                {variant === 'time' && title != null && (
+                  <h2 {...titleProps} className={styles.title({ class: classNames?.title })}>
+                    {title}
+                  </h2>
+                )}
                 <div className={styles.content()}>
                   {typeof children === 'function' ? children({ close: state.close }) : children}
                 </div>
-              </PickerDialogContext>
-              {!full && (
-                <div data-slot="actions" className={styles.actions({ class: classNames?.actions })}>
-                  {modeToggleButton}
-                  <div className={styles.buttons()}>
-                    {dismissButton}
-                    {confirmButton}
+                {!full && (
+                  <div
+                    data-slot="actions"
+                    className={styles.actions({ class: classNames?.actions })}
+                  >
+                    {modeToggleButton}
+                    <div className={styles.buttons()}>
+                      {dismissButton}
+                      {confirmButton}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </PickerDialogContext>
             </div>
           </div>
         </div>

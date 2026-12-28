@@ -57,6 +57,42 @@ test.describe('Search visual regression', () => {
   }
 });
 
+// The bar moves to the other side, and the view stayed where it had opened (2026-12-26).
+test.describe('An open search view in a page that turns round', () => {
+  for (const [story, width] of [
+    ['docked-expanded', 1000],
+    ['full-screen-expanded', 412],
+  ] as const) {
+    test(`${story} lies as if opened that way`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      const parts = async () => {
+        await settle(page);
+        return {
+          view: await rect(page.getByRole('dialog')),
+          input: await rect(page.getByRole('searchbox')),
+          leading: await rect(page.getByRole('dialog').locator('[data-slot="leading"]')),
+          start: await page
+            .getByRole('dialog')
+            .evaluate((el) => getComputedStyle(el).getPropertyValue('--m3-search-start')),
+        };
+      };
+      const open = async (dir: 'ltr' | 'rtl') => {
+        await openStory(page, `components-search--${story}`, { dir });
+        await expect(page.getByRole('dialog')).toBeVisible();
+        return parts();
+      };
+      const opened = { rtl: await open('rtl'), ltr: await open('ltr') };
+      expect(opened.rtl).not.toEqual(opened.ltr);
+      for (const dir of ['rtl', 'ltr'] as const) {
+        await page.getByTestId('search').evaluate((root, to) => {
+          root.closest<HTMLElement>('[dir]')!.dir = to;
+        }, dir);
+        await expect.poll(parts).toEqual(opened[dir]);
+      }
+    });
+  }
+});
+
 test.describe('Search geometry and behaviour', () => {
   test('the field is 56px with Compose icon and text positions', async ({ page }) => {
     await openStory(page, 'components-search--collapsed');
@@ -143,6 +179,30 @@ test.describe('Search geometry and behaviour', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.mouse.click(700, 500);
     await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('a word composed with an input method stays whole, and opens the view as it ends', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-search--playground');
+    const bar = page.getByRole('combobox');
+    await bar.focus();
+    const client = await page.context().newCDPSession(page);
+    const compose = (text: string) =>
+      client.send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    await compose('に');
+    await compose('にほ');
+    await expect(bar).toHaveValue('にほ');
+    await expect(bar).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await client.send('Input.insertText', { text: '日本' });
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('searchbox')).toHaveValue('日本');
+    await expect(page.getByRole('searchbox')).toBeFocused();
   });
 
   // A leaving docked view is invisible over the bar for a while (the spring's tail); a

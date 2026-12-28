@@ -1,7 +1,13 @@
 'use client';
 
 import { CalendarDate } from '@internationalized/date';
-import { Button, DatePicker, DateRangePicker, PickerDialog } from '@windmorph/react';
+import {
+  Button,
+  DatePicker,
+  DateRangePicker,
+  PickerDialog,
+  PickerDialogConfirmButton,
+} from '@windmorph/react';
 import { useState } from 'react';
 
 /**
@@ -10,35 +16,38 @@ import { useState } from 'react';
  * birth. The edit / calendar button in its header switches between typing and the calendar.
  * The typed mode is titled "Enter date" ("Enter dates" for a range); `labels.inputTitle`
  * words it for the task. A range types a start and an end date.
+ * OK, a `PickerDialogConfirmButton`, waits while a typed date is refused.
  */
 export function DateInput() {
-  const [open, setOpen] = useState<'single' | 'range' | null>(null);
-  const close = () => setOpen(null);
+  // Which picker shows is kept apart from `open`: it stays while the dialog closes.
+  const [picker, setPicker] = useState<'single' | 'range'>('single');
+  const [open, setOpen] = useState(false);
+  const show = (next: 'single' | 'range') => {
+    setPicker(next);
+    setOpen(true);
+  };
+  const close = () => setOpen(false);
   return (
     <div className="flex flex-wrap gap-3">
-      <Button variant="tonal" onPress={() => setOpen('single')}>
+      <Button variant="tonal" onPress={() => show('single')}>
         Enter your date of birth
       </Button>
-      <Button variant="tonal" onPress={() => setOpen('range')}>
+      <Button variant="tonal" onPress={() => show('range')}>
         Enter a date range
       </Button>
       <PickerDialog
-        aria-label={open === 'range' ? 'Date range' : 'Date of birth'}
-        open={open !== null}
-        onOpenChange={(next) => !next && close()}
+        aria-label={picker === 'range' ? 'Date range' : 'Date of birth'}
+        open={open}
+        onOpenChange={setOpen}
         onConfirm={close}
         dismissButton={
           <Button variant="text" onPress={close}>
             Cancel
           </Button>
         }
-        confirmButton={
-          <Button variant="text" onPress={close}>
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
-        {open === 'range' ? (
+        {picker === 'range' ? (
           <DateRangePicker defaultMode="input" />
         ) : (
           <DatePicker

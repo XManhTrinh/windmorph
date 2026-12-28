@@ -16,6 +16,7 @@ import { useOverlayTriggerState, type OverlayTriggerState } from 'react-stately'
 import { useControlledState } from 'react-stately/useControlledState';
 import { Overlay } from '../../primitives/Overlay';
 import { usePresence } from '../../primitives/use-presence';
+import { firstTabbable } from '../../utils/focus';
 import { useCloseOnBack } from '../../utils/close-on-back';
 import { cn } from '../../utils/cn';
 import type { NavItemLayout } from './nav-item-styles';
@@ -26,15 +27,15 @@ import { onItemArrowKeys } from './use-item-arrow-keys';
 import { useRailItemMorph } from './use-rail-item-morph';
 import { mergeDataTokens } from '../../utils/merge-data-tokens';
 import { useSteadyRef } from '../../utils/use-steady-ref';
+import { withoutInputMethodKeys } from '../../utils/input-method';
+import { useOpenSurface } from '../../utils/open-surface-store';
+import { useNestedOverlayState } from '../../utils/overlay-nest';
 
 /** Registered in utilities.css (96px); every rail inset is derived from it. */
 const COLLAPSED_WIDTH_VAR = '--m3-rail-collapsed-width';
 const DEFAULT_COLLAPSED_WIDTH = 96;
 const EXPANDED_MIN = 220;
 const EXPANDED_MAX = 360;
-/** Elements that take focus with Tab, for the modal rail's initial focus. */
-const FOCUSABLE =
-  'a[href]:not([aria-disabled="true"]), button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /**
  * The item chrome beside an expanded label: an item inset each side, (collapsed − 56) / 2,
@@ -438,7 +439,7 @@ function ModalRail({
   useCloseOnBack({ open: open && !isExiting, onClose, enabled: closeOnBack });
   if (!isPresent) return null;
   return (
-    <Overlay exiting={isExiting}>
+    <Overlay exiting={isExiting} modal>
       <ModalSheet
         state={state}
         isExiting={isExiting}
@@ -485,7 +486,12 @@ function ModalSheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const lastIndicatorRef = useRef<HTMLElement>(null);
-  const { modalProps, underlayProps } = useModalOverlay({ isDismissable: !isExiting }, state, ref);
+  const { modalProps, underlayProps } = useModalOverlay(
+    { isDismissable: !isExiting },
+    useNestedOverlayState(state),
+    ref,
+  );
+  useOpenSurface('modal', ref);
   const { dialogProps } = useDialog(naming, ref);
   // The sheet is portalled out of the rail, so it can't inherit a collapsed width set on the
   // rail itself. Copy it before the width is measured and the sheet first paints.
@@ -500,8 +506,8 @@ function ModalSheet({
   // M3: initial focus lands on the first interactive item, whether it's the menu button,
   // the FAB or the first destination (useDialog would otherwise focus the sheet itself).
   useLayoutEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>(FOCUSABLE);
-    first?.focus();
+    if (!ref.current) return;
+    firstTabbable(ref.current, (el) => el.getAttribute('aria-disabled') === 'true')?.focus();
   }, []);
   const width = useExpandedWidth(ref, true, children);
   const widening = useWidening(ref, true);
@@ -521,7 +527,7 @@ function ModalSheet({
         className={styles.scrim({ class: classNames?.scrim })}
       />
       <div
-        {...mergeProps(modalProps, dialogProps, exitProps)}
+        {...mergeProps(withoutInputMethodKeys(modalProps), dialogProps, exitProps)}
         ref={ref}
         data-tokens="md-comp-nav-rail"
         data-modal=""

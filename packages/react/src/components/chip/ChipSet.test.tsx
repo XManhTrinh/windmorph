@@ -44,6 +44,14 @@ describe('ChipSet', () => {
     expect(call).toHaveFocus();
     await userEvent.keyboard('{End}{ArrowUp}');
     expect(directions).toHaveFocus();
+    // A chip that doesn't show (`display: none`; jsdom has no layout) is skipped.
+    directions!.checkVisibility = () => false;
+    call!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(share).toHaveFocus();
+    directions!.checkVisibility = () => true;
+    await userEvent.keyboard('{ArrowUp}');
+    expect(directions).toHaveFocus();
 
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();

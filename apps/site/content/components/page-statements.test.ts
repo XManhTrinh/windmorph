@@ -161,6 +161,26 @@ const STATEMENTS: readonly Statement[] = [
     why: 'typed dates, form resets, Save and the calendar, as the fields have them now',
   },
   {
+    file: 'content/components/picker-dialog.tsx',
+    says: [/before the date is read/, /runs once for each opening/, /Save is never disabled/],
+    why: 'an OK that reads what is typed first, and saves once',
+  },
+  {
+    file: 'content/components/date-picker.tsx',
+    says: [/an emptied field shows the format error/, /the start's reason, or else the end's/],
+    why: 'the pickers tell the app what their typed fields refuse, a cleared date too',
+  },
+  {
+    file: 'content/components/time-field.tsx',
+    says: [/onInvalidChange\(invalid, reason\)/],
+    why: 'an optional time typed wrongly can hold a form back',
+  },
+  {
+    file: 'content/components/time-picker.tsx',
+    says: [/onInvalidChange\(invalid, reason\)/],
+    why: 'a typed hour of 25 holds the app’s own Save',
+  },
+  {
     file: 'content/components/accessibility/date-picker.ts',
     not: [/focus on the current year\./],
     says: [
@@ -173,7 +193,7 @@ const STATEMENTS: readonly Statement[] = [
   },
   {
     file: 'content/components/picker-dialog.tsx',
-    says: [/wait for a typed date the field refuses/],
+    says: [/wait for a date or time the picker refuses/],
     why: 'the dialog never saves a date its field does not show',
   },
   {
@@ -288,14 +308,22 @@ const STATEMENTS: readonly Statement[] = [
   ].map((file) => ({
     file,
     not: [/0\.1\.0 is tested/, /tested on Chrome and Edge/],
-    says: [/Tested in Chromium, the engine of Chrome and Edge/],
+    says: [
+      /Chrome and Edge 113\+, Safari 17\.5\+ and Firefox 129\+/,
+      /tested in Chromium, the engine of Chrome and Edge/,
+    ],
     why: 'the tests run in Chromium at every version, and in part in the other two engines',
   })),
   {
     file: 'app/(docs)/charts/page.tsx',
     // Only the version the charts arrived in is typed: the rest come from the installed package.
-    not: [/describes \d/, /needs @windmorph\/react \d/, /motion \d/],
-    says: [/spec: '2021'/],
+    not: [
+      /describes \d/,
+      /needs @windmorph\/react \d/,
+      /motion \d/,
+      /minimumVersion\(PRO_PACKAGE\.motionRange\)/,
+    ],
+    says: [/spec: '2021'/, /\{PRO_PACKAGE\.motionRange\}/],
     why: "the versions are the installed package's, and the palette follows a theme's spec",
   },
   {
@@ -628,7 +656,16 @@ describe("the package README's peer dependencies", () => {
     prose('../../packages/react/README.md'),
   )!;
 
-  it.each(['motion', 'tailwindcss', 'next'])('names the lowest %s the package takes', (name) => {
+  it('names the versions of motion the package takes, and no later ones', () => {
+    // `^14.12.0 || ^15.0.0` in words: a version from a release on, or any release of it.
+    const words = peerDependencies.motion!.split(' || ').map((range) => {
+      const [, major, minor] = /^\^(\d+)\.(\d+)\.0$/.exec(range)!;
+      return minor === '0' ? `any ${major}` : `${major} from ${major}.${minor} on`;
+    });
+    expect(line).toContain(`\`motion\` ${words.join(' or ')}, and`);
+  });
+
+  it.each(['tailwindcss', 'next'])('names the lowest %s the package takes', (name) => {
     expect(line).toContain(`\`${name}\` ${minimumVersion(peerDependencies[name]!)} or later`);
   });
 });

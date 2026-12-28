@@ -27,6 +27,7 @@ import {
   MenuItem,
   MenuTrigger,
   PickerDialog,
+  PickerDialogConfirmButton,
   Radio,
   RadioGroup,
   RangeSlider,
@@ -200,6 +201,11 @@ const CASES: Record<string, (props: Probe, ref: RefObject<HTMLElement | null>) =
         Tabs with the same site stay together.
       </RichTooltip>
     </RichTooltipTrigger>
+  ),
+  PickerDialogConfirmButton: (props, ref) => (
+    <PickerDialogConfirmButton {...props} ref={ref as never}>
+      OK
+    </PickerDialogConfirmButton>
   ),
   PickerDialog: (props, ref) => (
     <PickerDialog

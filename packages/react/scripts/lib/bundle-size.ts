@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { minifySync } from 'vite';
 
 /** One component module and what it costs. */
 export interface EntrySize {
@@ -61,9 +62,29 @@ export function moduleClosure(distDir: string, file: string): string[] {
   return [...seen].sort();
 }
 
+/** Each file as {@link shippedCode}, kept by its path: the components share most of theirs. */
+const shipped = new Map<string, string>();
+
+/**
+ * A module as an app's production build ships it: minified, without its comments and the code only
+ * development runs (its warnings). A budget then grows with what an app downloads, not with a
+ * comment (2026-12-25; the built files were weighed as they are before).
+ */
+export function shippedCode(path: string): string {
+  let code = shipped.get(path);
+  if (code === undefined) {
+    const source = readFileSync(path, 'utf8').replaceAll('process.env.NODE_ENV', '"production"');
+    const result = minifySync(path, source, { module: true });
+    if (result.errors.length > 0) throw new Error(`${path}: ${result.errors[0]!.message}`);
+    code = result.code;
+    shipped.set(path, code);
+  }
+  return code;
+}
+
 /** Gzipped bytes of the files together, as a bundler would put them in one chunk. */
 export function gzipSize(distDir: string, files: string[]): number {
-  const code = files.map((file) => readFileSync(join(distDir, file), 'utf8')).join('\n');
+  const code = files.map((file) => shippedCode(join(distDir, file))).join('\n');
   return gzipSync(code, { level: 9 }).length;
 }
 

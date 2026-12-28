@@ -16,7 +16,11 @@ import {
 import { mergeRefs, useObjectRef } from 'react-aria';
 import { usePageLocale } from '../../primitives/use-page-locale';
 import type { Density } from '../../tokens/density';
+import { isInputMethodKey } from '../../utils/input-method';
 import { useFormReset } from '../../utils/use-form-reset';
+import { useInvalidChange } from '../../utils/use-invalid-change';
+import { useReadAgain } from '../../utils/use-read-again';
+import { useReadOnLeave } from '../../utils/use-read-on-leave';
 import { withHint } from '../../utils/with-hint';
 import { InputOverlayContext } from '../text-field/input-overlay-context';
 import { TextField, type TextFieldClassNames } from '../text-field/TextField';
@@ -24,7 +28,7 @@ import { useDateOrder } from '../locale/date-order-context';
 import { dateFormat, parseDate, withoutSuffix, YEAR_RANGE, type DateOrder } from './date-format';
 import { dateInputStyles } from './date-picker-styles';
 import { formatTypedDate, hintParts, remainingHint } from './date-typing';
-import { ClearDateContext, PickerDialogContext } from './picker-dialog-context';
+import { PickerDialogContext } from './picker-dialog-context';
 
 /** Words of a typed date field, for localisation. */
 export interface DateInputLabels {
@@ -50,6 +54,21 @@ export interface DateInputLabels {
  */
 export type DateInvalidReason = 'format' | 'outOfRange' | 'unavailable';
 
+/** What a {@link DateInput}'s own component tells it, of what isn't typed in it. */
+export interface DateInputHandle {
+  /**
+   * A date is picked, not typed, or none: an edit too, which ends a reset. The text is written
+   * from the value there is then, also when that is the same as before (an app that kept its date
+   * as the field refused a text).
+   */
+  picked: () => void;
+  /**
+   * What is typed beside it (a range's other end) moves its value to `date`: a text it refuses
+   * stays, with its error, for the person to correct.
+   */
+  moved: (date: CalendarDate) => void;
+}
+
 export interface DateInputProps {
   label: ReactNode;
   value: CalendarDate | null;
@@ -67,8 +86,8 @@ export interface DateInputProps {
    * a value of the field's own goes back to its default.
    */
   onReset?: () => void;
-  /** Holds what a field calls for a date picked, not typed: an edit too, which ends a reset. */
-  editedRef?: Ref<() => void> | undefined;
+  /** What the field's own component tells it: a date picked beside it, or moved by a range's end. */
+  handleRef?: Ref<DateInputHandle> | undefined;
   /** The default `onReset` goes back to. */
   defaultValue?: CalendarDate | null | undefined;
   /**
@@ -78,6 +97,17 @@ export interface DateInputProps {
    * held no date.
    */
   onInvalidChange?: (invalid: boolean, reason: DateInvalidReason | null) => void;
+  /**
+   * The same news for a picker that answers for its fields together: the reason, or `null`, before
+   * the page is painted, so the fields' changes in one update are one change of the picker's.
+   */
+  onRefusalChange?: (reason: DateInvalidReason | null) => void;
+  /**
+   * Whether an emptied field gives up its date. `false` for a picker that keeps it: the empty
+   * field is then refused as not a date, since it doesn't show the one there is.
+   * @default true
+   */
+  clearable?: boolean;
   min?: DateValue | undefined;
   max?: DateValue | undefined;
   isDateUnavailable?: ((date: DateValue) => boolean) | undefined;
@@ -124,9 +154,11 @@ export function DateInput({
   onEnter,
   onRefuse,
   onReset,
-  editedRef,
+  handleRef,
   defaultValue,
   onInvalidChange,
+  onRefusalChange,
+  clearable = true,
   min: minValue,
   max: maxValue,
   isDateUnavailable,
@@ -170,29 +202,34 @@ export function DateInput({
   // valid. The error under the field goes as soon as the person types again; this stays, since
   // the text is still not a date the app can use.
   const [refusal, setRefusal] = useState<DateInvalidReason | null>(null);
-  const told = useRef<DateInvalidReason | null>(null);
-  const callback = useRef(onInvalidChange);
-  useEffect(() => {
-    callback.current = onInvalidChange;
-  });
-  useEffect(() => {
-    if (told.current === refusal) return;
-    told.current = refusal;
-    callback.current?.(refusal !== null, refusal);
-  }, [refusal]);
+  // A field nobody can edit has nothing to put right: it keeps what it refused, and says so again
+  // once it can be edited.
+  const isEditable = !disabled && !readOnly;
+  // Nor does a text it hasn't read yet, typed just before that.
+  const [isUnread, setUnread] = useState(false);
+  const typedRef = useRef(false);
+  const isRead = isEditable && !isUnread;
+  const shownRefusal = isRead ? refusal : null;
+  const shownError = isRead ? error : null;
+  useInvalidChange(shownRefusal, onInvalidChange);
+  useLayoutEffect(() => onRefusalChange?.(shownRefusal), [shownRefusal, onRefusalChange]);
   // A new value from outside (the calendar, a reset) replaces what is typed. So does a new
   // order, or a new locale (the browser's replacing the server's after hydration, or the app's changing),
   // since the text is read in the locale's order: left as it was, 03/05 would turn from
   // March into May on the next blur.
   const key = `${value?.toString() ?? ''}|${locale}|${dateOrder ?? ''}`;
   const [shown, setShown] = useState(key);
-  // The key the value takes when the app answers `onRefuse` with `null`: that change is the
-  // field's own, so what is typed and its error stay for the person to correct.
+  // The key the value takes when the app answers `onRefuse` with `null`: that change isn't the
+  // app's, so a refused text and its error stay for the person to correct.
   const [refusedKey, setRefusedKey] = useState<string | null>(null);
+  // As much for the key a range's other end moves it to. An app may give that range later (in a
+  // transition), so it's kept until the value changes or a date is typed here.
+  const [movedKey, setMovedKey] = useState<string | null>(null);
   if (key !== shown) {
     setShown(key);
     setRefusedKey(null);
-    if (key !== refusedKey) {
+    setMovedKey(null);
+    if ((key !== refusedKey && key !== movedKey) || refusal === null) {
       setText(show(value));
       setError(null);
       setRefusal(null);
@@ -217,12 +254,16 @@ export function DateInput({
     return null;
   };
 
+  const read = (typed: string) =>
+    parseDate(withoutSuffix(typed, format.suffix), format.order, undefined, yearRange);
+
   /**
    * Reads the text (the field's, or `typed` before it's in the state); returns the date (or
    * `null` when empty), or `undefined` when unusable.
    */
   const commit = (typed: string = text): CalendarDate | null | undefined => {
-    if (readOnly) return value;
+    if (!isEditable) return value;
+    typedRef.current = false;
     // Unchanged text needs no reading: it's the date the field was given, which may lie outside
     // the limits (an earlier booking), and only what is typed is refused.
     if (value && typed === show(value)) {
@@ -230,14 +271,14 @@ export function DateInput({
       setRefusal(null);
       return value;
     }
-    if (typed.trim() === '') {
+    if (typed.trim() === '' && (clearable || !value)) {
       setText(typed);
       setError(null);
       setRefusal(null);
       if (value) onCommit(null);
       return null;
     }
-    const date = parseDate(withoutSuffix(typed, format.suffix), format.order, undefined, yearRange);
+    const date = read(typed);
     const refused = date ? problem(date) : { reason: 'format' as const, message: formatError };
     if (!date || refused) {
       setError(refused?.message ?? null);
@@ -253,6 +294,7 @@ export function DateInput({
     }
     setError(null);
     setRefusal(null);
+    setMovedKey(null);
     setText(format.format(date));
     if (date.toString() !== value?.toString()) onCommit(date);
     return date;
@@ -275,31 +317,67 @@ export function DateInput({
   const inputBox = useObjectRef(fieldInputRef);
   // The text a refusal kept goes too, though the value it left (`null`) may not move: the text is
   // written again from the value there is then.
+  const resetRef = useRef(false);
   const { resetting, edited } = useFormReset(
     inputBox,
     () => {
+      resetRef.current = true;
       onReset?.();
       setShown('');
+      setMovedKey(null);
     },
     value,
     defaultValue,
   );
-  useImperativeHandle(editedRef, () => edited, [edited]);
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      picked: () => {
+        edited();
+        setShown('');
+        setMovedKey(null);
+      },
+      moved: (date) => setMovedKey(`${date.toString()}|${locale}|${dateOrder ?? ''}`),
+    }),
+    [edited, locale, dateOrder],
+  );
+  useReadAgain(
+    // The error goes as the person types on.
+    shownError !== null && (refusal === 'outOfRange' || refusal === 'unavailable'),
+    () => {
+      const date = read(text);
+      if (!date) return;
+      const refused = problem(date);
+      if (!refused) {
+        commit();
+      } else if (refused.reason !== refusal) {
+        setError(refused.message);
+        setRefusal(refused.reason);
+      }
+    },
+    resetting,
+    resetRef,
+  );
   // A dialog's own Save (and Enter) asks the field first: a text it refuses, or none while the
   // picker keeps the date there was, would save a date the field doesn't show.
   const dialog = useContext(PickerDialogContext);
-  const canBeCleared = useContext(ClearDateContext) !== null;
-  const canConfirm = useRef<() => boolean>(() => true);
-  useEffect(() => {
-    canConfirm.current = () => {
-      const date = commit();
-      if (date || (date === null && (canBeCleared || !value))) return true;
-      if (date === null) setError(formatError);
-      inputBox.current?.focus();
-      return false;
-    };
-  });
-  useEffect(() => dialog?.addCheck(() => canConfirm.current()), [dialog]);
+  const { commitRef, onLeave } = useReadOnLeave(
+    inputBox,
+    commit,
+    { isEditable, isUnread, setUnread, typedRef },
+    resetting,
+  );
+  useEffect(
+    () =>
+      dialog?.addCheck(() => {
+        // Disabled by a `<fieldset>` too, which only the page knows.
+        if (inputBox.current?.matches(':disabled')) return true;
+        if (commitRef.current() !== undefined) return true;
+        inputBox.current?.focus();
+        return false;
+      }),
+    [dialog, inputBox, commitRef],
+  );
   // The edit's `inputType` (a Backspace, a paste, typing), read by the formatting below, and
   // whether an IME is composing, which is left alone until it's done.
   const inputType = useRef<string | undefined>(undefined);
@@ -419,16 +497,17 @@ export function DateInput({
             commit(next);
             return;
           }
+          typedRef.current = true;
           type(next);
           if (error) setError(null);
         }}
         onFocus={() => setFocused(true)}
         onBlur={() => {
           setFocused(false);
-          commit();
+          onLeave();
         }}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter') {
+          if (event.key !== 'Enter' || isInputMethodKey(event)) {
             event.continuePropagation();
             return;
           }
@@ -437,8 +516,8 @@ export function DateInput({
         }}
         placeholder={hint}
         supportingText={supportingText ?? hint}
-        invalid={invalid || error !== null}
-        errorMessage={error ?? errorMessage}
+        invalid={invalid || shownError !== null}
+        errorMessage={shownError ?? errorMessage}
         inputMode="decimal"
         autoComplete={autoComplete}
         autoFocus={autoFocus}

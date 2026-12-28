@@ -8,6 +8,8 @@ import {
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  type KeyboardEvent,
+  type PointerEvent,
   type Ref,
 } from 'react';
 import {
@@ -26,6 +28,7 @@ import { isLinkProps } from '../utils/link-props';
 import { LinkElement, useLinkElement } from './link-element';
 import { ToggleGroupStateContext } from './ToggleGroupStateContext';
 import { TriggerContext, useMergedRef } from './TriggerContext';
+import { useFocusHandOver } from './use-focus-hand-over';
 import { useM3Interaction } from './use-m3-interaction';
 
 export { ToggleGroupStateContext };
@@ -75,6 +78,18 @@ export interface ButtonBasePendingProps {
    * @default false
    */
   pending?: boolean;
+}
+
+/** The soft-disabled state of `Button` and `IconButton`, kept apart as {@link ButtonBasePendingProps} is. */
+export interface ButtonBaseSoftDisabledProps {
+  /**
+   * Looks disabled and does nothing when pressed (`onPress`, `onClick`, Enter, Space and a form's
+   * submission), but keeps its place in the Tab order, its focus ring, its tooltip and its
+   * description, and is announced as unavailable (`aria-disabled="true"`). A link goes nowhere, and
+   * a toggle keeps its selection. `disabled` wins when both are set.
+   * @default false
+   */
+  softDisabled?: boolean;
 }
 
 type OwnKeys = keyof ButtonBaseCommonProps | 'color';
@@ -173,10 +188,13 @@ export type ButtonBaseProps =
   | ButtonBaseRenderProps
   | ButtonBaseToggleProps;
 
-function splitProps<T extends ButtonBaseCommonProps & { pending?: boolean }>(props: T) {
+type HeldProps = ButtonBasePendingProps & ButtonBaseSoftDisabledProps;
+
+function splitProps<T extends ButtonBaseCommonProps & HeldProps>(props: T) {
   const {
     disabled = false,
     pending: pendingProp = false,
+    softDisabled: softDisabledProp = false,
     className,
     style,
     children,
@@ -192,11 +210,13 @@ function splitProps<T extends ButtonBaseCommonProps & { pending?: boolean }>(pro
   const consumerDragged = (dom as Record<string, unknown>)['data-dragged'];
   // `disabled` wins: a disabled element is natively disabled even while its action runs.
   const pending = pendingProp && !disabled;
+  const softDisabled = softDisabledProp && !disabled;
   return {
     disabled,
     pending,
-    /** Presses, hover and the pressed state are off: disabled, or pending. */
-    blocked: disabled || pending,
+    softDisabled,
+    /** Presses, hover and the pressed state are off: disabled, soft-disabled or pending. */
+    blocked: disabled || softDisabled || pending,
     // Our `data-*` attributes are spread last, so a consumer's `data-dragged` feeds the state.
     isDragged: dragged ?? isDraggedAttribute(consumerDragged),
     element: { className, style },
@@ -230,29 +250,46 @@ function useBlockImplicitSubmit(ref: RefObject<HTMLElement | null>, enabled: boo
   }, [ref, enabled]);
 }
 
-/** A pending element ignores clicks: a consumer's `onClick` is left out while it waits. */
-function withoutClickWhilePending<T extends { onClick?: unknown }>(dom: T, pending: boolean) {
-  if (!pending) return dom;
-  const { onClick: _onClick, ...rest } = dom;
-  return rest;
+/**
+ * Enter and Space on a held element end there, as they do on an enabled one: a pressable card around
+ * it would take them for its own. Space on a link still scrolls the page.
+ */
+function holdKeys(event: KeyboardEvent<HTMLElement>) {
+  if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.stopPropagation();
+  if (event.key === 'Enter' || event.currentTarget.tagName !== 'A') event.preventDefault();
 }
 
 /**
- * What a pending element changes on top of the blocked hooks' props (React Aria's pending
- * `Button`): it stays focusable (React Aria's `isDisabled` would make a `<button>` natively
- * disabled and drop its tab stop), says it's unavailable with `aria-disabled`, and keeps the
- * enabled look (`data-disabled` only for `disabled`).
+ * What a held element (pending or soft-disabled) changes on top of the blocked hooks' props (React
+ * Aria's pending `Button`): it stays focusable (React Aria's `isDisabled` would make a `<button>`
+ * natively disabled and drop its tab stop) and says it's unavailable with `aria-disabled`. A
+ * pending one keeps the enabled look; a soft-disabled one has the disabled look (`data-disabled`).
  */
-function pendingAttributes(pending: boolean, dom: { tabIndex?: number }) {
-  return pending
-    ? {
-        disabled: undefined,
-        tabIndex: dom.tabIndex ?? 0,
-        'aria-disabled': true as const,
-        'data-disabled': undefined,
-        'data-pending': true as const,
-      }
-    : {};
+function heldAttributes(
+  { pending, softDisabled }: { pending: boolean; softDisabled: boolean },
+  dom: { tabIndex?: number | undefined },
+) {
+  if (!pending && !softDisabled) return {};
+  return {
+    disabled: undefined,
+    tabIndex: dom.tabIndex ?? 0,
+    'aria-disabled': true as const,
+    'data-disabled': softDisabled || undefined,
+    ...(pending && { 'data-pending': true as const }),
+  };
+}
+
+/** A press on a held element ends there too, as one on an enabled element does. */
+const holdPress = (event: PointerEvent<HTMLElement>) => event.stopPropagation();
+
+/** The app's props of an element: a held one takes no click, and a press or its keys end on it. */
+function heldProps<T extends object>(dom: T, held: boolean): T {
+  if (!held) return dom;
+  return mergeProps(
+    { ...dom, onClick: undefined },
+    { onKeyDown: holdKeys, onPointerDown: holdPress },
+  ) as T;
 }
 
 /**
@@ -266,14 +303,13 @@ function ownTabIndex(dom: { tabIndex?: number | undefined }, disabled: boolean) 
 const renderChildren = (children: ButtonBaseCommonProps['children'], isSelected: boolean) =>
   typeof children === 'function' ? children({ isSelected }) : children;
 
-function ActionBase(
-  props: (ButtonBaseActionProps | ButtonBaseDivActionProps) & ButtonBasePendingProps,
-) {
+function ActionBase(props: (ButtonBaseActionProps | ButtonBaseDivActionProps) & HeldProps) {
   const { ref, as: elementType = 'button', ...rest } = props;
   const type =
     elementType === 'button' ? ((rest as ButtonBaseActionProps).type ?? 'button') : undefined;
-  const { disabled, pending, blocked, isDragged, element, children, press, dom } = splitProps(rest);
-  const domRest = withoutClickWhilePending(dom, pending);
+  const split = splitProps(rest);
+  const { disabled, pending, softDisabled, blocked, isDragged, element, children, press } = split;
+  const domRest = heldProps(split.dom, pending || softDisabled);
   const domRef = useObjectRef(ref as Ref<HTMLElement>);
   const { buttonProps, isPressed } = useButton(
     { ...press, type, isDisabled: blocked, elementType },
@@ -288,7 +324,7 @@ function ActionBase(
     ...mergeProps(domRest, buttonProps, interactionProps),
     ...dataAttributes,
     ...ownTabIndex(domRest, disabled),
-    ...pendingAttributes(pending, domRest),
+    ...heldAttributes(split, domRest),
     // Enter in a form's field would submit it again through a pending submit button.
     ...(pending && type === 'submit' ? { type: 'button' as const } : {}),
     ...element,
@@ -309,12 +345,16 @@ function LinkBase({
   href,
   render,
   ...props
-}: (ButtonBaseLinkProps | ButtonBaseRenderProps) & ButtonBasePendingProps) {
-  const { disabled, pending, blocked, isDragged, element, children, press, dom } =
-    splitProps(props);
-  const domRest = withoutClickWhilePending(dom, pending);
+}: (ButtonBaseLinkProps | ButtonBaseRenderProps) & HeldProps) {
+  const split = splitProps(props);
+  const { disabled, pending, softDisabled, blocked, isDragged, element, children, press, dom } =
+    split;
+  const domRest = heldProps(dom, pending || softDisabled);
   const domRef = useObjectRef(ref);
-  const link = useLinkElement({ render, href, disabled, download: dom.download });
+  const attach = useFocusHandOver(domRef);
+  // Neither kind of disabled link has an address: a middle click or "Open in new tab" would go there.
+  const goesNowhere = disabled || softDisabled;
+  const link = useLinkElement({ render, href, disabled: goesNowhere, download: dom.download });
   const { linkProps, isPressed } = useLink(
     // While blocked, the press hook prevents a click's navigation. The app's own link navigates by
     // itself: given the `href` too, React Aria would as well.
@@ -330,15 +370,15 @@ function LinkBase({
       {...mergeProps(domRest, linkProps, interactionProps)}
       {...dataAttributes}
       {...ownTabIndex(domRest, disabled)}
-      {...pendingAttributes(pending, domRest)}
+      {...heldAttributes(split, domRest)}
       {...element}
-      // A pending link stays a link (role and tab stop); only a disabled one drops `href`, and
-      // keeps the role an `a` loses without one, so it can still be named. The address is the
-      // router's (a `RouterProvider`'s `useHref`), not the raw `href` (2026-11-16).
-      href={disabled ? undefined : routedHref(linkProps)}
-      {...(disabled && dom.role === undefined && { role: 'link' })}
+      // A pending link stays a link (role and tab stop); only a disabled one, soft or not, drops
+      // `href`, and keeps the role an `a` loses without one, so it can still be named. The address
+      // is the router's (a `RouterProvider`'s `useHref`), not the raw `href` (2026-11-16).
+      href={goesNowhere ? undefined : routedHref(linkProps)}
+      {...(goesNowhere && dom.role === undefined && { role: 'link' })}
       link={link}
-      ref={domRef}
+      ref={attach}
     >
       {renderChildren(children, false)}
     </LinkElement>
@@ -353,13 +393,15 @@ function ToggleBase({
   onSelectedChange,
   toggle,
   ...props
-}: ButtonBaseToggleProps) {
-  const { disabled, isDragged, element, children, press, dom } = splitProps(props);
+}: ButtonBaseToggleProps & ButtonBaseSoftDisabledProps) {
+  const split = splitProps(props);
+  const { disabled, softDisabled, blocked, isDragged, element, children, press } = split;
+  const dom = heldProps(split.dom, softDisabled);
   const domRef = useObjectRef(ref);
   const options = {
     ...press,
     type,
-    isDisabled: disabled,
+    isDisabled: blocked,
     isSelected: selected,
     defaultSelected,
     onChange: onSelectedChange,
@@ -368,7 +410,7 @@ function ToggleBase({
   const state = useToggleState(options);
   const { buttonProps, isPressed, isSelected } = useToggleButton(options, state, domRef);
   const { interactionProps, dataAttributes } = useM3Interaction(
-    { isDisabled: disabled, isPressed, isSelected, isDragged },
+    { isDisabled: blocked, isPressed, isSelected, isDragged },
     domRef,
   );
   return (
@@ -376,6 +418,7 @@ function ToggleBase({
       {...mergeProps(dom, buttonProps, interactionProps)}
       {...dataAttributes}
       {...ownTabIndex(dom, disabled)}
+      {...heldAttributes(split, dom)}
       {...element}
       ref={domRef}
     >
@@ -390,26 +433,31 @@ function GroupItemBase({
   value,
   state,
   ...props
-}: Omit<ButtonBaseToggleProps, 'selected' | 'defaultSelected' | 'onSelectedChange' | 'toggle'> & {
-  value: string;
-  state: ToggleGroupState;
-}) {
-  const { disabled, isDragged, element, children, press, dom } = splitProps(props);
+}: Omit<ButtonBaseToggleProps, 'selected' | 'defaultSelected' | 'onSelectedChange' | 'toggle'> &
+  ButtonBaseSoftDisabledProps & {
+    value: string;
+    state: ToggleGroupState;
+  }) {
+  // A disabled group wins over a button's own `softDisabled`, as its `disabled` does.
+  const split = splitProps({ ...props, disabled: Boolean(props.disabled) || state.isDisabled });
+  const { disabled, softDisabled, blocked, isDragged, element, children, press } = split;
+  const dom = heldProps(split.dom, softDisabled);
   const domRef = useObjectRef(ref);
   const { buttonProps, isPressed, isSelected } = useToggleButtonGroupItem(
-    { ...press, id: value, isDisabled: disabled, elementType: 'button' },
+    { ...press, id: value, isDisabled: blocked, elementType: 'button' },
     state,
     domRef,
   );
   const { interactionProps, dataAttributes } = useM3Interaction(
-    { isDisabled: disabled || state.isDisabled, isPressed, isSelected, isDragged },
+    { isDisabled: blocked, isPressed, isSelected, isDragged },
     domRef,
   );
   return (
     <button
       {...mergeProps(dom, buttonProps, interactionProps)}
       {...dataAttributes}
-      {...ownTabIndex(dom, disabled || state.isDisabled)}
+      {...ownTabIndex(dom, disabled)}
+      {...heldAttributes(split, dom)}
       {...element}
       type={type}
       value={value}
@@ -420,9 +468,13 @@ function GroupItemBase({
   );
 }
 
-/** An enclosing overlay trigger adds its press handler (chained), ARIA attributes and ref. */
-function useTriggeredProps({ ref: ownRef, ...props }: ButtonBaseProps): ButtonBaseProps {
+/**
+ * An enclosing overlay trigger adds its press handler (chained), ARIA attributes and ref. A held
+ * button keeps focus, so a menu trigger's own keys (Enter, Space and the arrows) are left out.
+ */
+function useTriggeredProps({ ref: ownRef, ...props }: ButtonBaseProps & HeldProps) {
   const { ref: triggerRef, ...trigger } = useContext(TriggerContext) ?? {};
+  if (props.softDisabled || (props.pending && !props.toggle)) delete trigger.onKeyDown;
   const ref = useMergedRef(ownRef as Ref<HTMLElement> | undefined, triggerRef);
   return { ...(mergeProps(trigger, props) as ButtonBaseProps), ref } as ButtonBaseProps;
 }
@@ -432,9 +484,10 @@ function useTriggeredProps({ ref: ownRef, ...props }: ButtonBaseProps): ButtonBa
  * link (`href`, or the app's own in `render`) or a toggle (`toggle`), with React Aria press, focus and keyboard
  * handling, and the M3 interaction `data-*` attributes and ripple origin from
  * `useM3Interaction`. DOM props pass through; `className` and `style` go on the element.
- * `pending` blocks presses but keeps focus (see {@link ButtonBasePendingProps}).
+ * `pending` and `softDisabled` block presses but keep focus (see {@link ButtonBasePendingProps} and
+ * {@link ButtonBaseSoftDisabledProps}).
  */
-export function ButtonBase(ownProps: ButtonBaseProps & ButtonBasePendingProps) {
+export function ButtonBase(ownProps: ButtonBaseProps & HeldProps) {
   const groupState = useContext(ToggleGroupStateContext);
   const merged = useTriggeredProps(ownProps);
   if (isLinkProps(merged)) {

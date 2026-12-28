@@ -942,3 +942,105 @@ test.describe('Dialog focus after a control leaves', () => {
     await expect(dialog).toBeHidden();
   });
 });
+
+// The outer dialog's effects ran after the inner one's as the page came back, so both were inert
+// and Escape closed neither (2026-12-26).
+test('two dialogs in a page hidden and shown again keep their order, text and focus', async ({
+  page,
+}) => {
+  await openStory(page, 'components-dialog--kept-page');
+  await page.getByRole('button', { name: 'Edit trip' }).click();
+  await settle(page);
+  await page.getByRole('button', { name: 'Add a stop' }).click();
+  await settle(page);
+  const stop = page.getByTestId('stop');
+  const trip = page.getByTestId('trip');
+  await stop.getByRole('textbox').fill('Lake');
+  await stop.getByRole('button', { name: 'See the map' }).click();
+  const back = page.getByRole('button', { name: 'Back to the trip' });
+  await expect(back).toBeVisible();
+  await expect(stop).toBeHidden();
+  await settle(page);
+  // What each frame shows from the press on: never the inner dialog under the outer one, nor a
+  // dialog leaving.
+  await page.evaluate(() => {
+    const frames: string[] = [];
+    (window as unknown as { frames: string[] }).frames = frames;
+    const note = () => {
+      const panel = document.querySelector('[data-testid="stop"]');
+      if (panel?.checkVisibility()) {
+        frames.push(
+          [
+            panel.closest('[inert]') ? 'inert' : 'live',
+            document.querySelector('[data-exiting]') ? 'leaving' : 'open',
+            document.documentElement.style.overflow,
+          ].join(' '),
+        );
+      }
+      requestAnimationFrame(note);
+    };
+    requestAnimationFrame(note);
+  });
+  const motion = await recordDialogMotion(page);
+  await back.click();
+  await expect(stop).toBeVisible();
+  await settle(page);
+  const frames = await page.evaluate(() => (window as unknown as { frames: string[] }).frames);
+  expect([...new Set(frames)]).toEqual(['live open hidden']);
+  await expect(stop.getByRole('textbox')).toHaveValue('Lake');
+  const map = stop.getByRole('button', { name: 'See the map' });
+  await expect(map).toBeFocused();
+  // Tab stays inside the inner one.
+  for (let press = 0; press < 4; press++) {
+    await page.keyboard.press('Tab');
+    expect(await stop.evaluate((panel) => panel.contains(document.activeElement))).toBe(true);
+  }
+  // The entrance the browser plays for what was hidden, once each.
+  expect((await motion.all()).map(({ property }) => property).sort()).toEqual([
+    'clip-path',
+    'clip-path',
+    'opacity',
+    'opacity',
+    'translate',
+    'translate',
+  ]);
+  // One Back each, though the page came back through one.
+  await page.goBack();
+  await expect(stop).toBeHidden();
+  await expect(trip).toBeVisible();
+  await expect(trip.getByRole('button', { name: 'Add a stop' })).toBeFocused();
+  await settle(page);
+  await page.goBack();
+  await expect(trip).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Edit trip' })).toBeVisible();
+});
+
+// The entries the page came back to waited for a press, so the second Back stepped over them and
+// left the page (2026-12-26).
+test('a kept page come back to with Back closes one dialog a Back, with no press between', async ({
+  page,
+}) => {
+  await openStory(page, 'components-dialog--kept-page');
+  const home = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: 'Edit trip' }).click();
+  await settle(page);
+  await page.getByRole('button', { name: 'Add a stop' }).click();
+  await settle(page);
+  const stop = page.getByTestId('stop');
+  const trip = page.getByTestId('trip');
+  await stop.getByRole('button', { name: 'See the map' }).click();
+  await expect(page.getByRole('button', { name: 'Back to the trip' })).toBeVisible();
+  // As the browser's own button: no user activation comes with it.
+  await page.goBack();
+  await expect(stop).toBeVisible();
+  await settle(page);
+  await page.goBack();
+  await expect(stop).toBeHidden();
+  await expect(trip).toBeVisible();
+  await settle(page);
+  await page.goBack();
+  await expect(trip).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Edit trip' })).toBeVisible();
+  // No entry was added on the way: the two dialogs' and the map's.
+  expect(await page.evaluate(() => history.length)).toBe(home + 3);
+});

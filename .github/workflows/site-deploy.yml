@@ -1,0 +1,26 @@
+# Fails when Vercel couldn't deploy the site from `main`, so GitHub says so as for any failed run.
+# Vercel marks the commit and nothing else: the site once stayed two releases behind unnoticed
+# (2026-12-16). GitHub runs a `status` workflow from the default branch only.
+name: Site deploy
+
+on: status
+
+permissions: {}
+
+jobs:
+  deployed:
+    name: The site deployed
+    if: >-
+      github.event.context == 'Vercel' &&
+      (github.event.state == 'failure' || github.event.state == 'error') &&
+      contains(github.event.branches.*.name, 'main')
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Report the failed deploy
+        env:
+          COMMIT: ${{ github.event.sha }}
+          DETAILS: ${{ github.event.target_url }}
+        run: |
+          echo "::error::Vercel could not deploy the site from $COMMIT. The log: $DETAILS"
+          exit 1

@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UNSAFE_PortalProvider } from 'react-aria';
-import { use, useLayoutEffect, useRef, type Context, type ReactNode } from 'react';
+import { StrictMode, use, useLayoutEffect, useRef, type Context, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog, DialogContent } from '../components/dialog/Dialog';
 import { ThemeProvider } from '../theme/ThemeProvider';
@@ -10,6 +11,7 @@ import { ContainerButtonContext } from './ButtonContext';
 import { ChipSetDisabledContext } from './ChipSetContext';
 import { Overlay } from './Overlay';
 import { DialogTriggerContext, SheetTriggerContext } from './OverlayTriggerContext';
+import { PopupContainer } from './PopupContainer';
 import { ToggleGroupStateContext } from './ToggleGroupStateContext';
 import { ToolbarContext } from './ToolbarContext';
 import { TooltipPlacementContext } from './TooltipPlacementContext';
@@ -25,6 +27,84 @@ const THEME_ATTRIBUTES = [
 ] as const;
 
 describe('Overlay', () => {
+  it('follows a live change of `dir` around where it was rendered', async () => {
+    render(
+      <div data-testid="region">
+        <Overlay>
+          <div>Menu</div>
+        </Overlay>
+      </div>,
+    );
+    const region = screen.getByTestId('region');
+    const wrapper = screen.getByText('Menu').closest('[data-overlay-scope]')!;
+    for (const direction of ['rtl', 'ltr'] as const) {
+      await act(async () => {
+        // jsdom takes the direction from CSS alone.
+        region.style.direction = direction;
+        region.dir = direction;
+      });
+      expect(wrapper).toHaveAttribute('dir', direction);
+    }
+  });
+
+  // A page that restores both from its address. The inner one came first in the document, and the
+  // outer one made it inert (2026-12-26).
+  describe('opened together with the overlay around it', () => {
+    const page = (inner = true) => (
+      <Dialog open aria-label="Trip" onOpenChange={() => {}}>
+        <DialogContent>
+          <button type="button">Rename</button>
+          <Dialog open={inner} aria-label="New name">
+            <DialogContent>
+              <input aria-label="Name" />
+              <Overlay topLayer>
+                <div>Hint</div>
+              </Overlay>
+            </DialogContent>
+          </Dialog>
+        </DialogContent>
+      </Dialog>
+    );
+
+    it.each([
+      ['', (children: ReactNode) => children],
+      [' in Strict Mode', (children: ReactNode) => <StrictMode>{children}</StrictMode>],
+    ])('lies over it and takes focus%s, then gives focus back to it', async (_, wrap) => {
+      const { rerender } = render(wrap(page()));
+      const outer = screen.getByRole('button', { name: 'Rename', hidden: true });
+      const input = screen.getByRole('textbox', { name: 'Name' });
+      expect(outer.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(input.compareDocumentPosition(screen.getByText('Hint'))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(input).toHaveFocus();
+      expect(input.closest('[inert], [aria-hidden="true"]')).toBeNull();
+      expect(outer.closest('[inert], [aria-hidden="true"]')).not.toBeNull();
+      rerender(wrap(page(false)));
+      await waitFor(
+        () => expect(screen.queryByRole('alertdialog', { name: 'New name' })).toBeNull(),
+        { timeout: 1500 },
+      );
+      expect(outer).toHaveFocus();
+      expect(outer.closest('[inert], [aria-hidden="true"]')).toBeNull();
+    });
+
+    it('opens over it on a page the server sent', () => {
+      const container = document.createElement('div');
+      document.body.append(container);
+      container.innerHTML = renderToString(page());
+      expect(container.textContent).toBe('');
+      const onRecoverableError = vi.fn();
+      const { unmount } = render(page(), { container, hydrate: true, onRecoverableError });
+      const input = screen.getByRole('textbox', { name: 'Name' });
+      expect(input).toHaveFocus();
+      expect(input.closest('[inert], [aria-hidden="true"]')).toBeNull();
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      unmount();
+      container.remove();
+    });
+  });
+
   it('portals to body and keeps the theme of where it was rendered', () => {
     render(
       <ThemeScope
@@ -577,6 +657,41 @@ describe('Overlay', () => {
       provided.remove();
     });
   });
+  it('goes into a PopupContainer but for a modal, whose own popups are over the page', () => {
+    const [popups, provided, outer] = ['popups', 'provided', 'outer'].map(() =>
+      document.body.appendChild(document.createElement('div')),
+    ) as unknown as readonly [HTMLElement, HTMLElement, HTMLElement];
+    const page = (element: Element | null) => (
+      <UNSAFE_PortalProvider getContainer={() => provided}>
+        <PopupContainer element={outer}>
+          <PopupContainer element={element}>
+            <Overlay>
+              <div>Menu</div>
+              <Overlay>
+                <div>Tooltip in it</div>
+              </Overlay>
+            </Overlay>
+            <Overlay modal>
+              <div>Dialog</div>
+              <Overlay>
+                <div>Menu in the dialog</div>
+              </Overlay>
+            </Overlay>
+          </PopupContainer>
+        </PopupContainer>
+      </UNSAFE_PortalProvider>
+    );
+    const { rerender } = render(page(popups));
+    expect(popups).toContainElement(screen.getByText('Menu'));
+    expect(popups).toContainElement(screen.getByText('Tooltip in it'));
+    expect(provided).toContainElement(screen.getByText('Dialog'));
+    expect(provided).toContainElement(screen.getByText('Menu in the dialog'));
+    // With none of its own, those around it count.
+    rerender(page(null));
+    expect(outer).toContainElement(screen.getByText('Menu'));
+    for (const element of [popups, provided, outer]) element.remove();
+  });
+
   describe("in a container of the caller's or an app's", () => {
     it("carries only what differs from what the container inherits, so an app's :root values reach it", () => {
       const player = document.createElement('div');

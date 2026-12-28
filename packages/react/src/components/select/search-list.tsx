@@ -11,6 +11,7 @@ import {
 import { useAutocomplete, useSearchField } from 'react-aria';
 import { useListState, type Node } from 'react-stately';
 import type { ListProps } from 'react-stately/useListState';
+import { withoutInputMethodKeys } from '../../utils/input-method';
 import { cn } from '../../utils/cn';
 import { menuStyles } from '../menu/menu-styles';
 import { SearchFieldFrame } from '../search/search-field-frame';
@@ -165,7 +166,12 @@ export function SearchList<T>({
             </span>
           }
         >
-          <input {...inputProps} ref={inputRef} data-slot="input" className={field.input()} />
+          <input
+            {...withoutInputMethodKeys(inputProps)}
+            ref={inputRef}
+            data-slot="input"
+            className={field.input()}
+          />
         </SearchFieldFrame>
       </div>
       <OptionList

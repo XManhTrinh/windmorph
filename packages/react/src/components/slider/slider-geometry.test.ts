@@ -10,6 +10,10 @@ describe('slider geometry (Compose drawTrack)', () => {
     );
     // The first and last ticks line up with the ends.
     expect(positionOf(1, [0, 0.5, 1])).toBe('calc(100% * 1)');
+    // A last stop short of the end stays between the corners, where its tick is drawn.
+    expect(positionOf(0.9, [0, 0.3, 0.6, 0.9])).toBe(
+      'calc(var(--m3-slider-corner) + (100% - 2 * var(--m3-slider-corner)) * 0.9)',
+    );
   });
 
   it('draws an active then an inactive segment with a stop at the end', () => {

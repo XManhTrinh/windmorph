@@ -339,6 +339,31 @@ test.describe('Slider on a phone (touch)', () => {
   });
 });
 
+// The browser's own range takes a step on an arrow with a modifier too, which only a browser shows.
+test('an arrow with Alt, Control or Command is not the slider’s', async ({ page }) => {
+  await openStory(page, 'components-slider--playground');
+  const input = page.getByRole('slider');
+  await input.focus();
+  const value = await input.inputValue();
+  await page.evaluate(() => {
+    const prevented: boolean[] = [];
+    (window as unknown as { prevented: boolean[] }).prevented = prevented;
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowUp') prevented.push(event.defaultPrevented);
+    });
+  });
+  // ArrowUp, since Alt + ← would leave the page.
+  for (const modifier of ['Alt', 'Control', 'Meta'])
+    await page.keyboard.press(`${modifier}+ArrowUp`);
+  await page.waitForTimeout(100);
+  expect(await input.inputValue()).toBe(value);
+  expect(
+    await page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented),
+  ).toEqual([false, false, false]);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => input.inputValue()).not.toBe(value);
+});
+
 /*
  * Discrete values are drawn between the track's corners (Compose), so a press maps back
  * through the same inset: a tap on any drawn stop selects that stop, at every size, with the
@@ -376,3 +401,88 @@ for (const pointer of ['mouse', 'touch'] as const) {
     }
   });
 }
+
+/*
+ * A step that doesn't divide the range (2026-12-26): the stops were spread evenly to the end,
+ * beside the values the thumb takes. The browser's own range input is the reference: its highest
+ * value is the last whole step.
+ */
+test.describe('Slider with a step that does not divide the range', () => {
+  test('a native range input’s highest value is the last whole step', async ({ page }) => {
+    const value = await page.evaluate(() => {
+      const input = document.createElement('input');
+      input.type = 'range';
+      Object.assign(input, { min: '0', max: '10', step: '3', value: '10' });
+      return input.value;
+    });
+    expect(value).toBe('9');
+  });
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    for (const name of ['Single', 'Large', 'Vertical', 'Range'] as const) {
+      test(`the thumb lands on each stop, by key and by press · ${name} · ${dir}`, async ({
+        page,
+      }) => {
+        await openStory(page, 'components-slider--uneven-steps', { dir });
+        const track = page
+          .getByTestId('uneven')
+          .locator('[data-size]')
+          .filter({ has: page.getByRole('slider', { name }) })
+          .locator('> div')
+          .first();
+        const input = track.getByRole('slider').last();
+        /** Centres along the track, in px from its box: the thumb set last, and the stops drawn. */
+        const read = () =>
+          track.evaluate((el, vertical) => {
+            const box = el.getBoundingClientRect();
+            const centre = (part: Element) => {
+              const { left, right, top, bottom } = part.getBoundingClientRect();
+              return vertical ? (top + bottom) / 2 - box.top : (left + right) / 2 - box.left;
+            };
+            const parts = (selector: string) => [...el.querySelectorAll(selector)].map(centre);
+            return {
+              thumb: parts('[data-thumb]').at(-1)!,
+              stops: parts('[data-slot="stop-indicator"].col-start-1'),
+            };
+          }, name === 'Vertical');
+        const values = name === 'Range' ? [3, 6, 9] : [0, 3, 6, 9];
+        await input.focus();
+        await page.keyboard.press('Home');
+        const at: number[] = [];
+        for (const value of values) {
+          await expect(input).toHaveValue(String(value));
+          at.push((await read()).thumb);
+          await page.keyboard.press('ArrowUp');
+        }
+        await expect(input).toHaveValue('9');
+        // With the thumb on the last value, every other value the thumb takes has its stop. (The
+        // range's other thumb covers 3, and its start stop is the track's own.)
+        await expect.poll(async () => (await read()).thumb).toBeCloseTo(at.at(-1)!, 0);
+        const { stops } = await read();
+        const expected = name === 'Range' ? [at[1]!] : at.slice(0, -1);
+        expect(stops).toHaveLength(expected.length);
+        const ordered = [...stops].sort((a, b) => a - b);
+        for (const [index, stop] of [...expected].sort((a, b) => a - b).entries())
+          // Only the first value's thumb sits on the track's very end, its stop at the corner.
+          if (name === 'Range' || stop !== at[0]) expect(ordered[index]).toBeCloseTo(stop, 0);
+        // A press on the place of each value selects it.
+        const box = (await track.boundingBox())!;
+        for (const [index, value] of values.entries()) {
+          if (value === 0 || (name === 'Range' && value === 3)) continue;
+          const along = at[index]!;
+          if (name === 'Vertical') await page.mouse.click(box.x + box.width / 2, box.y + along);
+          else await page.mouse.click(box.x + along, box.y + box.height / 2);
+          await expect(input).toHaveValue(String(value));
+        }
+      });
+    }
+  }
+});
+
+test('the value indicator keeps its width as the digits change', async ({ page }) => {
+  await openStory(page, 'components-slider--playground', {}, { valueLabel: true });
+  await page.getByRole('slider').focus();
+  await page.keyboard.press('ArrowRight');
+  const label = page.locator('[data-slot="value-indicator"]');
+  await expect(label).toHaveCSS('font-variant-numeric', 'tabular-nums');
+});

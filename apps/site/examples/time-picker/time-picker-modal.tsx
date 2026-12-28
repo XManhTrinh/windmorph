@@ -4,6 +4,7 @@ import { Time } from '@internationalized/date';
 import {
   Button,
   PickerDialog,
+  PickerDialogConfirmButton,
   TimePicker,
   TimePickerModeToggle,
   type TimePickerMode,
@@ -13,7 +14,8 @@ import { useState } from 'react';
 /**
  * Time pickers are modal: a `TimePicker` in a `PickerDialog` with `variant="time"`. The
  * keyboard / clock button switches between the dial and typing the time, and OK saves the
- * draft, so Cancel keeps the time that was set.
+ * draft in `onConfirm`, so Cancel keeps the time that was set. OK waits while a typed hour or
+ * minute can't be used.
  */
 export function TimePickerModal() {
   const [open, setOpen] = useState(false);
@@ -38,23 +40,14 @@ export function TimePickerModal() {
         aria-label="Alarm time"
         open={open}
         onOpenChange={setOpen}
+        onConfirm={() => setValue(draft)}
         modeToggleButton={<TimePickerModeToggle mode={mode} onModeChange={setMode} />}
         dismissButton={
           <Button variant="text" onPress={() => setOpen(false)}>
             Cancel
           </Button>
         }
-        confirmButton={
-          <Button
-            variant="text"
-            onPress={() => {
-              setValue(draft);
-              setOpen(false);
-            }}
-          >
-            OK
-          </Button>
-        }
+        confirmButton={<PickerDialogConfirmButton>OK</PickerDialogConfirmButton>}
       >
         <TimePicker
           value={draft}

@@ -105,6 +105,52 @@ test.describe('Tooltip behaviour', () => {
     await context.close();
   });
 
+  test('a swipe that starts and ends on the button shows nothing, and the next hold does', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ hasTouch: true });
+    const page = await context.newPage();
+    await openStory(page, 'components-tooltip--plain');
+    const button = page.getByRole('button', { name: 'Edit' });
+    // Wider than a swipe, where the page handles the drag: the browser takes no touch over (no
+    // `pointercancel`) and sends no click.
+    await button.evaluate((element) => {
+      element.style.touchAction = 'none';
+      element.style.width = '240px';
+    });
+    const box = (await button.boundingBox())!;
+    const y = box.y + box.height / 2;
+    const client = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y }],
+      });
+    const tooltip = page.getByRole('tooltip');
+
+    await touch('touchStart', box.x + 200);
+    for (const x of [170, 140, 110, 80]) await touch('touchMove', box.x + x);
+    await touch('touchEnd');
+    // Past the 500ms a hold takes.
+    await page.waitForTimeout(800);
+    await expect(tooltip).toHaveCount(0);
+
+    // A finger that drags and then rests on the button isn't holding it either.
+    await touch('touchStart', box.x + 200);
+    await touch('touchMove', box.x + 120);
+    await page.waitForTimeout(800);
+    await expect(tooltip).toHaveCount(0);
+    await touch('touchEnd');
+
+    // A held finger is never quite still.
+    await touch('touchStart', box.x + 120);
+    await touch('touchMove', box.x + 123);
+    await expect(tooltip).toHaveText('Edit message');
+    await touch('touchEnd');
+    await expect(tooltip).toHaveCount(0, { timeout: 3000 });
+    await context.close();
+  });
+
   test('a transient rich tooltip shows on hover, below and to the end of its anchor', async ({
     page,
   }) => {
@@ -244,6 +290,56 @@ test.describe('Tooltip behaviour', () => {
     await expect(dialog).toHaveCount(0);
   });
 
+  test('in a modal dialog, Tab goes from the tooltip of its last control to its first', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-tooltip--rich-in-dialog');
+    await page.getByRole('button', { name: 'Tab settings' }).click();
+    const trigger = page.getByRole('button', { name: 'Help' });
+    const tooltip = page.getByRole('dialog', { name: 'Grouped tabs' });
+    const reset = page.getByRole('button', { name: 'Reset' });
+    await trigger.click();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(tooltip.getByRole('button', { name: 'Got it' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(reset).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).toBeFocused();
+    // Back from its trigger, it closes too: Escape is the dialog's again.
+    await page.keyboard.press('Enter');
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).not.toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveCount(0);
+  });
+
+  test('in a modal dialog, Escape from elsewhere closes the tooltip, then the dialog', async ({
+    page,
+  }) => {
+    await openStory(page, 'components-tooltip--rich-in-dialog');
+    await page.getByRole('button', { name: 'Tab settings' }).click();
+    const trigger = page.getByRole('button', { name: 'Help' });
+    const tooltip = page.getByRole('dialog', { name: 'Grouped tabs' });
+    const reset = page.getByRole('button', { name: 'Reset' });
+    await trigger.click();
+    await expect(tooltip).toBeVisible();
+    // From nowhere, as an app that opens it itself: from the trigger it would close.
+    await reset.evaluate((el) => {
+      (document.activeElement as HTMLElement).blur();
+      (el as HTMLElement).focus();
+    });
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toHaveCount(0);
+    await expect(reset).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveCount(0);
+  });
+
   test('Shift+Tab from what follows an open persistent rich tooltip enters it from its end', async ({
     page,
   }) => {
@@ -252,8 +348,12 @@ test.describe('Tooltip behaviour', () => {
     const dialog = page.getByRole('dialog', { name: 'Grouped tabs' });
     await trigger.click();
     await expect(dialog).toBeVisible();
-    // Focus After without a press (a press would be an interaction outside, closing it).
-    await page.getByRole('button', { name: 'After' }).evaluate((el) => (el as HTMLElement).focus());
+    // Focus After without a press (a press would be an interaction outside, closing it), and not
+    // from the trigger, which would close it too.
+    await page.getByRole('button', { name: 'After' }).evaluate((el) => {
+      (document.activeElement as HTMLElement).blur();
+      (el as HTMLElement).focus();
+    });
     await page.keyboard.press('Shift+Tab');
     await expect(dialog.getByRole('button', { name: 'Got it' })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
@@ -262,6 +362,7 @@ test.describe('Tooltip behaviour', () => {
     await expect(trigger).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Before' })).toBeFocused();
+    await expect(dialog).toHaveCount(0);
   });
 
   /**

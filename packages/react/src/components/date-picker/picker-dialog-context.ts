@@ -2,16 +2,18 @@
 
 import { createContext } from 'react';
 
-/**
- * What a {@link PickerDialog} with `onConfirm` offers the picker inside it: Enter on a
- * day (or in a date field) closes the dialog and saves, as the M3 keyboard table asks.
- */
+/** What a {@link PickerDialog} offers the picker inside it, and its confirm button. */
 export interface PickerDialogContextValue {
   /**
-   * Confirms once the picker's latest value has rendered, then closes the dialog. Held, with
-   * the dialog open, while one of the checks says so.
+   * Confirms once the picker's latest value has rendered: calls `onConfirm`, if there is one, then
+   * closes the dialog. Held, with the dialog open, while one of the checks says so.
    */
   requestConfirm: () => void;
+  /**
+   * `requestConfirm` for the picker's own keys, in a dialog with `onConfirm`: Enter on a day (or in
+   * a date field) closes the dialog and saves, as the M3 keyboard table asks.
+   */
+  confirmFromPicker: (() => void) | undefined;
   /**
    * Adds a typed field's check, asked before each confirm: `false` for a field whose text gives
    * no date while its picker still holds the one before it. The field then shows its error and

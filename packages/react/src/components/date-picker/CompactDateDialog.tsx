@@ -1,11 +1,12 @@
 'use client';
 
 import type { CalendarDate, DateValue } from '@internationalized/date';
-import { useCallback, useState } from 'react';
+import { useDraft } from '../../utils/use-draft';
 import { Button } from '../button/Button';
 import type { DateFieldClassNames, DateFieldLabels } from './DateField';
 import { DatePicker } from './DatePicker';
 import { PickerDialog } from './PickerDialog';
+import { PickerDialogConfirmButton } from './PickerDialogConfirmButton';
 import { ClearDateContext } from './picker-dialog-context';
 import type { DateOrder } from './date-format';
 
@@ -15,6 +16,8 @@ export interface CompactDateDialogProps {
   onOpenChange: (open: boolean) => void;
   value: CalendarDate | null;
   onCommit: (date: CalendarDate | null) => void;
+  /** How often the app has given the field another value (`useAppChanges`). */
+  appChanges: number;
   /** The field's `closeOnBack`, for the dialog. */
   closeOnBack: boolean;
   min: DateValue | undefined;
@@ -40,6 +43,7 @@ export function CompactDateDialog({
   open,
   onOpenChange,
   value,
+  appChanges,
   onCommit,
   closeOnBack,
   min,
@@ -50,24 +54,14 @@ export function CompactDateDialog({
   labels,
   classNames,
 }: CompactDateDialogProps) {
-  const [draft, setDraft] = useState(value);
-  // Each opening starts from the field's date (state adjusted while rendering, no effect).
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setDraft(value);
-  }
-  const clear = useCallback(() => setDraft(null), []);
-  const confirm = () => {
-    onCommit(draft);
-    onOpenChange(false);
-  };
+  const [draft, setDraft] = useDraft(value, appChanges, open);
+  const clear = () => setDraft(null);
   return (
     <PickerDialog
       aria-label={labels.calendar ?? 'Choose a date'}
       open={open}
       onOpenChange={onOpenChange}
-      onConfirm={confirm}
+      onConfirm={() => onCommit(draft)}
       closeOnBack={closeOnBack}
       fullScreen="compact"
       {...(classNames.calendar && { classNames: { panel: classNames.calendar } })}
@@ -76,11 +70,7 @@ export function CompactDateDialog({
           {labels.cancel ?? 'Cancel'}
         </Button>
       }
-      confirmButton={
-        <Button variant="text" onPress={confirm}>
-          {labels.ok ?? 'OK'}
-        </Button>
-      }
+      confirmButton={<PickerDialogConfirmButton>{labels.ok ?? 'OK'}</PickerDialogConfirmButton>}
     >
       <ClearDateContext value={clear}>
         <DatePicker

@@ -78,6 +78,7 @@ export const timePickerStyles = tv({
       'data-selected:text-on-tertiary-container',
       // The inset ring on the picked half's fill: `secondary` was as low as 1.03:1 (2026-12-24).
       'data-selected:[--_wm-focus-ring-color:currentColor]',
+      'forced-colors:data-selected:[--_wm-forced-focus-ring-color:HighlightText]',
       ...forcedSelection,
     ],
     // Forced colours don't reach an SVG's fills, so the dial kept the theme's light disc and

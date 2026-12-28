@@ -65,6 +65,34 @@ function swipeFrom(target: Element, dx: number, pointerType = 'touch') {
 const afterPress = () => act(() => new Promise((resolve) => setTimeout(resolve, 120)));
 
 describe('Tabs', () => {
+  // A panel holding nothing focusable is a Tab stop of its own; its ring never showed (2026-12-26).
+  it('marks its panel focused by the keyboard, and only then, for its ring', async () => {
+    render(
+      <Tabs aria-label="Trip">
+        <Tab key="flights" title="Flights">
+          Flight details
+        </Tab>
+        <Tab key="hotels" title="Hotels">
+          <button type="button">Book</button>
+        </Tab>
+      </Tabs>,
+    );
+    await userEvent.tab();
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveClass('focus-ring-inset');
+    expect(panel).not.toHaveAttribute('data-focus-visible');
+    await userEvent.tab();
+    expect(panel).toHaveFocus();
+    expect(panel).toHaveAttribute('data-focus-visible', 'true');
+    await userEvent.tab({ shift: true });
+    expect(panel).not.toHaveAttribute('data-focus-visible');
+    await userEvent.click(screen.getByRole('tab', { name: 'Hotels' }));
+    await userEvent.tab();
+    // The button's focus is its own, not the panel's.
+    expect(screen.getByRole('button', { name: 'Book' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).not.toHaveAttribute('data-focus-visible');
+  });
+
   it('renders a tab list with the first tab selected and its panel', async () => {
     const { container } = render(<Trip />);
     const list = screen.getByRole('tablist', { name: 'Trip' });
@@ -496,7 +524,7 @@ describe('Tabs', () => {
     });
     const { container } = render(<Trip variant="secondary" defaultValue="hotels" />);
     const indicator = container.querySelector<HTMLElement>('[data-ready]');
-    expect(indicator?.style.translate).toBe('100px 0');
+    expect(indicator?.style.translate).toBe('100px');
     expect(indicator?.style.width).toBe('100px');
     vi.restoreAllMocks();
   });
@@ -532,7 +560,7 @@ describe('Tabs', () => {
     const indicator = () => container.querySelector<HTMLElement>('[data-ready]');
     expect(indicator()?.style.width).toBe('300px');
     rerender(<Row keys={['all', 'flights', 'hotels']} />);
-    expect(indicator()?.style.translate).toBe('0px 0');
+    expect(indicator()?.style.translate).toBe('0px');
     expect(indicator()?.style.width).toBe('100px');
     vi.restoreAllMocks();
   });
@@ -563,11 +591,11 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Flights' })).toHaveClass(
       'group-data-recolour/tabs:[--m3-transition-property:color]',
     );
-    expect(indicator.style.translate).toBe('0px 0');
+    expect(indicator.style.translate).toBe('0px');
     expect(list).not.toHaveAttribute('data-animate');
     expect(list).not.toHaveAttribute('data-recolour');
     await userEvent.click(screen.getByRole('tab', { name: 'Hotels' }));
-    expect(indicator.style.translate).toBe('100px 0');
+    expect(indicator.style.translate).toBe('100px');
     expect(list).toHaveAttribute('data-animate', 'true');
     vi.restoreAllMocks();
   });

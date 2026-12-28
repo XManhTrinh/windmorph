@@ -1,11 +1,12 @@
 'use client';
 
 import {
-  createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -19,9 +20,18 @@ import {
 } from '../theme/context';
 import { themeAttributes, themeAttributesOver, type ThemeState } from '../theme/state';
 import type { Density } from '../tokens/density';
+import { focusInitially } from '../utils/initial-focus';
+import {
+  OverlayNestContext,
+  useLate,
+  useOverlayTurn,
+  type OverlayNest,
+} from '../utils/overlay-nest';
+import { watchDir } from '../utils/watch-dir';
 import { ContainerButtonContext } from './ButtonContext';
 import { ChipSetDisabledContext } from './ChipSetContext';
 import { DialogTriggerContext, SheetTriggerContext } from './OverlayTriggerContext';
+import { PopupContainerContext } from './PopupContainer';
 import { ToggleGroupStateContext } from './ToggleGroupStateContext';
 import { ToolbarContext } from './ToolbarContext';
 import { TooltipPlacementContext } from './TooltipPlacementContext';
@@ -31,10 +41,16 @@ import { TriggerContext } from './TriggerContext';
 export interface OverlayProps {
   children: ReactNode;
   /**
-   * Element to portal into. Left out, an app's React Aria `UNSAFE_PortalProvider` container,
-   * else the element in full screen when the overlay opened, else `document.body`.
+   * Element to portal into. Left out, a `PopupContainer`'s element (not for a `modal`), else an
+   * app's React Aria `UNSAFE_PortalProvider` container, else the element in full screen when the
+   * overlay opened, else `document.body`.
    */
   portalContainer?: Element;
+  /**
+   * It holds the page until it is closed, as a dialog does: a `PopupContainer` around its trigger
+   * doesn't take it, nor what opens from inside it.
+   */
+  modal?: boolean;
   /**
    * Leave focus handling to the caller: no focus scope, and focus isn't given back as the
    * overlay leaves.
@@ -129,14 +145,6 @@ function themeAttributesInside(
 // cancelling it.
 const RESTORE_FOCUS_EVENT = 'react-aria-focus-scope-restore';
 
-/** Adds an overlay's wrapper to the overlay it was opened from, until the returned cleanup. */
-type NestOverlay = (wrapper: HTMLElement) => () => void;
-
-// Provided inside each overlay's content, so an overlay opened from it (a menu in a dialog)
-// tells it where its own content is: they're separate portals, and both leave together when the
-// menu's action closes the dialog (2026-11-16).
-const NestOverlayContext = createContext<NestOverlay | null>(null);
-
 // An overlay isn't part of what it was opened from. A chip in a dialog opened from a chip of a
 // set kept the set's selection and its `disabled`; a button in one opened from a button group
 // kept the group's size, variant, `disabled` and connected corners; a tooltip in one opened
@@ -170,20 +178,34 @@ function LeaveOpener({ children }: { children: ReactNode }) {
 }
 
 /**
- * Portals an overlay (a dialog, menu, sheet or tooltip) into `portalContainer`, an app's React
- * Aria `UNSAFE_PortalProvider` container, the element in full screen when it opened, or `body`,
+ * Portals an overlay (a dialog, menu, sheet or tooltip) into `portalContainer`, a
+ * `PopupContainer`'s element, an app's React Aria `UNSAFE_PortalProvider` container, the element in
+ * full screen when it opened, or `body`,
  * keeping the theme, density, direction and `ThemeScope` classes and variables of where it was
  * rendered. Its content leaves the opener's contexts behind; as it closes, focus inside it goes
  * back to where it was without resting on the page. `topLayer` keeps it visible beside a modal.
+ * One that opens together with the overlay around it opens after it, on top, and stays on top
+ * when that one opens again or an `<Activity>` shows both again; content that calls React Aria's
+ * overlay hooks itself passes them its state through `useNestedOverlayState` for that.
  */
-export function Overlay({
+export function Overlay(props: OverlayProps) {
+  const turn = useOverlayTurn();
+  // Once open it stays, whatever its turn: its content keeps its typed text.
+  const [opened, setOpened] = useState(turn);
+  if (turn && !opened) setOpened(true);
+  return opened ? <OverlayPortal {...props} turn={turn} /> : null;
+}
+
+function OverlayPortal({
   children,
   portalContainer,
+  modal = false,
   disableFocusManagement,
   exiting,
   topLayer,
   density,
-}: OverlayProps) {
+  turn,
+}: OverlayProps & { turn: boolean }) {
   const scope = useThemeScope();
   const themed = density === undefined ? scope : { ...scope, density };
   // What `<html>` carries, when the `ThemeProvider` writes it there.
@@ -201,8 +223,10 @@ export function Overlay({
     'data-mode': layerMode,
     'data-contrast': layerContrast,
   };
-  // Where it goes: the caller's container, then an app's `PortalProvider` (React Aria's, for a
-  // subtree's overlays), then the element in full screen, then `body`.
+  // Where it goes: the caller's container, then a `PopupContainer`'s for one that isn't modal,
+  // then an app's `PortalProvider` (React Aria's, for a subtree's overlays), then the element in
+  // full screen, then `body`.
+  const popupContainer = useContext(PopupContainerContext);
   const { getContainer } = useUNSAFE_PortalContext();
   // The element in full screen is read once, as the overlay opens (it mounts as it opens), and
   // kept while it's open (2026-11-16). Following `fullscreenchange` gave an open overlay a new
@@ -215,7 +239,8 @@ export function Overlay({
     typeof document === 'undefined' ? null : fullscreenContainer(document),
   );
   const fullscreen = useIsSSR() ? null : openedInFullscreen;
-  const ownContainer = portalContainer ?? getContainer?.() ?? undefined;
+  const ownContainer =
+    portalContainer ?? (modal ? null : popupContainer) ?? getContainer?.() ?? undefined;
   const container = ownContainer ?? fullscreen ?? undefined;
   // In `document.body`, the wrapper carries only what differs from `<html>`, so an app's own
   // `:root` values for the system tokens reach the overlay too; in an element of the page (a
@@ -236,9 +261,11 @@ export function Overlay({
 
   // The wrappers of the overlays opened from this one that are open now, and every overlay's
   // wrapper is also added to the one above it, so a menu in a dialog in a sheet counts in all.
-  const nestInParent = useContext(NestOverlayContext);
+  // They're separate portals, and leave together when a menu's action closes the dialog it is in
+  // (2026-11-16).
+  const nestInParent = useContext(OverlayNestContext)?.nest;
   const [nested] = useState(() => new Set<HTMLElement>());
-  const nest = useCallback<NestOverlay>(
+  const nest = useCallback<OverlayNest['nest']>(
     (wrapper) => {
       nested.add(wrapper);
       const leaveParent = nestInParent?.(wrapper);
@@ -248,6 +275,17 @@ export function Overlay({
       };
     },
     [nested, nestInParent],
+  );
+  // Its modal effects are off for the commit in which they'd run again (shown again by an
+  // `<Activity>`, opened again as it leaves), then on, and those of the overlays inside it a
+  // commit later (`useOverlayTurn`).
+  const [shown, setShown] = useState(true);
+  const isExiting = exiting === true;
+  const wasExiting = useLate(isExiting);
+  const on = turn && shown && (isExiting || !wasExiting);
+  const ownNest = useMemo<OverlayNest>(
+    () => ({ nest, isAttached: () => scopeRef.current !== null, on }),
+    [nest, on],
   );
   useLayoutEffect(() => {
     const wrapper = scopeRef.current;
@@ -266,6 +304,34 @@ export function Overlay({
   useLayoutEffect(() => {
     managesFocus.current = !disableFocusManagement;
   });
+
+  // The control that had focus inside as they went off, which takes it back once they're on: the
+  // overlay around it took focus as its own ran.
+  const focusedInside = useRef<HTMLElement | null>(null);
+  const noteFocus = useCallback(() => {
+    if (!managesFocus.current) return;
+    const active = scopeRef.current?.ownerDocument.activeElement;
+    if (active instanceof HTMLElement && scopeRef.current?.contains(active))
+      focusedInside.current = active;
+  }, []);
+  useLayoutEffect(() => {
+    if (!on) noteFocus();
+  }, [on, noteFocus]);
+  useLayoutEffect(() => {
+    const show = (now: boolean) => setShown(now);
+    show(true);
+    return () => {
+      noteFocus();
+      show(false);
+    };
+  }, [noteFocus]);
+  useEffect(() => {
+    const back = focusedInside.current;
+    if (!on || !back) return;
+    focusedInside.current = null;
+    if (back.ownerDocument.activeElement !== back) focusInitially(back);
+  }, [on]);
+
   // React Aria's focus scope gives focus back a frame after the overlay has left the document,
   // so for that frame focus was on <body>, which a screen reader can announce as the page
   // (2026-11-15). Focus still inside as the overlay unmounts goes back as soon as the commit
@@ -321,12 +387,19 @@ export function Overlay({
   // `dir` is inherited through the DOM, which a portal leaves; copy the direction in
   // effect where the overlay is declared onto the portalled wrapper. Only a change is
   // written: setting the attribute, even to the same value, restyles the whole overlay.
-  useLayoutEffect(() => {
+  // Copied again when a `dir` in the page changes, which renders nothing here (2026-12-26: a
+  // dialog open while its app switches language kept the old direction).
+  const copyDirection = useCallback(() => {
     const scope = scopeRef.current;
     if (!markerRef.current || !scope) return;
     const dir = getComputedStyle(markerRef.current).direction;
     if (scope.dir !== dir) scope.dir = dir;
-  });
+  }, []);
+  useLayoutEffect(copyDirection);
+  useLayoutEffect(
+    () => watchDir(markerRef.current?.ownerDocument ?? document, copyDirection),
+    [copyDirection],
+  );
   // On mount, copy it before the content's own layout effects run: they may read layout
   // (React Aria's scroll lock does), which resolves the content's first style, and so its
   // `@starting-style` transitions, in the wrong direction. The marker's ref is attached
@@ -356,7 +429,8 @@ export function Overlay({
           {...wrapperTheme}
           className={outerLayer?.className || undefined}
           data-overlay-scope={scopeId}
-          data-react-aria-top-layer={topLayer || undefined}
+          // Off, it's left out of what the overlay around it hides as that one's effects run.
+          data-react-aria-top-layer={topLayer || !on || undefined}
           style={{
             ...outerLayer?.variables,
             display: 'contents',
@@ -376,9 +450,12 @@ export function Overlay({
               </div>
             ),
             <InheritedThemeContext value={themed}>
-              <NestOverlayContext value={nest}>
-                <LeaveOpener>{children}</LeaveOpener>
-              </NestOverlayContext>
+              <OverlayNestContext value={ownNest}>
+                {/* A popup inside a popup stays with it; one inside a dialog is over the page. */}
+                <PopupContainerContext value={modal ? null : popupContainer}>
+                  <LeaveOpener>{children}</LeaveOpener>
+                </PopupContainerContext>
+              </OverlayNestContext>
             </InheritedThemeContext>,
           )}
         </div>

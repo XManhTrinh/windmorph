@@ -13,17 +13,26 @@ export interface Mark {
   open: readonly string[];
   /** Overlays closed by other means than Back, whose entry is still in history. */
   spent?: boolean;
-  /** The page's own entry, the overlays listed open over it (a router's push from inside one). */
-  page?: boolean;
+  /**
+   * How many of the overlays listed have their entry under one of the page's own (a router's push
+   * from inside them), so the steps down to that entry are the rest. All of them on that entry
+   * itself; one fewer for each fragment's entry on the way, which is a step too.
+   */
+  under?: number;
+}
+
+// Whether the entry is one of the page's own, every overlay listed open over it.
+export function isPageEntry(mark: Mark | null | undefined): boolean {
+  return mark?.under !== undefined && mark.under === mark.open.length;
 }
 
 export function readMark(state: unknown = history.state): Mark | null {
   if (!state || typeof state !== 'object') return null;
   const mark = (state as Record<string, unknown>)[STATE_KEY];
   if (!mark || typeof mark !== 'object') return null;
-  const { base, open, spent, page } = mark as Partial<Mark>;
+  const { base, open, spent, under } = mark as Partial<Mark>;
   return typeof base === 'string' && Array.isArray(open)
-    ? { base, open, ...(spent === true && { spent }), ...(page === true && { page }) }
+    ? { base, open, ...(spent === true && { spent }), ...(typeof under === 'number' && { under }) }
     : null;
 }
 
@@ -76,5 +85,5 @@ export function isOverlayStep(when: 'navigate' | 'popstate'): boolean {
   if (ownStep) return true;
   const from = when === 'navigate' ? readMark() : lastSeen;
   // The page's own entry, a dialog open over it, is a page of its own.
-  return !from?.page && (from?.open.length ?? 0) > 0;
+  return !isPageEntry(from) && (from?.open.length ?? 0) > 0;
 }
