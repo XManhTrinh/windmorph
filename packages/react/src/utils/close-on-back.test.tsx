@@ -1127,6 +1127,31 @@ describe('useCloseOnBack', () => {
         await act(() => travel(-1));
         expect(closed).toEqual(['second', 'second']);
       });
+
+      it.each([true, false])(
+        "the page's replace lands on its own entry before the routers hear of it (a router answered the step: %s)",
+        async (answered) => {
+          const { land, index } = fakeNavigation({ defers: true });
+          const { rerender } = render(pair(true, false));
+          await landed(land);
+          history.replaceState({ page: 'list' }, '', '?list');
+          land();
+          const heard: string[] = [];
+          const hear = () => heard.push(location.search);
+          window.addEventListener('popstate', hear);
+          rerender(pair(false, false));
+          await settled();
+          expect(index()).toBe(0);
+          expect(heard).toEqual([]);
+          // The answer takes the place of the write put off.
+          if (answered) history.replaceState({ page: 'form' }, '', location.pathname);
+          await landed(land);
+          window.removeEventListener('popstate', hear);
+          expect(heard).toEqual(['?list']);
+          expect(location.search).toBe('?list');
+          expect(history.state).toMatchObject({ page: 'list' });
+        },
+      );
     });
 
     it('Back from one opened over a closed one, its address replaced, takes one step, a router writing the entry first', async () => {

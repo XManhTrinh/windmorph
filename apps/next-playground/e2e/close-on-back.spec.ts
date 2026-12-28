@@ -812,6 +812,34 @@ for (const route of ['/back', '/pages-back']) {
         await expect(page).toHaveURL(/\/$/);
       });
 
+      test("the page's own push as the dialog closes lands", async ({ page }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        await grown(page, entries, 1);
+        await press(page, 'Next item, adding an entry', 'Cancel');
+        await expect(dialog(page, 'New note')).toBeHidden();
+        await expect(page).toHaveURL(/\?item=2$/);
+      });
+
+      test('"Delete and leave" closes the dialog and lands on the page it goes to', async ({
+        page,
+      }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        await grown(page, entries, 1);
+        await page.getByRole('button', { name: 'Delete and leave' }).click();
+        // The module has stepped to the page's own entry, where the replace is put off again.
+        await page.waitForFunction(
+          () =>
+            (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation
+              .currentEntry.index === 1,
+        );
+        await expect(page).toHaveURL(/\/(back\/done|pages-back-done)$/);
+        await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
+
       test('one closed, its address replaced, as another opens: each Back closes one', async ({
         page,
       }) => {

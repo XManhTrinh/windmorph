@@ -126,6 +126,10 @@ interface Pop {
   started?: boolean;
 }
 
+// What the page wrote on the entry left, put off by the app where the step landed: the routers are
+// told once it's there, or they would go back to the address the step landed on (`from`).
+let carrying: (Omit<Write, 'method'> & { mark: Mark; from: string; again?: boolean }) | null = null;
+
 interface Write {
   method: 'pushState' | 'replaceState';
   state: unknown;
@@ -804,6 +808,7 @@ function landPush(id: string) {
 // that other one, if any, has begun. (A write of the module's own that fails says so itself.)
 function noteFailed() {
   if (pushing) cancelPush();
+  else if (carrying && !writing) queueMicrotask(carry);
   else if (waiting.length > 0 && !writing) queueMicrotask(flush);
 }
 
@@ -961,12 +966,20 @@ function noteWrite(event: Event) {
     return;
   }
   if (type === 'traverse') {
+    carrying = null;
     if (popping) popping.taken = true;
     // Before the `popstate`, which a router may hear first.
     else forgetClosing();
   }
   if (writing || (type !== 'push' && type !== 'replace')) return;
   if (type === 'push') pageIndex = navigationApi()?.currentEntry?.index;
+  if (carrying) {
+    if (type === 'replace') {
+      queueMicrotask(carry);
+      return;
+    }
+    carrying = null;
+  }
   if (pushing) {
     const { id } = pushing.request;
     if (type === 'push' && owner(readMark()) === id) {
@@ -1017,6 +1030,7 @@ function land(pop: Pop) {
   endPop();
   closing.delete(pop.id);
   added.delete(pop.id);
+  const from = location.href;
   // The entry landed on keeps its own mark (spent, if its overlay closed too; the page's own),
   // and takes the router's state from the one left: the router never heard the step, and a
   // refresh may have rewritten that state since.
@@ -1029,9 +1043,21 @@ function land(pop: Pop) {
     if (write(method, stateWith(mark, state), href)) see(mark);
   }
   if (pop.writes.length > 0) marksAhead = true;
-  // Tells the router where the page is now: it may have heard the step as a Back to the state
-  // the entry landed on held (a listener added before the module's runs first), and its own
-  // `popstate` handler restores the state carried here instead.
+  const last = pop.writes.at(-1);
+  if (isPutOff() && last?.method !== 'pushState') {
+    const { state, href } = last ?? pop;
+    carrying = { state, href, mark: landed, from };
+  } else {
+    tellRouters();
+  }
+}
+
+// Tells the routers where the page is now: one may have heard the step as a Back to the state
+// the entry landed on held (a listener added before the module's runs first), and its own
+// `popstate` handler restores the state carried here instead.
+function tellRouters() {
+  carrying = null;
+  see(readMark() ?? lastSeenMark());
   noteOwnStep(true);
   resyncing = true;
   try {
@@ -1044,6 +1070,19 @@ function land(pop: Pop) {
   settle();
 }
 
+// A write landed, or failed, while one carried to the page's own entry was put off.
+function carry() {
+  if (!carrying || isPutOff()) return;
+  const { state, href, mark, from, again } = carrying;
+  // A router's answer to the step it heard took its place: it's made once more.
+  if (!again && href !== from && location.href === from) {
+    carrying.again = true;
+    write('replaceState', stateWith(mark, state), href);
+    if (isPutOff()) return;
+  }
+  tellRouters();
+}
+
 // Every step through history, from the module's load, even one no surface hears (the module
 // listens to `popstate` only while it has surfaces): the next entry waits for a fresh
 // activation (`needsFreshActivation`), and the press that opens the next surface clears it.
@@ -1053,7 +1092,7 @@ if (typeof window !== 'undefined')
   window.addEventListener(
     'popstate',
     (event) => {
-      if (userActivation() !== undefined) {
+      if (userActivation() !== undefined && !resyncing) {
         needsFreshActivation = true;
         watchActivation();
       }
@@ -1202,6 +1241,7 @@ export function resetCloseOnBackForTests() {
   }
   watchingWrites = false;
   pushing = null;
+  carrying = null;
   leaving = null;
   intercepts = false;
   endPop();
