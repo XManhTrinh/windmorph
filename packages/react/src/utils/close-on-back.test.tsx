@@ -5,6 +5,27 @@ import { keptPlacesForTests, resetCloseOnBackForTests, useCloseOnBack } from './
 import { isOverlayStep } from './overlay-mark';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 
+/** A router that listened to `popstate` before the module loaded, so it hears each step first. */
+const router = vi.hoisted(() => {
+  const early: { answer?: () => void } = {};
+  window.addEventListener(
+    'popstate',
+    (event) => {
+      const { answer } = early;
+      if (!answer) return;
+      early.answer = undefined;
+      // A browser runs the microtasks between two listeners, where jsdom runs them after the last.
+      event.stopImmediatePropagation();
+      answer();
+      setTimeout(() =>
+        window.dispatchEvent(new PopStateEvent('popstate', { state: history.state as unknown })),
+      );
+    },
+    true,
+  );
+  return early;
+});
+
 function Surface({
   open,
   onClose,
@@ -443,10 +464,11 @@ describe('useCloseOnBack', () => {
      * A Navigation API over jsdom's history: entry keys that stay through a replace. With
      * `waits`, a `traverseTo` waits for the test: `begin()` fires its `navigate` event, `take()`
      * moves the page, `commit()` and `cancel()` settle its promise, in any order, so a write, a person's step or a late
-     * rejection can come between them. With `defers`, the app puts each push off
-     * (`precommitHandler`), until `land()`.
+     * rejection can come between them. With `defers`, the app puts each push and replace off
+     * (`precommitHandler`), until `land()`; `refuse(true)` has it refuse each at once
+     * (`preventDefault()`); with `silent`, a step says nothing of the push it cancels.
      */
-    function fakeNavigation({ waits = false, defers = false } = {}) {
+    function fakeNavigation({ waits = false, defers = false, silent = false } = {}) {
       let keys = ['start'];
       let index = 0;
       let next = 0;
@@ -461,27 +483,43 @@ describe('useCloseOnBack', () => {
       const replace = history.replaceState.bind(history);
       const go = history.go.bind(history);
       let land: (() => void) | undefined;
+      let refuses = false;
+      // The app answers a reload itself (`intercept({ handler })`), its handler still running.
+      let reloading = false;
+      // Each write gives the entry a new id, as each push gives it a new key.
+      let id = 0;
       // Any other navigation takes the place of a push not landed yet, as in a browser.
       const cancel = () => {
         if (!land) return;
         land = undefined;
         fire('navigateerror', {});
       };
-      vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
+      const navigate = (commit: () => void) => {
         cancel();
+        if (refuses) {
+          fire('navigateerror', {});
+          return;
+        }
         land = () => {
           land = undefined;
+          commit();
+        };
+        if (!defers) land();
+      };
+      vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
+        navigate(() => {
           push(state, unused, url);
           keys = [...keys.slice(0, index + 1), `entry-${(next += 1)}`];
           index += 1;
           tell('push');
-        };
-        if (!defers) land?.();
+        });
       });
       vi.spyOn(history, 'replaceState').mockImplementation((state, unused, url) => {
-        cancel();
-        replace(state, unused, url);
-        tell('replace');
+        navigate(() => {
+          replace(state, unused, url);
+          id += 1;
+          tell('replace');
+        });
       });
       vi.spyOn(history, 'back').mockImplementation(() => {
         index -= 1;
@@ -491,11 +529,17 @@ describe('useCloseOnBack', () => {
       // Moves the page by a number of entries, and waits for the browser's `popstate`.
       const travel = async (delta: number) => {
         const before = history.state as unknown;
+        overtake();
         fire('navigate', { navigationType: 'traverse', destination: { key: keys[index + delta] } });
         index += delta;
         tell('traverse');
         go(delta);
         await waitFor(() => expect(history.state).not.toBe(before));
+      };
+      // A step takes the place of a push not landed yet too.
+      const overtake = () => {
+        if (silent) land = undefined;
+        else cancel();
       };
       const steps: {
         key: string;
@@ -506,6 +550,7 @@ describe('useCloseOnBack', () => {
       }[] = [];
       const traverseTo = vi.fn((key: string) => {
         if (!waits) {
+          overtake();
           const to = keys.indexOf(key);
           const delta = to - index;
           index = to;
@@ -530,7 +575,12 @@ describe('useCloseOnBack', () => {
       });
       vi.stubGlobal('navigation', {
         get currentEntry() {
-          return { index, key: keys[index]!, sameDocument: true };
+          return { index, key: keys[index]!, id: `${keys[index]!}-${id}`, sameDocument: true };
+        },
+        get transition() {
+          const from = { id: `${keys[index]!}-${id}` };
+          if (land) return { navigationType: 'push', from };
+          return reloading ? { navigationType: 'reload', from } : null;
         },
         entries: () => keys.map((key, at) => ({ index: at, key, sameDocument: true })),
         traverseTo,
@@ -567,6 +617,12 @@ describe('useCloseOnBack', () => {
         drop,
         land: () => land?.(),
         cancel,
+        reload: (on: boolean) => {
+          reloading = on;
+        },
+        refuse: (on: boolean) => {
+          refuses = on;
+        },
       };
     }
 
@@ -751,7 +807,20 @@ describe('useCloseOnBack', () => {
       expect(index()).toBe(0);
     });
 
-    describe('with pushes the app puts off', () => {
+    describe('with navigations the app puts off or refuses', () => {
+      beforeEach(() => {
+        vi.stubGlobal(
+          'navigator',
+          Object.create(navigator, {
+            userActivation: { value: { hasBeenActive: true, isActive: true } },
+          }),
+        );
+      });
+      // The address goes back at once, not put off.
+      afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+      });
       const pair = (first: boolean, second: boolean, closed: string[] = []) => (
         <>
           <Surface open={first} onClose={() => closed.push('first')} />
@@ -760,7 +829,7 @@ describe('useCloseOnBack', () => {
       );
       /** Lands each push, and those the module asks for as one lands. */
       const landed = async (land: () => void) => {
-        for (let i = 0; i < 3; i += 1) {
+        for (let i = 0; i < 6; i += 1) {
           land();
           await act(async () => {});
         }
@@ -820,6 +889,352 @@ describe('useCloseOnBack', () => {
         await act(() => travel(-1));
         expect(closed).toEqual(['second']);
       });
+
+      it('one refused at once is made again at the next press, with those opened since', async () => {
+        const { travel, index, refuse } = fakeNavigation();
+        const closed: string[] = [];
+        refuse(true);
+        const { rerender } = render(pair(true, false, closed));
+        expect(index()).toBe(0);
+        refuse(false);
+        rerender(pair(true, true, closed));
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('one refused, then closed, adds nothing later and holds back no other', async () => {
+        const { travel, index, refuse } = fakeNavigation();
+        const closed: string[] = [];
+        history.pushState({ page: 2 }, '', '?2');
+        refuse(true);
+        const { rerender } = render(pair(true, false, closed));
+        refuse(false);
+        await act(() => travel(-1));
+        rerender(pair(false, false, closed));
+        history.pushState({ page: 3 }, '', '?3');
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        expect(index()).toBe(1);
+        rerender(pair(false, true, closed));
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('one a step cancels, with no word from the browser, holds back no other', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true, silent: true });
+        const closed: string[] = [];
+        history.pushState({ page: 2 }, '', '?2');
+        land();
+        const { rerender } = render(pair(true, false, closed));
+        await act(() => travel(-1));
+        rerender(pair(false, false, closed));
+        rerender(pair(false, true, closed));
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(1);
+        expect(mark()).toMatchObject({ open: [expect.any(String)] });
+      });
+
+      it.each(['puts off', 'refuses'])(
+        'two opened at once over the entry of one that closed close one Back at a time, where the app %s the writes',
+        async (how) => {
+          const { travel, land, index, refuse } = fakeNavigation({ defers: how === 'puts off' });
+          const closed: string[] = [];
+          const page = (open: string) =>
+            ['old', 'first', 'second'].map((name) => (
+              <Surface key={name} open={open.includes(name)} onClose={() => closed.push(name)} />
+            ));
+          const { rerender } = render(page('old'));
+          await landed(land);
+          rerender(page(''));
+          await landed(land);
+          expect(mark()).toMatchObject({ spent: true });
+          refuse(how === 'refuses');
+          rerender(page('first second'));
+          refuse(false);
+          fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+          await landed(land);
+          expect(index()).toBe(2);
+          await act(() => travel(-1));
+          expect(closed).toEqual(['second']);
+          rerender(page('first'));
+          await act(() => travel(-1));
+          expect(closed).toEqual(['second', 'first']);
+          expect(index()).toBe(0);
+        },
+      );
+
+      it('one opened again before its entry is marked spent keeps it from one opened over it', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(false, false, closed));
+        rerender(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it.each(['push', 'replace'] as const)(
+        "one that closes while the page's own %s is put off leaves it to land",
+        async (how) => {
+          const { travel, land, index } = fakeNavigation({ defers: true });
+          const { rerender } = render(pair(true, false));
+          await landed(land);
+          history[`${how}State`]({ page: 'next' }, '', '?next');
+          rerender(pair(false, false));
+          await landed(land);
+          await settled();
+          expect(location.search).toBe('?next');
+          expect((history.state as { page: string }).page).toBe('next');
+          // A push leaves the dialog's entry under it, for the next Back but one to step over.
+          expect(index()).toBe(how === 'push' ? 2 : 0);
+          if (how === 'replace') return;
+          await act(() => travel(-1));
+          expect(index()).toBe(1);
+        },
+      );
+
+      it("one that opens while the page's own push is put off waits for it to land", async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(false, false, closed));
+        history.pushState({ page: 'next' }, '', '?next');
+        rerender(pair(true, false, closed));
+        await landed(land);
+        expect(location.search).toBe('?next');
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['first']);
+        expect(index()).toBe(1);
+      });
+
+      it('one that opens while the app answers a reload itself adds its entry at once', async () => {
+        const { travel, reload, index } = fakeNavigation();
+        const closed: string[] = [];
+        const { rerender } = render(pair(false, false, closed));
+        reload(true);
+        rerender(pair(true, false, closed));
+        await act(async () => {});
+        expect(index()).toBe(1);
+        reload(false);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['first']);
+      });
+
+      it("one that opens while the page's own push is put off adds its entry once that fails", async () => {
+        const { land, index, cancel } = fakeNavigation({ defers: true });
+        const { rerender } = render(pair(true, false));
+        await landed(land);
+        history.pushState({ page: 'next' }, '', '?next');
+        rerender(pair(true, true));
+        cancel();
+        await landed(land);
+        await landed(land);
+        expect(index()).toBe(2);
+        expect(mark()).toMatchObject({ open: [expect.any(String), expect.any(String)] });
+      });
+
+      it('one that opens while the module steps off a closed one keeps the address the page wrote', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        rerender(pair(false, false, closed));
+        await act(async () => {});
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        rerender(pair(false, true, closed));
+        await settled();
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(location.search).toBe('?item=2');
+        expect(index()).toBe(1);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+        expect(location.search).toBe('?item=2');
+      });
+
+      it('one that closes, its address replaced, as another opens over it leaves that one its entry', async () => {
+        const { travel, land, index, traverseTo } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        rerender(pair(false, true, closed));
+        // The module's queued step, if it takes one, comes before the write lands.
+        await act(async () => {});
+        await landed(land);
+        await settled();
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(index()).toBe(2);
+        expect(location.search).toBe('?item=2');
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('one that closes, its address replaced, is stepped off once the one opened over it closes unlanded', async () => {
+        const { land, index, refuse } = fakeNavigation({ defers: true });
+        const { rerender } = render(pair(true, false));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        rerender(pair(false, true));
+        await act(async () => {});
+        // Its push is cancelled, and nothing takes its place.
+        refuse(true);
+        rerender(pair(false, false));
+        refuse(false);
+        await act(async () => {});
+        await landed(land);
+        await settled();
+        await landed(land);
+        expect(index()).toBe(0);
+        expect(location.search).toBe('?item=2');
+      });
+
+      it("one that closes, its address replaced, while the page's own push is put off leaves it to land", async () => {
+        const { land, index, traverseTo } = fakeNavigation({ defers: true });
+        const { rerender } = render(pair(true, false));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        history.pushState({ page: 'next' }, '', '?next');
+        rerender(pair(false, false));
+        await act(async () => {});
+        await landed(land);
+        await settled();
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(location.search).toBe('?next');
+        expect(index()).toBe(2);
+      });
+
+      it('Back before the entry of the one on top lands closes that one, not the one below', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+        rerender(pair(true, false, closed));
+        // The one below adds its entry again at the next press, and Back closes it.
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(1);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second', 'first']);
+      });
+
+      it('Back before the entry of the one on top lands asks it, and keeps the order if it stays open', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        await act(() => travel(-1));
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second', 'second']);
+      });
+
+      it.each([true, false])(
+        "the page's replace lands on its own entry before the routers hear of it (a router answered the step: %s)",
+        async (answered) => {
+          const { land, index } = fakeNavigation({ defers: true });
+          const { rerender } = render(pair(true, false));
+          await landed(land);
+          history.replaceState({ page: 'list' }, '', '?list');
+          land();
+          const heard: string[] = [];
+          const hear = () => heard.push(location.search);
+          window.addEventListener('popstate', hear);
+          rerender(pair(false, false));
+          await settled();
+          expect(index()).toBe(0);
+          expect(heard).toEqual([]);
+          // The answer takes the place of the write put off.
+          if (answered) history.replaceState({ page: 'form' }, '', location.pathname);
+          await landed(land);
+          window.removeEventListener('popstate', hear);
+          expect(heard).toEqual(['?list']);
+          expect(location.search).toBe('?list');
+          expect(history.state).toMatchObject({ page: 'list' });
+        },
+      );
+    });
+
+    it('Back from one opened over a closed one, its address replaced, takes one step, a router writing the entry first', async () => {
+      const { travel, index, traverseTo } = fakeNavigation();
+      const closed: string[] = [];
+      const page = (first: boolean, second: boolean) => (
+        <>
+          <Surface open={first} onClose={() => closed.push('first')} />
+          <Surface
+            open={second}
+            onClose={() => {
+              closed.push('second');
+              rerender(page(false, false));
+            }}
+          />
+        </>
+      );
+      const { rerender } = render(page(true, false));
+      history.replaceState(history.state, '', '?draft');
+      rerender(page(false, true));
+      await settled();
+      expect(index()).toBe(2);
+      router.answer = () => history.replaceState(history.state, '');
+      await act(() => travel(-1));
+      await settled();
+      expect(closed).toEqual(['second']);
+      expect(traverseTo).not.toHaveBeenCalled();
+      expect(index()).toBe(1);
+    });
+
+    it('a closed one, its mark lost to a router on Back, still takes no Back of its own', async () => {
+      const { travel, land, index } = fakeNavigation({ defers: true });
+      const page = (first: boolean, second: boolean) => (
+        <>
+          <Surface open={first} onClose={() => {}} />
+          <Surface open={second} onClose={() => rerender(page(false, false))} />
+        </>
+      );
+      const landed = async () => {
+        for (let i = 0; i < 6; i += 1) {
+          land();
+          await act(async () => {});
+        }
+      };
+      const { rerender } = render(page(true, false));
+      await landed();
+      history.replaceState(history.state, '', '?draft');
+      land();
+      rerender(page(false, true));
+      await landed();
+      expect(index()).toBe(2);
+      router.answer = () => {
+        history.replaceState({ router: 1 }, '');
+        land();
+      };
+      await act(() => travel(-1));
+      await settled();
+      expect(index()).toBe(1);
+      expect(history.back).not.toHaveBeenCalled();
+      await act(() => travel(-1));
+      await settled();
+      expect(history.back).toHaveBeenCalledTimes(1);
+      vi.restoreAllMocks();
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {
@@ -1141,6 +1556,39 @@ describe('useCloseOnBack', () => {
         expect(leave('/list').defaultPrevented).toBe(true);
         await settled();
         expect(index()).toBe(0);
+      });
+
+      it('refused while the push of a dialog over another is put off, it leaves both an entry', async () => {
+        const { index, land, leave, listen, travel } = fakeNavigation({
+          defers: true,
+          silent: true,
+        });
+        stubLoad((url) => void leave(url));
+        const closed: string[] = [];
+        const page = (second: boolean) => (
+          <>
+            <Surface open onClose={() => closed.push('first')} />
+            <Surface open={second} onClose={() => closed.push('second')} />
+          </>
+        );
+        const { rerender } = render(page(false));
+        land();
+        rerender(page(true));
+        listen('navigate', (event) => {
+          if ((event as Event & { navigationType?: string }).navigationType === 'replace')
+            event.preventDefault();
+        });
+        leave('/list');
+        await settled();
+        expect(index()).toBe(0);
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        for (let i = 0; i < 4; i += 1) {
+          land();
+          await act(async () => {});
+        }
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
       });
 
       it('is left alone when the page has refused it already', async () => {
@@ -1890,6 +2338,24 @@ describe('useCloseOnBack', () => {
     const go = vi.spyOn(history, 'back');
     await back();
     await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    go.mockRestore();
+  });
+
+  it("a closed one under two of the page's own pushes still takes no Back of its own", async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    await settled();
+    history.pushState({ page: 2 }, '', '?2');
+    history.pushState({ page: 3 }, '', '?3');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    await back();
+    await settled();
+    expect(go).toHaveBeenCalledTimes(2);
+    await back();
+    // The Back off the closed one's entry, then the step on past the page's own.
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(4));
     go.mockRestore();
   });
 

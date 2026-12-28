@@ -34,6 +34,218 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.39',
+    date: '2026-12-28',
+    summary: (
+      <>
+        A button can look unavailable and still be found, the date and time pickers tell your form
+        about refused text, and Windmorph Pro 0.2.49 brings a new video player you can build from
+        its parts.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          <>
+            <InlineCode>softDisabled</InlineCode> on <InlineCode>Button</InlineCode> and{' '}
+            <InlineCode>IconButton</InlineCode>, for an action people should still find while it
+            isn&apos;t available: it looks disabled and does nothing, but keeps its focus, tooltip
+            and description.
+          </>,
+          <>
+            <InlineCode>onInvalidChange(invalid, reason)</InlineCode> on{' '}
+            <InlineCode>TimeField</InlineCode>, <InlineCode>TimePicker</InlineCode>,{' '}
+            <InlineCode>DatePicker</InlineCode> and <InlineCode>DateRangePicker</InlineCode>, as{' '}
+            <InlineCode>DateField</InlineCode> has it, so your own Save button can wait for a typed
+            date or time to be right.
+          </>,
+          <>
+            <InlineCode>PickerDialogConfirmButton</InlineCode>, the OK of a{' '}
+            <InlineCode>PickerDialog</InlineCode>. It reads what is typed first, then saves and
+            closes; with text the picker refuses, the dialog stays open.
+          </>,
+          <>
+            <InlineCode>--md-sys-focus-indicator-color</InlineCode>, the focus ring&apos;s colour on
+            a coloured surface of your own.
+          </>,
+          <>
+            For components of your own, in <InlineCode>@windmorph/react/primitives</InlineCode>:{' '}
+            <InlineCode>useNestedOverlayState</InlineCode> for an overlay inside another;{' '}
+            <InlineCode>useModalOpen</InlineCode>, <InlineCode>useOpenPopupBoxes</InlineCode> and{' '}
+            <InlineCode>useOpenSurface</InlineCode> to know what is open over the page; and{' '}
+            <InlineCode>PopupContainer</InlineCode>, which draws menus and tooltips into an element
+            in the browser&apos;s top layer.
+          </>,
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          <>
+            <InlineCode>motion</InlineCode> 15 works too, beside 14.
+          </>,
+          <>
+            A field emptied in <InlineCode>DatePicker</InlineCode> or{' '}
+            <InlineCode>DateRangePicker</InlineCode> while the picker keeps its date shows the
+            format error, and an hour or minute that isn&apos;t one, such as 25, stays in sight in{' '}
+            <InlineCode>TimePicker</InlineCode>, marked invalid.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          <>
+            Back closes one dialog, sheet or menu at a time, the one opened last first, also after a
+            soft navigation, on a page the browser kept, and in apps that answer or put off their
+            own navigations.
+          </>,
+          <>
+            A dialog inside another one stays usable when the outer one opens again, when both open
+            together, or when React&apos;s <InlineCode>{'<Activity>'}</InlineCode> hides and shows
+            the page.
+          </>,
+          <>
+            The date pickers turn to the month of a date your app sets or the person types, mark the
+            person&apos;s own today on a page the server drew, and keep a refused text beside the
+            other field. A range over two years shows both.
+          </>,
+          <>
+            A refused date or time is read again once your limits let it, and a field that leaves
+            the page, or can&apos;t be edited any more, no longer holds a form back.
+          </>,
+          <>
+            On a page that turns from left to right to right to left while it&apos;s open, the arrow
+            keys, swipes and open dialogs turn with it.
+          </>,
+          <>
+            Arrow keys pressed with Alt, Control or Command are left to the browser, and those
+            without skip what a responsive class hides.
+          </>,
+          <>
+            Enter, Escape and the arrow keys that pick a word in an input method stay its own, in
+            Safari too.
+          </>,
+          <>
+            A <InlineCode>Slider</InlineCode> whose <InlineCode>step</InlineCode> doesn&apos;t
+            divide its range draws its stops where the thumb stops.
+          </>,
+          <>
+            A tooltip stays shut after a swipe that begins on its button, and stays open through a
+            click on a <InlineCode>pending</InlineCode> one. Tab and Escape in a persistent rich
+            tooltip go where they should inside a dialog.
+          </>,
+          <>
+            Escape closes a <InlineCode>Menu</InlineCode> while a submenu the pointer opened is
+            beside it.
+          </>,
+          <>
+            In forced colours the focus ring can be seen on selected parts, and a tab panel reached
+            with Tab shows its ring.
+          </>,
+          <>
+            <InlineCode>LoadingIndicator</InlineCode> and <InlineCode>Carousel</InlineCode> no
+            longer warn of a hydration mismatch under reduced motion.
+          </>,
+        ],
+      },
+      {
+        title: 'Windmorph Pro',
+        items: [
+          <>
+            Build your own video player: <InlineCode>VideoPlayerRoot</InlineCode>,{' '}
+            <InlineCode>VideoPlayerFrame</InlineCode> and a part for each thing in it go where you
+            put them. <InlineCode>VideoPlayer</InlineCode> is built from them (Pro 0.2.49).
+          </>,
+          <>
+            <InlineCode>VideoPlayer</InlineCode> has a slot in every corner, an{' '}
+            <InlineCode>overlay</InlineCode> for cards, and a <InlineCode>panel</InlineCode> that
+            slides up with episodes or related videos, in full screen too (Pro 0.2.49).
+          </>,
+          <>
+            Advertisements: <InlineCode>sourceKey</InlineCode> plays another video in the same
+            player and keeps full screen, the sound and the speed.{' '}
+            <InlineCode>VideoPlayerSkip</InlineCode> and{' '}
+            <InlineCode>VideoPlayerCountdown</InlineCode> count down, and{' '}
+            <InlineCode>{'seekable={false}'}</InlineCode> locks the scrubber (Pro 0.2.49).
+          </>,
+          <>
+            The scrubber can show the picture of the moment pointed at (
+            <InlineCode>scrubberPreview</InlineCode>), how much each moment is watched (
+            <InlineCode>scrubberGraph</InlineCode>) and dots with labels (
+            <InlineCode>scrubberMarks</InlineCode>). <InlineCode>MediaTimeSlider</InlineCode> takes
+            them as <InlineCode>preview</InlineCode>, <InlineCode>graph</InlineCode> and{' '}
+            <InlineCode>marks</InlineCode>, and <InlineCode>readOnly</InlineCode> and{' '}
+            <InlineCode>thumbIcon</InlineCode> (Pro 0.2.49).
+          </>,
+          <>
+            For short videos: a scrubber on the player&apos;s edge, a tap that plays and pauses,
+            your own double tap, <InlineCode>{'fit="cover"'}</InlineCode> and{' '}
+            <InlineCode>preload</InlineCode> for the next one (Pro 0.2.49).
+          </>,
+          <>
+            With <InlineCode>mini</InlineCode>, a video goes on in a corner of the window as the
+            page scrolls past it. The <InlineCode>cast</InlineCode> control opens the browser&apos;s
+            picker of televisions, and <InlineCode>mediaInfo</InlineCode> names the video on a
+            locked screen (Pro 0.2.49).
+          </>,
+          <>
+            Holding the picture or Space plays at double speed, people choose the size and
+            background of captions, a caption file that can&apos;t be loaded is said so, and{' '}
+            <InlineCode>?</InlineCode> lists the keys that work (Pro 0.2.49).
+          </>,
+          <>
+            Everything in <InlineCode>VideoPlayer</InlineCode> stands on one set of distances: 12px
+            from its edges and 8px between groups. Its scrubber is larger and its icons are rounded;
+            its tokens give the old sizes back. A page with a <InlineCode>VideoPlayer</InlineCode>{' '}
+            loads about 39 kB more script, gzipped (Pro 0.2.49).
+          </>,
+          <>
+            On a phone, a tap on a paused <InlineCode>VideoPlayer</InlineCode> puts its controls
+            away so captions can be read, and the next one brings them back. A tap beside the
+            settings only closes them (Pro 0.2.49).
+          </>,
+          <>
+            <InlineCode>DataGrid</InlineCode> keeps the text of an edit that an error, a reload or a
+            removed row cuts off. One value pasted over a range fills it, a column with options
+            takes only those, and the grid is one tab stop with buttons in its cells too (Pro
+            0.2.49).
+          </>,
+          <>
+            <InlineCode>required</InlineCode> on <InlineCode>PhoneField</InlineCode> and{' '}
+            <InlineCode>PinInput</InlineCode> stops a form with the field empty, as on an{' '}
+            <InlineCode>{'<input>'}</InlineCode>. If your form was meant to be sent without it, take{' '}
+            <InlineCode>required</InlineCode> off. <InlineCode>PhoneField</InlineCode> takes{' '}
+            <InlineCode>labels.required</InlineCode> for the words (Pro 0.2.49).
+          </>,
+          <>
+            <InlineCode>Calendar</InlineCode> drags an event from where it is held, keeps its times
+            across a clock change, holds to blocked times by touch and keys too, and opens on the
+            person&apos;s own today (Pro 0.2.49).
+          </>,
+          <>
+            Text pasted into and copied out of <InlineCode>RichMessageField</InlineCode> keeps its
+            lines, lists, tables, links and mentions (Pro 0.2.49).
+          </>,
+          <>
+            <InlineCode>FeaturedCarousel</InlineCode> reaches every slide in a wide window, and
+            keeps its slide and the focus as slides come and go (Pro 0.2.49).
+          </>,
+          <>
+            <InlineCode>DataTable</InlineCode>&apos;s <InlineCode>renderCompactRow</InlineCode>{' '}
+            takes <InlineCode>{"verticalAlign: 'top'"}</InlineCode>, so a row whose text wraps keeps
+            its actions beside the first line (Pro 0.2.49).
+          </>,
+          <>
+            Pro 0.2.49 needs <InlineCode>@windmorph/react</InlineCode> 0.2.39 or newer: update both
+            together.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.38',
     date: '2026-12-25',
     summary: (

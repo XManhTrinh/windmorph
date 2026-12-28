@@ -12,8 +12,10 @@ import { STATE_KEY } from './overlay-mark';
 //   of two closes from the last one down;
 // - a Back does nothing, or leaves the page, only with no such overlay open (or its page dropped);
 // - no entry is added with no press since the last step through history.
-// In a third kind of browser an app puts each push off before it commits: overlays open together
-// there, and close before their entry has landed.
+// - a link lands on its page, also where an overlay closes at the same moment.
+// In a third kind of browser an app puts each push and replace off before it commits: overlays open
+// together there, and close before their entry has landed. In a fourth, a guard of the app's refuses
+// them all at times.
 // Where the model can't tell whether an overlay has its entry, only the first and last hold. A
 // failure names its seed and steps, the shortest first.
 
@@ -34,17 +36,27 @@ function seeded(seed: number) {
 
 interface Entry {
   key: string;
+  id: number;
   state: unknown;
   href: string;
 }
 
-type Kind = 'with the Navigation API' | 'without it' | 'with it, and pushes the app puts off';
+type Kind =
+  | 'with the Navigation API'
+  | 'without it'
+  | 'with it, and navigations the app puts off'
+  | 'with it, and navigations the app refuses at times';
 
 /** A tab's history whose steps land when the test says, with or without the Navigation API. */
 function fakeHistory(kind: Kind, most: number) {
   const withNavigation = kind !== 'without it';
   let next = 0;
-  const entry = (state: unknown, href: string): Entry => ({ key: `e${(next += 1)}`, state, href });
+  const entry = (state: unknown, href: string): Entry => ({
+    key: `e${(next += 1)}`,
+    id: next,
+    state,
+    href,
+  });
   let entries = [entry({ route: 'p' }, 'https://app.test/p')];
   let index = 0;
   const steps: number[] = [];
@@ -55,11 +67,17 @@ function fakeHistory(kind: Kind, most: number) {
     for (const listener of listeners.get(type) ?? []) listener(event);
   };
   const tell = (navigationType: string) => fire('currententrychange', { navigationType });
-  // Any other navigation takes the place of a push not landed yet.
+  // Any other navigation takes the place of one not landed yet.
   const cancel = () => {
     if (!pending) return;
     pending = undefined;
     fire('navigateerror', {});
+  };
+  const navigate = (commit: () => void) => {
+    cancel();
+    if (tab.refuses) fire('navigateerror', {});
+    else if (kind === 'with it, and navigations the app puts off') pending = commit;
+    else commit();
   };
   const tab = {
     /** Whether the person pressed since the last step through history. */
@@ -68,16 +86,18 @@ function fakeHistory(kind: Kind, most: number) {
     dropped: false,
     addedWithoutPress: false,
     left: false,
+    /** Whether the app's guard refuses every push and replace now. */
+    refuses: false,
     index: () => index,
     key: () => entries[index]!.key,
     length: () => entries.length,
     route: () => (entries[index]!.state as { route: string }).route,
-    /** Lands the push the app put off (`precommitHandler`), and those asked for as it lands. */
+    /** Lands the write the app put off (`precommitHandler`), and those asked for as it lands. */
     async land() {
       while (pending) {
-        const push = pending;
+        const commit = pending;
         pending = undefined;
-        push();
+        commit();
         await Promise.resolve();
       }
     },
@@ -87,6 +107,7 @@ function fakeHistory(kind: Kind, most: number) {
       if (Math.abs(delta) > 1 && !entries[index + delta]) return;
       steps.push(delta);
       while (steps.length > 0 && !tab.left) {
+        cancel();
         index += steps.shift()!;
         if (index < 0) {
           index = 0;
@@ -110,8 +131,9 @@ function fakeHistory(kind: Kind, most: number) {
     },
     pushState(state: object, _: string, href?: string) {
       if (STATE_KEY in state && !tab.pressed) tab.addedWithoutPress = true;
-      cancel();
-      const push = () => {
+      // A push refused waits for the next press.
+      if (STATE_KEY in state && tab.refuses) tab.pressed = false;
+      navigate(() => {
         entries = [...entries.slice(0, index + 1), entry(state, href ?? entries[index]!.href)];
         index += 1;
         if (entries.length > most) {
@@ -120,14 +142,14 @@ function fakeHistory(kind: Kind, most: number) {
           tab.dropped = true;
         }
         tell('push');
-      };
-      if (kind === 'with it, and pushes the app puts off') pending = push;
-      else push();
+      });
     },
     replaceState(state: unknown, _: string, href?: string) {
-      cancel();
-      entries[index] = { ...entries[index]!, state, href: href ?? entries[index]!.href };
-      tell('replace');
+      navigate(() => {
+        const { key, href: old } = entries[index]!;
+        entries[index] = { key, id: (next += 1), state, href: href ?? old };
+        tell('replace');
+      });
     },
     back: () => steps.push(-1),
     forward: () => steps.push(1),
@@ -142,7 +164,12 @@ function fakeHistory(kind: Kind, most: number) {
     withNavigation
       ? {
           get currentEntry() {
-            return { index, key: entries[index]!.key, sameDocument: true };
+            const { key, id } = entries[index]!;
+            return { index, key, id: String(id), sameDocument: true };
+          },
+          get transition() {
+            const { id } = entries[index]!;
+            return pending ? { from: { id: String(id) } } : null;
           },
           get canGoForward() {
             return index < entries.length - 1;
@@ -171,18 +198,20 @@ async function walk(seed: number, browser: Kind) {
   // One that asks first, and stays open; none in half the walks.
   const refuses = random(2) === 0 ? OVERLAYS[random(OVERLAYS.length)] : undefined;
   const log: string[] = [];
-  // Open overlays, in the order their entries were added; `armed` once each must have one, and
-  // `order` when; `after` the Back one refused; `unsure` where it may have taken up an old entry.
+  // Open overlays; `opened` when, or at the last Back one refused; `armed` once each must have its
+  // entry; `after` the Back that took it; `unsure` where it may have taken up an old one.
   let clock = 0;
-  const opened = new Set<string>();
+  const seen = new Set<string>();
   // Without the Navigation API a second link says nothing of where its entry lies: one a walk.
   let linked = false;
   interface Open {
     name: string;
     armed: boolean;
-    order: number;
+    opened: number;
     after?: number;
     unsure?: boolean;
+    /** Opened before, so an entry of its own may be in history still. */
+    again?: boolean;
     leftAt?: string;
   }
   let model: Open[] = [];
@@ -223,21 +252,21 @@ async function walk(seed: number, browser: Kind) {
   render(<App />);
 
   const visible = (name: string) => (pageOf(name) ?? tab.route()) === tab.route();
-  const shown = () => model.filter(({ name }) => visible(name));
+  // The one on top last.
+  const shown = () =>
+    model.filter(({ name }) => visible(name)).sort((one, other) => one.opened - other.opened);
   const check = (holds: boolean, rule: string) => {
     if (!holds) throw new Error(`seed ${seed}: ${rule}\n${log.join(', ')}`);
   };
   // What waited for a press gets its entry, once there is one; one that refused a Back, once
   // nothing opened since is above it.
   const arm = () => {
-    if (!tab.pressed) return;
+    if (!tab.pressed || tab.refuses) return;
     for (const own of shown().filter(({ armed }) => !armed)) {
       const { after } = own;
-      if (after !== undefined && shown().some((on) => on.armed && on.order > after)) continue;
+      if (after !== undefined && shown().some((on) => on.armed && on.opened > after)) continue;
       own.unsure ||= after !== undefined && shown().some(({ unsure }) => unsure);
-      model = [...model.filter((other) => other !== own), own];
       own.armed = true;
-      own.order = after ?? (clock += 1);
       own.after = undefined;
     }
   };
@@ -253,7 +282,8 @@ async function walk(seed: number, browser: Kind) {
     const from = tab.route();
     const fromKey = tab.key();
     const before = shown();
-    const sure = before.every(({ armed, unsure }) => armed && !unsure);
+    const known = before.every(({ unsure }) => !unsure);
+    const sure = known && before.every(({ armed }) => armed);
     // In React's order, in which a page shown again has its effects run.
     const hiddenBefore = OVERLAYS.flatMap((name) =>
       model.filter((own) => own.name === name),
@@ -272,9 +302,16 @@ async function walk(seed: number, browser: Kind) {
     if (delta === -1 && sure && before.length > 0) {
       check(gone.length === 1 || moved || linked, 'a Back did nothing');
     }
-    if (sure) {
+    if (known) {
       const last = before.map(({ name }) => name).reverse();
       check(gone.join() === last.slice(0, gone.length).join(), `Back closed ${gone.join()}`);
+    }
+    // One whose entry isn't there yet closes in the place of the one whose entry went, which stays
+    // open, and adds it again at the next press.
+    const lost = gone.length > 0 ? before.filter(({ armed }) => armed).slice(-gone.length) : [];
+    for (const own of lost.filter(({ name }) => !gone.includes(name))) {
+      own.armed = false;
+      own.after = clock + 1;
     }
     if (moved && delta === -1)
       check(gone.length === 0, `a Back to another page closed ${gone.join()}`);
@@ -283,10 +320,12 @@ async function walk(seed: number, browser: Kind) {
     // It waits behind those that waited already.
     const kept = model.find(({ name }) => gone.includes(name));
     if (kept) {
-      model = [...model.filter((own) => own !== kept), kept];
       kept.armed = false;
       kept.after = clock;
+      kept.opened = clock;
     }
+    // One still waiting may take up an entry it had before, with no press.
+    for (const own of model) own.unsure ||= !own.armed && own.again;
     if (!moved) return;
     for (const own of before) if (!visible(own.name)) own.leftAt = fromKey;
     // A page come back to on the entry it was left from has its overlays' entries still.
@@ -295,11 +334,10 @@ async function walk(seed: number, browser: Kind) {
         // On another of its page's entries, it takes up its own if that lies below.
         own.unsure ||= own.armed && own.leftAt !== tab.key();
         own.armed = own.armed && own.leftAt === tab.key();
-        // It arms after any that refused a Back; a jump may land among the entries it has.
-        own.order = clock += 1;
+        // A jump may land among the entries it has.
         own.unsure ||= tab.dropped || own.after !== undefined || delta !== -1;
         // Its entry gone, it waits behind those that waited already.
-        if (!own.armed) model = [...model.filter((other) => other !== own), own];
+        if (!own.armed) own.opened = clock += 1;
       }
   };
 
@@ -314,12 +352,15 @@ async function walk(seed: number, browser: Kind) {
       if (!byApp) await press();
       const adds = (own: string) => {
         act(() => setOpen(own, true));
-        model.push({ name: own, armed: false, order: 0, unsure: !tab.pressed && opened.has(own) });
-        opened.add(own);
+        // Refused, one may still take over the entry of one that closed, others wait for a press.
+        const again = seen.has(own);
+        const unsure = tab.refuses || (!tab.pressed && again);
+        model.push({ name: own, armed: false, opened: (clock += 1), unsure, again });
+        seen.add(own);
       };
       adds(name);
       // Before its entry has landed, it closes again, or another opens.
-      const at = browser === 'with it, and pushes the app puts off' ? random(4) : 3;
+      const at = browser === 'with it, and navigations the app puts off' ? random(4) : 3;
       const other = names[random(names.length)]!;
       if (at === 0) {
         log.push('and close it');
@@ -328,6 +369,12 @@ async function walk(seed: number, browser: Kind) {
       } else if (at < 3 && !model.some((own) => own.name === other)) {
         log.push(`and open ${other}`);
         adds(other);
+      }
+      // Back, its entry not there yet.
+      if (at < 3 && random(4) === 0) {
+        log.push('Back before it lands');
+        travel(-1);
+        continue;
       }
       await tab.land();
       arm();
@@ -338,15 +385,25 @@ async function walk(seed: number, browser: Kind) {
       if (random(2) === 0) await press();
       act(() => setOpen(own.name, false));
       model = model.filter((other) => other.name !== own.name);
+      // What closing writes may land later, those that waited for it opening then.
+      if (random(2) === 0 || model.some(({ armed }) => !armed)) await tab.land();
       arm();
     } else if (kind < 6) {
       if (!withNavigation && linked) continue;
       const to = tab.route() === 'p' ? 'q' : 'p';
       log.push(`link to ${to}`);
+      tab.refuses = false;
       await press();
       for (const own of shown()) own.leftAt = tab.key();
       history.pushState({ route: to }, '', `https://app.test/${to}${step}`);
+      const own = random(3) === 0 ? shown()[0] : undefined;
+      if (own) {
+        log.push(`and close ${own.name}`);
+        act(() => setOpen(own.name, false));
+        model = model.filter((other) => other !== own);
+      }
       await tab.land();
+      check(tab.route() === to, 'the link never landed');
       act(() => setRoute(to));
       await tab.land();
       // The page's own overlays, shown again, add their entries anew: last, in React's order.
@@ -361,7 +418,7 @@ async function walk(seed: number, browser: Kind) {
         ...again.map((own) => ({
           ...own,
           armed: true,
-          order: (clock += 1),
+          opened: (clock += 1),
           // One that refused a Back waits for those opened since.
           unsure: own.unsure || own.after !== undefined,
           after: undefined,
@@ -378,6 +435,10 @@ async function walk(seed: number, browser: Kind) {
       log.push(far ? 'Forward two' : 'Forward');
       travel(far ? 2 : 1);
     } else {
+      if (browser === 'with it, and navigations the app refuses at times') {
+        tab.refuses = random(2) === 0;
+        log.push(tab.refuses ? 'the guard refuses' : 'the guard lets go');
+      }
       log.push('press');
       await press();
     }
@@ -401,21 +462,23 @@ describe('useCloseOnBack in random sequences', () => {
     resetCloseOnBackForTests();
   });
 
-  it.each<Kind>(['with the Navigation API', 'without it', 'with it, and pushes the app puts off'])(
-    '%s, one Back closes the overlay opened last, and only that',
-    async (browser) => {
-      const failures: string[] = [];
-      for (let seed = 1; seed <= SEQUENCES; seed += 1) {
-        resetCloseOnBackForTests();
-        try {
-          await walk(seed, browser);
-        } catch (error) {
-          failures.push((error as Error).message);
-        }
-        cleanup();
+  it.each<Kind>([
+    'with the Navigation API',
+    'without it',
+    'with it, and navigations the app puts off',
+    'with it, and navigations the app refuses at times',
+  ])('%s, one Back closes the overlay opened last, and only that', async (browser) => {
+    const failures: string[] = [];
+    for (let seed = 1; seed <= SEQUENCES; seed += 1) {
+      resetCloseOnBackForTests();
+      try {
+        await walk(seed, browser);
+      } catch (error) {
+        failures.push((error as Error).message);
       }
-      failures.sort((a, b) => a.length - b.length);
-      expect(failures.slice(0, 5).join('\n\n')).toBe('');
-    },
-  );
+      cleanup();
+    }
+    failures.sort((a, b) => a.length - b.length);
+    expect(failures.slice(0, 5).join('\n\n')).toBe('');
+  });
 });
