@@ -5,6 +5,27 @@ import { keptPlacesForTests, resetCloseOnBackForTests, useCloseOnBack } from './
 import { isOverlayStep } from './overlay-mark';
 import { closeOnBackEnabled, type ClosedBy } from './closed-by';
 
+/** A router that listened to `popstate` before the module loaded, so it hears each step first. */
+const router = vi.hoisted(() => {
+  const early: { answer?: () => void } = {};
+  window.addEventListener(
+    'popstate',
+    (event) => {
+      const { answer } = early;
+      if (!answer) return;
+      early.answer = undefined;
+      // A browser runs the microtasks between two listeners, where jsdom runs them after the last.
+      event.stopImmediatePropagation();
+      answer();
+      setTimeout(() =>
+        window.dispatchEvent(new PopStateEvent('popstate', { state: history.state as unknown })),
+      );
+    },
+    true,
+  );
+  return early;
+});
+
 function Surface({
   open,
   onClose,
@@ -1106,6 +1127,69 @@ describe('useCloseOnBack', () => {
         await act(() => travel(-1));
         expect(closed).toEqual(['second', 'second']);
       });
+    });
+
+    it('Back from one opened over a closed one, its address replaced, takes one step, a router writing the entry first', async () => {
+      const { travel, index, traverseTo } = fakeNavigation();
+      const closed: string[] = [];
+      const page = (first: boolean, second: boolean) => (
+        <>
+          <Surface open={first} onClose={() => closed.push('first')} />
+          <Surface
+            open={second}
+            onClose={() => {
+              closed.push('second');
+              rerender(page(false, false));
+            }}
+          />
+        </>
+      );
+      const { rerender } = render(page(true, false));
+      history.replaceState(history.state, '', '?draft');
+      rerender(page(false, true));
+      await settled();
+      expect(index()).toBe(2);
+      router.answer = () => history.replaceState(history.state, '');
+      await act(() => travel(-1));
+      await settled();
+      expect(closed).toEqual(['second']);
+      expect(traverseTo).not.toHaveBeenCalled();
+      expect(index()).toBe(1);
+    });
+
+    it('a closed one, its mark lost to a router on Back, still takes no Back of its own', async () => {
+      const { travel, land, index } = fakeNavigation({ defers: true });
+      const page = (first: boolean, second: boolean) => (
+        <>
+          <Surface open={first} onClose={() => {}} />
+          <Surface open={second} onClose={() => rerender(page(false, false))} />
+        </>
+      );
+      const landed = async () => {
+        for (let i = 0; i < 6; i += 1) {
+          land();
+          await act(async () => {});
+        }
+      };
+      const { rerender } = render(page(true, false));
+      await landed();
+      history.replaceState(history.state, '', '?draft');
+      land();
+      rerender(page(false, true));
+      await landed();
+      expect(index()).toBe(2);
+      router.answer = () => {
+        history.replaceState({ router: 1 }, '');
+        land();
+      };
+      await act(() => travel(-1));
+      await settled();
+      expect(index()).toBe(1);
+      expect(history.back).not.toHaveBeenCalled();
+      await act(() => travel(-1));
+      await settled();
+      expect(history.back).toHaveBeenCalledTimes(1);
+      vi.restoreAllMocks();
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {

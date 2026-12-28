@@ -305,8 +305,15 @@ function placeOf(key: string | undefined): number | undefined {
     .find((entry) => entry.key === key)?.index;
 }
 
+// The mark of the entry at this place, where the page wrote over it: the one under an open overlay's
+// entry lists those below it.
+function markUnder(place: number): Mark | null {
+  const above = armed.find(({ key }) => key !== undefined && placeOf(key) === place + 1);
+  const mark = above && added.get(above.id)?.mark;
+  return mark ? { ...mark, open: mark.open.slice(0, -1) } : null;
+}
+
 function onPopState() {
-  const mark = readMark();
   const from = lastSeenMark();
   const fromHref = lastSeenHref;
   const fromIndex = lastSeenIndex;
@@ -319,6 +326,7 @@ function onPopState() {
   const index = navigation?.currentEntry?.index;
   // Where the Navigation API tells the direction, a step back is never the fragment's own.
   const back = index !== undefined && fromIndex !== undefined && index < fromIndex;
+  const mark = readMark() ?? (back ? markUnder(index) : null);
   if (
     !mark &&
     !back &&
@@ -952,7 +960,11 @@ function noteWrite(event: Event) {
     if (popping && type === 'traverse' && to === popping.toKey) popping.started = true;
     return;
   }
-  if (popping && type === 'traverse') popping.taken = true;
+  if (type === 'traverse') {
+    if (popping) popping.taken = true;
+    // Before the `popstate`, which a router may hear first.
+    else forgetClosing();
+  }
   if (writing || (type !== 'push' && type !== 'replace')) return;
   if (type === 'push') pageIndex = navigationApi()?.currentEntry?.index;
   if (pushing) {
@@ -977,6 +989,14 @@ function noteWrite(event: Event) {
   if (type === 'replace' && closing.size > 0) queueMicrotask(settle);
   // Those that waited for a navigation put off.
   if (waiting.length > 0) queueMicrotask(flush);
+}
+
+// A step of the person's own: an entry a closed overlay left is a dead one from now on, which the
+// next Back steps over (a router writes the entry it lands on, and that write is its answer to the
+// step, not the page replacing the overlay's entry).
+function forgetClosing() {
+  for (const id of closing) added.delete(id);
+  closing.clear();
 }
 
 function endPop() {
@@ -1052,11 +1072,7 @@ if (typeof window !== 'undefined')
         land(pop);
         return;
       }
-      // A step of the person's own: an entry a closed overlay left is a dead one from now on,
-      // which the next Back steps over (a router writes the entry it lands on, and that write
-      // is its answer to the step, not the page replacing the overlay's entry).
-      for (const id of closing) added.delete(id);
-      closing.clear();
+      forgetClosing();
       // Another step (the person's own Back at the same moment) overtook the module's: the browser
       // takes steps in turn, so the module's, not landed first, never will.
       if (pop) endPop();

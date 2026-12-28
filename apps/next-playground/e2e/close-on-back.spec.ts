@@ -812,6 +812,26 @@ for (const route of ['/back', '/pages-back']) {
         await expect(page).toHaveURL(/\/$/);
       });
 
+      test('one closed, its address replaced, as another opens: each Back closes one', async ({
+        page,
+      }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        await grown(page, entries, 1);
+        await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+        await expect(page).toHaveURL(/\?draft=1$/);
+        await press(page, 'Cancel', 'Show comments');
+        await expect(dialog(page, 'New note')).toBeHidden();
+        const comments = dialog(page, 'Comments');
+        await expect(comments).toBeVisible();
+        await grown(page, entries, 2);
+        await page.goBack();
+        await expect(comments).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
+
       test('Back before the entry of the one on top lands closes that one', async ({ page }) => {
         const entries = await deferring(page);
         await page.getByRole('button', { name: 'Write a note' }).click();
