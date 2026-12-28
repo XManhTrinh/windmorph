@@ -66,6 +66,12 @@ export async function PopoverBody(): Promise<ComponentDoc> {
               window with a close button. It keeps the form it opened in until it closes, so turning
               a phone doesn&apos;t empty its fields.
             </li>
+            <li>
+              While open, it counts among the page&apos;s open popups, for something of your own
+              that floats over the page and keeps clear of them (
+              <InlineCode>useOpenPopupBoxes</InlineCode>, from{' '}
+              <InlineCode>@windmorph/react/primitives</InlineCode>).
+            </li>
           </ul>
         </section>
       </>
