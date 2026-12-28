@@ -162,7 +162,9 @@ interface NavigationEntryLike {
 
 interface NavigationLike {
   canGoForward?: boolean;
-  currentEntry?: NavigationEntryLike | null;
+  // Set while a navigation a `navigate` listener answered is under way.
+  transition?: { from: { id: string } } | null;
+  currentEntry?: (NavigationEntryLike & { id: string }) | null;
   entries?: () => NavigationEntryLike[];
   traverseTo?: (key: string) => { committed: Promise<unknown>; finished?: Promise<unknown> };
   addEventListener?: (
@@ -175,6 +177,14 @@ interface NavigationLike {
 
 function navigationApi(): NavigationLike | undefined {
   return (globalThis as { navigation?: NavigationLike }).navigation;
+}
+
+// Whether a navigation, the page's own or this module's, is put off and has yet to land: a write or
+// a step now would cancel it. (Once landed, the page's entry has another id, after a replace too.)
+function isPutOff(): boolean {
+  const navigation = navigationApi();
+  const from = navigation?.transition?.from;
+  return from !== undefined && from.id === navigation?.currentEntry?.id;
 }
 
 // The mark of the entry the page is on. A router may rewrite the entry's state without it (the
@@ -324,6 +334,8 @@ function onPopState() {
   // Whether the entry a mark is on is that of a surface open until now.
   const live = (on: Mark | null) =>
     on !== null && before.some(({ id, at }) => at === on.open.length - 1 && on.open[at] === id);
+  // A push put off never lands once the page has stepped, whether or not the browser said so.
+  if (pushing && !isPutOff()) cancelPush();
   // Every armed overlay whose entry is gone closes, the newest first.
   const gone = armed.filter((entry) => !holds(entry, mark)).reverse();
   armed = armed.filter((entry) => !gone.includes(entry));
@@ -568,6 +580,11 @@ function armNow(request: Request) {
     // Put off by the app: the page is on the entry below yet, whose key isn't the overlay's. The
     // mark tells until the push lands (`landPush`).
     if (below !== undefined && navigationApi()?.currentEntry?.key === below) {
+      if (!isPutOff()) {
+        // Refused at once (`preventDefault()` in the app's `navigate` listener): none will land.
+        waitForPress(request);
+        return;
+      }
       late = mark;
       pushing = { request, on: current ?? { base, open: [] } };
       see(pushing.on);
@@ -746,6 +763,10 @@ function cancelPush() {
   pushing = null;
   armed = armed.filter((entry) => entry.id !== request.id);
   added.delete(request.id);
+  waitForPress(request);
+}
+
+function waitForPress(request: Request) {
   waiting = [request, ...waiting];
   needsFreshActivation = true;
   watchActivation();
@@ -819,13 +840,13 @@ function stay(to: string) {
   if (navigationApi()?.currentEntry?.key !== to) return;
   const mark = readMark();
   see(mark);
+  if (pushing && !isPutOff()) cancelPush();
   const gone = armed.filter((entry) => !holds(entry, mark));
   armed = armed.filter((entry) => !gone.includes(entry));
   counter += 1;
-  for (const { id, onBack } of gone) {
-    added.delete(id);
-    waiting.push({ id, onBack, after: counter });
-  }
+  // Under those waiting already, which opened over them.
+  for (const { id } of gone) added.delete(id);
+  waiting = [...gone.map(({ id, onBack }) => ({ id, onBack, after: counter })), ...waiting];
   marksAhead = true;
   flush();
 }

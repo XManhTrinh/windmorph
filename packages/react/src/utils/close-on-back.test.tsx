@@ -443,10 +443,11 @@ describe('useCloseOnBack', () => {
      * A Navigation API over jsdom's history: entry keys that stay through a replace. With
      * `waits`, a `traverseTo` waits for the test: `begin()` fires its `navigate` event, `take()`
      * moves the page, `commit()` and `cancel()` settle its promise, in any order, so a write, a person's step or a late
-     * rejection can come between them. With `defers`, the app puts each push off
-     * (`precommitHandler`), until `land()`.
+     * rejection can come between them. With `defers`, the app puts each push and replace off
+     * (`precommitHandler`), until `land()`; `refuse(true)` has it refuse each at once
+     * (`preventDefault()`); with `silent`, a step says nothing of the push it cancels.
      */
-    function fakeNavigation({ waits = false, defers = false } = {}) {
+    function fakeNavigation({ waits = false, defers = false, silent = false } = {}) {
       let keys = ['start'];
       let index = 0;
       let next = 0;
@@ -461,27 +462,41 @@ describe('useCloseOnBack', () => {
       const replace = history.replaceState.bind(history);
       const go = history.go.bind(history);
       let land: (() => void) | undefined;
+      let refuses = false;
+      // Each write gives the entry a new id, as each push gives it a new key.
+      let id = 0;
       // Any other navigation takes the place of a push not landed yet, as in a browser.
       const cancel = () => {
         if (!land) return;
         land = undefined;
         fire('navigateerror', {});
       };
-      vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
+      const navigate = (commit: () => void) => {
         cancel();
+        if (refuses) {
+          fire('navigateerror', {});
+          return;
+        }
         land = () => {
           land = undefined;
+          commit();
+        };
+        if (!defers) land();
+      };
+      vi.spyOn(history, 'pushState').mockImplementation((state, unused, url) => {
+        navigate(() => {
           push(state, unused, url);
           keys = [...keys.slice(0, index + 1), `entry-${(next += 1)}`];
           index += 1;
           tell('push');
-        };
-        if (!defers) land?.();
+        });
       });
       vi.spyOn(history, 'replaceState').mockImplementation((state, unused, url) => {
-        cancel();
-        replace(state, unused, url);
-        tell('replace');
+        navigate(() => {
+          replace(state, unused, url);
+          id += 1;
+          tell('replace');
+        });
       });
       vi.spyOn(history, 'back').mockImplementation(() => {
         index -= 1;
@@ -491,11 +506,17 @@ describe('useCloseOnBack', () => {
       // Moves the page by a number of entries, and waits for the browser's `popstate`.
       const travel = async (delta: number) => {
         const before = history.state as unknown;
+        overtake();
         fire('navigate', { navigationType: 'traverse', destination: { key: keys[index + delta] } });
         index += delta;
         tell('traverse');
         go(delta);
         await waitFor(() => expect(history.state).not.toBe(before));
+      };
+      // A step takes the place of a push not landed yet too.
+      const overtake = () => {
+        if (silent) land = undefined;
+        else cancel();
       };
       const steps: {
         key: string;
@@ -506,6 +527,7 @@ describe('useCloseOnBack', () => {
       }[] = [];
       const traverseTo = vi.fn((key: string) => {
         if (!waits) {
+          overtake();
           const to = keys.indexOf(key);
           const delta = to - index;
           index = to;
@@ -530,7 +552,10 @@ describe('useCloseOnBack', () => {
       });
       vi.stubGlobal('navigation', {
         get currentEntry() {
-          return { index, key: keys[index]!, sameDocument: true };
+          return { index, key: keys[index]!, id: `${keys[index]!}-${id}`, sameDocument: true };
+        },
+        get transition() {
+          return land ? { from: { id: `${keys[index]!}-${id}` } } : null;
         },
         entries: () => keys.map((key, at) => ({ index: at, key, sameDocument: true })),
         traverseTo,
@@ -567,6 +592,9 @@ describe('useCloseOnBack', () => {
         drop,
         land: () => land?.(),
         cancel,
+        refuse: (on: boolean) => {
+          refuses = on;
+        },
       };
     }
 
@@ -751,7 +779,20 @@ describe('useCloseOnBack', () => {
       expect(index()).toBe(0);
     });
 
-    describe('with pushes the app puts off', () => {
+    describe('with navigations the app puts off or refuses', () => {
+      beforeEach(() => {
+        vi.stubGlobal(
+          'navigator',
+          Object.create(navigator, {
+            userActivation: { value: { hasBeenActive: true, isActive: true } },
+          }),
+        );
+      });
+      // The address goes back at once, not put off.
+      afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+      });
       const pair = (first: boolean, second: boolean, closed: string[] = []) => (
         <>
           <Surface open={first} onClose={() => closed.push('first')} />
@@ -760,7 +801,7 @@ describe('useCloseOnBack', () => {
       );
       /** Lands each push, and those the module asks for as one lands. */
       const landed = async (land: () => void) => {
-        for (let i = 0; i < 3; i += 1) {
+        for (let i = 0; i < 6; i += 1) {
           land();
           await act(async () => {});
         }
@@ -819,6 +860,53 @@ describe('useCloseOnBack', () => {
         expect(index()).toBe(2);
         await act(() => travel(-1));
         expect(closed).toEqual(['second']);
+      });
+
+      it('one refused at once is made again at the next press, with those opened since', async () => {
+        const { travel, index, refuse } = fakeNavigation();
+        const closed: string[] = [];
+        refuse(true);
+        const { rerender } = render(pair(true, false, closed));
+        expect(index()).toBe(0);
+        refuse(false);
+        rerender(pair(true, true, closed));
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('one refused, then closed, adds nothing later and holds back no other', async () => {
+        const { travel, index, refuse } = fakeNavigation();
+        const closed: string[] = [];
+        history.pushState({ page: 2 }, '', '?2');
+        refuse(true);
+        const { rerender } = render(pair(true, false, closed));
+        refuse(false);
+        await act(() => travel(-1));
+        rerender(pair(false, false, closed));
+        history.pushState({ page: 3 }, '', '?3');
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        expect(index()).toBe(1);
+        rerender(pair(false, true, closed));
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('one a step cancels, with no word from the browser, holds back no other', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true, silent: true });
+        const closed: string[] = [];
+        history.pushState({ page: 2 }, '', '?2');
+        land();
+        const { rerender } = render(pair(true, false, closed));
+        await act(() => travel(-1));
+        rerender(pair(false, false, closed));
+        rerender(pair(false, true, closed));
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(1);
+        expect(mark()).toMatchObject({ open: [expect.any(String)] });
       });
     });
 
@@ -1141,6 +1229,39 @@ describe('useCloseOnBack', () => {
         expect(leave('/list').defaultPrevented).toBe(true);
         await settled();
         expect(index()).toBe(0);
+      });
+
+      it('refused while the push of a dialog over another is put off, it leaves both an entry', async () => {
+        const { index, land, leave, listen, travel } = fakeNavigation({
+          defers: true,
+          silent: true,
+        });
+        stubLoad((url) => void leave(url));
+        const closed: string[] = [];
+        const page = (second: boolean) => (
+          <>
+            <Surface open onClose={() => closed.push('first')} />
+            <Surface open={second} onClose={() => closed.push('second')} />
+          </>
+        );
+        const { rerender } = render(page(false));
+        land();
+        rerender(page(true));
+        listen('navigate', (event) => {
+          if ((event as Event & { navigationType?: string }).navigationType === 'replace')
+            event.preventDefault();
+        });
+        leave('/list');
+        await settled();
+        expect(index()).toBe(0);
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        for (let i = 0; i < 4; i += 1) {
+          land();
+          await act(async () => {});
+        }
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
       });
 
       it('is left alone when the page has refused it already', async () => {

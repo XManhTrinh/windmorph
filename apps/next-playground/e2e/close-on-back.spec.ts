@@ -778,6 +778,41 @@ for (const route of ['/back', '/pages-back']) {
       });
     });
 
+    test.describe('an app whose guard refuses a navigation', () => {
+      test('the dialog has its entry at the next press, and Back closes it', async ({ page }) => {
+        await page.addInitScript(() => {
+          const { navigation } = window as unknown as { navigation?: EventTarget };
+          navigation?.addEventListener('navigate', (event) => {
+            const { navigationType } = event as Event & { navigationType: string };
+            if (navigationType === 'push' && 'refusing' in window) event.preventDefault();
+          });
+        });
+        await arrive(page);
+        const entries = await page.evaluate(() => {
+          Object.assign(window, { refusing: true });
+          return history.length;
+        });
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        const note = dialog(page, 'New note');
+        await expect(note).toBeVisible();
+        await page.evaluate(() => Reflect.deleteProperty(window, 'refusing'));
+        await page.getByRole('textbox', { name: 'Note' }).click();
+        expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+        // One opened over it, its push let through, closes alone.
+        await page.getByRole('button', { name: 'Formatting help' }).click();
+        const help = dialog(page, 'Formatting help');
+        await expect(help).toBeVisible();
+        await page.goBack();
+        await expect(help).toBeHidden();
+        await expect(note).toBeVisible();
+        await page.goBack();
+        await expect(note).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
+    });
+
     test('a panel that follows the address, closed by its button, never opens again on Back', async ({
       page,
     }) => {
