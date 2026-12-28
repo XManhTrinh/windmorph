@@ -647,6 +647,8 @@ function disarm(id: string) {
     pushing = null;
     added.delete(id);
     if (write('replaceState', stateWith(on))) see(on);
+    // One closed below it, whose entry the page has replaced, waited for it (`settle`).
+    if (closing.size > 0) queueMicrotask(settle);
     flush();
     if (armed.length === 0) stopListening();
     return;
@@ -693,7 +695,9 @@ function replacedHere(): string | undefined {
 // it since, and carries what the page wrote (its address and state) onto the entry it lands on,
 // the page's own. A surface still open above a closed one keeps both.
 function settle() {
-  if (popping) return;
+  // One put off (the push of a surface opened over the entry, the page's own) would be cancelled by
+  // the step. A replace that lands comes back here (`noteWrite`); a push leaves the entry behind.
+  if (popping || isPutOff()) return;
   const id = replacedHere();
   const record = id === undefined ? undefined : added.get(id);
   if (id === undefined || !record) {

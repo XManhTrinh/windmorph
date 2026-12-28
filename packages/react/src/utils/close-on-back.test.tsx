@@ -1020,6 +1020,61 @@ describe('useCloseOnBack', () => {
         expect(closed).toEqual(['second']);
         expect(location.search).toBe('?item=2');
       });
+
+      it('one that closes, its address replaced, as another opens over it leaves that one its entry', async () => {
+        const { travel, land, index, traverseTo } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        rerender(pair(false, true, closed));
+        // The module's queued step, if it takes one, comes before the write lands.
+        await act(async () => {});
+        await landed(land);
+        await settled();
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(index()).toBe(2);
+        expect(location.search).toBe('?item=2');
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
+
+      it('one that closes, its address replaced, is stepped off once the one opened over it closes unlanded', async () => {
+        const { land, index, refuse } = fakeNavigation({ defers: true });
+        const { rerender } = render(pair(true, false));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        rerender(pair(false, true));
+        await act(async () => {});
+        // Its push is cancelled, and nothing takes its place.
+        refuse(true);
+        rerender(pair(false, false));
+        refuse(false);
+        await act(async () => {});
+        await landed(land);
+        await settled();
+        await landed(land);
+        expect(index()).toBe(0);
+        expect(location.search).toBe('?item=2');
+      });
+
+      it("one that closes, its address replaced, while the page's own push is put off leaves it to land", async () => {
+        const { land, index, traverseTo } = fakeNavigation({ defers: true });
+        const { rerender } = render(pair(true, false));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        history.pushState({ page: 'next' }, '', '?next');
+        rerender(pair(false, false));
+        await act(async () => {});
+        await landed(land);
+        await settled();
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(location.search).toBe('?next');
+        expect(index()).toBe(2);
+      });
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {
