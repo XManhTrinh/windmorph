@@ -512,6 +512,17 @@ const STATEMENTS: readonly Statement[] = [
     why: "the field follows a form's reset",
   },
   {
+    file: 'content/components/message-field.tsx',
+    says: [/leaves focus on Send, it comes once focus moves on/],
+    why: 'Send keeps focus after a send by key, so emptyAction waits',
+  },
+  {
+    file: 'content/components/accessibility/message-field.ts',
+    not: [/Focus and the caret stay in the text/],
+    says: [/docked below the field, it stays on Send/],
+    why: 'focus fell to the page',
+  },
+  {
     file: 'content/components/phone-field.tsx',
     not: [/from being sent empty/],
     says: [
@@ -545,6 +556,7 @@ const STATEMENTS: readonly Statement[] = [
       /selects one row over all pages/,
       /goes by the day the cell shows/,
       /names your own font's digits/,
+      /verticalAlign: 'top'/,
     ],
     why: 'widths within their limits, rows that are gone, and the day a filter goes by',
   },

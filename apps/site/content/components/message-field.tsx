@@ -178,9 +178,11 @@ export async function MessageFieldBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>emptyAction</InlineCode> takes the send button&apos;s place while there is
-              no text, such as a microphone. <InlineCode>{'send={false}'}</InlineCode> hides the
-              send button, and <InlineCode>{'sendVariant="standard"'}</InlineCode> shows it as the
-              icon alone, in primary.
+              nothing to send, such as a microphone. After a send by key that leaves focus on Send,
+              it comes once focus moves on. Without one, an open field keeps Send there, disabled.{' '}
+              <InlineCode>{'send={false}'}</InlineCode> hides the send button, and{' '}
+              <InlineCode>{'sendVariant="standard"'}</InlineCode> shows it as the icon alone, in
+              primary.
             </li>
             <li>
               <InlineCode>onFileAccept</InlineCode> gets files pasted or dropped onto the field that
