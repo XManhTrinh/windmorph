@@ -908,6 +908,50 @@ describe('useCloseOnBack', () => {
         expect(index()).toBe(1);
         expect(mark()).toMatchObject({ open: [expect.any(String)] });
       });
+
+      it.each(['puts off', 'refuses'])(
+        'two opened at once over the entry of one that closed close one Back at a time, where the app %s the writes',
+        async (how) => {
+          const { travel, land, index, refuse } = fakeNavigation({ defers: how === 'puts off' });
+          const closed: string[] = [];
+          const page = (open: string) =>
+            ['old', 'first', 'second'].map((name) => (
+              <Surface key={name} open={open.includes(name)} onClose={() => closed.push(name)} />
+            ));
+          const { rerender } = render(page('old'));
+          await landed(land);
+          rerender(page(''));
+          await landed(land);
+          expect(mark()).toMatchObject({ spent: true });
+          refuse(how === 'refuses');
+          rerender(page('first second'));
+          refuse(false);
+          fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+          await landed(land);
+          expect(index()).toBe(2);
+          await act(() => travel(-1));
+          expect(closed).toEqual(['second']);
+          rerender(page('first'));
+          await act(() => travel(-1));
+          expect(closed).toEqual(['second', 'first']);
+          expect(index()).toBe(0);
+        },
+      );
+
+      it('one opened again before its entry is marked spent keeps it from one opened over it', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(false, false, closed));
+        rerender(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+      });
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {

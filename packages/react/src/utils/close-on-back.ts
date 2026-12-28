@@ -196,7 +196,11 @@ function currentMark(): Mark | null {
   let kept: Mark | null = null;
   for (const record of added.values())
     if (key !== undefined && record.key === key) kept = record.mark;
-  return readMark() ?? (location.href === lastSeenHref ? lastSeenMark() : null) ?? kept;
+  const mark = readMark();
+  // The entry of an open overlay is never spent: the write that says whose it is has yet to land,
+  // or never will (an app that puts replaces off, or refuses them).
+  if (mark?.spent && kept && armed.some(({ id }) => id === owner(kept))) return kept;
+  return mark ?? (location.href === lastSeenHref ? lastSeenMark() : null) ?? kept;
 }
 
 // Where the app's own state is kept on an overlay's entry when it is no plain object (a string, a
@@ -554,6 +558,7 @@ function armNow(request: Request) {
   // still knows which overlays it holds.
   let at = ownPlace(id);
   let late: Mark | undefined;
+  let taken: Mark | undefined;
   // The page's own entries under it are the same for a surface added above.
   const under = current?.under === undefined ? null : { under: current.under };
   if (current && !readMark()) write('replaceState', stateWith(current));
@@ -566,6 +571,8 @@ function armNow(request: Request) {
     // closing one dialog and opening another leaves one entry, not two.
     const mark: Mark = { base: current.base, open: [...current.open.slice(0, -1), id], ...under };
     if (!write('replaceState', stateWith(mark))) return;
+    // The entry is this overlay's from now on, by its key, even where the app puts the write off.
+    taken = mark;
     see(mark);
     at = mark.open.length - 1;
     closing.delete(spentTop);
@@ -598,7 +605,7 @@ function armNow(request: Request) {
   closing.delete(id);
   let { key, href } = places.get(id) ?? { key: undefined, href: location.href };
   // Not where the entry the page is on is another's, above its own.
-  const mark = late ?? currentMark();
+  const mark = late ?? taken ?? currentMark();
   if (mark && owner(mark) === id) {
     key = late ? undefined : navigationApi()?.currentEntry?.key;
     href = location.href;

@@ -776,6 +776,27 @@ for (const route of ['/back', '/pages-back']) {
         await page.goBack();
         await expect(page).toHaveURL(/\/$/);
       });
+
+      test('two opened at once after another closed close one Back at a time', async ({ page }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        await grown(page, entries, 1);
+        await page.keyboard.press('Escape');
+        await expect(dialog(page, 'New note')).toBeHidden();
+        // Its entry is marked spent, for the next to take over.
+        await page.waitForFunction(() => JSON.stringify(history.state).includes('"spent":true'));
+        await page.getByRole('heading', { name: 'Back closes dialogs' }).click();
+        await press(page, 'Write a note', 'Show comments');
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(2);
+        await grown(page, entries, 2);
+        await page.goBack();
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(1);
+        await page.goBack();
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0);
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
     });
 
     test.describe('an app whose guard refuses a navigation', () => {
