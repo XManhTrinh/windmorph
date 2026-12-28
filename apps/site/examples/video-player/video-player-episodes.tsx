@@ -84,15 +84,15 @@ export function VideoPlayerEpisodes() {
                   onClick={() => choose(at)}
                   aria-current={at === index || undefined}
                   data-autofocus={at === index ? '' : undefined}
-                  className="wm-focus-ring-on-media flex w-full cursor-pointer flex-col rounded-corner-small text-start"
+                  className="flex w-full cursor-pointer flex-col gap-1 rounded-corner-small pb-1 text-start outline-offset-2 focus-visible:outline-[3px] focus-visible:outline-current"
                 >
                   <img
                     alt=""
                     src={`/media/bento/${picture}`}
                     className="aspect-video w-full rounded-corner-small object-cover"
                   />
-                  <span className="px-1 pt-1 text-label-large">{title}</span>
-                  <span className="px-1 pt-1 pb-0.5 text-body-small">
+                  <span className="px-1 text-label-large">{title}</span>
+                  <span className="px-1 text-body-small">
                     {at === index ? 'Playing now' : '18 seconds'}
                   </span>
                 </button>

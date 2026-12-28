@@ -8,6 +8,74 @@ const LIST = `flex flex-col gap-2 ps-5 ${TEXT} [&>li]:list-disc`;
 const HEADING = 'text-headline-small text-on-surface';
 const SECTION = 'flex flex-col gap-3';
 
+/** Where each prop of the ready-made player goes in one built from the parts. */
+const PROPS: readonly (readonly [props: string, part: string, as: string])[] = [
+  [
+    'poster, posterLoading, posterDelay, fit, tap, doubleTap, pictureMutedPress, videoRef, videoProps',
+    'VideoPlayerPicture',
+    'the same',
+  ],
+  ['topStart, topEnd, bottomStart, bottomEnd', 'VideoPlayerCorner', 'place'],
+  ['overlay', 'VideoPlayerOverlay', 'its own props'],
+  ['panel', 'VideoPlayerPanel', 'its own props'],
+  ['layout', 'VideoPlayerControls, VideoPlayerControlGroup', 'place, side'],
+  ['topShade', 'VideoPlayerControls', 'the same, at the top'],
+  ['controls', 'VideoPlayerControl', 'its own props'],
+  [
+    'timeDisplay, defaultTimeDisplay, onTimeDisplayChange',
+    'VideoPlayerTime',
+    'display, defaultDisplay, onDisplayChange',
+  ],
+  ['previousPreview, nextPreview', 'VideoPlayerPrevious, VideoPlayerNext', 'preview'],
+  ['settings', 'VideoPlayerSettingsButton', 'children'],
+  ['settingsBadge', 'VideoPlayerSettingsButton', 'badge'],
+  ['playPauseMark', 'VideoPlayerMiddle', 'mark'],
+  ['progressLine', 'VideoPlayerProgress', 'the part itself'],
+  ['ended', 'VideoPlayerOverlay', 'your own, shown once the state says ended'],
+];
+
+function PropsToParts() {
+  const caption = 'Where each prop of VideoPlayer goes';
+  return (
+    <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      className="overflow-x-auto rounded-corner-large border border-outline-variant outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-secondary"
+    >
+      <table className="w-full text-start text-body-medium text-on-surface">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="bg-surface-container text-label-large text-on-surface-variant">
+          <tr>
+            <th scope="col" className="px-4 py-3 text-start">
+              On VideoPlayer
+            </th>
+            <th scope="col" className="px-4 py-3 text-start">
+              The part
+            </th>
+            <th scope="col" className="px-4 py-3 text-start">
+              There it is
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {PROPS.map(([props, part, as]) => (
+            <tr key={props} className="border-t border-outline-variant">
+              <th scope="row" className="px-4 py-2 text-start font-plain">
+                <code>{props}</code>
+              </th>
+              <td className="px-4 py-2">
+                <code>{part}</code>
+              </td>
+              <td className="px-4 py-2 text-on-surface-variant">{as}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** The page of the parts a player of one's own is built from: which way to choose, and each part. */
 export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
   const overview = await exampleSection([
@@ -113,7 +181,12 @@ export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
               The parts read the player from the root, so they work in components of your own at any
               depth, and only inside a root.
             </li>
+            <li>
+              A prop of <InlineCode>VideoPlayer</InlineCode> that isn&apos;t in this table goes on
+              the root.
+            </li>
           </ul>
+          <PropsToParts />
         </section>
 
         <section className={SECTION}>
@@ -141,9 +214,10 @@ export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
               <InlineCode>VideoPlayerCorner</InlineCode>, at one of four places (
               <InlineCode>place</InlineCode>), for a title, a tag, a logo or a button.{' '}
               <InlineCode>hides</InlineCode> has it come and go with the controls,{' '}
-              <InlineCode>pressable</InlineCode> has a corner at an end take presses,{' '}
-              <InlineCode>raised</InlineCode> keeps one at the foot over the bar&apos;s height, and{' '}
-              <InlineCode>inMini</InlineCode> keeps it in the small player.
+              <InlineCode>pressable</InlineCode> has the one at <InlineCode>bottom-end</InlineCode>{' '}
+              take presses, as the other three do by themselves, <InlineCode>raised</InlineCode>{' '}
+              keeps one at the foot over the bar&apos;s height, and <InlineCode>inMini</InlineCode>{' '}
+              keeps it in the small player.
             </li>
             <li>
               <InlineCode>VideoPlayerOverlay</InlineCode>: a layer for cards, or a full card with{' '}
@@ -267,7 +341,10 @@ export async function VideoPlayerPartsBody(): Promise<ComponentDoc> {
             <li>
               From outside the player, <InlineCode>playerRef</InlineCode> on the root has{' '}
               <InlineCode>play</InlineCode>, <InlineCode>pause</InlineCode> and{' '}
-              <InlineCode>seek</InlineCode>.
+              <InlineCode>seek</InlineCode>. A list beside the frame that marks the chapter being
+              played goes in the root and selects it from the state; beside a ready-made{' '}
+              <InlineCode>VideoPlayer</InlineCode>, work it out from{' '}
+              <InlineCode>onTimeUpdate</InlineCode>.
             </li>
           </ul>
         </section>

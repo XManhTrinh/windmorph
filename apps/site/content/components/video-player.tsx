@@ -491,7 +491,8 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
               <InlineCode>rotate</InlineCode>, <InlineCode>previous</InlineCode>,{' '}
               <InlineCode>next</InlineCode>, <InlineCode>shortcuts</InlineCode>). The keys of your
               own controls (<InlineCode>shortcut</InlineCode>: a letter, a symbol as it is typed or
-              a named key, alone or with Shift; never Space, Enter or Tab) always work.{' '}
+              a named key, alone or with Shift; never Space, Enter or Tab) work whatever{' '}
+              <InlineCode>keys</InlineCode> says, but for one the player still uses itself.{' '}
               <InlineCode>?</InlineCode> opens a list of the keys that work now, yours among them,
               as does a row in the settings on a device with more than touch. A{' '}
               <InlineCode>shortcut=&quot;?&quot;</InlineCode> of yours goes before it, and{' '}
@@ -968,7 +969,10 @@ export async function VideoPlayerBody(): Promise<ComponentDoc> {
             <li>
               <InlineCode>setRate</InlineCode> and <InlineCode>setCaptionsLang</InlineCode> are
               optional. Without them the player offers no speed and no captions while the television
-              plays.
+              plays; with them, give <InlineCode>rate</InlineCode> and{' '}
+              <InlineCode>captionsLang</InlineCode> as they are there.{' '}
+              <InlineCode>ended</InlineCode> says the video is over, for Replay and your{' '}
+              <InlineCode>onEnded</InlineCode>.
             </li>
             <li>
               For a button of your own over the browser&apos;s picker, use{' '}

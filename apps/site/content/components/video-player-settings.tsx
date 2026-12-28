@@ -89,8 +89,9 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
               the insets and the most height. With no rows of its own, the panel draws Playback
               speed, Captions with their size and background, Loop and the list of keys from the
               player, and Autoplay and Rotate where the bar has no room for them; your rows go after
-              them, and <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them. Quality
-              and the language of the sound are always yours.
+              them, before the list of keys, and{' '}
+              <InlineCode>defaultRows=&#123;false&#125;</InlineCode> drops them all. Quality and the
+              language of the sound are always yours.
             </li>
             <li>
               As a function, <InlineCode>children</InlineCode> places the player&apos;s rows among
@@ -111,11 +112,14 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Alone, <InlineCode>VideoPlayerSettingsTrigger</InlineCode> takes your button first,
-              then the settings, and gives the button <InlineCode>aria-haspopup</InlineCode>,{' '}
-              <InlineCode>aria-expanded</InlineCode>, <InlineCode>aria-controls</InlineCode> and{' '}
-              <InlineCode>data-open</InlineCode>. The panel opens in the positioned element you name
-              (<InlineCode>container</InlineCode>), at a corner (<InlineCode>placement</InlineCode>,{' '}
-              <InlineCode>bottom-end</InlineCode> by default), and keeps its own dark scope.
+              then the settings. The button is a core <InlineCode>Button</InlineCode> or{' '}
+              <InlineCode>IconButton</InlineCode>, or a component of yours that draws one (a plain{' '}
+              <InlineCode>&lt;button&gt;</InlineCode> opens nothing), and it gets{' '}
+              <InlineCode>aria-haspopup</InlineCode>, <InlineCode>aria-expanded</InlineCode> and{' '}
+              <InlineCode>aria-controls</InlineCode>. The panel opens in the positioned element you
+              name (<InlineCode>container</InlineCode>), at a corner (
+              <InlineCode>placement</InlineCode>, <InlineCode>bottom-end</InlineCode> by default),
+              and keeps its own dark scope.
             </li>
           </ul>
         </section>
@@ -159,13 +163,16 @@ export async function VideoPlayerSettingsBody(): Promise<ComponentDoc> {
             </li>
             <li>
               Every row takes an <InlineCode>icon</InlineCode> (a drawing, or for a switch and the
-              speed a function told the row&apos;s state), a <InlineCode>label</InlineCode>, a{' '}
-              <InlineCode>value</InlineCode>, a <InlineCode>description</InlineCode> and a{' '}
-              <InlineCode>badge</InlineCode> (an option too). A text badge is read after the label
-              (&ldquo;1080p HD&rdquo;); one that isn&apos;t text is read as its{' '}
+              speed a function told the row&apos;s state) and a <InlineCode>label</InlineCode>. All
+              but the speed take a <InlineCode>description</InlineCode> and a{' '}
+              <InlineCode>badge</InlineCode> too, as does an option. What is chosen stands at the
+              row&apos;s end: give an action or a page its <InlineCode>value</InlineCode>, a choice
+              its <InlineCode>valueLabel</InlineCode>; a switch has none. A text badge is read after
+              the label (&ldquo;1080p HD&rdquo;); one that isn&apos;t text is read as its{' '}
               <InlineCode>badgeLabel</InlineCode>. The <InlineCode>description</InlineCode>{' '}
               describes the row rather than joining its name. Its <InlineCode>id</InlineCode> names
-              its page (its label does without one, so give two rows of one label an id each) for{' '}
+              its page (without one its label does, or <InlineCode>speed</InlineCode> for the
+              speed&apos;s, so give two rows of one label an id each) for{' '}
               <InlineCode>page</InlineCode> and <InlineCode>onPageChange</InlineCode>. A row hidden
               by CSS is skipped by the keys, and a page opens on its first row that shows.
             </li>
