@@ -517,6 +517,25 @@ const STATEMENTS: readonly Statement[] = [
     why: 'Send keeps focus after a send by key, so emptyAction waits',
   },
   {
+    file: 'content/components/featured-carousel.tsx',
+    says: [
+      /up to 3 seconds later/,
+      /Where several show whole/,
+      /slides added or removed give the current one another place/,
+    ],
+    why: 'when onIndexChange is called, and how late an app can follow it',
+  },
+  {
+    file: 'content/components/accessibility/media-viewer.ts',
+    says: [/out of the way while a video’s settings/],
+    why: 'Previous and Next lay over the settings of a video',
+  },
+  {
+    file: 'content/components/rich-message-field.tsx',
+    says: [/One copied from FormattedText is pasted as its words/],
+    why: 'a copied mention keeps its person only where its id is in the page',
+  },
+  {
     file: 'content/components/accessibility/message-field.ts',
     not: [/Focus and the caret stay in the text/],
     says: [/docked below the field, it stays on Send/],

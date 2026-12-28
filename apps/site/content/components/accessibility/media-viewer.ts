@@ -60,7 +60,7 @@ export const mediaViewer: ComponentAccessibility = {
   ],
   touchTarget: [
     'Close, the zoom buttons and icon buttons in `actions` are small icon buttons (40px) with an invisible 48 × 48px touch target, kept at density 0 whatever the theme density. Previous and Next are 56px tonal icon buttons.',
-    'Previous and Next show on every window size, so moving between photos never needs a swipe (WCAG 2.5.7).',
+    'Previous and Next show on every window size, so moving between photos never needs a swipe (WCAG 2.5.7). They are out of the way while a video’s settings or its list of keys is open, or its scrubber is dragged.',
     'On touch a swipe down closes the viewer, which the Close button also does. A double-tap or double-click, a pinch, or Ctrl or ⌘ with the wheel zooms, as the zoom buttons and keys do.',
   ],
   motion: [

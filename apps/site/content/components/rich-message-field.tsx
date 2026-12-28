@@ -367,6 +367,17 @@ export async function RichMessageFieldBody(): Promise<ComponentDoc> {
               name as plain text.
             </li>
             <li>
+              A mention or a tag copied in the field keeps its person or tag when it&apos;s pasted
+              in this field or another. One copied from <InlineCode>FormattedText</InlineCode> is
+              pasted as its words, since the ids aren&apos;t in the page. Where the ids may be
+              public, keep it by drawing yours in{' '}
+              <InlineCode>
+                {'<span data-type="mention" data-id={id} data-label={label}>'}
+              </InlineCode>{' '}
+              in <InlineCode>renderMention</InlineCode>, with{' '}
+              <InlineCode>{'data-type="tag"'}</InlineCode> in <InlineCode>renderTag</InlineCode>.
+            </li>
+            <li>
               <InlineCode>{'markersToPlainText(text, { mention, tag })'}</InlineCode> gives the
               words without the markers, for a page&apos;s title and description, a link preview or
               a notification: mentions read <InlineCode>@Name</InlineCode> and tags{' '}
