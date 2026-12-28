@@ -60,6 +60,28 @@ for (const route of ['/back', '/pages-back']) {
       await expect(page).toHaveURL(/\/$/);
     });
 
+    test('closed by its button, then two links on the page: three Backs leave it', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog(page, 'New note')).toBeHidden();
+      const start = page.url();
+      const next = page.getByRole('button', { name: 'Next item, adding an entry' });
+      await next.click();
+      await expect(page).not.toHaveURL(start);
+      const first = page.url();
+      await next.click();
+      await expect(page).not.toHaveURL(first);
+      await page.goBack();
+      await expect(page).toHaveURL(first);
+      await page.goBack();
+      await expect(page).toHaveURL(start);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test('"Save and go" closes the dialog and the navigation lands', async ({ page }) => {
       await arrive(page);
       await page.getByRole('button', { name: 'Write a note' }).click();

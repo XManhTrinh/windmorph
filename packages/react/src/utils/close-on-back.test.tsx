@@ -484,6 +484,8 @@ describe('useCloseOnBack', () => {
       const go = history.go.bind(history);
       let land: (() => void) | undefined;
       let refuses = false;
+      // The app answers a reload itself (`intercept({ handler })`), its handler still running.
+      let reloading = false;
       // Each write gives the entry a new id, as each push gives it a new key.
       let id = 0;
       // Any other navigation takes the place of a push not landed yet, as in a browser.
@@ -576,7 +578,9 @@ describe('useCloseOnBack', () => {
           return { index, key: keys[index]!, id: `${keys[index]!}-${id}`, sameDocument: true };
         },
         get transition() {
-          return land ? { from: { id: `${keys[index]!}-${id}` } } : null;
+          const from = { id: `${keys[index]!}-${id}` };
+          if (land) return { navigationType: 'push', from };
+          return reloading ? { navigationType: 'reload', from } : null;
         },
         entries: () => keys.map((key, at) => ({ index: at, key, sameDocument: true })),
         traverseTo,
@@ -613,6 +617,9 @@ describe('useCloseOnBack', () => {
         drop,
         land: () => land?.(),
         cancel,
+        reload: (on: boolean) => {
+          reloading = on;
+        },
         refuse: (on: boolean) => {
           refuses = on;
         },
@@ -1006,6 +1013,19 @@ describe('useCloseOnBack', () => {
         await act(() => travel(-1));
         expect(closed).toEqual(['first']);
         expect(index()).toBe(1);
+      });
+
+      it('one that opens while the app answers a reload itself adds its entry at once', async () => {
+        const { travel, reload, index } = fakeNavigation();
+        const closed: string[] = [];
+        const { rerender } = render(pair(false, false, closed));
+        reload(true);
+        rerender(pair(true, false, closed));
+        await act(async () => {});
+        expect(index()).toBe(1);
+        reload(false);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['first']);
       });
 
       it("one that opens while the page's own push is put off adds its entry once that fails", async () => {
@@ -2318,6 +2338,24 @@ describe('useCloseOnBack', () => {
     const go = vi.spyOn(history, 'back');
     await back();
     await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    go.mockRestore();
+  });
+
+  it("a closed one under two of the page's own pushes still takes no Back of its own", async () => {
+    const { getByText } = render(<Controlled />);
+    act(() => getByText('open').click());
+    act(() => getByText('close').click());
+    await settled();
+    history.pushState({ page: 2 }, '', '?2');
+    history.pushState({ page: 3 }, '', '?3');
+    const go = vi.spyOn(history, 'back');
+    await back();
+    await back();
+    await settled();
+    expect(go).toHaveBeenCalledTimes(2);
+    await back();
+    // The Back off the closed one's entry, then the step on past the page's own.
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(4));
     go.mockRestore();
   });
 

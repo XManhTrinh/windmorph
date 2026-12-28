@@ -79,8 +79,8 @@ let pushing: { request: Request; on: Mark } | null = null;
 // Counts openings and Backs, to order them.
 let counter = 0;
 let listening = false;
-// Set once a Back has closed something or stepped over a dead entry: a marked entry may then
-// be ahead in history, and Forward may land on it. Cleared by an entry of ours, which drops
+// Set once an overlay closed, by Back or another way: its dead entry may then be ahead in history,
+// where Forward may land on it, or behind the pages the app went on to. Cleared by an entry of ours, which drops
 // every entry ahead.
 let marksAhead = false;
 // The address of the entry last seen.
@@ -169,7 +169,7 @@ interface NavigationEntryLike {
 interface NavigationLike {
   canGoForward?: boolean;
   // Set while a navigation a `navigate` listener answered is under way.
-  transition?: { from: { id: string } } | null;
+  transition?: { navigationType?: string; from: { id: string } } | null;
   currentEntry?: (NavigationEntryLike & { id: string }) | null;
   entries?: () => NavigationEntryLike[];
   traverseTo?: (key: string) => { committed: Promise<unknown>; finished?: Promise<unknown> };
@@ -186,11 +186,14 @@ function navigationApi(): NavigationLike | undefined {
 }
 
 // Whether a navigation, the page's own or this module's, is put off and has yet to land: a write or
-// a step now would cancel it. (Once landed, the page's entry has another id, after a replace too.)
+// a step now would cancel it. (Once landed, the page's entry has another id, after a replace too.
+// A reload the app answers itself keeps the id until its handler ends: nothing is to land, and an
+// overlay that waited would leave Back to the page meanwhile.)
 function isPutOff(): boolean {
   const navigation = navigationApi();
-  const from = navigation?.transition?.from;
-  return from !== undefined && from.id === navigation?.currentEntry?.id;
+  const transition = navigation?.transition;
+  if (!transition || transition.navigationType === 'reload') return false;
+  return transition.from.id === navigation?.currentEntry?.id;
 }
 
 // The mark of the entry the page is on. A router may rewrite the entry's state without it (the
@@ -691,6 +694,8 @@ function disarm(id: string) {
     return;
   }
   closing.add(id);
+  // The page may go on from it and come back: its dead entry then lies behind a page of no mark.
+  marksAhead = true;
   if (replacedHere() !== undefined) {
     queueMicrotask(settle);
   } else if (!navigationApi()?.transition) {
