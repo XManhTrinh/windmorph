@@ -811,6 +811,26 @@ for (const route of ['/back', '/pages-back']) {
         await page.goBack();
         await expect(page).toHaveURL(/\/$/);
       });
+
+      test('Back before the entry of the one on top lands closes that one', async ({ page }) => {
+        const entries = await deferring(page);
+        await page.getByRole('button', { name: 'Write a note' }).click();
+        const note = dialog(page, 'New note');
+        await grown(page, entries, 1);
+        await press(page, 'Show comments');
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(2);
+        await page.evaluate(() => history.back());
+        await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(1);
+        await expect(note).toBeVisible();
+        // The note adds its entry again at the next press.
+        await page.getByRole('textbox', { name: 'Note' }).click();
+        await page.waitForFunction(() => JSON.stringify(history.state).includes('"open":["'));
+        await page.goBack();
+        await expect(note).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      });
     });
 
     test.describe('an app whose guard refuses a navigation', () => {

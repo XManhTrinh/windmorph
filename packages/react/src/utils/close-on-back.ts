@@ -46,13 +46,15 @@ interface Request {
   onBack: OnBack;
   /** Set when the surface arms again after a Back took its entry: that Back's number. */
   after?: number;
+  /** When it opened, or that Back, whichever came last: among overlays, the highest is on top. */
+  opened: number;
 }
 
 interface Armed {
   id: string;
   onBack: OnBack;
-  /** Which arming this was: surfaces armed after a Back have a higher number than the Back. */
-  order: number;
+  /** Its request's: a surface opened after a Back has a higher number than the Back. */
+  opened: number;
   /** Where its entry's mark lists it: its last place there, if it has been opened twice. */
   at: number;
   /** Its entry's key, where the browser has the Navigation API. */
@@ -65,7 +67,7 @@ let armed: Armed[] = [];
 // page is hidden and shown again, and whether it has closed since, rather than been hidden with it.
 const places = new Map<
   string,
-  { key: string | undefined; href: string; at: number; closed: boolean }
+  { key: string | undefined; href: string; at: number; closed: boolean; opened: number }
 >();
 // Surfaces waiting to add their entry: until the page has had a user activation, or, arming
 // again after a Back, until every surface opened since that Back has closed (a question asked
@@ -74,7 +76,7 @@ let waiting: Request[] = [];
 // The push of an entry not landed yet: an app may put every navigation off (`precommitHandler`), and
 // any other write or step cancels it. `on` is the mark of the entry the page is on meanwhile.
 let pushing: { request: Request; on: Mark } | null = null;
-// Counts armings and Backs, to order them.
+// Counts openings and Backs, to order them.
 let counter = 0;
 let listening = false;
 // Set once a Back has closed something or stepped over a dead entry: a marked entry may then
@@ -340,12 +342,19 @@ function onPopState() {
     on !== null && before.some(({ id, at }) => at === on.open.length - 1 && on.open[at] === id);
   // A push put off never lands once the page has stepped, whether or not the browser said so.
   if (pushing && !isPutOff()) cancelPush();
-  // Every armed overlay whose entry is gone closes, the newest first.
-  const gone = armed.filter((entry) => !holds(entry, mark)).reverse();
-  armed = armed.filter((entry) => !gone.includes(entry));
-  for (const entry of gone) added.delete(entry.id);
+  // As many overlays close as lost their entry, the newest first. One opened over them whose entry
+  // isn't there yet (its push put off, or waiting for a press) is on top, so it closes in the place
+  // of the lowest, which stays open and adds its entry again at the next press.
+  const passed = armed.filter((entry) => !holds(entry, mark)).reverse();
+  const top = passed[0]?.opened ?? Infinity;
+  const above = waiting.filter(({ opened }) => opened > top).reverse();
+  const gone = [...above, ...passed].slice(0, passed.length);
+  armed = armed.filter((entry) => !passed.includes(entry));
+  waiting = waiting.filter((entry) => !gone.includes(entry));
+  for (const entry of passed) added.delete(entry.id);
   counter += 1;
   const step = counter;
+  wait(...passed.filter((entry) => !gone.includes(entry)).map((entry) => again(entry, step)));
   // Each in its own try: an app's handler that throws doesn't keep the others open.
   for (const entry of gone) {
     try {
@@ -514,7 +523,7 @@ function ready(request: Request): boolean {
   // cancel: it waits until that one lands or fails.
   if (popping || isPutOff() || (!activated() && ownPlace(request.id) < 0)) return false;
   const { after } = request;
-  return after === undefined || !armed.some((entry) => entry.order > after);
+  return after === undefined || !armed.some((entry) => entry.opened > after);
 }
 
 // Arms the waiting surfaces that may arm now, oldest first.
@@ -527,19 +536,37 @@ function flush() {
   if (waiting.length > 0 && !activated()) watchActivation();
 }
 
+// Keeps the surfaces waiting in the order they opened, so their entries lie in it.
+function wait(...requests: Request[]) {
+  const ids = requests.map(({ id }) => id);
+  waiting = [...waiting.filter(({ id }) => !ids.includes(id)), ...requests].sort(
+    (one, other) => one.opened - other.opened,
+  );
+}
+
+// The request of a surface still open whose entry a step took.
+function again({ id, onBack, opened }: Armed, after: number): Request {
+  return { id, onBack, opened, after };
+}
+
 // Adds the overlay's history entry, or waits until it may (`ready`).
-function arm(request: Request) {
+function arm({ id, onBack, after }: Omit<Request, 'opened'>) {
   startListening();
   watchWrites();
+  // One armed again after a Back takes that Back's number, so others waiting on the same Back
+  // aren't held behind it.
+  if (after === undefined) counter += 1;
+  const request: Request = { id, onBack, after, opened: after ?? counter };
   if (ready(request)) armNow(request);
   else {
-    waiting = [...waiting.filter((entry) => entry.id !== request.id), request];
+    wait(request);
     if (!activated()) watchActivation();
   }
 }
 
 function armNow(request: Request) {
-  const { id, onBack, after } = request;
+  const { id, onBack } = request;
+  let { opened } = request;
   // An entry of the page's own with surfaces still open over it (a router's push from inside a
   // dialog, or its replace where the browser has no Navigation API): they're open on it, so a
   // Back to it from the surface arming now closes that one alone.
@@ -567,7 +594,9 @@ function armNow(request: Request) {
   const spentTop = current?.spent && current.open.at(-1);
   if (at >= 0 && spentTop !== id) {
     // Still in history, here or under a surface inside it: a second entry would be a Back that
-    // does nothing.
+    // does nothing. It keeps its place among those open, too.
+    const last = places.get(id);
+    if (last && !last.closed) opened = last.opened;
   } else if (current && spentTop) {
     // The page is on a spent entry (a dialog that just closed): this overlay takes it over, so
     // closing one dialog and opening another leaves one entry, not two.
@@ -613,14 +642,10 @@ function armNow(request: Request) {
     href = location.href;
     added.set(id, { mark, key, href });
   }
-  places.set(id, { key, href, at, closed: false });
-  // One armed again after a Back keeps that Back's number, so others waiting on the same Back
-  // aren't held behind it.
-  if (after === undefined) counter += 1;
-  armed = [
-    ...armed.filter((entry) => entry.id !== id),
-    { id, onBack, order: after ?? counter, at, key },
-  ].sort((one, other) => one.at - other.at);
+  places.set(id, { key, href, at, closed: false, opened });
+  armed = [...armed.filter((entry) => entry.id !== id), { id, onBack, opened, at, key }].sort(
+    (one, other) => one.at - other.at,
+  );
 }
 
 // The overlay closed, or its effect ends: it stops waiting, and an armed one is disarmed.
@@ -787,7 +812,7 @@ function cancelPush() {
 }
 
 function waitForPress(request: Request) {
-  waiting = [request, ...waiting];
+  wait(request);
   needsFreshActivation = true;
   watchActivation();
 }
@@ -864,9 +889,8 @@ function stay(to: string) {
   const gone = armed.filter((entry) => !holds(entry, mark));
   armed = armed.filter((entry) => !gone.includes(entry));
   counter += 1;
-  // Under those waiting already, which opened over them.
   for (const { id } of gone) added.delete(id);
-  waiting = [...gone.map(({ id, onBack }) => ({ id, onBack, after: counter })), ...waiting];
+  wait(...gone.map((entry) => again(entry, counter)));
   marksAhead = true;
   flush();
 }

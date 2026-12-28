@@ -1075,6 +1075,37 @@ describe('useCloseOnBack', () => {
         expect(location.search).toBe('?next');
         expect(index()).toBe(2);
       });
+
+      it('Back before the entry of the one on top lands closes that one, not the one below', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+        rerender(pair(true, false, closed));
+        // The one below adds its entry again at the next press, and Back closes it.
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(1);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second', 'first']);
+      });
+
+      it('Back before the entry of the one on top lands asks it, and keeps the order if it stays open', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        rerender(pair(true, true, closed));
+        await act(() => travel(-1));
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second', 'second']);
+      });
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {
