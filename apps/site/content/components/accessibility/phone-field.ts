@@ -45,16 +45,18 @@ export const phoneField: ComponentAccessibility = {
     role: 'A `group` of two fields side by side: the country field is a {@link Select} trigger (`button` with `aria-haspopup="dialog"`) and the number is a text field (`input type="tel"`).',
     name: 'The group is named by `label`, or by `aria-label` or `aria-labelledby` without one, and its number takes the same name. The country field is named by the chosen country with its dialling code as shown, then `labels.country` ("United Kingdom, +44 Country"), so its name contains the visible code (WCAG 2.5.3).',
     states:
-      'Both fields are marked invalid together. `disabled` disables both; `readOnly` makes the number read-only and keeps the country field enabled, showing its country without opening. `required` applies to the number. The supporting text and the error describe the number.',
+      'Both fields are marked invalid together. `disabled` disables both; `readOnly` makes the number read-only and keeps the country field enabled, showing its country without opening. `required` applies to the number: a form that was sent without one marks it invalid. The supporting text and the error describe the number.',
     notes: [
       'Each country in the list is an option read as its name and dialling code. The suggested and all-countries groups are named by `labels.suggested` and `labels.allCountries`.',
       'When nothing matches the search, the list says `labels.noResults`.',
       'Without `invalid`, the field checks the number when it loses focus; an invalid one shows `errorMessage` (or `labels.invalid`) in an `alert` region, so it is announced.',
+      "A required number left empty shows `errorMessage`, `labels.required` or the browser's own words, in that order, in the same region.",
     ],
   },
   focus: [
     "On medium windows and up the list opens in a menu under the field with the search focused. On compact windows it opens in a bottom sheet with the list first, so the on-screen keyboard doesn't cover it.",
     'After a choice or Escape, focus returns to the country field, and the number is next in the Tab order. A press outside the list closes it and lets focus go.',
+    'When a form is stopped for a required number, the number takes focus if it is the first invalid field.',
     "Both fields show M3's text field focus state.",
   ],
   touchTarget: [
@@ -66,7 +68,7 @@ export const phoneField: ComponentAccessibility = {
   ],
   consumer: [
     'Give it a visible `label` ("Phone number"). Where the page already shows one, point `aria-labelledby` at it; use `aria-label` only where a visible label is impossible.',
-    "Pass `labels` from your translations: the country field's name, the search, the group names, the empty message and the error.",
+    "Pass `labels` from your translations: the country field's name, the search, the group names, the empty message and the errors. Without `labels.required`, a missing number is told in the browser's language.",
     "Pass `defaultCountry` (the visitor's, when known) and `priorityCountries`, so most people find their country at the top.",
     'When the server rejects a number, set `invalid` and an `errorMessage` that says how to fix it.',
   ],

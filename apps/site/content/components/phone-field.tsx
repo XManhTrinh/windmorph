@@ -156,8 +156,25 @@ export async function PhoneFieldBody(): Promise<ComponentDoc> {
             </li>
             <li>
               <InlineCode>required</InlineCode> adds the asterisk and{' '}
-              <InlineCode>aria-required</InlineCode>. It doesn&apos;t stop the form from being sent
-              empty: check the number in the app.
+              <InlineCode>aria-required</InlineCode>, and a form isn&apos;t sent while there is no
+              number, as with an <InlineCode>&lt;input required&gt;</InlineCode>. The number turns
+              invalid until it is edited or reset, and takes focus if it is the form&apos;s first
+              invalid field. Digits typed with no country count as none.
+            </li>
+            <li>
+              The error for a missing number is <InlineCode>errorMessage</InlineCode>, else{' '}
+              <InlineCode>labels.required</InlineCode>, else the browser&apos;s own words, in the
+              browser&apos;s language. Set <InlineCode>labels.required</InlineCode> where the page
+              can be in another one. After an error from the server, clear{' '}
+              <InlineCode>errorMessage</InlineCode> and <InlineCode>invalid</InlineCode> in{' '}
+              <InlineCode>onChange</InlineCode>, or its words also show for a missing number.
+            </li>
+            <li>
+              Only a missing number stops the form, not one that isn&apos;t valid, nor{' '}
+              <InlineCode>invalid</InlineCode>: check that in the app. The check starts once the
+              page&apos;s scripts run, so check on the server too. A disabled or read-only field
+              never stops the form, and <InlineCode>noValidate</InlineCode> on the form keeps the
+              asterisk alone.
             </li>
             <li>
               Digits of any script are read (Arabic, Persian), typed or pasted, and{' '}
