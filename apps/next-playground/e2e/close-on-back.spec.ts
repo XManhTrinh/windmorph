@@ -692,6 +692,29 @@ for (const route of ['/back', '/pages-back']) {
       expect(new URL(page.url()).pathname).toBe(route);
     });
 
+    test('one closed after its address was replaced, as another opens: each Back closes one', async ({
+      page,
+    }) => {
+      await arrive(page);
+      await page.getByRole('button', { name: 'Write a note' }).click();
+      await expect(dialog(page, 'New note')).toBeVisible();
+      await page.getByRole('button', { name: 'Keep the draft in the address' }).click();
+      await expect(page).toHaveURL(/\?draft=1$/);
+      await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('button')];
+        for (const name of ['Cancel', 'Show comments'])
+          buttons.find((one) => one.textContent === name)!.click();
+      });
+      await expect(dialog(page, 'New note')).toBeHidden();
+      const comments = dialog(page, 'Comments');
+      await expect(comments).toBeVisible();
+      await page.goBack();
+      await expect(comments).toBeHidden();
+      expect(new URL(page.url()).pathname).toBe(route);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
     test.describe('an app that puts every navigation off before it commits', () => {
       /** The page's history length, which grows as a push lands. */
       const grown = async (page: Page, before: number, by: number) => {
