@@ -952,6 +952,74 @@ describe('useCloseOnBack', () => {
         await act(() => travel(-1));
         expect(closed).toEqual(['second']);
       });
+
+      it.each(['push', 'replace'] as const)(
+        "one that closes while the page's own %s is put off leaves it to land",
+        async (how) => {
+          const { travel, land, index } = fakeNavigation({ defers: true });
+          const { rerender } = render(pair(true, false));
+          await landed(land);
+          history[`${how}State`]({ page: 'next' }, '', '?next');
+          rerender(pair(false, false));
+          await landed(land);
+          await settled();
+          expect(location.search).toBe('?next');
+          expect((history.state as { page: string }).page).toBe('next');
+          // A push leaves the dialog's entry under it, for the next Back but one to step over.
+          expect(index()).toBe(how === 'push' ? 2 : 0);
+          if (how === 'replace') return;
+          await act(() => travel(-1));
+          expect(index()).toBe(1);
+        },
+      );
+
+      it("one that opens while the page's own push is put off waits for it to land", async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(false, false, closed));
+        history.pushState({ page: 'next' }, '', '?next');
+        rerender(pair(true, false, closed));
+        await landed(land);
+        expect(location.search).toBe('?next');
+        expect(index()).toBe(2);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['first']);
+        expect(index()).toBe(1);
+      });
+
+      it("one that opens while the page's own push is put off adds its entry once that fails", async () => {
+        const { land, index, cancel } = fakeNavigation({ defers: true });
+        const { rerender } = render(pair(true, false));
+        await landed(land);
+        history.pushState({ page: 'next' }, '', '?next');
+        rerender(pair(true, true));
+        cancel();
+        await landed(land);
+        await landed(land);
+        expect(index()).toBe(2);
+        expect(mark()).toMatchObject({ open: [expect.any(String), expect.any(String)] });
+      });
+
+      it('one that opens while the module steps off a closed one keeps the address the page wrote', async () => {
+        const { travel, land, index } = fakeNavigation({ defers: true });
+        const closed: string[] = [];
+        const { rerender } = render(pair(true, false, closed));
+        await landed(land);
+        history.replaceState(history.state, '', '?item=2');
+        land();
+        rerender(pair(false, false, closed));
+        await act(async () => {});
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        rerender(pair(false, true, closed));
+        await settled();
+        fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+        await landed(land);
+        expect(location.search).toBe('?item=2');
+        expect(index()).toBe(1);
+        await act(() => travel(-1));
+        expect(closed).toEqual(['second']);
+        expect(location.search).toBe('?item=2');
+      });
     });
 
     it('a jump over two dialogs closes both, the one opened last first', async () => {

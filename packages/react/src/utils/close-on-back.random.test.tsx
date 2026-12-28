@@ -12,9 +12,10 @@ import { STATE_KEY } from './overlay-mark';
 //   of two closes from the last one down;
 // - a Back does nothing, or leaves the page, only with no such overlay open (or its page dropped);
 // - no entry is added with no press since the last step through history.
-// In a third kind of browser an app puts each push off before it commits: overlays open together
-// there, and close before their entry has landed. In a fourth, a guard of the app's refuses every
-// push and replace at times.
+// - a link lands on its page, also where an overlay closes at the same moment.
+// In a third kind of browser an app puts each push and replace off before it commits: overlays open
+// together there, and close before their entry has landed. In a fourth, a guard of the app's refuses
+// them all at times.
 // Where the model can't tell whether an overlay has its entry, only the first and last hold. A
 // failure names its seed and steps, the shortest first.
 
@@ -43,7 +44,7 @@ interface Entry {
 type Kind =
   | 'with the Navigation API'
   | 'without it'
-  | 'with it, and pushes the app puts off'
+  | 'with it, and navigations the app puts off'
   | 'with it, and navigations the app refuses at times';
 
 /** A tab's history whose steps land when the test says, with or without the Navigation API. */
@@ -72,10 +73,10 @@ function fakeHistory(kind: Kind, most: number) {
     pending = undefined;
     fire('navigateerror', {});
   };
-  const navigate = (commit: () => void, putOff = false) => {
+  const navigate = (commit: () => void) => {
     cancel();
     if (tab.refuses) fire('navigateerror', {});
-    else if (putOff && kind === 'with it, and pushes the app puts off') pending = commit;
+    else if (kind === 'with it, and navigations the app puts off') pending = commit;
     else commit();
   };
   const tab = {
@@ -91,7 +92,7 @@ function fakeHistory(kind: Kind, most: number) {
     key: () => entries[index]!.key,
     length: () => entries.length,
     route: () => (entries[index]!.state as { route: string }).route,
-    /** Lands the push the app put off (`precommitHandler`), and those asked for as it lands. */
+    /** Lands the write the app put off (`precommitHandler`), and those asked for as it lands. */
     async land() {
       while (pending) {
         const push = pending;
@@ -141,7 +142,7 @@ function fakeHistory(kind: Kind, most: number) {
           tab.dropped = true;
         }
         tell('push');
-      }, true);
+      });
     },
     replaceState(state: unknown, _: string, href?: string) {
       navigate(() => {
@@ -347,7 +348,7 @@ async function walk(seed: number, browser: Kind) {
       };
       adds(name);
       // Before its entry has landed, it closes again, or another opens.
-      const at = browser === 'with it, and pushes the app puts off' ? random(4) : 3;
+      const at = browser === 'with it, and navigations the app puts off' ? random(4) : 3;
       const other = names[random(names.length)]!;
       if (at === 0) {
         log.push('and close it');
@@ -366,6 +367,8 @@ async function walk(seed: number, browser: Kind) {
       if (random(2) === 0) await press();
       act(() => setOpen(own.name, false));
       model = model.filter((other) => other.name !== own.name);
+      // What closing writes may land later, those that waited for it opening then.
+      if (random(2) === 0 || model.some(({ armed }) => !armed)) await tab.land();
       arm();
     } else if (kind < 6) {
       if (!withNavigation && linked) continue;
@@ -375,7 +378,14 @@ async function walk(seed: number, browser: Kind) {
       await press();
       for (const own of shown()) own.leftAt = tab.key();
       history.pushState({ route: to }, '', `https://app.test/${to}${step}`);
+      const own = random(3) === 0 ? shown()[0] : undefined;
+      if (own) {
+        log.push(`and close ${own.name}`);
+        act(() => setOpen(own.name, false));
+        model = model.filter((other) => other !== own);
+      }
       await tab.land();
+      check(tab.route() === to, 'the link never landed');
       act(() => setRoute(to));
       await tab.land();
       // The page's own overlays, shown again, add their entries anew: last, in React's order.
@@ -437,7 +447,7 @@ describe('useCloseOnBack in random sequences', () => {
   it.each<Kind>([
     'with the Navigation API',
     'without it',
-    'with it, and pushes the app puts off',
+    'with it, and navigations the app puts off',
     'with it, and navigations the app refuses at times',
   ])('%s, one Back closes the overlay opened last, and only that', async (browser) => {
     const failures: string[] = [];

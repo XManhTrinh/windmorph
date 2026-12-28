@@ -510,8 +510,9 @@ function ownPlace(id: string): number {
 function ready(request: Request): boolean {
   // A step off a closed overlay's entry is under way: the entry is added where it lands. One
   // taken up is no new entry, so it needs no activation: waiting, it was a dead one to a Back.
-  // Nor while another's push hasn't landed, which this one's would cancel.
-  if (popping || pushing || (!activated() && ownPlace(request.id) < 0)) return false;
+  // Nor while a navigation is put off, another's push or the page's own, which this one's push would
+  // cancel: it waits until that one lands or fails.
+  if (popping || isPutOff() || (!activated() && ownPlace(request.id) < 0)) return false;
   const { after } = request;
   return after === undefined || !armed.some((entry) => entry.order > after);
 }
@@ -529,6 +530,7 @@ function flush() {
 // Adds the overlay's history entry, or waits until it may (`ready`).
 function arm(request: Request) {
   startListening();
+  watchWrites();
   if (ready(request)) armNow(request);
   else {
     waiting = [...waiting.filter((entry) => entry.id !== request.id), request];
@@ -612,7 +614,6 @@ function armNow(request: Request) {
     added.set(id, { mark, key, href });
   }
   places.set(id, { key, href, at, closed: false });
-  watchWrites();
   // One armed again after a Back keeps that Back's number, so others waiting on the same Back
   // aren't held behind it.
   if (after === undefined) counter += 1;
@@ -653,8 +654,9 @@ function disarm(id: string) {
   closing.add(id);
   if (replacedHere() !== undefined) {
     queueMicrotask(settle);
-  } else if (!pushing) {
-    // (Not while the push of one above it has yet to land, which a write would cancel.)
+  } else if (!navigationApi()?.transition) {
+    // Not while the push of one above it, or a navigation of the app's own, is under way: a write
+    // would cancel it. Not marked, the entry is a dead one all the same, which Back steps over.
     const current = currentMark();
     if (current && owner(current) === id && !current.spent) {
       const mark: Mark = { ...current, spent: true };
@@ -746,7 +748,7 @@ function watchWrites() {
   watchingWrites = true;
   navigation.addEventListener('currententrychange', noteWrite);
   navigation.addEventListener('navigate', noteWrite);
-  navigation.addEventListener('navigateerror', cancelPush);
+  navigation.addEventListener('navigateerror', noteFailed);
 }
 
 // The push put off has landed: the entry is the overlay's from now on, and those waiting for it add
@@ -759,6 +761,13 @@ function landPush(id: string) {
   for (const record of [armed.find((entry) => entry.id === id), added.get(id), places.get(id)])
     if (record) record.key = key;
   queueMicrotask(flush);
+}
+
+// A navigation failed, or another took its place: those that waited for the page's own go on, once
+// that other one, if any, has begun. (A write of the module's own that fails says so itself.)
+function noteFailed() {
+  if (pushing) cancelPush();
+  else if (waiting.length > 0 && !writing) queueMicrotask(flush);
 }
 
 // The push put off never lands: the app refused it, or another navigation took its place. The
@@ -938,6 +947,8 @@ function noteWrite(event: Event) {
   // `settle` tells whether the entry replaced is a closed overlay's (with none closed, a shortcut:
   // it would find nothing).
   if (type === 'replace' && closing.size > 0) queueMicrotask(settle);
+  // Those that waited for a navigation put off.
+  if (waiting.length > 0) queueMicrotask(flush);
 }
 
 function endPop() {
@@ -1143,7 +1154,7 @@ export function resetCloseOnBackForTests() {
   if (watchingWrites) {
     navigationApi()?.removeEventListener?.('currententrychange', noteWrite);
     navigationApi()?.removeEventListener?.('navigate', noteWrite);
-    navigationApi()?.removeEventListener?.('navigateerror', cancelPush);
+    navigationApi()?.removeEventListener?.('navigateerror', noteFailed);
   }
   watchingWrites = false;
   pushing = null;
