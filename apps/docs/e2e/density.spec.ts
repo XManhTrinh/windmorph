@@ -399,6 +399,28 @@ test.describe('Density · the ends of a search pill', () => {
       }
     });
 
+    test(`a pill as wide as its container never scrolls it sideways · ${dir}`, async ({ page }) => {
+      await openStory(page, STORY, { dir });
+      for (const level of LEVELS) {
+        for (const id of ['bar', 'field']) {
+          // The pill alone in a scroller of its own width: nothing in it may stick out.
+          const over = await page.getByTestId(`${id}-${level}`).evaluate((el) => {
+            const scroller = document.createElement('div');
+            scroller.style.cssText = 'width: 360px; overflow: auto; padding-block: 8px';
+            el.before(scroller);
+            scroller.append(el);
+            const extra = scroller.scrollWidth - scroller.clientWidth;
+            // What sticks out at the start can't be scrolled to: the other direction shows it.
+            scroller.dir = getComputedStyle(scroller).direction === 'rtl' ? 'ltr' : 'rtl';
+            const flipped = scroller.scrollWidth - scroller.clientWidth;
+            scroller.replaceWith(el);
+            return [extra, flipped];
+          });
+          expect(over, `${id} ${level}`).toEqual([0, 0]);
+        }
+      }
+    });
+
     test(`the 48px targets end within the pill · ${dir}`, async ({ page }) => {
       await openStory(page, STORY, { dir });
       for (const level of LEVELS) {
@@ -425,6 +447,16 @@ test.describe('Density · the ends of a search pill', () => {
       expect(await hits(page, input, x, b.y - 1), id).toBe(true);
       expect(await hits(page, input, x, b.y + b.height + 1), id).toBe(true);
     }
+  });
+
+  test('a pill made lower at one breakpoint keeps its presses to itself at density 0', async ({
+    page,
+  }) => {
+    await openStory(page, STORY);
+    const root = page.getByTestId('field-0');
+    await root.evaluate((el) => (el.style.height = '40px'));
+    const b = await box(root);
+    expect(await hits(page, root.locator('input'), b.x + b.width / 2, b.y - 2)).toBe(false);
   });
 
   // A height of the app's own replaces density's, and the margins and presses that go with it.

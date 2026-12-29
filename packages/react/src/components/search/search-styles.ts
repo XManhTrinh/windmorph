@@ -67,13 +67,14 @@ export const searchBarStyles = tv({
     // `on-surface` and trailing icons `on-surface-variant`, buttons included.
     //
     // `--m3-search-inset` is a slot's margin at the pill's end, 4px at 56px. A dense pill sets it
-    // on its root (`search-pill-height`), 2px less a step, so a 40px button lies as far from the end as from the top
-    // (8, 6, 4, 2px). A plain leading icon keeps M3's 16px, as the text of a pill without one.
-    // At 44px the margin is -2px, and the buttons' 48px targets move in by as much, so they end
-    // with the pill and a field on the window's edge never scrolls it sideways. (Both logical
-    // margins: the target is placed by `left`, so the left one moves it, in either direction.)
+    // on its root (`search-pill-height`), 2px less a step, so a 40px button lies as far from the
+    // end as from the top (8, 6, 4, 2px). A plain leading icon keeps M3's 16px, as the text of a
+    // pill without one. At 44px it is -2px: the margin stops at 0 and the slot's own box gives the
+    // rest, and the buttons' 48px targets move in by as much, so slot and targets end with the pill
+    // and a field on the window's edge never scrolls it sideways. (Both logical margins: the target
+    // is placed by `left`, so the left one moves it, in either direction.)
     leading: [
-      'ms-[var(--m3-search-lead)] flex size-[48px] shrink-0 items-center justify-center text-[color:var(--_md-comp-search-bar-leading-icon-color)] [--md-comp-icon-button-icon-color:currentColor] [&>svg]:size-[24px] [&>:only-child:not(a,button):has(>svg)]:size-[24px]',
+      'ms-[max(0px,var(--m3-search-lead))] flex h-[48px] w-[calc(48px+min(0px,var(--m3-search-lead)))] shrink-0 items-center justify-center pe-[max(0px,-1*var(--m3-search-lead))] text-[color:var(--_md-comp-search-bar-leading-icon-color)] [--md-comp-icon-button-icon-color:currentColor] [&>svg]:size-[24px] [&>:only-child:not(a,button):has(>svg)]:size-[24px]',
       '[--m3-search-lead:4px] has-[a,button]:[--m3-search-lead:var(--m3-search-inset,4px)]',
       '[&_[data-touch-target]]:ms-[max(0px,-1*var(--m3-search-inset,4px))] [&_[data-touch-target]]:me-[min(0px,var(--m3-search-inset,4px))]',
     ],
@@ -81,7 +82,7 @@ export const searchBarStyles = tv({
     // 40px buttons sit 8px apart inside 4px of padding, so their 48px targets meet edge to
     // edge within the slot (a single one is centred in 48px, as before).
     trailing: [
-      'me-[var(--m3-search-inset,4px)] flex h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-[8px] px-[4px] text-[color:var(--_md-comp-search-bar-trailing-icon-color)] [--md-comp-icon-button-icon-color:currentColor]',
+      'me-[max(0px,var(--m3-search-inset,4px))] flex h-[48px] min-w-[calc(48px+min(0px,var(--m3-search-inset,4px)))] shrink-0 items-center justify-center gap-[8px] ps-[4px] pe-[calc(4px+min(0px,var(--m3-search-inset,4px)))] text-[color:var(--_md-comp-search-bar-trailing-icon-color)] [--md-comp-icon-button-icon-color:currentColor]',
       '[&>svg]:size-[24px] [&>img]:size-[30px] [&>img]:rounded-full',
       '[&_[data-touch-target]]:ms-[min(0px,var(--m3-search-inset,4px))] [&_[data-touch-target]]:me-[max(0px,-1*var(--m3-search-inset,4px))]',
     ],

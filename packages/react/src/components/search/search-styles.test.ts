@@ -67,7 +67,11 @@ describe('search styles', () => {
   // Two 40px trailing buttons: their 48px targets meet edge to edge inside the slot.
   it('spaces two trailing buttons so their targets never overlap', () => {
     expect(searchBarStyles().trailing().split(' ')).toEqual(
-      expect.arrayContaining(['gap-[8px]', 'px-[4px]']),
+      expect.arrayContaining([
+        'gap-[8px]',
+        'ps-[4px]',
+        'pe-[calc(4px+min(0px,var(--m3-search-inset,4px)))]',
+      ]),
     );
   });
 

@@ -101,9 +101,9 @@ describe('SearchBar', () => {
       'max-w-[min(720px,100%)]',
     );
     expect(input.previousElementSibling).toHaveClass(
-      'ms-[var(--m3-search-lead)]',
+      'ms-[max(0px,var(--m3-search-lead))]',
       '[--m3-search-lead:4px]',
-      'size-[48px]',
+      'h-[48px]',
       'text-[color:var(--_md-comp-search-bar-leading-icon-color)]',
     );
     expect(await axeViolations(container)).toEqual([]);
@@ -383,7 +383,11 @@ describe('SearchBar', () => {
     );
     const trailing = screen.getByRole('button', { name: 'Clear' }).parentElement!;
     expect(trailing).toContainElement(screen.getByRole('button', { name: 'Voice search' }));
-    expect(trailing).toHaveClass('min-w-[48px]', 'h-[48px]', '[&>img]:size-[30px]');
+    expect(trailing).toHaveClass(
+      'min-w-[calc(48px+min(0px,var(--m3-search-inset,4px)))]',
+      'h-[48px]',
+      '[&>img]:size-[30px]',
+    );
     expect(trailing).not.toHaveClass('size-[48px]');
   });
 
