@@ -403,20 +403,27 @@ test.describe('Density · the ends of a search pill', () => {
       await openStory(page, STORY, { dir });
       for (const level of LEVELS) {
         for (const id of ['bar', 'field']) {
-          // The pill alone in a scroller of its own width: nothing in it may stick out.
-          const over = await page.getByTestId(`${id}-${level}`).evaluate((el) => {
+          // The pill alone in a scroller of its own width. What sticks out at the start can't be
+          // scrolled to, so the slots' own boxes are measured too.
+          const { over, start, end } = await page.getByTestId(`${id}-${level}`).evaluate((el) => {
             const scroller = document.createElement('div');
             scroller.style.cssText = 'width: 360px; overflow: auto; padding-block: 8px';
             el.before(scroller);
             scroller.append(el);
-            const extra = scroller.scrollWidth - scroller.clientWidth;
-            // What sticks out at the start can't be scrolled to: the other direction shows it.
-            scroller.dir = getComputedStyle(scroller).direction === 'rtl' ? 'ltr' : 'rtl';
-            const flipped = scroller.scrollWidth - scroller.clientWidth;
+            const over = scroller.scrollWidth - scroller.clientWidth;
             scroller.replaceWith(el);
-            return [extra, flipped];
+            const pill = el.getBoundingClientRect();
+            const slots = [...el.querySelectorAll('[data-slot="leading"], [data-slot="trailing"]')];
+            const boxes = slots.map((slot) => slot.getBoundingClientRect());
+            return {
+              over,
+              start: Math.min(...boxes.map((b) => b.left)) - pill.left,
+              end: pill.right - Math.max(...boxes.map((b) => b.right)),
+            };
           });
-          expect(over, `${id} ${level}`).toEqual([0, 0]);
+          expect(over, `${id} ${level}`).toBe(0);
+          expect(start, `${id} ${level}`).toBeGreaterThanOrEqual(-0.01);
+          expect(end, `${id} ${level}`).toBeGreaterThanOrEqual(-0.01);
         }
       }
     });
@@ -437,6 +444,19 @@ test.describe('Density · the ends of a search pill', () => {
       }
     });
   }
+
+  test('a plain trailing icon stays 16px in, as a leading one', async ({ page }) => {
+    await openStory(page, STORY);
+    const field = page.getByTestId('bar--3');
+    const end = await field.evaluate((el) => {
+      const slot = el.querySelector('[data-slot="trailing"]')!;
+      slot.innerHTML = '<svg viewBox="0 0 24 24"></svg>';
+      return (
+        el.getBoundingClientRect().right - slot.firstElementChild!.getBoundingClientRect().right
+      );
+    });
+    expect(end).toBeCloseTo(16, 1);
+  });
 
   test('a dense pill takes presses over 48px', async ({ page }) => {
     await openStory(page, STORY);

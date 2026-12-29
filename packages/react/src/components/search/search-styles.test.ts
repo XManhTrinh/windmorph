@@ -70,7 +70,7 @@ describe('search styles', () => {
       expect.arrayContaining([
         'gap-[8px]',
         'ps-[4px]',
-        'pe-[calc(4px+min(0px,var(--m3-search-inset,4px)))]',
+        'pe-[calc(4px+min(0px,var(--m3-search-trail)))]',
       ]),
     );
   });

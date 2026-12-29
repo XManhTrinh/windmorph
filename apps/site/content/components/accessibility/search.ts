@@ -55,7 +55,7 @@ export const search: ComponentAccessibility = {
     "When the view opens, focus moves to the view's input with the caret after the query. Focus stays inside the view while it is open, and returns as soon as it starts closing to what had it when the view opened: the bar, so pressing or typing on it while the view leaves opens it again, or, when a keyboard shortcut opened the view, the element that was focused then.",
   ],
   touchTarget: [
-    'The bar is 56px tall (44px at density -3, its input taking presses over 48px), and the leading and trailing icon slots are 48 × 48px.',
+    'The bar is 56px tall (44px at density -3, its input taking presses over 48px), and the leading and trailing icon slots are 48 × 48px (46px wide at -3 with a button).',
     'The icon buttons inside are `standard` {@link IconButton}s, which keep their own 48 × 48px touch target.',
   ],
   motion: [

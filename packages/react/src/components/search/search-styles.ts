@@ -68,7 +68,7 @@ export const searchBarStyles = tv({
     //
     // `--m3-search-inset` is a slot's margin at the pill's end, 4px at 56px. A dense pill sets it
     // on its root (`search-pill-height`), 2px less a step, so a 40px button lies as far from the
-    // end as from the top (8, 6, 4, 2px). A plain leading icon keeps M3's 16px, as the text of a
+    // end as from the top (8, 6, 4, 2px). A plain icon keeps M3's 16px, as the text of a
     // pill without one. At 44px it is -2px: the margin stops at 0 and the slot's own box gives the
     // rest, and the buttons' 48px targets move in by as much, so slot and targets end with the pill
     // and a field on the window's edge never scrolls it sideways. (Both logical margins: the target
@@ -80,11 +80,13 @@ export const searchBarStyles = tv({
     ],
     // One or two trailing icon buttons, or an avatar (30px) and an icon button (M3). Two
     // 40px buttons sit 8px apart inside 4px of padding, so their 48px targets meet edge to
-    // edge within the slot (a single one is centred in 48px, as before).
+    // edge (a single one is centred in 48px, as before).
     trailing: [
-      'me-[max(0px,var(--m3-search-inset,4px))] flex h-[48px] min-w-[calc(48px+min(0px,var(--m3-search-inset,4px)))] shrink-0 items-center justify-center gap-[8px] ps-[4px] pe-[calc(4px+min(0px,var(--m3-search-inset,4px)))] text-[color:var(--_md-comp-search-bar-trailing-icon-color)] [--md-comp-icon-button-icon-color:currentColor]',
+      'me-[max(0px,var(--m3-search-trail))] flex h-[48px] min-w-[calc(48px+min(0px,var(--m3-search-trail)))] shrink-0 items-center justify-center gap-[8px] ps-[4px] pe-[calc(4px+min(0px,var(--m3-search-trail)))] text-[color:var(--_md-comp-search-bar-trailing-icon-color)] [--md-comp-icon-button-icon-color:currentColor]',
       '[&>svg]:size-[24px] [&>img]:size-[30px] [&>img]:rounded-full',
       '[&_[data-touch-target]]:ms-[min(0px,var(--m3-search-inset,4px))] [&_[data-touch-target]]:me-[max(0px,-1*var(--m3-search-inset,4px))]',
+      // A plain icon alone stays 16px in, as a leading one.
+      '[--m3-search-trail:var(--m3-search-inset,4px)] [&:has(>svg:only-child)]:[--m3-search-trail:4px]',
     ],
     // A hint or query longer than the field ends in an ellipsis, not mid-letter (as a text
     // field's label); the query only while the field isn't focused, since focused it scrolls.

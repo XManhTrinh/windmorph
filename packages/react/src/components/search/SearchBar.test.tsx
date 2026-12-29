@@ -384,7 +384,7 @@ describe('SearchBar', () => {
     const trailing = screen.getByRole('button', { name: 'Clear' }).parentElement!;
     expect(trailing).toContainElement(screen.getByRole('button', { name: 'Voice search' }));
     expect(trailing).toHaveClass(
-      'min-w-[calc(48px+min(0px,var(--m3-search-inset,4px)))]',
+      'min-w-[calc(48px+min(0px,var(--m3-search-trail)))]',
       'h-[48px]',
       '[&>img]:size-[30px]',
     );

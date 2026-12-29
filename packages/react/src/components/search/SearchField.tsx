@@ -99,7 +99,8 @@ interface SearchFieldOwnProps extends WrapperRootDOMProps {
    * Web density, `0` to `-3`: each step takes 4px off the pill (56px at 0, 44px at -3), as on the
    * other fields; icon buttons in it keep their 48px touch targets, and lie as far from its end as
    * from its top. Left out, the field takes the density of the nearest `ThemeProvider` or
-   * `ThemeScope`. M3 asks for density to be the reader's choice rather than a default, so prefer setting it there, from a setting.
+   * `ThemeScope`. M3 asks for density to be the reader's choice rather than a default, so prefer
+   * setting it there, from a setting.
    * @default 0
    */
   density?: Density;
