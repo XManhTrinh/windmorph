@@ -34,6 +34,39 @@ const CORE_PAGE_COUNT = COMPONENT_META.filter(
  */
 export const RELEASES: Release[] = [
   {
+    version: '0.2.40',
+    date: '2026-12-29',
+    summary: (
+      <>
+        The search bar can be denser, and the buttons in a dense search bar or field sit evenly at
+        its ends.
+      </>
+    ),
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          <>
+            <InlineCode>density</InlineCode> on <InlineCode>SearchBar</InlineCode>: the collapsed
+            bar goes from 56px to 44px, and the open view&apos;s field stays 56px. Left out, the bar
+            now follows your theme&apos;s density, as the other fields do;{' '}
+            <InlineCode>{'density={0}'}</InlineCode> keeps it 56px. In a{' '}
+            <InlineCode>SearchAppBar</InlineCode> it stays 56px unless you set its own.
+          </>,
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          <>
+            In a dense <InlineCode>SearchField</InlineCode>, a button at either end is as far from
+            the end as from the top, where the trailing one stayed 8px in.
+          </>,
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.39',
     date: '2026-12-28',
     summary: (
