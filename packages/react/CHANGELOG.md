@@ -2,6 +2,16 @@
 
 All notable changes to `@windmorph/react`, newest first. Each version is grouped by kind (Added, Changed, Deprecated, Removed, Fixed, Security), and each entry links to its pull request. The [What's new](https://windmorph.dev/whats-new) page tells the same story in plain words.
 
+## 0.2.40 — 2026-12-29
+
+### Added
+
+- `SearchBar` takes `density`, `0` to `-3`: each step takes 4px off the collapsed bar (56px at 0, 44px at -3), and the open view's field stays 56px. Left out, it now follows the density of the nearest `ThemeProvider` or `ThemeScope`, as `SearchField` and the other fields do; `density={0}` keeps it 56px. In a `SearchAppBar` it stays 56px unless it has a `density` of its own. ([#228](https://github.com/XManhTrinh/windmorph/pull/228))
+
+### Fixed
+
+- In a dense `SearchField`, the trailing button is as far from the end as from the top (6, 4 and 2px at density -1, -2 and -3; it stayed 8px in), and so is a button in the leading slot. An avatar in the trailing slot follows too; a plain `svg` icon on its own stays 16px in. At -3 its input takes presses over 48px. A height of your own (`h-*`) leaves the buttons where they were. ([#228](https://github.com/XManhTrinh/windmorph/pull/228))
+
 ## 0.2.39 — 2026-12-28
 
 ### Added
