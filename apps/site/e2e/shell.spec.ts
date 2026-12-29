@@ -185,3 +185,24 @@ test.describe('Docs shell', () => {
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   });
 });
+
+test('the content keeps its place while the page is painted without its outline', async ({
+  page,
+}) => {
+  // A slow browser paints the page before it has read the outline, which comes last.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/components/tooltip');
+  const places = await page.locator('[data-docs-content]').evaluate((content) => {
+    const place = () => {
+      const { x, width } = content.getBoundingClientRect();
+      return { x, width };
+    };
+    const outline = content.nextElementSibling as HTMLElement;
+    const withOutline = place();
+    outline.style.display = 'none';
+    const without = place();
+    outline.style.display = '';
+    return { withOutline, without };
+  });
+  expect(places.without).toEqual(places.withOutline);
+});

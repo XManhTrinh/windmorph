@@ -753,7 +753,14 @@ for (const route of ['/back', '/pages-back']) {
             };
             if (!to.canIntercept || !to.cancelable || !to.destination.sameDocument) return;
             to.intercept({
-              precommitHandler: () => new Promise((resolve) => setTimeout(resolve, 100)),
+              precommitHandler: () =>
+                new Promise((resolve) => {
+                  const land = () => {
+                    if ((window as unknown as { held?: boolean }).held) setTimeout(land, 10);
+                    else resolve();
+                  };
+                  setTimeout(land, 100);
+                }),
             });
           });
         });
@@ -766,6 +773,11 @@ for (const route of ['/back', '/pages-back']) {
         );
         return page.evaluate(() => history.length);
       };
+      /** Keeps navigations from landing until they're let go, however slow the machine is. */
+      const hold = (page: Page, held: boolean) =>
+        page.evaluate((value) => {
+          (window as unknown as { held?: boolean }).held = value;
+        }, held);
       /** Presses buttons of the page in one task, those under a dialog too. */
       const press = (page: Page, ...names: string[]) =>
         page.evaluate((wanted) => {
@@ -790,6 +802,7 @@ for (const route of ['/back', '/pages-back']) {
         page,
       }) => {
         const entries = await deferring(page);
+        await hold(page, true);
         await page.getByRole('button', { name: 'Write a note' }).click();
         const note = dialog(page, 'New note');
         await expect(note).toBeAttached();
@@ -798,6 +811,7 @@ for (const route of ['/back', '/pages-back']) {
         expect(await page.evaluate(() => history.length)).toBe(entries);
         await page.getByRole('button', { name: 'Write a note' }).click();
         await expect(note).toBeVisible();
+        await hold(page, false);
         await grown(page, entries, 1);
         await page.goBack();
         await expect(note).toBeHidden();
