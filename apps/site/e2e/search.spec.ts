@@ -141,6 +141,7 @@ test.describe('Docs search', () => {
   test('compact windows open the full-screen view without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/components/button');
+    await waitForBar(page);
     await page.getByRole('combobox', { name: LABEL }).click();
     await expect(view(page)).toBeVisible();
     await view(page).getByRole('searchbox').fill('date');

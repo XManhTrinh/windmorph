@@ -90,11 +90,12 @@ for (const how of ['aborted', 'missing'] as const) {
 
     chunks.restore();
     await failures(page).getByRole('button', { name: 'Try again' }).first().click();
+    // The button is gone, and focus isn't lost with it. The kept controls are visible all along, so
+    // this is what says that the loaded ones are there.
+    await expect(page.getByText('This part of the page has loaded.').first()).toBeFocused();
     await expect(controls(page)).toBeVisible();
     expect(await kept.evaluate((element) => element.closest('[inert]') !== null)).toBe(false);
     expect(await kept.boundingBox()).toEqual(before);
-    // The button is gone, and focus isn't lost with it.
-    await expect(page.getByText('This part of the page has loaded.').first()).toBeFocused();
     const toggle = controls(page).getByRole('switch').first();
     const was = await toggle.isChecked();
     await toggle.press('Space');

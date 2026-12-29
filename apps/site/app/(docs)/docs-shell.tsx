@@ -170,9 +170,10 @@ export function DocsShell({ children }: { children: ReactNode }) {
                 >
                   {withOutline ? (
                     // The outline column is always reserved on large windows, so the content
-                    // column sits in the same place whether or not the page lists its sections.
-                    <div className="flex justify-center gap-8">
-                      <div data-docs-content className="min-w-0 flex-1">
+                    // column sits in the same place whether or not the page lists its sections,
+                    // and while a slow browser has painted the page only as far as the content.
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 large:grid-cols-[minmax(0,1fr)_--spacing(52)]">
+                      <div data-docs-content className="min-w-0">
                         {children}
                       </div>
                       <PageOutline />
