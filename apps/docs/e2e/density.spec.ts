@@ -416,13 +416,27 @@ test.describe('Density · the ends of a search pill', () => {
     });
   }
 
-  test('a dense bar takes presses over 48px', async ({ page }) => {
+  test('a dense pill takes presses over 48px', async ({ page }) => {
     await openStory(page, STORY);
-    const input = page.getByTestId('bar--3').locator('input');
-    const b = await box(page.getByTestId('bar--3'));
-    const x = b.x + b.width / 2;
-    expect(await hits(page, input, x, b.y - 1)).toBe(true);
-    expect(await hits(page, input, x, b.y + b.height + 1)).toBe(true);
+    for (const id of ['bar--3', 'field--3']) {
+      const input = page.getByTestId(id).locator('input');
+      const b = await box(page.getByTestId(id));
+      const x = b.x + b.width / 2;
+      expect(await hits(page, input, x, b.y - 1), id).toBe(true);
+      expect(await hits(page, input, x, b.y + b.height + 1), id).toBe(true);
+    }
+  });
+
+  // A height of the app's own replaces density's, and the margins and presses that go with it.
+  test('a consumer height keeps the slots where they are at every density', async ({ page }) => {
+    await openStory(page, 'components-search--fixed-height', { density: '-3' });
+    for (const id of ['bar', 'field']) {
+      const root = page.getByTestId(id);
+      const b = await box(root);
+      expect(b.height, id).toBe(40);
+      expect((await gaps(root.locator(PILL))).trailing.end, id).toBe(8);
+      expect(await hits(page, root.locator('input'), b.x + b.width / 2, b.y - 2), id).toBe(false);
+    }
   });
 
   for (const view of ['docked', 'full-screen'] as const) {

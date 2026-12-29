@@ -29,6 +29,8 @@ export const twMergeConfig = {
       font: ['brand', 'plain'],
     },
     classGroups: {
+      // Sets a height and what follows from it, so a consumer `h-*` replaces it whole.
+      h: ['search-pill-height'],
       duration: [{ duration: SPRING_TOKEN_NAMES.map((name) => `m3-${name}`) }],
     },
   },

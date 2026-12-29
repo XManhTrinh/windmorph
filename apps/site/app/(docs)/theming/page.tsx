@@ -333,10 +333,11 @@ export default async function ThemingPage() {
           On the web, M3 lets components be denser: <InlineCode>density</InlineCode> goes from{' '}
           <InlineCode>0</InlineCode> (the default) to <InlineCode>-3</InlineCode>, and each step
           takes 4px off a component&apos;s height by trimming the padding above and below its
-          content. Text fields, selects and autocompletes go from 56px to 44px, menus and their
-          options from 44px to 32px items, and the typed fields of the date and time pickers follow.
-          The date picker&apos;s calendar and the time picker&apos;s dial keep their size, since
-          their 48px targets are part of their accessibility.
+          content. Text fields, selects, autocompletes, search fields and search bars go from 56px
+          to 44px (a search bar in a search app bar stays 56px), menus and their options from 44px
+          to 32px items, and the typed fields of the date and time pickers follow. The date
+          picker&apos;s calendar and the time picker&apos;s dial keep their size, since their 48px
+          targets are part of their accessibility.
         </p>
         <p className="text-body-large text-on-surface-variant">
           The controls follow too, after Material Components Web&apos;s density: checkboxes and
@@ -350,9 +351,9 @@ export default async function ThemingPage() {
         <p className="text-body-large text-on-surface-variant">
           Icon buttons keep their size where the part around them keeps its own: in a text
           field&apos;s icon slots, on the pickers, in top app bars and search app bars, in docked
-          and floating toolbars (their button groups too), in search bars and their views, in a
-          navigation rail&apos;s header, and in full-screen dialog and side sheet headers, beside a
-          bottom sheet&apos;s drag handle too. An icon button&apos;s own{' '}
+          and floating toolbars (their button groups too), in search bars, search fields and search
+          views, in a navigation rail&apos;s header, and in full-screen dialog and side sheet
+          headers, beside a bottom sheet&apos;s drag handle too. An icon button&apos;s own{' '}
           <InlineCode>density</InlineCode> still wins. Buttons have no density: for a denser layout,
           use a smaller <InlineCode>size</InlineCode>.
         </p>

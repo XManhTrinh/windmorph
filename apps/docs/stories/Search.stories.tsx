@@ -251,6 +251,25 @@ export const Density: Story = {
   ),
 };
 
+/** A height from the app's own class: density changes neither it nor the buttons' place. */
+export const FixedHeight: Story = {
+  args: { view: 'docked' },
+  render: ({ view }) => {
+    const slots = {
+      className: 'h-10',
+      defaultValue: 'Holiday',
+      leadingIcon: <IconButton icon={<ArrowBackIcon />} aria-label="Back" />,
+      trailingIcon: <IconButton icon={<MicIcon />} aria-label="Voice search" />,
+    };
+    return (
+      <div className="flex w-[360px] flex-col gap-4 pt-4">
+        <SearchBar {...slots} view={view} aria-label="Search mail" data-testid="bar" />
+        <SearchField {...slots} aria-label="Search settings" data-testid="field" />
+      </div>
+    );
+  },
+};
+
 /** Layout safety (architecture §10). */
 export const LayoutOverride: StoryObj<{
   override: LayoutOverrideName;

@@ -409,6 +409,18 @@
   }
 }
 
+/*
+ * The height of a search pill that follows density, with what depends on it: its slots' margin at
+ * the ends (4px at 56px, 2px less a step) and the height its input takes presses over. One class
+ * in the `h-*` group (`utils/cn.ts`), so a consumer height replaces all of it and the slots keep
+ * their 4px.
+ */
+@utility search-pill-height {
+  height: calc(56px + var(--md-sys-density, 0) * 4px);
+  --m3-search-inset: calc(4px + var(--md-sys-density, 0) * 2px);
+  --m3-search-target: 48px;
+}
+
 @utility focus-ring {
   outline: none;
   &[data-focus-visible] {

@@ -67,7 +67,7 @@ export const searchBarStyles = tv({
     // `on-surface` and trailing icons `on-surface-variant`, buttons included.
     //
     // `--m3-search-inset` is a slot's margin at the pill's end, 4px at 56px. A dense pill sets it
-    // on its root, 2px less a step, so a 40px button lies as far from the end as from the top
+    // on its root (`search-pill-height`), 2px less a step, so a 40px button lies as far from the end as from the top
     // (8, 6, 4, 2px). A plain leading icon keeps M3's 16px, as the text of a pill without one.
     // At 44px the margin is -2px, and the buttons' 48px targets move in by as much, so they end
     // with the pill and a field on the window's edge never scrolls it sideways. (Both logical
@@ -87,8 +87,9 @@ export const searchBarStyles = tv({
     ],
     // A hint or query longer than the field ends in an ellipsis, not mid-letter (as a text
     // field's label); the query only while the field isn't focused, since focused it scrolls.
+    // In a dense pill it takes presses over 48px, past the pill's own height.
     input: [
-      'h-full min-w-0 flex-1 bg-transparent text-body-large text-[color:var(--_md-comp-search-bar-input-text-color)] caret-primary outline-none text-ellipsis',
+      'h-[max(100%,var(--m3-search-target,0px))] min-w-0 flex-1 bg-transparent text-body-large text-[color:var(--_md-comp-search-bar-input-text-color)] caret-primary outline-none text-ellipsis',
       'placeholder:text-on-surface-variant placeholder:text-ellipsis',
       '[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
     ],
@@ -203,8 +204,7 @@ export const searchBarStyles = tv({
      */
     dense: {
       true: {
-        root: 'h-[calc(56px+var(--md-sys-density,0)*4px)] [--m3-search-inset:calc(4px+var(--md-sys-density,0)*2px)]',
-        input: 'h-[max(100%,48px)]',
+        root: 'search-pill-height',
       },
       false: {},
     },
@@ -256,7 +256,7 @@ export const searchFieldStyles = tv({
   slots: {
     // 56px, the search bar's height, less 4px a density step (44px at -3), filling its
     // container: it filters a page, a list or a pane in place. A consumer `w-*` or `h-*` wins.
-    root: 'flex h-[calc(56px+var(--md-sys-density,0)*4px)] w-full min-w-0 [--m3-search-inset:calc(4px+var(--md-sys-density,0)*2px)]',
+    root: 'flex search-pill-height w-full min-w-0',
     // The 48px icon slots keep to a dense pill's height; their buttons keep 48px targets.
     slot: 'max-h-full',
   },

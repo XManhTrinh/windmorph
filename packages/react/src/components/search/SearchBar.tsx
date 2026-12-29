@@ -368,10 +368,9 @@ export function SearchBar(props: SearchBarProps) {
   const leading = typeof leadingIcon === 'function' ? leadingIcon(iconState) : leadingIcon;
   const trailing = typeof trailingIcon === 'function' ? trailingIcon(iconState) : trailingIcon;
   // An app bar keeps its height at every density (M3), so the bar in it follows only its own.
-  const dense = density !== undefined || appBar == null;
   const styles = searchBarStyles({
     inAppBar: appBar != null,
-    dense,
+    dense: density !== undefined || appBar == null,
     hasLeading: leading != null,
     hasTrailing: trailing != null,
   });
@@ -434,9 +433,8 @@ export function SearchBar(props: SearchBarProps) {
     'aria-label': label,
     'aria-labelledby': label == null ? labelledBy : undefined,
   });
-  const inputClass = (align: 'start' | 'center', followsDensity = false) =>
+  const inputClass = (align: 'start' | 'center') =>
     searchBarStyles({
-      dense: followsDensity,
       hasLeading: leading != null,
       hasTrailing: trailing != null,
       textAlign: align,
@@ -491,7 +489,7 @@ export function SearchBar(props: SearchBarProps) {
             },
           })}
           data-slot="input"
-          className={inputClass(textAlign, dense)}
+          className={inputClass(textAlign)}
           // The consumer's `inputRef` follows whichever input is live.
           ref={collapsedInputRef}
           // Live again as soon as the view starts leaving: a press or typing on the bar

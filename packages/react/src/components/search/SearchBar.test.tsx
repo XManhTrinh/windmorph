@@ -38,7 +38,7 @@ function Controlled(props: {
 }
 
 describe('SearchBar', () => {
-  it('follows its density, or its scope’s, its icon buttons keeping their size', () => {
+  it('takes a density, or the one around it when left out, its icon buttons keeping their size', () => {
     const bar = (density?: -2) => (
       <SearchBar
         aria-label="Search"
@@ -50,7 +50,7 @@ describe('SearchBar', () => {
     const { rerender } = render(bar());
     const root = screen.getByTestId('search');
     expect(root).not.toHaveAttribute('data-density');
-    expect(root).toHaveClass('h-[calc(56px+var(--md-sys-density,0)*4px)]');
+    expect(root).toHaveClass('search-pill-height');
     rerender(bar(-2));
     expect(root).toHaveAttribute('data-density', '-2');
     expect(screen.getByRole('button', { name: 'Voice search' })).toHaveAttribute(
@@ -70,13 +70,13 @@ describe('SearchBar', () => {
     expect(root).toHaveClass('h-[56px]');
     rerender(bar(-2));
     expect(root).not.toHaveClass('h-[56px]');
-    expect(root).toHaveClass('h-[calc(56px+var(--md-sys-density,0)*4px)]');
+    expect(root).toHaveClass('search-pill-height');
   });
 
-  it('lets a consumer height win over its density', () => {
+  it('lets a consumer height replace the dense one and the margins that go with it', () => {
     render(<SearchBar aria-label="Search" density={-2} className="h-10" data-testid="search" />);
     expect(screen.getByTestId('search')).toHaveClass('h-10');
-    expect(screen.getByTestId('search').className).not.toContain('h-[calc(');
+    expect(screen.getByTestId('search').className).not.toContain('search-pill-height');
   });
 
   it('renders a 56px pill search field with a placeholder', async () => {
@@ -96,7 +96,7 @@ describe('SearchBar', () => {
     );
     expect(input).toHaveClass('text-[color:var(--_md-comp-search-bar-input-text-color)]');
     expect(screen.getByTestId('search')).toHaveClass(
-      'h-[calc(56px+var(--md-sys-density,0)*4px)]',
+      'search-pill-height',
       'w-[360px]',
       'max-w-[min(720px,100%)]',
     );
