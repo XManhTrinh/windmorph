@@ -6,6 +6,7 @@ import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
 import { COMPACT_WINDOW } from '../date-picker/use-media-query';
 import { IconButton } from '../icon-button/IconButton';
+import { ThemeScope } from '../../theme/ThemeScope';
 import { SearchAppBar } from './SearchAppBar';
 import { SearchBar, type SearchBarView } from './SearchBar';
 
@@ -38,6 +39,37 @@ function Controlled(props: {
 }
 
 describe('SearchBar', () => {
+  it('takes a density of its own for the collapsed bar, never the one around it', () => {
+    const bar = (density?: -2) => (
+      <ThemeScope density={-3}>
+        <SearchBar
+          aria-label="Search"
+          density={density}
+          trailingIcon={<IconButton icon={<Icon />} aria-label="Voice search" />}
+          data-testid="search"
+        />
+      </ThemeScope>
+    );
+    const { rerender } = render(bar());
+    const root = screen.getByTestId('search');
+    expect(root).not.toHaveAttribute('data-density');
+    expect(root).toHaveClass('h-[56px]');
+    rerender(bar(-2));
+    expect(root).toHaveAttribute('data-density', '-2');
+    expect(root).toHaveClass('h-[calc(56px+var(--md-sys-density,0)*4px)]');
+    expect(root).not.toHaveClass('h-[56px]');
+    expect(screen.getByRole('button', { name: 'Voice search' })).toHaveAttribute(
+      'data-density',
+      '0',
+    );
+  });
+
+  it('lets a consumer height win over its density', () => {
+    render(<SearchBar aria-label="Search" density={-2} className="h-10" data-testid="search" />);
+    expect(screen.getByTestId('search')).toHaveClass('h-10');
+    expect(screen.getByTestId('search').className).not.toContain('h-[calc(');
+  });
+
   it('renders a 56px pill search field with a placeholder', async () => {
     const { container } = render(<Controlled />);
     const input = screen.getByRole('combobox', { name: 'Search mail' });
@@ -60,7 +92,8 @@ describe('SearchBar', () => {
       'max-w-[min(720px,100%)]',
     );
     expect(input.previousElementSibling).toHaveClass(
-      'ms-[4px]',
+      'ms-[var(--m3-search-lead)]',
+      '[--m3-search-lead:4px]',
       'size-[48px]',
       'text-[color:var(--_md-comp-search-bar-leading-icon-color)]',
     );

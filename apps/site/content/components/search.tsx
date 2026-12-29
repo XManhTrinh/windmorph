@@ -88,6 +88,11 @@ export async function SearchBody(): Promise<ComponentDoc> {
             <InlineCode>scrollBehavior</InlineCode>.
           </p>
           <p className="text-body-large text-on-surface-variant">
+            <InlineCode>density</InlineCode> makes the collapsed bar shorter, 4px a step down to
+            44px at -3, for a compact top bar; the open view&apos;s field stays 56px. The bar takes
+            only its own <InlineCode>density</InlineCode>, not the theme&apos;s.
+          </p>
+          <p className="text-body-large text-on-surface-variant">
             To filter what&apos;s already on the screen, with no view to open, use a{' '}
             <InlineCode>SearchField</InlineCode>: the same pill as a search box, filling its
             container.

@@ -361,6 +361,98 @@ test.describe('Density · SearchField', () => {
   });
 });
 
+test.describe('Density · the ends of a search pill', () => {
+  const STORY = 'components-search--density';
+  const PILL = '[data-tokens="md-comp-search-bar"]';
+
+  /** How far the first and last buttons of a pill lie from its top, start and end. */
+  const gaps = (pill: Locator) =>
+    pill.evaluate((el) => {
+      const field = el.getBoundingClientRect();
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      const of = (slot: string, side: 'start' | 'end') => {
+        const buttons = [...el.querySelectorAll(`[data-slot="${slot}"] button`)];
+        const button = (side === 'start' ? buttons[0]! : buttons.at(-1)!).getBoundingClientRect();
+        const left = button.left - field.left;
+        const right = field.right - button.right;
+        return {
+          top: Math.round(button.top - field.top),
+          end: Math.round((side === 'start') === rtl ? right : left),
+        };
+      };
+      return { leading: of('leading', 'start'), trailing: of('trailing', 'end') };
+    });
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`a button is as far from the end as from the top · ${dir}`, async ({ page }) => {
+      await openStory(page, STORY, { dir });
+      for (const level of LEVELS) {
+        const gap = 8 + level * 2;
+        for (const id of ['bar', 'field']) {
+          const pill = page.getByTestId(`${id}-${level}`).locator(PILL);
+          expect((await box(pill)).height, `${id} ${level}`).toBe(fieldHeight(level));
+          expect(await gaps(pill), `${id} ${level}`).toEqual({
+            leading: { top: gap, end: gap },
+            trailing: { top: gap, end: gap },
+          });
+        }
+      }
+    });
+
+    test(`the 48px targets end within the pill · ${dir}`, async ({ page }) => {
+      await openStory(page, STORY, { dir });
+      for (const level of LEVELS) {
+        for (const id of ['bar', 'field']) {
+          const pill = page.getByTestId(`${id}-${level}`).locator(PILL);
+          const field = await box(pill);
+          for (const target of await pill.locator('[data-touch-target]').all()) {
+            const t = await box(target);
+            expect([t.width, t.height]).toEqual([48, 48]);
+            expect(t.x).toBeGreaterThanOrEqual(field.x - 0.01);
+            expect(t.x + t.width).toBeLessThanOrEqual(field.x + field.width + 0.01);
+          }
+        }
+      }
+    });
+  }
+
+  test('a dense bar takes presses over 48px', async ({ page }) => {
+    await openStory(page, STORY);
+    const input = page.getByTestId('bar--3').locator('input');
+    const b = await box(page.getByTestId('bar--3'));
+    const x = b.x + b.width / 2;
+    expect(await hits(page, input, x, b.y - 1)).toBe(true);
+    expect(await hits(page, input, x, b.y + b.height + 1)).toBe(true);
+  });
+
+  for (const view of ['docked', 'full-screen'] as const) {
+    test(`the open view of a dense bar is 56px, its buttons 8px in · ${view}`, async ({ page }) => {
+      // The page's own density doesn't reach the view's field either.
+      await openStory(page, STORY, { density: '-3' }, { view });
+      await page.getByTestId('bar--2').locator('input').click();
+      const pill = page.getByRole('dialog').locator(PILL);
+      await expect.poll(async () => (await box(pill)).height).toBe(56);
+      await expect
+        .poll(() => gaps(pill))
+        .toEqual({ leading: { top: 8, end: 8 }, trailing: { top: 8, end: 8 } });
+    });
+  }
+
+  test('the view starts with its buttons where the dense bar has them', async ({ page }) => {
+    await openStory(page, STORY);
+    await page.getByTestId('bar--2').locator('input').click();
+    const pill = page.getByRole('dialog').locator(PILL);
+    await pill.waitFor();
+    // Hold the morph at its start.
+    await page.getByRole('dialog').evaluate((el) => {
+      el.style.transition = 'none';
+      el.style.setProperty('--m3-search-progress', '0');
+    });
+    expect((await box(pill)).height).toBe(48);
+    expect(await gaps(pill)).toEqual({ leading: { top: 4, end: 4 }, trailing: { top: 4, end: 4 } });
+  });
+});
+
 test.describe('Density · screenshots', () => {
   const stories: [string, string, Record<string, string>[]][] = [
     [
@@ -376,6 +468,7 @@ test.describe('Density · screenshots', () => {
     ],
     ['pickers', 'components-pickers--density', [{}]],
     ['searchfield', 'components-searchfield--density', [{}]],
+    ['search', 'components-search--density', [{}]],
   ];
   for (const [name, id, argSets] of stories) {
     for (const args of argSets) {

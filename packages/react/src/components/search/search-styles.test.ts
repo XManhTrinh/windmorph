@@ -13,8 +13,17 @@ function* outputs() {
       for (const hasTrailing of [false, true])
         for (const tone of ['default', 'appBar', 'scrolled'] as const)
           for (const textAlign of ['start', 'center'] as const) {
-            const slots = searchBarStyles({ inAppBar, hasLeading, hasTrailing, tone, textAlign });
-            for (const slot of Object.values(slots)) yield slot();
+            for (const dense of [false, true]) {
+              const slots = searchBarStyles({
+                inAppBar,
+                hasLeading,
+                hasTrailing,
+                tone,
+                textAlign,
+                dense,
+              });
+              for (const slot of Object.values(slots)) yield slot();
+            }
           }
   for (const scrolling of [false, true]) {
     const slots = searchAppBarStyles({ scrolling });

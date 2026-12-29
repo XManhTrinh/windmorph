@@ -535,7 +535,7 @@ export const NAVIGATION_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       SearchAppBar:
         'A top app bar holding the search bar, whose scroll behaviour needs a scrolling page; the App bar example shows it.',
     },
-    render: ({ leadingIcon, trailingIcon, value, ...props }, update) => {
+    render: ({ leadingIcon, trailingIcon, value, density, ...props }, update) => {
       const query = typeof value === 'string' ? value : '';
       return (
         <div className="w-full max-w-[360px]">
@@ -545,6 +545,7 @@ export const NAVIGATION_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
               ...props,
               'aria-label': 'Search mail',
               className: 'w-full',
+              density: asDensity(density),
               value: query,
               onChange: (next: string) => update('value', next),
               onExpandedChange: (next: boolean) => update('expanded', next),
@@ -568,6 +569,7 @@ export const NAVIGATION_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       leadingIcon: false,
       trailingIcon: false,
       textAlign: 'start',
+      density: 0,
       resultsAnnouncement: '',
     },
     surfacedProps: [
@@ -578,6 +580,7 @@ export const NAVIGATION_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       'leadingIcon',
       'trailingIcon',
       'textAlign',
+      'density',
       'resultsAnnouncement',
     ],
     initialState: {
@@ -586,8 +589,12 @@ export const NAVIGATION_DESCRIPTORS: Record<string, PlaygroundDescriptor> = {
       trailingIcon: true,
       resultsAnnouncement: 'Suggestions updated',
     },
-    enumOptions: { view: ['auto', 'docked', 'full-screen'], textAlign: ['start', 'center'] },
-    controlKinds: { leadingIcon: 'boolean', trailingIcon: 'boolean' },
+    enumOptions: {
+      ...DENSITY_OPTIONS,
+      view: ['auto', 'docked', 'full-screen'],
+      textAlign: ['start', 'center'],
+    },
+    controlKinds: { leadingIcon: 'boolean', trailingIcon: 'boolean', density: 'number' },
     notControlled: {
       inputProps:
         'Input attributes such as `enterKeyHint`, `autoComplete` or `inputMode`, which change the keyboard and form wiring, nothing the preview shows.',

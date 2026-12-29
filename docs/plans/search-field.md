@@ -110,3 +110,10 @@ Reuse as they are:
 - **API additions:** `clearIcon` (icons are replaceable), `classNames.clear` (every part has a key), `aria-controls` for what the field filters, and `id`, which goes to the input as on the other fields.
 - **Docs:** the page (`/components/search-field`, under Inputs & selection) links to the Search page's token table, since each token set has its table on one page.
 
+## Density at the ends (2026-12-29)
+
+- **The end gap follows the height.** At 48px the 40px button was 4px from the top and 8px from the end, since the slots kept their 4px margin at every height. The margin now loses 2px a density step, so a button in either slot is 8, 6, 4 and 2px from both. An avatar in the trailing slot follows; a plain leading icon stays 16px in, as M3 places it.
+- **`SearchBar` takes `density`** (decision 9 left it without one), for the collapsed bar only: the open view's field stays 56px. Left out, the bar is 56px whatever the density around it, unlike `SearchField`.
+- **At -3 the 48px targets move 2px in**, so they end with the pill and a field on the window's edge never scrolls it sideways.
+- **A height from a consumer class** (`h-*`) doesn't move the slots; `density` does.
+- The searchable `Select`'s pill has no button and is unchanged.

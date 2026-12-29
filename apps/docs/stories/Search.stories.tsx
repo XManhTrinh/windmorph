@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { IconButton, SearchAppBar, SearchBar, type SearchBarView } from '@windmorph/react';
+import {
+  IconButton,
+  SearchAppBar,
+  SearchBar,
+  SearchField,
+  type SearchBarView,
+} from '@windmorph/react';
 import { useRef, useState } from 'react';
 import { ArrowBackIcon, CloseIcon, MenuIcon, MicIcon, SearchIcon } from './icons';
 import {
@@ -204,6 +210,45 @@ export const AppBar: StoryObj<{ scrollBehavior: 'pinned' | 'enter-always'; wide:
       </div>
     );
   },
+};
+
+/**
+ * Each density of the collapsed bar, 56px at 0 to 44px at -3, and a search field beside it: a
+ * button in either slot is as far from the end as from the top. The open view's field is 56px.
+ */
+export const Density: Story = {
+  args: { view: 'docked' },
+  render: ({ view }) => (
+    <div className="flex flex-col gap-4" data-testid="density">
+      {([0, -1, -2, -3] as const).map((density) => {
+        const slots = {
+          density,
+          defaultValue: 'Holiday',
+          leadingIcon: <IconButton icon={<ArrowBackIcon />} aria-label="Back" />,
+          trailingIcon: <IconButton icon={<MicIcon />} aria-label="Voice search" />,
+        };
+        return (
+          <div key={density} className="flex gap-4">
+            <SearchBar
+              {...slots}
+              view={view}
+              aria-label={`Search mail, density ${density}`}
+              data-testid={`bar-${density}`}
+            >
+              <p className="p-4 text-body-large">No suggestions</p>
+            </SearchBar>
+            <div className="w-[360px]">
+              <SearchField
+                {...slots}
+                aria-label={`Search settings, density ${density}`}
+                data-testid={`field-${density}`}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  ),
 };
 
 /** Layout safety (architecture §10). */
