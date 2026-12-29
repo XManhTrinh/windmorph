@@ -110,3 +110,10 @@ Reuse as they are:
 - **API additions:** `clearIcon` (icons are replaceable), `classNames.clear` (every part has a key), `aria-controls` for what the field filters, and `id`, which goes to the input as on the other fields.
 - **Docs:** the page (`/components/search-field`, under Inputs & selection) links to the Search page's token table, since each token set has its table on one page.
 
+## Density at the ends (2026-12-29)
+
+- **The end gap follows the height.** At 48px the 40px button was 4px from the top and 8px from the end, since the slots kept their 4px margin at every height. That distance now loses 2px a density step (the margin down to 0, then the slot's own box), so a button in either slot is 8, 6, 4 and 2px from both. An avatar in the trailing slot follows; a plain `svg` icon on its own stays 16px in, as M3 places it.
+- **`SearchBar` takes `density`** (decision 9 left it without one), for the collapsed bar only: the open view's field stays 56px. Left out, the bar follows the density around it, as `SearchField` and every other `density` prop do: density is a choice people make in settings, and two pills alike shouldn't answer it differently. In a `SearchAppBar` it stays 56px without its own, since M3's app bars always keep their default height.
+- **At -3 the 48px targets move 2px in**, so they end with the pill and a field on the window's edge never scrolls it sideways.
+- **A height from a consumer class** (`h-*`) replaces the dense height and its margins together (`search-pill-height`), so the slots stay where they were at every density. One with a variant (`md:h-10`) or inline changes the height alone: set `density={0}` beside it.
+- The searchable `Select`'s pill has no button and is unchanged.

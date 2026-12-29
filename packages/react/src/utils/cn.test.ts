@@ -39,4 +39,11 @@ describe('tv', () => {
       'text-label-large bg-secondary text-on-secondary',
     );
   });
+
+  it('replaces a dense search pill’s height whole, but not for one breakpoint', () => {
+    expect(cn('search-pill-height', 'h-10')).toBe('h-10');
+    expect(cn('search-pill-height', 'size-10')).toBe('size-10');
+    expect(cn('h-[56px]', 'search-pill-height')).toBe('search-pill-height');
+    expect(cn('search-pill-height', 'md:h-10')).toBe('search-pill-height md:h-10');
+  });
 });

@@ -29,6 +29,7 @@ import { hasModifier } from '../../utils/has-modifier';
 import { firstTabbable } from '../../utils/focus';
 import { isInputMethodKey, withoutInputMethodKeys } from '../../utils/input-method';
 import { useCloseOnBack } from '../../utils/close-on-back';
+import { densityAttribute, type Density } from '../../tokens/density';
 import { cn } from '../../utils/cn';
 import {
   pickDescriptionAria,
@@ -180,6 +181,15 @@ interface SearchBarOwnProps extends WrapperRootDOMProps {
    */
   textAlign?: 'start' | 'center';
   /**
+   * Web density of the collapsed bar, `0` to `-3`: each step takes 4px off it (56px at 0, 44px at
+   * -3), and its icon buttons keep their size and 48px touch targets. The open view's field stays
+   * 56px. Left out, the bar takes the density of the nearest `ThemeProvider` or `ThemeScope`,
+   * but in a `SearchAppBar` it stays 56px, as M3's app bars keep their height. M3 asks for
+   * density to be the reader's choice rather than a default, so prefer setting it there.
+   * @default 0
+   */
+  density?: Density;
+  /**
    * What screen readers hear when the suggestions or results change while the view is open
    * (M3: "the screen reader must announce the change"), e.g. "5 results". Announced
    * politely whenever it changes.
@@ -223,6 +233,8 @@ interface BarRect {
   bottom: number;
   width: number;
   height: number;
+  /** The icon slots' margin at the bar's ends, which the view's field starts from. */
+  inset: string;
   rtl: boolean;
 }
 
@@ -232,6 +244,8 @@ const FOCUSED_GROWTH = 12;
 const MAX_WIDTH = 720;
 /** The focused search bar's height (M3: "Search bar container Height 56dp"). */
 const FIELD_HEIGHT = 56;
+/** The icon slots' margin at the ends of a 56px field; a dense bar sets its own. */
+const SLOT_INSET = '4px';
 
 /**
  * M3 Expressive search bar: a 56px pill that expands into a search view, either a dropdown
@@ -259,6 +273,7 @@ export function SearchBar(props: SearchBarProps) {
     leadingIcon,
     trailingIcon,
     textAlign = 'start',
+    density,
     resultsAnnouncement,
     children,
     inputRef,
@@ -336,6 +351,7 @@ export function SearchBar(props: SearchBarProps) {
     const root = rootRef.current;
     if (!state.isOpen || !root) return;
     const box = root.getBoundingClientRect();
+    const rootStyle = getComputedStyle(root);
     setRect({
       top: box.top,
       left: box.left,
@@ -343,15 +359,18 @@ export function SearchBar(props: SearchBarProps) {
       bottom: box.bottom,
       width: box.width,
       height: box.height,
-      rtl: getComputedStyle(root).direction === 'rtl',
+      inset: rootStyle.getPropertyValue('--m3-search-inset').trim() || SLOT_INSET,
+      rtl: rootStyle.direction === 'rtl',
     });
   }, [state.isOpen, direction, rootRef]);
 
   const iconState: SearchBarIconState = { expanded: state.isOpen, collapse: state.close, view };
   const leading = typeof leadingIcon === 'function' ? leadingIcon(iconState) : leadingIcon;
   const trailing = typeof trailingIcon === 'function' ? trailingIcon(iconState) : trailingIcon;
+  // An app bar keeps its height at every density (M3), so the bar in it follows only its own.
   const styles = searchBarStyles({
     inAppBar: appBar != null,
+    dense: density !== undefined || appBar == null,
     hasLeading: leading != null,
     hasTrailing: trailing != null,
   });
@@ -440,6 +459,7 @@ export function SearchBar(props: SearchBarProps) {
       id={(own as { id?: string }).id}
       ref={rootRef}
       style={style}
+      {...densityAttribute(density)}
       data-expanded={state.isOpen || undefined}
       data-view={view}
       className={styles.root({ class: cn(classNames?.root, className) })}
@@ -647,6 +667,7 @@ function SearchView({
       '--m3-search-start': `${rect.rtl ? window.innerWidth - rect.right : rect.left}px`,
       '--m3-search-width': `${rect.width}px`,
       '--m3-search-height': `${rect.height}px`,
+      '--m3-search-from-inset': rect.inset,
     } as CSSProperties;
     return (
       <div
@@ -692,6 +713,7 @@ function SearchView({
     '--m3-search-dy': `${top - rect.top}px`,
     '--m3-search-dw': `${Math.min(width, window.innerWidth) - rect.width}px`,
     '--m3-search-dh': `${FIELD_HEIGHT - rect.height}px`,
+    '--m3-search-from-inset': rect.inset,
   } as CSSProperties;
 
   return (

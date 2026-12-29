@@ -38,6 +38,47 @@ function Controlled(props: {
 }
 
 describe('SearchBar', () => {
+  it('takes a density, or the one around it when left out, its icon buttons keeping their size', () => {
+    const bar = (density?: -2) => (
+      <SearchBar
+        aria-label="Search"
+        density={density}
+        trailingIcon={<IconButton icon={<Icon />} aria-label="Voice search" />}
+        data-testid="search"
+      />
+    );
+    const { rerender } = render(bar());
+    const root = screen.getByTestId('search');
+    expect(root).not.toHaveAttribute('data-density');
+    expect(root).toHaveClass('search-pill-height');
+    rerender(bar(-2));
+    expect(root).toHaveAttribute('data-density', '-2');
+    expect(screen.getByRole('button', { name: 'Voice search' })).toHaveAttribute(
+      'data-density',
+      '0',
+    );
+  });
+
+  it('stays 56px in a search app bar unless it has a density of its own', () => {
+    const bar = (density?: -2) => (
+      <SearchAppBar>
+        <SearchBar aria-label="Search" density={density} data-testid="search" />
+      </SearchAppBar>
+    );
+    const { rerender } = render(bar());
+    const root = screen.getByTestId('search');
+    expect(root).toHaveClass('h-[56px]');
+    rerender(bar(-2));
+    expect(root).not.toHaveClass('h-[56px]');
+    expect(root).toHaveClass('search-pill-height');
+  });
+
+  it('lets a consumer height replace the dense one and the margins that go with it', () => {
+    render(<SearchBar aria-label="Search" density={-2} className="h-10" data-testid="search" />);
+    expect(screen.getByTestId('search')).toHaveClass('h-10');
+    expect(screen.getByTestId('search').className).not.toContain('search-pill-height');
+  });
+
   it('renders a 56px pill search field with a placeholder', async () => {
     const { container } = render(<Controlled />);
     const input = screen.getByRole('combobox', { name: 'Search mail' });
@@ -55,13 +96,14 @@ describe('SearchBar', () => {
     );
     expect(input).toHaveClass('text-[color:var(--_md-comp-search-bar-input-text-color)]');
     expect(screen.getByTestId('search')).toHaveClass(
-      'h-[56px]',
+      'search-pill-height',
       'w-[360px]',
       'max-w-[min(720px,100%)]',
     );
     expect(input.previousElementSibling).toHaveClass(
-      'ms-[4px]',
-      'size-[48px]',
+      'ms-[max(0px,var(--m3-search-lead))]',
+      '[--m3-search-lead:4px]',
+      'h-[48px]',
       'text-[color:var(--_md-comp-search-bar-leading-icon-color)]',
     );
     expect(await axeViolations(container)).toEqual([]);
@@ -341,7 +383,11 @@ describe('SearchBar', () => {
     );
     const trailing = screen.getByRole('button', { name: 'Clear' }).parentElement!;
     expect(trailing).toContainElement(screen.getByRole('button', { name: 'Voice search' }));
-    expect(trailing).toHaveClass('min-w-[48px]', 'h-[48px]', '[&>img]:size-[30px]');
+    expect(trailing).toHaveClass(
+      'min-w-[calc(48px+min(0px,var(--m3-search-trail)))]',
+      'h-[48px]',
+      '[&>img]:size-[30px]',
+    );
     expect(trailing).not.toHaveClass('size-[48px]');
   });
 

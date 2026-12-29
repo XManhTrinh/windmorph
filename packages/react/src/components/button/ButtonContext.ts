@@ -38,8 +38,9 @@ export { ToggleGroupStateContext } from '../../primitives/ButtonBase';
 
 /**
  * The context of a container whose icon buttons are `standard` by default, as M3 shows
- * them in toolbars, app bars and search bars. These containers keep their size at every
- * density, so their icon buttons stay at density 0 too.
+ * them in toolbars, app bars and search bars. These containers keep their size whatever
+ * the density around them, so their icon buttons stay at density 0 too; in a search bar or field
+ * with a density of its own they do as well, and only the space around them shrinks.
  */
 export const standardIconButtons: ButtonContextValue = {
   iconButtonVariant: 'standard',

@@ -65,19 +65,34 @@ export const searchBarStyles = tv({
     // Icon buttons in the slots take the slot's colour (and so its icon colour token), as
     // in the app bar's slots: Compose colours the search bar's and view's leading icon
     // `on-surface` and trailing icons `on-surface-variant`, buttons included.
-    leading:
-      'ms-[4px] flex size-[48px] shrink-0 items-center justify-center text-[color:var(--_md-comp-search-bar-leading-icon-color)] [--md-comp-icon-button-icon-color:currentColor] [&>svg]:size-[24px] [&>:only-child:not(a,button):has(>svg)]:size-[24px]',
+    //
+    // `--m3-search-inset` is a slot's margin at the pill's end, 4px at 56px. A dense pill sets it
+    // on its root (`search-pill-height`), 2px less a step, so a 40px button lies as far from the
+    // end as from the top (8, 6, 4, 2px). A plain `svg` on its own keeps M3's 16px, as the text of a
+    // pill without one. At 44px it is -2px: the margin stops at 0 and the slot's own box gives the
+    // rest, and the buttons' 48px targets move in by as much, so slot and targets end with the pill
+    // and a field on the window's edge never scrolls it sideways. (Both logical margins: the target
+    // is placed by `left`, so the left one moves it, in either direction.)
+    leading: [
+      'ms-[max(0px,var(--m3-search-lead))] flex h-[48px] w-[calc(48px+min(0px,var(--m3-search-lead)))] shrink-0 items-center justify-center pe-[max(0px,-1*var(--m3-search-lead))] text-[color:var(--_md-comp-search-bar-leading-icon-color)] [--md-comp-icon-button-icon-color:currentColor] [&>svg]:size-[24px] [&>:only-child:not(a,button):has(>svg)]:size-[24px]',
+      '[--m3-search-lead:4px] has-[a,button]:[--m3-search-lead:var(--m3-search-inset,4px)]',
+      '[&_[data-touch-target]]:ms-[max(0px,-1*var(--m3-search-inset,4px))] [&_[data-touch-target]]:me-[min(0px,var(--m3-search-inset,4px))]',
+    ],
     // One or two trailing icon buttons, or an avatar (30px) and an icon button (M3). Two
     // 40px buttons sit 8px apart inside 4px of padding, so their 48px targets meet edge to
-    // edge within the slot (a single one is centred in 48px, as before).
+    // edge (a single one is centred in 48px, as before).
     trailing: [
-      'me-[4px] flex h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-[8px] px-[4px] text-[color:var(--_md-comp-search-bar-trailing-icon-color)] [--md-comp-icon-button-icon-color:currentColor]',
+      'me-[max(0px,var(--m3-search-trail))] flex h-[48px] min-w-[calc(48px+min(0px,var(--m3-search-trail)))] shrink-0 items-center justify-center gap-[8px] ps-[4px] pe-[calc(4px+min(0px,var(--m3-search-trail)))] text-[color:var(--_md-comp-search-bar-trailing-icon-color)] [--md-comp-icon-button-icon-color:currentColor]',
       '[&>svg]:size-[24px] [&>img]:size-[30px] [&>img]:rounded-full',
+      '[&_[data-touch-target]]:ms-[min(0px,var(--m3-search-inset,4px))] [&_[data-touch-target]]:me-[max(0px,-1*var(--m3-search-inset,4px))]',
+      // A plain `svg` on its own stays 16px in, as a leading one.
+      '[--m3-search-trail:var(--m3-search-inset,4px)] [&:has(>svg:only-child)]:[--m3-search-trail:4px]',
     ],
     // A hint or query longer than the field ends in an ellipsis, not mid-letter (as a text
     // field's label); the query only while the field isn't focused, since focused it scrolls.
+    // In a dense pill it takes presses over 48px, past the pill's own height.
     input: [
-      'h-full min-w-0 flex-1 bg-transparent text-body-large text-[color:var(--_md-comp-search-bar-input-text-color)] caret-primary outline-none text-ellipsis',
+      'h-[max(100%,var(--m3-search-target,0px))] min-w-0 flex-1 bg-transparent text-body-large text-[color:var(--_md-comp-search-bar-input-text-color)] caret-primary outline-none text-ellipsis',
       'placeholder:text-on-surface-variant placeholder:text-ellipsis',
       '[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
     ],
@@ -115,8 +130,11 @@ export const searchBarStyles = tv({
     // the bar's height with the panel.
     // The full-window layer the docked view sits in (React Aria's underlay).
     underlay: 'fixed inset-0 z-(--md-sys-z-sheet) data-exiting:pointer-events-none',
-    dockedHeader:
+    // Its slots' margin at the ends goes from a dense bar's (`--m3-search-from-inset`) to 4px.
+    dockedHeader: [
       'flex h-[calc(var(--m3-search-height)_+_var(--m3-search-p)_*_var(--m3-search-dh))] shrink-0',
+      '[--m3-search-inset:calc(var(--m3-search-from-inset)_+_var(--m3-search-p)_*_(4px_-_var(--m3-search-from-inset)))]',
+    ],
     dropdown: [
       'mt-[2px] overflow-y-auto overscroll-contain data-resizing:overflow-y-hidden data-exiting:pointer-events-none',
       // 58px is the field and the gap above the dropdown.
@@ -167,6 +185,7 @@ export const searchBarStyles = tv({
       'top-[calc(var(--m3-search-top)_+_var(--m3-search-p)_*_(8px_-_var(--m3-search-top)))]',
       'w-[calc(var(--m3-search-width)_+_var(--m3-search-p)_*_(100%_-_32px_-_var(--m3-search-width)))]',
       'h-[calc(var(--m3-search-height)_+_var(--m3-search-p)_*_(56px_-_var(--m3-search-height)))]',
+      '[--m3-search-inset:calc(var(--m3-search-from-inset)_+_var(--m3-search-p)_*_(4px_-_var(--m3-search-from-inset)))]',
     ],
     fullScreenContent: [
       'absolute inset-x-0 top-[72px] bottom-0 overflow-y-auto overscroll-contain',
@@ -182,6 +201,16 @@ export const searchBarStyles = tv({
      * of it (M3), up to 720px.
      */
     inAppBar: { true: { root: 'w-[max(min(100%,312px),50%)]' }, false: {} },
+    /**
+     * A collapsed bar that follows density: 4px less a step (44px at -3), its input still taking
+     * presses over 48px. One in a search app bar without its own `density` doesn't: it's 56px.
+     */
+    dense: {
+      true: {
+        root: 'search-pill-height',
+      },
+      false: {},
+    },
     // 4px from a tap target (M3), else 16px from the pill's edge.
     hasLeading: { true: { input: 'ps-[4px]' }, false: { input: 'ps-[16px]' } },
     hasTrailing: { true: { input: 'pe-[4px]' }, false: { input: 'pe-[16px]' } },
@@ -213,6 +242,7 @@ export const searchBarStyles = tv({
   },
   defaultVariants: {
     inAppBar: false,
+    dense: false,
     hasLeading: false,
     hasTrailing: false,
     tone: 'default',
@@ -229,7 +259,7 @@ export const searchFieldStyles = tv({
   slots: {
     // 56px, the search bar's height, less 4px a density step (44px at -3), filling its
     // container: it filters a page, a list or a pane in place. A consumer `w-*` or `h-*` wins.
-    root: 'flex h-[calc(56px+var(--md-sys-density,0)*4px)] w-full min-w-0',
+    root: 'flex search-pill-height w-full min-w-0',
     // The 48px icon slots keep to a dense pill's height; their buttons keep 48px targets.
     slot: 'max-h-full',
   },

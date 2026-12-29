@@ -13,8 +13,17 @@ function* outputs() {
       for (const hasTrailing of [false, true])
         for (const tone of ['default', 'appBar', 'scrolled'] as const)
           for (const textAlign of ['start', 'center'] as const) {
-            const slots = searchBarStyles({ inAppBar, hasLeading, hasTrailing, tone, textAlign });
-            for (const slot of Object.values(slots)) yield slot();
+            for (const dense of [false, true]) {
+              const slots = searchBarStyles({
+                inAppBar,
+                hasLeading,
+                hasTrailing,
+                tone,
+                textAlign,
+                dense,
+              });
+              for (const slot of Object.values(slots)) yield slot();
+            }
           }
   for (const scrolling of [false, true]) {
     const slots = searchAppBarStyles({ scrolling });
@@ -58,7 +67,11 @@ describe('search styles', () => {
   // Two 40px trailing buttons: their 48px targets meet edge to edge inside the slot.
   it('spaces two trailing buttons so their targets never overlap', () => {
     expect(searchBarStyles().trailing().split(' ')).toEqual(
-      expect.arrayContaining(['gap-[8px]', 'px-[4px]']),
+      expect.arrayContaining([
+        'gap-[8px]',
+        'ps-[4px]',
+        'pe-[calc(4px+min(0px,var(--m3-search-trail)))]',
+      ]),
     );
   });
 

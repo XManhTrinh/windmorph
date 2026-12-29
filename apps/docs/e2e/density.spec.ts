@@ -361,6 +361,187 @@ test.describe('Density · SearchField', () => {
   });
 });
 
+test.describe('Density · the ends of a search pill', () => {
+  const STORY = 'components-search--density';
+  const PILL = '[data-tokens="md-comp-search-bar"]';
+
+  /** How far the first and last buttons of a pill lie from its top, start and end. */
+  const gaps = (pill: Locator) =>
+    pill.evaluate((el) => {
+      const field = el.getBoundingClientRect();
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      const of = (slot: string, side: 'start' | 'end') => {
+        const buttons = [...el.querySelectorAll(`[data-slot="${slot}"] button`)];
+        const button = (side === 'start' ? buttons[0]! : buttons.at(-1)!).getBoundingClientRect();
+        const left = button.left - field.left;
+        const right = field.right - button.right;
+        return {
+          top: Math.round(button.top - field.top),
+          end: Math.round((side === 'start') === rtl ? right : left),
+        };
+      };
+      return { leading: of('leading', 'start'), trailing: of('trailing', 'end') };
+    });
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`a button is as far from the end as from the top · ${dir}`, async ({ page }) => {
+      await openStory(page, STORY, { dir });
+      for (const level of LEVELS) {
+        const gap = 8 + level * 2;
+        for (const id of ['bar', 'field']) {
+          const pill = page.getByTestId(`${id}-${level}`).locator(PILL);
+          expect((await box(pill)).height, `${id} ${level}`).toBe(fieldHeight(level));
+          expect(await gaps(pill), `${id} ${level}`).toEqual({
+            leading: { top: gap, end: gap },
+            trailing: { top: gap, end: gap },
+          });
+        }
+      }
+    });
+
+    test(`a pill as wide as its container never scrolls it sideways · ${dir}`, async ({ page }) => {
+      await openStory(page, STORY, { dir });
+      for (const level of LEVELS) {
+        for (const id of ['bar', 'field']) {
+          // The pill alone in a scroller of its own width. What sticks out at the start can't be
+          // scrolled to, so the slots' own boxes are measured too.
+          const { over, start, end } = await page.getByTestId(`${id}-${level}`).evaluate((el) => {
+            const scroller = document.createElement('div');
+            scroller.style.cssText = 'width: 360px; overflow: auto; padding-block: 8px';
+            el.before(scroller);
+            scroller.append(el);
+            const over = scroller.scrollWidth - scroller.clientWidth;
+            scroller.replaceWith(el);
+            const pill = el.getBoundingClientRect();
+            const slots = [...el.querySelectorAll('[data-slot="leading"], [data-slot="trailing"]')];
+            const boxes = slots.map((slot) => slot.getBoundingClientRect());
+            return {
+              over,
+              start: Math.min(...boxes.map((b) => b.left)) - pill.left,
+              end: pill.right - Math.max(...boxes.map((b) => b.right)),
+            };
+          });
+          expect(over, `${id} ${level}`).toBe(0);
+          expect(start, `${id} ${level}`).toBeGreaterThanOrEqual(-0.01);
+          expect(end, `${id} ${level}`).toBeGreaterThanOrEqual(-0.01);
+        }
+      }
+    });
+
+    test(`the 48px targets end within the pill · ${dir}`, async ({ page }) => {
+      await openStory(page, STORY, { dir });
+      for (const level of LEVELS) {
+        for (const id of ['bar', 'field']) {
+          const pill = page.getByTestId(`${id}-${level}`).locator(PILL);
+          const field = await box(pill);
+          for (const target of await pill.locator('[data-touch-target]').all()) {
+            const t = await box(target);
+            expect([t.width, t.height]).toEqual([48, 48]);
+            expect(t.x).toBeGreaterThanOrEqual(field.x - 0.01);
+            expect(t.x + t.width).toBeLessThanOrEqual(field.x + field.width + 0.01);
+          }
+        }
+      }
+    });
+  }
+
+  test('a plain trailing icon stays 16px in, as a leading one', async ({ page }) => {
+    await openStory(page, STORY);
+    const field = page.getByTestId('bar--3');
+    const end = await field.evaluate((el) => {
+      const slot = el.querySelector('[data-slot="trailing"]')!;
+      slot.innerHTML = '<svg viewBox="0 0 24 24"></svg>';
+      return (
+        el.getBoundingClientRect().right - slot.firstElementChild!.getBoundingClientRect().right
+      );
+    });
+    expect(end).toBeCloseTo(16, 1);
+  });
+
+  test('a dense pill takes presses over 48px', async ({ page }) => {
+    await openStory(page, STORY);
+    for (const id of ['bar--3', 'field--3']) {
+      const input = page.getByTestId(id).locator('input');
+      const b = await box(page.getByTestId(id));
+      const x = b.x + b.width / 2;
+      expect(await hits(page, input, x, b.y - 1), id).toBe(true);
+      expect(await hits(page, input, x, b.y + b.height + 1), id).toBe(true);
+    }
+  });
+
+  test('a pill made lower at one breakpoint keeps its presses to itself at density 0', async ({
+    page,
+  }) => {
+    await openStory(page, STORY);
+    const root = page.getByTestId('field-0');
+    await root.evaluate((el) => (el.style.height = '40px'));
+    const b = await box(root);
+    expect(await hits(page, root.locator('input'), b.x + b.width / 2, b.y - 2)).toBe(false);
+  });
+
+  // A height of the app's own replaces density's, and the margins and presses that go with it.
+  test('a consumer height keeps the slots where they are at every density', async ({ page }) => {
+    await openStory(page, 'components-search--fixed-height', { density: '-3' });
+    for (const id of ['bar', 'field']) {
+      const root = page.getByTestId(id);
+      const b = await box(root);
+      expect(b.height, id).toBe(40);
+      expect((await gaps(root.locator(PILL))).trailing.end, id).toBe(8);
+      expect(await hits(page, root.locator('input'), b.x + b.width / 2, b.y - 2), id).toBe(false);
+    }
+  });
+
+  for (const view of ['docked', 'full-screen'] as const) {
+    test(`the open view of a dense bar is 56px, its buttons 8px in · ${view}`, async ({ page }) => {
+      // The page's own density doesn't reach the view's field either.
+      await openStory(page, STORY, { density: '-3' }, { view });
+      await page.getByTestId('bar--2').locator('input').click();
+      const pill = page.getByRole('dialog').locator(PILL);
+      await expect.poll(async () => (await box(pill)).height).toBe(56);
+      await expect
+        .poll(() => gaps(pill))
+        .toEqual({ leading: { top: 8, end: 8 }, trailing: { top: 8, end: 8 } });
+    });
+  }
+
+  // A bar with a density of its own, and one that takes the page's.
+  for (const [name, story, id, density] of [
+    ['its own', STORY, 'bar--2', '0'],
+    ["the page's", 'components-search--playground', 'search', '-2'],
+  ] as const) {
+    test(`the view starts with its buttons where the dense bar has them · ${name}`, async ({
+      page,
+    }) => {
+      await openStory(page, story, { density }, { view: 'docked' });
+      const end = (pill: Locator) =>
+        pill.evaluate((el) => {
+          const button = [...el.querySelectorAll('[data-slot="trailing"] button')].at(-1)!;
+          return Math.round(
+            el.getBoundingClientRect().right - button.getBoundingClientRect().right,
+          );
+        });
+      const bar = page.getByTestId(id);
+      expect((await box(bar)).height).toBe(48);
+      expect(await end(bar.locator(PILL))).toBe(4);
+      await bar.locator('input').click();
+      const pill = page.getByRole('dialog').locator(PILL);
+      await pill.waitFor();
+      // Hold the morph at its start.
+      await page.getByRole('dialog').evaluate((el) => {
+        el.style.transition = 'none';
+        el.style.setProperty('--m3-search-progress', '0');
+      });
+      expect((await box(pill)).height).toBe(48);
+      expect(await end(pill)).toBe(4);
+    });
+  }
+
+  test("a bar in a search app bar keeps 56px at the page's density", async ({ page }) => {
+    await openStory(page, 'components-search--app-bar', { density: '-3' });
+    expect((await box(page.getByTestId('app-bar-search'))).height).toBe(56);
+  });
+});
+
 test.describe('Density · screenshots', () => {
   const stories: [string, string, Record<string, string>[]][] = [
     [
@@ -376,6 +557,7 @@ test.describe('Density · screenshots', () => {
     ],
     ['pickers', 'components-pickers--density', [{}]],
     ['searchfield', 'components-searchfield--density', [{}]],
+    ['search', 'components-search--density', [{}]],
   ];
   for (const [name, id, argSets] of stories) {
     for (const args of argSets) {
