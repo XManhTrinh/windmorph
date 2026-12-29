@@ -438,18 +438,41 @@ test.describe('Density · the ends of a search pill', () => {
     });
   }
 
-  test('the view starts with its buttons where the dense bar has them', async ({ page }) => {
-    await openStory(page, STORY);
-    await page.getByTestId('bar--2').locator('input').click();
-    const pill = page.getByRole('dialog').locator(PILL);
-    await pill.waitFor();
-    // Hold the morph at its start.
-    await page.getByRole('dialog').evaluate((el) => {
-      el.style.transition = 'none';
-      el.style.setProperty('--m3-search-progress', '0');
+  // A bar with a density of its own, and one that takes the page's.
+  for (const [name, story, id, density] of [
+    ['its own', STORY, 'bar--2', '0'],
+    ["the page's", 'components-search--playground', 'search', '-2'],
+  ] as const) {
+    test(`the view starts with its buttons where the dense bar has them · ${name}`, async ({
+      page,
+    }) => {
+      await openStory(page, story, { density }, { view: 'docked' });
+      const end = (pill: Locator) =>
+        pill.evaluate((el) => {
+          const button = [...el.querySelectorAll('[data-slot="trailing"] button')].at(-1)!;
+          return Math.round(
+            el.getBoundingClientRect().right - button.getBoundingClientRect().right,
+          );
+        });
+      const bar = page.getByTestId(id);
+      expect((await box(bar)).height).toBe(48);
+      expect(await end(bar.locator(PILL))).toBe(4);
+      await bar.locator('input').click();
+      const pill = page.getByRole('dialog').locator(PILL);
+      await pill.waitFor();
+      // Hold the morph at its start.
+      await page.getByRole('dialog').evaluate((el) => {
+        el.style.transition = 'none';
+        el.style.setProperty('--m3-search-progress', '0');
+      });
+      expect((await box(pill)).height).toBe(48);
+      expect(await end(pill)).toBe(4);
     });
-    expect((await box(pill)).height).toBe(48);
-    expect(await gaps(pill)).toEqual({ leading: { top: 4, end: 4 }, trailing: { top: 4, end: 4 } });
+  }
+
+  test("a bar in a search app bar keeps 56px at the page's density", async ({ page }) => {
+    await openStory(page, 'components-search--app-bar', { density: '-3' });
+    expect((await box(page.getByTestId('app-bar-search'))).height).toBe(56);
   });
 });
 

@@ -183,8 +183,9 @@ interface SearchBarOwnProps extends WrapperRootDOMProps {
   /**
    * Web density of the collapsed bar, `0` to `-3`: each step takes 4px off it (56px at 0, 44px at
    * -3), and its icon buttons keep their size and 48px touch targets. The open view's field stays
-   * 56px. Left out, the bar is 56px whatever the density of the `ThemeProvider` or `ThemeScope`
-   * around it. M3 asks for density to be the reader's choice rather than a default.
+   * 56px. Left out, the bar takes the density of the nearest `ThemeProvider` or `ThemeScope`,
+   * but in a `SearchAppBar` it stays 56px, as M3's app bars keep their height. M3 asks for
+   * density to be the reader's choice rather than a default, so prefer setting it there.
    * @default 0
    */
   density?: Density;
@@ -232,6 +233,8 @@ interface BarRect {
   bottom: number;
   width: number;
   height: number;
+  /** The icon slots' margin at the bar's ends, which the view's field starts from. */
+  inset: string;
   rtl: boolean;
 }
 
@@ -241,8 +244,8 @@ const FOCUSED_GROWTH = 12;
 const MAX_WIDTH = 720;
 /** The focused search bar's height (M3: "Search bar container Height 56dp"). */
 const FIELD_HEIGHT = 56;
-/** The icon slots' margin at the ends of a 56px field; 2px less a density step. */
-const SLOT_INSET = 4;
+/** The icon slots' margin at the ends of a 56px field; a dense bar sets its own. */
+const SLOT_INSET = '4px';
 
 /**
  * M3 Expressive search bar: a 56px pill that expands into a search view, either a dropdown
@@ -348,6 +351,7 @@ export function SearchBar(props: SearchBarProps) {
     const root = rootRef.current;
     if (!state.isOpen || !root) return;
     const box = root.getBoundingClientRect();
+    const rootStyle = getComputedStyle(root);
     setRect({
       top: box.top,
       left: box.left,
@@ -355,16 +359,19 @@ export function SearchBar(props: SearchBarProps) {
       bottom: box.bottom,
       width: box.width,
       height: box.height,
-      rtl: getComputedStyle(root).direction === 'rtl',
+      inset: rootStyle.getPropertyValue('--m3-search-inset').trim() || SLOT_INSET,
+      rtl: rootStyle.direction === 'rtl',
     });
   }, [state.isOpen, direction, rootRef]);
 
   const iconState: SearchBarIconState = { expanded: state.isOpen, collapse: state.close, view };
   const leading = typeof leadingIcon === 'function' ? leadingIcon(iconState) : leadingIcon;
   const trailing = typeof trailingIcon === 'function' ? trailingIcon(iconState) : trailingIcon;
+  // An app bar keeps its height at every density (M3), so the bar in it follows only its own.
+  const dense = density !== undefined || appBar == null;
   const styles = searchBarStyles({
     inAppBar: appBar != null,
-    dense: density !== undefined,
+    dense,
     hasLeading: leading != null,
     hasTrailing: trailing != null,
   });
@@ -427,9 +434,9 @@ export function SearchBar(props: SearchBarProps) {
     'aria-label': label,
     'aria-labelledby': label == null ? labelledBy : undefined,
   });
-  const inputClass = (align: 'start' | 'center', dense = false) =>
+  const inputClass = (align: 'start' | 'center', followsDensity = false) =>
     searchBarStyles({
-      dense,
+      dense: followsDensity,
       hasLeading: leading != null,
       hasTrailing: trailing != null,
       textAlign: align,
@@ -484,7 +491,7 @@ export function SearchBar(props: SearchBarProps) {
             },
           })}
           data-slot="input"
-          className={inputClass(textAlign, density !== undefined)}
+          className={inputClass(textAlign, dense)}
           // The consumer's `inputRef` follows whichever input is live.
           ref={collapsedInputRef}
           // Live again as soon as the view starts leaving: a press or typing on the bar
@@ -505,7 +512,6 @@ export function SearchBar(props: SearchBarProps) {
             view={view}
             state={state}
             rect={rect}
-            fromInset={SLOT_INSET + 2 * (density ?? 0)}
             animateHeight={!reduceMotion}
             isExiting={isExiting}
             exitProps={exitProps}
@@ -606,7 +612,6 @@ function SearchView({
   view,
   state,
   rect,
-  fromInset,
   animateHeight,
   isExiting,
   exitProps,
@@ -621,8 +626,6 @@ function SearchView({
   view: 'docked' | 'full-screen';
   state: OverlayTriggerState;
   rect: BarRect;
-  /** The collapsed bar's slot margin, in px, which the view's field starts from. */
-  fromInset: number;
   /** Whether the dropdown's height follows its content on a spring (not under reduced motion). */
   animateHeight: boolean;
   isExiting: boolean;
@@ -666,7 +669,7 @@ function SearchView({
       '--m3-search-start': `${rect.rtl ? window.innerWidth - rect.right : rect.left}px`,
       '--m3-search-width': `${rect.width}px`,
       '--m3-search-height': `${rect.height}px`,
-      '--m3-search-from-inset': `${fromInset}px`,
+      '--m3-search-from-inset': rect.inset,
     } as CSSProperties;
     return (
       <div
@@ -712,7 +715,7 @@ function SearchView({
     '--m3-search-dy': `${top - rect.top}px`,
     '--m3-search-dw': `${Math.min(width, window.innerWidth) - rect.width}px`,
     '--m3-search-dh': `${FIELD_HEIGHT - rect.height}px`,
-    '--m3-search-from-inset': `${fromInset}px`,
+    '--m3-search-from-inset': rect.inset,
   } as CSSProperties;
 
   return (

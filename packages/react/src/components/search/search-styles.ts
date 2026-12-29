@@ -198,8 +198,8 @@ export const searchBarStyles = tv({
      */
     inAppBar: { true: { root: 'w-[max(min(100%,312px),50%)]' }, false: {} },
     /**
-     * A collapsed bar with its own `density`: 4px less a step (44px at -3), its input still taking
-     * presses over 48px. Without one the bar is 56px, whatever the density around it.
+     * A collapsed bar that follows density: 4px less a step (44px at -3), its input still taking
+     * presses over 48px. One in a search app bar without its own `density` doesn't: it's 56px.
      */
     dense: {
       true: {

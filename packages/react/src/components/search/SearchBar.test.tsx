@@ -6,7 +6,6 @@ import { axeViolations } from '../../../test/axe';
 import { setMediaQueries } from '../../../test/setup';
 import { COMPACT_WINDOW } from '../date-picker/use-media-query';
 import { IconButton } from '../icon-button/IconButton';
-import { ThemeScope } from '../../theme/ThemeScope';
 import { SearchAppBar } from './SearchAppBar';
 import { SearchBar, type SearchBarView } from './SearchBar';
 
@@ -39,29 +38,39 @@ function Controlled(props: {
 }
 
 describe('SearchBar', () => {
-  it('takes a density of its own for the collapsed bar, never the one around it', () => {
+  it('follows its density, or its scope’s, its icon buttons keeping their size', () => {
     const bar = (density?: -2) => (
-      <ThemeScope density={-3}>
-        <SearchBar
-          aria-label="Search"
-          density={density}
-          trailingIcon={<IconButton icon={<Icon />} aria-label="Voice search" />}
-          data-testid="search"
-        />
-      </ThemeScope>
+      <SearchBar
+        aria-label="Search"
+        density={density}
+        trailingIcon={<IconButton icon={<Icon />} aria-label="Voice search" />}
+        data-testid="search"
+      />
     );
     const { rerender } = render(bar());
     const root = screen.getByTestId('search');
     expect(root).not.toHaveAttribute('data-density');
-    expect(root).toHaveClass('h-[56px]');
+    expect(root).toHaveClass('h-[calc(56px+var(--md-sys-density,0)*4px)]');
     rerender(bar(-2));
     expect(root).toHaveAttribute('data-density', '-2');
-    expect(root).toHaveClass('h-[calc(56px+var(--md-sys-density,0)*4px)]');
-    expect(root).not.toHaveClass('h-[56px]');
     expect(screen.getByRole('button', { name: 'Voice search' })).toHaveAttribute(
       'data-density',
       '0',
     );
+  });
+
+  it('stays 56px in a search app bar unless it has a density of its own', () => {
+    const bar = (density?: -2) => (
+      <SearchAppBar>
+        <SearchBar aria-label="Search" density={density} data-testid="search" />
+      </SearchAppBar>
+    );
+    const { rerender } = render(bar());
+    const root = screen.getByTestId('search');
+    expect(root).toHaveClass('h-[56px]');
+    rerender(bar(-2));
+    expect(root).not.toHaveClass('h-[56px]');
+    expect(root).toHaveClass('h-[calc(56px+var(--md-sys-density,0)*4px)]');
   });
 
   it('lets a consumer height win over its density', () => {
@@ -87,7 +96,7 @@ describe('SearchBar', () => {
     );
     expect(input).toHaveClass('text-[color:var(--_md-comp-search-bar-input-text-color)]');
     expect(screen.getByTestId('search')).toHaveClass(
-      'h-[56px]',
+      'h-[calc(56px+var(--md-sys-density,0)*4px)]',
       'w-[360px]',
       'max-w-[min(720px,100%)]',
     );
