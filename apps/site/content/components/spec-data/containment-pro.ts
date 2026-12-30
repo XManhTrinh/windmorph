@@ -227,6 +227,21 @@ export const CONTAINMENT_PRO_SPEC: Record<string, ComponentSpecData> = {
         kind: 'use case',
         examples: ['media-viewer/media-viewer-videos'],
       },
+      {
+        name: 'A set that goes round (`loop`)',
+        kind: 'configuration',
+        examples: ['media-viewer/media-viewer-loop'],
+      },
+      {
+        name: 'Zoom: one button, or two (`zoomControl`)',
+        kind: 'configuration',
+        examples: ['media-viewer/media-viewer-gallery', 'media-viewer/media-viewer-loop'],
+      },
+      {
+        name: 'Nothing under a photo without a caption (`captionFallback`)',
+        kind: 'configuration',
+        examples: ['media-viewer/media-viewer-loop'],
+      },
     ],
   },
   'shaped-icon': {

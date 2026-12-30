@@ -135,7 +135,18 @@ const photoIndex = (value: unknown, count: number) =>
  * what it grows out of, read from the press, since an element can't be a control value.
  */
 function MediaViewerPreview({
-  props: { open, index, actions, origin, ...icons },
+  props: {
+    open,
+    index,
+    actions,
+    origin,
+    arrows,
+    loop,
+    controlsHide,
+    zoomControl,
+    captionFallback,
+    ...icons
+  },
   update,
 }: {
   props: Record<string, unknown>;
@@ -163,6 +174,11 @@ function MediaViewerPreview({
         index={photoIndex(index, SAMPLE_PHOTOS.length)}
         onIndexChange={(next: number) => update('index', next)}
         origin={origin === true ? opener : undefined}
+        arrows={{ ends: arrows }}
+        loop={loop === true}
+        controlsHide={controlsHide}
+        zoomControl={zoomControl}
+        captionFallback={captionFallback}
         {...(actions === true && {
           actions: (
             <Button variant="text" href="#demo-post">
@@ -378,6 +394,11 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
       index: 0,
       actions: false,
       origin: false,
+      loop: false,
+      arrows: 'disable',
+      controlsHide: 'auto',
+      zoomControl: 'toggle',
+      captionFallback: 'alt',
       closeIcon: false,
       previousIcon: false,
       nextIcon: false,
@@ -388,6 +409,11 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
       'open',
       'index',
       'origin',
+      'loop',
+      'arrows',
+      'controlsHide',
+      'zoomControl',
+      'captionFallback',
       'actions',
       'closeIcon',
       'previousIcon',
@@ -397,6 +423,12 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
     ],
     initialState: { actions: true, origin: true },
     numberRanges: { index: { min: 0, max: SAMPLE_PHOTOS.length - 1 } },
+    enumOptions: {
+      arrows: ['disable', 'hide'],
+      controlsHide: ['auto', 'never'],
+      zoomControl: ['toggle', 'pair', 'none'],
+      captionFallback: ['alt', 'none'],
+    },
     controlKinds: {
       actions: 'boolean',
       origin: 'boolean',
@@ -409,6 +441,8 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
     controlDescriptions: {
       origin:
         'Grows the viewer out of the Open photos button that opened it, the M3 container transform.',
+      arrows:
+        '`ends`: whether the arrow that leads nowhere at the first and the last photo is grayed or goes.',
     },
     // The snippet opens the viewer from a button, as the preview does, and keeps `open` in
     // state; with `origin`, the button it was opened from.
@@ -442,6 +476,7 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
       open: 'open',
       onOpenChange: 'setOpen',
       'aria-label': '"Photos"',
+      arrows: (values) => (values.arrows === 'hide' ? "{ ends: 'hide' }" : null),
     },
     notControlled: {
       autoPlay:

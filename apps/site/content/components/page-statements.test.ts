@@ -466,6 +466,18 @@ const STATEMENTS: readonly Statement[] = [
     why: 'a video that ended starts over',
   },
   {
+    file: 'content/components/media-viewer.tsx',
+    not: [/Photo 2 of 7/, /title-large/, /Previous and Next are tonal/, /the zoom buttons go/],
+    says: [/The photo has the window/, /labels\.count/, /Two fingers sideways on a trackpad/],
+    why: 'the viewer gives the photo the window (Pro 0.2.50)',
+  },
+  {
+    file: 'content/components/accessibility/media-viewer.ts',
+    not: [/56px tonal/, /disappear at the first and last photo/],
+    says: [/the first press only brings them back/, /grayed and keeps the focus/],
+    why: 'the controls hide, and an arrow at the end stays (Pro 0.2.50)',
+  },
+  {
     file: 'content/components/accessibility/media-viewer.ts',
     says: [/a light ring between dark edges/],
     why: 'one colour was hard to see over a bright photo',
