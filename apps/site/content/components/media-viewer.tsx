@@ -213,7 +213,7 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
           <ul className="flex flex-col gap-2 ps-5 text-body-large text-on-surface-variant [&>li]:list-disc">
             <li>
               Swipe or drag sideways to move between photos: the photo follows the pointer, then
-              settles on the fast spatial spring. A quick flick is enough, and past the first or
+              slides to its place and stops there. A quick flick is enough, and past the first or
               last photo the drag resists. It may start on Previous or Next too, and a finger&apos;s
               swipe on the caption: a press that stays in place still presses them.
             </li>
