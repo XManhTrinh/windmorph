@@ -228,6 +228,11 @@ export const CONTAINMENT_PRO_SPEC: Record<string, ComponentSpecData> = {
         examples: ['media-viewer/media-viewer-videos'],
       },
       {
+        name: 'A video as wide as the window (`videoFit`)',
+        kind: 'configuration',
+        examples: ['media-viewer/media-viewer-videos'],
+      },
+      {
         name: 'A set that goes round (`loop`)',
         kind: 'configuration',
         examples: ['media-viewer/media-viewer-loop'],

@@ -106,7 +106,8 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
               whole height, and the top bar and the caption lie over it on a dark shade. Wider
               windows keep room above and below it, and from 840px at its sides too, where Previous
               and Next stand. Every photo of a set has the same room, whatever its caption, so none
-              changes size from one to the next. A video stays between the bar and the caption.
+              changes size from one to the next. A video stays between the bar and the caption,
+              unless the app gives it the window (Videos, below).
             </li>
             <li>
               The top bar, the arrows and the caption leave the photo alone. With a mouse they fade
@@ -187,6 +188,12 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
               scrubber and its <InlineCode>mediaInfo</InlineCode> belong to one video. The viewer
               has a frame of its own, so a video in it has no small player, no television and no
               fill of the screen.
+            </li>
+            <li>
+              A video stands between the top bar and the caption.{' '}
+              <InlineCode>{'videoFit="window"'}</InlineCode> gives it the whole window, as large as
+              its shape goes: the bar, the arrows and the caption then lie over it and leave with
+              the player&apos;s controls, which stand clear of them, as the subtitles do.
             </li>
             <li>
               The video code loads only when the items hold a video, and the player only once a
@@ -272,9 +279,9 @@ export async function MediaViewerBody(): Promise<ComponentDoc> {
             <li>
               The <InlineCode>--wm-media-viewer-*</InlineCode> tokens hold every measure: the
               bar&apos;s height, the room around the photo, the arrows&apos; size and place, the
-              caption&apos;s gap and width, the shade, the fade, and how long the controls wait
-              before they hide (<InlineCode>--wm-media-viewer-hide-delay</InlineCode>). The sizes
-              that follow the window end in <InlineCode>-compact</InlineCode>,{' '}
+              caption&apos;s gap and width, the shade, the slide, the fade, and how long the
+              controls wait before they hide (<InlineCode>--wm-media-viewer-hide-delay</InlineCode>
+              ). The sizes that follow the window end in <InlineCode>-compact</InlineCode>,{' '}
               <InlineCode>-medium</InlineCode> and <InlineCode>-expanded</InlineCode>. Set them on
               the viewer, with <InlineCode>className</InlineCode> or <InlineCode>style</InlineCode>,
               or in your theme. The discs&apos; colours are the shared{' '}

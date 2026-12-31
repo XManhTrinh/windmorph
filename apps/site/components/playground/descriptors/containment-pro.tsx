@@ -483,6 +483,8 @@ export const CONTAINMENT_PRO_DESCRIPTORS: Record<string, PlaygroundDescriptor> =
         'Whether the video the viewer opens on starts by itself: the preview\'s items are photos. The "Photos and videos" example opens on videos.',
       playIcon:
         "The play mark's icon on a video's poster: the preview's items are photos. The \"Photos and videos\" example shows it.",
+      videoFit:
+        'How much of the window a video has: the preview\'s items are photos. The "Photos and videos" example gives its videos the whole window.',
     },
   },
   'shaped-icon': {
