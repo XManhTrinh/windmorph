@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForBar } from './navigate';
 
 /** The docs shell: page search, display settings and the direction switch. */
 test.describe('Docs shell', () => {
@@ -163,6 +164,7 @@ test.describe('Docs shell', () => {
   test('display settings switch the mode and the direction, which persists', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/components/button');
+    await waitForBar(page);
     await page
       .getByRole('navigation', { name: 'Components and settings' })
       .getByRole('button', { name: 'Display settings' })
