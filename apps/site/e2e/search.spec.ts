@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { waitForBar } from './navigate';
 
 /** The documentation search: shortcuts, grouped results, keyboard, recents and layouts. */
 
@@ -12,13 +13,6 @@ const group = (page: Page, name: string) => view(page).getByRole('rowgroup', { n
 /** The item rows in a list or group, without the sections' subheader rows. */
 const items = (page: Page, container: Locator) =>
   container.getByRole('row').filter({ hasNot: page.getByRole('rowheader') });
-
-/** Waits until the bar on screen has hydrated, when it answers its shortcuts. */
-async function waitForBar(page: Page) {
-  await expect(
-    page.locator('[data-ready]').filter({ has: page.getByRole('combobox', { name: LABEL }) }),
-  ).toHaveCount(1);
-}
 
 /** Presses ⌘K / Ctrl+K once the bar on screen answers it. */
 async function openWithShortcut(page: Page) {

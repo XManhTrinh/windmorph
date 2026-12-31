@@ -13,6 +13,7 @@ const LABELS_FR: MediaViewerLabels = {
   next: 'Photo suivante',
   zoomIn: 'Agrandir',
   zoomOut: 'Réduire',
+  count: (current, total) => `${current} / ${total}`,
   position: (current, total) => `Photo ${current} sur ${total}`,
   description: 'Afficher toute la description',
   error: 'Impossible d’afficher cette photo.',

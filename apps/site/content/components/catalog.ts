@@ -1135,7 +1135,7 @@ export const COMPONENT_META: ComponentMeta[] = [
     group: 'Containment & overlays',
     railGroup: 'containment',
     summary:
-      'A full-screen viewer for a set of photos and videos: swipe between them, zoom photos, play videos, and read each caption and position. Not an M3 component (@windmorph/react-pro).',
+      'A full-screen viewer for a set of photos and videos: swipe between them, zoom photos, play videos, and read each caption, with controls that leave the photo alone. Not an M3 component (@windmorph/react-pro).',
     propsComponents: ['MediaViewer'],
     types: ['MediaViewerItem', 'MediaViewerVideo'],
     playground: 'full',
@@ -1157,6 +1157,9 @@ export const COMPONENT_META: ComponentMeta[] = [
       'videos',
       'video viewer',
       'container transform',
+      'trackpad',
+      'loop',
+      'hide controls',
     ],
   },
   {

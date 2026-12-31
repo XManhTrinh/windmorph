@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForBar } from './navigate';
 
 /**
  * The medium+ navigation rail. Group triggers are LINKS to each group's first page that also
@@ -201,6 +202,7 @@ test.describe('Navigation rail under RTL', () => {
   test('rail is on the right edge and the panel sits flush to its inline-end', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/components/button');
+    await waitForBar(page);
     await page
       .getByRole('navigation', { name: 'Components and settings' })
       .getByRole('button', { name: 'Display settings' })
